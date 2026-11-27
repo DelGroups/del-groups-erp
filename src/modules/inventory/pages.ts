@@ -1,6 +1,9 @@
 /** Screens of the inventory module, for the thin route files in src/app. */
 export { default as WarehouseStockPage } from "./components/WarehouseStockPage";
 export { default as StockTransferNewPage } from "./components/StockTransferNewPage";
+/** STOCK_TRANSFERS_V2 (STK-1): the transfer list and the transfer document. */
+export { default as StockTransfersListPage } from "./components/stockTransfers/StockTransfersListPage";
+export { default as StockTransferDocPage } from "./components/stockTransfers/StockTransferDocPage";
 export { default as InventoryCountsPage } from "./components/InventoryCountsPage";
 export { default as InventoryCountDetailPage } from "./components/InventoryCountDetailPage";
 export { default as WarehouseSlipsPage } from "./components/WarehouseSlipsPage";

@@ -327,6 +327,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/delivery_act_directors.sql | tee "$RUNNER_TEMP/delivery_act.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/delivery_act.txt"
 
+      # Stock transfers (STK-1): sequence numbers, idempotency, merged lines, refusals, back-dating, cancel.
+      - name: Stock transfer checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/stock_transfers_atomic.sql | tee "$RUNNER_TEMP/stock_transfers.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/stock_transfers.txt"
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/pg.log" || true
