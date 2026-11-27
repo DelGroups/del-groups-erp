@@ -12,7 +12,7 @@ begin;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0c71-00000000000a', 'tr1-a@example.test', '{"full_name": "Aysel Admin", "role_name": "Admin"}'),
   ('00000000-0000-0000-0c71-00000000000f', 'tr1-f@example.test', '{"full_name": "Fərid Maliyyə", "role_name": "Manager"}'),
-  ('00000000-0000-0000-0c71-00000000000v', 'tr1-v@example.test', '{"full_name": "Vüqar Baxış", "role_name": "Manager"}')
+  ('00000000-0000-0000-0c71-00000000000b', 'tr1-v@example.test', '{"full_name": "Vüqar Baxış", "role_name": "Manager"}')
 on conflict (id) do nothing;
 insert into public.roles (id, name, permissions, scopes) values
   ('00000000-0000-0000-0c71-0000000000f0', 'TR1 finance (scoped)', '{"can_manage_finance": true, "can_view_finance": true}',
@@ -22,7 +22,7 @@ on conflict (id) do nothing;
 update public.profiles set role_id = (select id from public.roles where name = 'Admin' order by is_system desc limit 1), is_active = true
 where id = '00000000-0000-0000-0c71-00000000000a';
 update public.profiles set role_id = '00000000-0000-0000-0c71-0000000000f0', is_active = true where id = '00000000-0000-0000-0c71-00000000000f';
-update public.profiles set role_id = '00000000-0000-0000-0c71-0000000000f1', is_active = true where id = '00000000-0000-0000-0c71-00000000000v';
+update public.profiles set role_id = '00000000-0000-0000-0c71-0000000000f1', is_active = true where id = '00000000-0000-0000-0c71-00000000000b';
 
 insert into public.accounts (id, code, name, type, balance) values
   ('00000000-0000-0000-0c71-0000000000a1', 'TR1-K', 'TR1 Kassa', 'Kassa', 0),
@@ -105,7 +105,7 @@ begin
 end $$;
 
 -- ═══ 3. Permission and account scope ═══
-select pg_temp.as_user('00000000-0000-0000-0c71-00000000000v');
+select pg_temp.as_user('00000000-0000-0000-0c71-00000000000b');
 do $$
 begin
   begin perform public.post_cash_transfer('{"from_account_id": "00000000-0000-0000-0c71-0000000000a1", "to_account_id": "00000000-0000-0000-0c71-0000000000a2", "amount": 1}'); raise exception 'FAIL viewer posted';
