@@ -36,7 +36,7 @@ export const APP_MENU_GROUPS: Readonly<Record<string, readonly MenuGroupDef[]>> 
     { id: "contacts", titleKey: "uiUnified.menuGroups.crmContacts", paths: ["/customers", "/suppliers", "/dashboard/partners"] },
   ],
   finance: [
-    { id: "money", titleKey: "uiUnified.menuGroups.financeMoney", paths: ["/cash-bank", "/dashboard/payments", "/expenses"] },
+    { id: "money", titleKey: "uiUnified.menuGroups.financeMoney", paths: ["/cash-bank", "/cash-bank/transfers", "/dashboard/payments", "/expenses"] },
     { id: "accounting", titleKey: "uiUnified.menuGroups.financeAccounting", paths: ["/finance", "/finance/opening-balances", "/finance/guard"] },
   ],
   reports: [

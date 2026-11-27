@@ -15,7 +15,9 @@ import { formatRpcError } from "@/lib/forms/rpcErrors";
 import ToastMessage from "@/components/ui/ToastMessage";
 import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { useToast } from "@/hooks/useToast";
-import { Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { ArrowLeftRight, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { CashTransferHeaderActions, CashTransferLauncher } from "./cashTransfers/CashTransferLauncher";
+import { useCashTransfersFlag } from "./cashTransfers/CashTransfersFlag";
 import { Chip, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
@@ -31,6 +33,9 @@ export default function CashBankPage() {
   const [editingAccount, setEditingAccount] = useState<AccountLedgerBalance | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AccountLedgerBalance | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // TR-1: the transfer dialog (null = closed; id = the source chosen from a row, null id = none).
+  const [transferFrom, setTransferFrom] = useState<{ id: string | null } | null>(null);
+  const transfersOn = useCashTransfersFlag();
 
   const [formData, setFormData] = useState({
     code: "",
@@ -147,15 +152,28 @@ export default function CashBankPage() {
           <h2 className="text-xl font-bold text-app">{t("cashBank.pageTitle")}</h2>
           <p className="text-sm text-app-muted">{t("cashBank.pageDescription")}</p>
         </div>
-        <button
-          onClick={openCreateAccount}
-          disabled={!canManageFinance}
-          className="btn-primary disabled:opacity-50"
-        >
-          <Plus className="h-4 w-4" />
-          <span>{t("cashBank.createButton")}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <CashTransferHeaderActions onOpen={() => setTransferFrom({ id: null })} />
+          <button
+            onClick={openCreateAccount}
+            disabled={!canManageFinance}
+            className="btn-primary disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{t("cashBank.createButton")}</span>
+          </button>
+        </div>
       </header>
+      <CashTransferLauncher
+        open={transferFrom !== null}
+        fromId={transferFrom?.id ?? null}
+        accounts={accounts.map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance }))}
+        onClose={() => setTransferFrom(null)}
+        onDone={() => {
+          setTransferFrom(null);
+          void fetchData();
+        }}
+      />
 
       <main className="app-page-content flex-1 space-y-4">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -217,6 +235,9 @@ export default function CashBankPage() {
                   ? (a) => (
                       <TableRowActionsMenu
                         items={[
+                          ...(transfersOn
+                            ? [{ key: "transfer", label: t("cashTransfers.fromThisAccount"), icon: <ArrowLeftRight className="h-4 w-4" />, onClick: () => setTransferFrom({ id: a.account_id }) }]
+                            : []),
                           { key: "edit", label: t("common.edit"), icon: <Pencil className="h-4 w-4" />, onClick: () => openEditAccount(a) },
                           { key: "delete", label: t("common.delete"), icon: <Trash2 className="h-4 w-4" />, onClick: () => setDeleteTarget(a), variant: "destructive" },
                         ]}

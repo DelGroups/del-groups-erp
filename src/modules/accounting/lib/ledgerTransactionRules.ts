@@ -9,6 +9,8 @@ export const LOCKED_LEDGER_REFERENCE_TYPES = new Set([
   "expense",
   "payroll",
   "employee_advance",
+  // TR-1: a transfer leg is changed only by cancelling the transfer (/cash-bank/transfers).
+  "cash_transfer",
 ]);
 
 export function getLedgerReferenceType(tx: UnifiedLedgerTransaction): string {

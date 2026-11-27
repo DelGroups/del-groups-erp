@@ -8,4 +8,5 @@
  * stays in core. This module owns the cash & bank, payments, finance, opening balances
  * and financial report screens.
  */
-export {};
+/** CASH_TRANSFERS (TR-1): the flag's provider (root layout) and hook (shell menu). */
+export { CashTransfersProvider, useCashTransfersFlag } from "./components/cashTransfers/CashTransfersFlag";

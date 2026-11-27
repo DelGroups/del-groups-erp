@@ -50,6 +50,8 @@ import { getPublicCompanyInfo } from "@/lib/company/server";
 import { CompanyInfoProvider } from "@/hooks/useCompanyProfile";
 import { EnabledModulesProvider } from "@/hooks/useEnabledModules";
 import { getEnabledModules } from "@/lib/modules/server";
+import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
+import { CashTransfersProvider } from "@/modules/accounting";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -152,6 +154,8 @@ export default async function RootLayout({
                           <AccountingGuardProvider enabled={isAccountingGuardEnabled()} ai={isGuardAgentFlagOn()}>
                           {/* ASSISTANT_V2 (AST-2): the new assistant panel and avatar, admins unless ASSISTANT_V2_AUDIENCE=all. */}
                           <AssistantProvider value={{ enabled: isAssistantV2On(), audience: assistantAudience() }}>
+                          {/* CASH_TRANSFERS (TR-1): money transfers between cash and bank accounts. */}
+                          <CashTransfersProvider enabled={isCashTransfersEnabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -160,6 +164,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </CashTransfersProvider>
                           </AssistantProvider>
                           </AccountingGuardProvider>
                           </LotTrackingProvider>

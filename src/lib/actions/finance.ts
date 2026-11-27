@@ -652,6 +652,8 @@ const LINKED_TRANSACTION_SOURCES = new Set([
   "expense",
   "payroll",
   "employee_advance",
+  // TR-1: a transfer leg is changed only by cancelling the transfer.
+  "cash_transfer",
 ]);
 
 export async function updateTransactionAction(

@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarDays, ChartColumn, FileBarChart, FileCheck2, FolderOpen, Inbox, Layers, ListTodo, Scale, Ship, ShieldCheck, SlidersHorizontal, Tags, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, CalendarDays, ChartColumn, FileBarChart, FileCheck2, FolderOpen, Inbox, Layers, ListTodo, Scale, Ship, ShieldCheck, SlidersHorizontal, Tags, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useNewUi } from "@/components/shell/NewUiProvider";
 import { usePartnerLedgers } from "@/components/reports/PartnerLedgersFlag";
 import { useLotTracking } from "@/modules/inventory";
 import { useAccountingGuard } from "@/components/guard/AccountingGuardFlag";
+import { useCashTransfersFlag } from "@/modules/accounting";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
 import { useSettingsItems } from "@/components/settings/useSettingsItems";
 import { SETTINGS_HOME } from "@/lib/settings/items";
@@ -33,7 +34,7 @@ import {
   type TrailEntry,
 } from "@/lib/shell/shell";
 
-const EXTRA_ICONS: Record<string, LucideIcon> = { "/polywood": Layers, "/comissions/report": FileBarChart, "/calendar": CalendarDays, "/todo": ListTodo, "/documents": FolderOpen, "/crm/leads": Inbox, "/crm/reports": ChartColumn, "/crm/config": SlidersHorizontal, "/imports": Ship, "/settings/imports": Ship, "/imports/reports": BarChart3, "/dashboard/reports/partner-statement": FileCheck2, "/dashboard/reports/debtors": Scale, "/inventory/lots": Tags, "/finance/guard": ShieldCheck };
+const EXTRA_ICONS: Record<string, LucideIcon> = { "/polywood": Layers, "/comissions/report": FileBarChart, "/calendar": CalendarDays, "/todo": ListTodo, "/documents": FolderOpen, "/crm/leads": Inbox, "/crm/reports": ChartColumn, "/crm/config": SlidersHorizontal, "/imports": Ship, "/settings/imports": Ship, "/imports/reports": BarChart3, "/dashboard/reports/partner-statement": FileCheck2, "/dashboard/reports/debtors": Scale, "/inventory/lots": Tags, "/finance/guard": ShieldCheck, "/cash-bank/transfers": ArrowLeftRight };
 
 export interface ShellApp {
   id: string;
@@ -61,13 +62,14 @@ export function useShellApps(): {
   const partnerLedgers = usePartnerLedgers();
   const lotTracking = useLotTracking();
   const accountingGuard = useAccountingGuard();
+  const cashTransfers = useCashTransfersFlag();
 
   const { items: settingsItems, v2: settingsV2 } = useSettingsItems();
 
   const sections = useMemo(
     () => {
       const visible = visibleSections<NavItem, NavSection>(
-        withExtraItems<NavItem, NavSection>(NAV_SECTIONS, extraItemsFor(SHELL_EXTRA_ITEMS, { newCrm, newImports, partnerLedgers, lotTracking, accountingGuard }), (e) => ({
+        withExtraItems<NavItem, NavSection>(NAV_SECTIONS, extraItemsFor(SHELL_EXTRA_ITEMS, { newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, cashTransfers }), (e) => ({
           path: e.path,
           titleKey: e.titleKey,
           module: e.module as NavItem["module"],
@@ -90,7 +92,7 @@ export function useShellApps(): {
       if (settingsV2 && items.length) items.unshift({ path: SETTINGS_HOME, titleKey: "settingsNav.allSettings", icon: settings.icon, module: "core" as ModuleId });
       return replaceSectionItems<NavItem, NavSection>(visible, NAV_SECTIONS.map((s) => s.id), settings, items);
     },
-    [can, isAdmin, isEnabled, newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, settingsItems, settingsV2]
+    [can, isAdmin, isEnabled, newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, cashTransfers, settingsItems, settingsV2]
   );
 
   const apps = useMemo<ShellApp[]>(() => {

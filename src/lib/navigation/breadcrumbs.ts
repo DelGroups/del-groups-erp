@@ -33,6 +33,7 @@ const PATH_I18N: Record<string, string> = {
   "/suppliers": "nav.items.suppliers",
   "/dashboard/partners": "nav.items.businessPartners",
   "/cash-bank": "nav.items.cashBank",
+  "/cash-bank/transfers": "nav.items.cashTransfers",
   "/dashboard/payments": "nav.items.payments",
   "/expenses": "nav.items.expenses",
   "/finance": "nav.items.finance",

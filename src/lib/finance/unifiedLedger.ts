@@ -1,4 +1,5 @@
 import { isRetryableSelectError } from "@/lib/supabase/schemaFallback";
+import { transferDirection } from "@/lib/finance/cashTransfer";
 
 export type UnifiedTransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
 
@@ -45,6 +46,9 @@ export type AccountLedgerBalance = {
   ledger_balance: number;
   income_total: number;
   expense_total: number;
+  /** TR-1: money moved in and out by transfers between accounts (part of ledger_balance, not of income / expense). */
+  transfer_in_total: number;
+  transfer_out_total: number;
 };
 
 function num(value: unknown): number {
@@ -129,21 +133,27 @@ export function computeAccountLedgerBalances(
 ): AccountLedgerBalance[] {
   const byAccount = new Map<
     string,
-    { income: number; expense: number }
+    { income: number; expense: number; transferIn: number; transferOut: number }
   >();
 
   for (const tx of transactions) {
     if (!tx.account_id) continue;
-    const bucket = byAccount.get(tx.account_id) || { income: 0, expense: 0 };
+    const bucket = byAccount.get(tx.account_id) || { income: 0, expense: 0, transferIn: 0, transferOut: 0 };
     if (tx.type === "INCOME") bucket.income += tx.amount;
     else if (tx.type === "EXPENSE") bucket.expense += tx.amount;
+    else {
+      // TR-1: a transfer leg moves its own account (Mədaxil in, Məxaric out); old rows with no direction stay at 0.
+      const direction = transferDirection(tx.legacy_type);
+      if (direction === "in") bucket.transferIn += tx.amount;
+      else if (direction === "out") bucket.transferOut += tx.amount;
+    }
     byAccount.set(tx.account_id, bucket);
   }
 
   return accounts.map((account) => {
     const id = String(account.id);
-    const bucket = byAccount.get(id) || { income: 0, expense: 0 };
-    const ledgerBalance = bucket.income - bucket.expense;
+    const bucket = byAccount.get(id) || { income: 0, expense: 0, transferIn: 0, transferOut: 0 };
+    const ledgerBalance = bucket.income - bucket.expense + bucket.transferIn - bucket.transferOut;
     return {
       account_id: id,
       code: String(account.code || ""),
@@ -153,6 +163,8 @@ export function computeAccountLedgerBalances(
       ledger_balance: ledgerBalance,
       income_total: bucket.income,
       expense_total: bucket.expense,
+      transfer_in_total: bucket.transferIn,
+      transfer_out_total: bucket.transferOut,
     };
   });
 }
@@ -170,6 +182,7 @@ const REFERENCE_LABELS_AZ: Record<string, string> = {
   payroll: "Maaş bordrosu",
   sale: "Satış fakturası",
   cash_transaction: "Kassa əməliyyatı",
+  cash_transfer: "Hesablararası köçürmə",
 };
 
 export function formatReferenceTypeLabel(referenceType: string | null | undefined): string {
