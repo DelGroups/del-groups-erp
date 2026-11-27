@@ -10,3 +10,5 @@
  */
 /** CASH_TRANSFERS (TR-1): the flag's provider (root layout) and hook (shell menu). */
 export { CashTransfersProvider, useCashTransfersFlag } from "./components/cashTransfers/CashTransfersFlag";
+/** OWNER_FUNDS (OWN-1): the flag's provider (root layout) and hook (shell menu). */
+export { OwnerFundsProvider, useOwnerFundsFlag } from "./components/ownerFunds/OwnerFundsFlag";

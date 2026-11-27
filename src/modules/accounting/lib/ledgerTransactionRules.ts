@@ -11,6 +11,8 @@ export const LOCKED_LEDGER_REFERENCE_TYPES = new Set([
   "employee_advance",
   // TR-1: a transfer leg is changed only by cancelling the transfer (/cash-bank/transfers).
   "cash_transfer",
+  // OWN-1: owner / founder operations are cancelled on /finance/owner-funds.
+  "owner_transaction",
 ]);
 
 export function getLedgerReferenceType(tx: UnifiedLedgerTransaction): string {

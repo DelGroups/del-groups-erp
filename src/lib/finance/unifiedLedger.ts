@@ -183,6 +183,7 @@ const REFERENCE_LABELS_AZ: Record<string, string> = {
   sale: "Satış fakturası",
   cash_transaction: "Kassa əməliyyatı",
   cash_transfer: "Hesablararası köçürmə",
+  owner_transaction: "Təsisçi əməliyyatı",
 };
 
 export function formatReferenceTypeLabel(referenceType: string | null | undefined): string {

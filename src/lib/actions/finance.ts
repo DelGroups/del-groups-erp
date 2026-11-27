@@ -654,6 +654,8 @@ const LINKED_TRANSACTION_SOURCES = new Set([
   "employee_advance",
   // TR-1: a transfer leg is changed only by cancelling the transfer.
   "cash_transfer",
+  // OWN-1: an owner operation's row is changed only by cancelling it.
+  "owner_transaction",
 ]);
 
 export async function updateTransactionAction(
