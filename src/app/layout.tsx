@@ -53,6 +53,8 @@ import { getEnabledModules } from "@/lib/modules/server";
 import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
 import { CashTransfersProvider, OwnerFundsProvider } from "@/modules/accounting";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
+import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
+import { StockTransfersV2Provider } from "@/modules/inventory";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -159,6 +161,8 @@ export default async function RootLayout({
                           <CashTransfersProvider enabled={isCashTransfersEnabled()}>
                           {/* OWNER_FUNDS (OWN-1): owner / founder money. */}
                           <OwnerFundsProvider enabled={isOwnerFundsEnabled()}>
+                          {/* STOCK_TRANSFERS_V2 (STK-1): transfer list, document page and cancel. */}
+                          <StockTransfersV2Provider enabled={isStockTransfersV2Enabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -167,6 +171,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </StockTransfersV2Provider>
                           </OwnerFundsProvider>
                           </CashTransfersProvider>
                           </AssistantProvider>

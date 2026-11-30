@@ -188,7 +188,8 @@ test("transfer: the route uses post_stock_transfer only while LOT_TRACKING is on
   assert.equal(transferPath(true), "rpc");
   assert.equal(transferPath(false), "legacy");
   const route = read("src/app/api/inventory/transfers/route.ts");
-  assert.match(route, /atomic: transferPath\(isLotTrackingEnabled\(\)\) === "rpc"/);
+  // STK-1 adds STOCK_TRANSFERS_V2 as a second switch for the same one-transaction path.
+  assert.match(route, /atomic: transferPath\(isLotTrackingEnabled\(\), v2\) === "rpc"/);
   const server = read("src/modules/inventory/lib/stockTransferServer.ts");
   assert.match(server, /if \(options\.atomic\)/);
   assert.match(server, /rpc\("post_stock_transfer"/);

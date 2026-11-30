@@ -9,7 +9,7 @@ import {
   type SubmitStockTransferPayload,
   type SubmitStockTransferResult,
 } from "./stockTransfer";
-import { isMissingRpc, transferIdFromRpc, transferRpcPayload } from "./stockTransferRpc";
+import { isMissingRpc, transferIdFromRpc, transferNumberFromRpc, transferRpcPayload } from "./stockTransferRpc";
 
 type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }> };
 
@@ -19,7 +19,7 @@ type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLi
  */
 export async function submitStockTransfer(
   payload: SubmitStockTransferPayload,
-  options: { atomic?: boolean } = {}
+  options: { atomic?: boolean; databaseNumber?: boolean } = {}
 ): Promise<SubmitStockTransferResult> {
   if (!payload.from_warehouse_id || !payload.to_warehouse_id) {
     return { success: false, error: "Anbarları seçin" };
@@ -47,11 +47,13 @@ export async function submitStockTransfer(
 
   if (options.atomic) {
     const rpc = admin as unknown as RpcClient;
-    const { data, error } = await rpc.rpc("post_stock_transfer", { p_payload: transferRpcPayload(payload, lines, referenceNumber) });
+    // STK-1: the database numbers the document from its sequence and keeps the idempotency key.
+    const ref = options.databaseNumber ? null : referenceNumber;
+    const { data, error } = await rpc.rpc("post_stock_transfer", { p_payload: transferRpcPayload(payload, lines, ref, payload.idempotency_key ?? null) });
     if (!error) {
       const id = transferIdFromRpc(data);
       if (!id) return { success: false, error: "Transfer sənədi yaradılmadı" };
-      return { success: true, transferId: id, print: await transferPrint(admin, payload, lines, referenceNumber) };
+      return { success: true, transferId: id, print: await transferPrint(admin, payload, lines, transferNumberFromRpc(data) ?? referenceNumber) };
     }
     if (!isMissingRpc(error)) return { success: false, error: error.message };
   }

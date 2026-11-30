@@ -241,6 +241,9 @@ union all
 select 'pending', '20261201120000_owner_funds: owner / founder capital, loans and drawings (OWN-1)',
        case when to_regclass('public.owner_transactions') is null or to_regprocedure('public.post_owner_transaction(jsonb)') is null then 'missing' else 'present' end
 union all
+select 'pending', '20261201110000_stock_transfers_atomic: stock transfers numbered, cancellable (STK-1)',
+       case when to_regprocedure('public.cancel_stock_transfer(uuid, text, uuid)') is null then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
