@@ -475,6 +475,45 @@ begin
   perform pg_temp.assert_match('offcut transfer');
 end $$;
 
+-- ── STK-3: a transfer of plain lines only (FEFO), and cancelling transfers puts the lots back ──
+do $$
+declare
+  t  uuid := '00000000-0000-0000-03b7-000000000008';
+  w1 uuid := '00000000-0000-0000-03b7-0000000000e1';
+  w2 uuid := '00000000-0000-0000-03b7-0000000000e2';
+  r jsonb;
+  v_plain uuid;
+  v_mixed uuid;
+begin
+  -- Before: W1 T-1 0, T-2 1; W2 T-1 5, T-2 4 (the mixed transfer above).
+  r := public.post_stock_transfer(jsonb_build_object('from_warehouse_id', w2, 'to_warehouse_id', w1, 'transfer_date', public.document_today()::text,
+    'items', jsonb_build_array(jsonb_build_object('product_id', t, 'quantity', 2, 'product_name', 'L3 moved', 'unit', 'Ədəd'))));
+  v_plain := (r ->> 'transfer_id')::uuid;
+  if (select count(*) from public.stock_transfer_items where transfer_id = v_plain) <> 1 then raise exception 'FAIL plain-only transfer lost its line'; end if;
+  -- FEFO: T-1 expires first.
+  if pg_temp.bal('L3-T-1', 2) <> 3 or pg_temp.bal('L3-T-1', 1) <> 2 or pg_temp.bal('L3-T-2', 2) <> 4 or pg_temp.bal('L3-T-2', 1) <> 1 then
+    raise exception 'FAIL plain transfer lots: W1 % %, W2 % %', pg_temp.bal('L3-T-1', 1), pg_temp.bal('L3-T-2', 1), pg_temp.bal('L3-T-1', 2), pg_temp.bal('L3-T-2', 2);
+  end if;
+  perform pg_temp.assert_match('plain transfer');
+
+  -- Cancel the plain transfer: the lots go back where they came from.
+  perform public.cancel_stock_transfer(v_plain, 'STK-3 test', null);
+  if pg_temp.bal('L3-T-1', 2) <> 5 or pg_temp.bal('L3-T-1', 1) <> 0 then
+    raise exception 'FAIL cancel plain transfer lots: W1 T-1 %, W2 T-1 %', pg_temp.bal('L3-T-1', 1), pg_temp.bal('L3-T-1', 2);
+  end if;
+  perform pg_temp.assert_match('cancel plain transfer');
+
+  -- Cancel the mixed transfer (a chosen-lot line and a FEFO line): everything back in W1.
+  select i.transfer_id into v_mixed from public.stock_transfer_items i join public.stock_transfers h on h.id = i.transfer_id
+  where i.product_id = t and i.quantity = 6 and h.from_warehouse_id = w1 and h.status = 'completed' limit 1;
+  if v_mixed is null or (select count(*) from public.stock_transfer_items where transfer_id = v_mixed) <> 2 then raise exception 'FAIL the mixed transfer has both lines'; end if;
+  perform public.cancel_stock_transfer(v_mixed, 'STK-3 test', null);
+  if pg_temp.bal('L3-T-1', 1) <> 5 or pg_temp.bal('L3-T-2', 1) <> 5 or pg_temp.bal('L3-T-1', 2) <> 0 or pg_temp.bal('L3-T-2', 2) <> 0 then
+    raise exception 'FAIL cancel mixed transfer lots: W1 % %, W2 % %', pg_temp.bal('L3-T-1', 1), pg_temp.bal('L3-T-2', 1), pg_temp.bal('L3-T-1', 2), pg_temp.bal('L3-T-2', 2);
+  end if;
+  perform pg_temp.assert_match('cancel mixed transfer');
+end $$;
+
 -- ── Count shortage, then unpost ─────────────────────────────────────────────
 do $$
 declare

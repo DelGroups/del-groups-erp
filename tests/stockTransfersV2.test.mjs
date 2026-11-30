@@ -115,3 +115,21 @@ test("texts in az, en and ru", () => {
   }
   assert.ok(!/[А-Яа-я]/.test(JSON.stringify(azMessages.stockTransfers)), "no Cyrillic in az");
 });
+
+test("STK-3: plain lines (no chosen lots) are kept: the fix migration tests the lots NULL-safely", () => {
+  const fix = read("supabase/migrations/20261201130000_stock_transfer_plain_lines.sql");
+  assert.match(fix, /CREATE OR REPLACE FUNCTION public\.post_stock_transfer\(p_payload JSONB\)/);
+  assert.match(fix, /AND NOT COALESCE\(jsonb_typeof\(value -> 'lots'\) = 'array' AND jsonb_array_length\(value -> 'lots'\) > 0, false\)/);
+  assert.match(fix, /OR COALESCE\(jsonb_typeof\(value -> 'lots'\) = 'array' AND jsonb_array_length\(value -> 'lots'\) > 0, false\)/);
+  // The executable part of the fix has no bare (NULL-unsafe) version of the test left.
+  const code = fix.replace(/--.*$/gm, "");
+  assert.ok(!/NOT \(jsonb_typeof\(value -> 'lots'\)/.test(code));
+  assert.ok(!/OR \(jsonb_typeof\(value -> 'lots'\)/.test(code));
+  assert.match(fix, /lot_ctx_begin/, "lots still move with the goods");
+  assert.match(fix, /nextval\('public\.stock_transfer_no_seq'\)/, "STK-1 numbering kept");
+  // The lot test covers a plain-only transfer and cancelling both kinds.
+  const lotTest = read("supabase/tests/lot_outbound.sql");
+  assert.match(lotTest, /FAIL plain-only transfer lost its line/);
+  assert.match(lotTest, /cancel mixed transfer/);
+  assert.match(read("supabase/scripts/tenant1_preflight.sql"), /20261201130000_stock_transfer_plain_lines/);
+});
