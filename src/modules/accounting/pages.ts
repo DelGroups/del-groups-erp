@@ -17,6 +17,8 @@ export { default as PartnerStatementPanel } from "./components/partnerStatement/
 export { default as PartnerStatementLab } from "./components/partnerStatement/PartnerStatementLab";
 /** PARTNER_LEDGERS (LED-4): debtors, creditors, net and turnover per partner. */
 export { default as DebtorCreditorPage } from "./components/debtorReports/DebtorCreditorPage";
+/** OWNER_FUNDS (OWN-1): owner / founder money (capital, loans, drawings). */
+export { default as OwnerFundsPage } from "./components/ownerFunds/OwnerFundsPage";
 /** CASH_TRANSFERS (TR-1): transfers between cash and bank accounts. */
 export { default as CashTransfersPage } from "./components/cashTransfers/CashTransfersPage";
 export { default as CashTransferDetailPage } from "./components/cashTransfers/CashTransferDetailPage";

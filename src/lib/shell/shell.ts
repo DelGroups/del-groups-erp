@@ -106,10 +106,12 @@ export const SHELL_EXTRA_ITEMS = [
   { section: "finance", path: "/finance/guard", titleKey: "nav.items.accountingGuard", module: "accounting", icon: "ShieldCheck", flag: "accountingGuard" },
   // Transfers between cash and bank accounts (TR-1): only while CASH_TRANSFERS is on; the route needs can_view_finance.
   { section: "finance", path: "/cash-bank/transfers", titleKey: "nav.items.cashTransfers", module: "accounting", icon: "ArrowLeftRight", flag: "cashTransfers" },
+  // Owner / founder money (OWN-1): only while OWNER_FUNDS is on; the route needs can_view_finance.
+  { section: "finance", path: "/finance/owner-funds", titleKey: "nav.items.ownerFunds", module: "accounting", icon: "Landmark", flag: "ownerFunds" },
 ] as const;
 
 /** The extra items of the features that are on (items without a flag always). */
-export function extraItemsFor<E extends object>(extras: readonly E[], flags: { newCrm: boolean; newImports?: boolean; partnerLedgers?: boolean; lotTracking?: boolean; accountingGuard?: boolean; cashTransfers?: boolean }): E[] {
+export function extraItemsFor<E extends object>(extras: readonly E[], flags: { newCrm: boolean; newImports?: boolean; partnerLedgers?: boolean; lotTracking?: boolean; accountingGuard?: boolean; cashTransfers?: boolean; ownerFunds?: boolean }): E[] {
   return extras.filter((e) => {
     const flag = "flag" in e ? (e as { flag?: string }).flag : undefined;
     return (
@@ -119,7 +121,8 @@ export function extraItemsFor<E extends object>(extras: readonly E[], flags: { n
       (flag === "partnerLedgers" && flags.partnerLedgers === true) ||
       (flag === "lotTracking" && flags.lotTracking === true) ||
       (flag === "accountingGuard" && flags.accountingGuard === true) ||
-      (flag === "cashTransfers" && flags.cashTransfers === true)
+      (flag === "cashTransfers" && flags.cashTransfers === true) ||
+      (flag === "ownerFunds" && flags.ownerFunds === true)
     );
   });
 }

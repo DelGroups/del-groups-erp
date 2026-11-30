@@ -333,6 +333,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/cash_transfers.sql | tee "$RUNNER_TEMP/cash_transfers.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/cash_transfers.txt"
 
+      # Owner / founder money (OWN-1): capital, loans, repayments, drawings, refusals, cancel.
+      - name: Owner funds checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/owner_funds.sql | tee "$RUNNER_TEMP/owner_funds.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/owner_funds.txt"
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/pg.log" || true

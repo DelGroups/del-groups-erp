@@ -20,7 +20,7 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 const monthStart = (d: Date, shift = 0) => new Date(d.getFullYear(), d.getMonth() + shift, 1);
 
 /** Sources whose ledger lines are changed from their own module, never from the ledger (classic rule). */
-export const LOCKED_SOURCES = ["sale", "purchase", "production", "production_expense", "expense", "payroll", "employee_advance", "cash_transfer"] as const;
+export const LOCKED_SOURCES = ["sale", "purchase", "production", "production_expense", "expense", "payroll", "employee_advance", "cash_transfer", "owner_transaction"] as const;
 
 // ── Ledger ───────────────────────────────────────────────────────────────────
 
@@ -63,7 +63,7 @@ export function ledgerToRecord(row: Record<string, unknown>): LedgerRecord {
 }
 
 /** Ledger sources the classic list names (src/lib/finance/unifiedLedger), translated here. */
-export const LEDGER_SOURCES = ["production_expense", "production", "manual_expense", "expense", "storno", "purchase_invoice", "purchase", "customer_advance", "employee_advance", "payroll", "sale", "cash_transaction", "cash_transfer"] as const;
+export const LEDGER_SOURCES = ["production_expense", "production", "manual_expense", "expense", "storno", "purchase_invoice", "purchase", "customer_advance", "employee_advance", "payroll", "sale", "cash_transaction", "cash_transfer", "owner_transaction"] as const;
 
 export function ledgerDefinition(fetchers: Fetchers): ViewDefinition<LedgerRecord> {
   return {

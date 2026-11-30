@@ -238,6 +238,9 @@ union all
 select 'pending', '20261201100000_cash_transfers: transfers between cash and bank accounts (TR-1)',
        case when to_regclass('public.cash_transfers') is null or to_regprocedure('public.post_cash_transfer(jsonb)') is null then 'missing' else 'present' end
 union all
+select 'pending', '20261201120000_owner_funds: owner / founder capital, loans and drawings (OWN-1)',
+       case when to_regclass('public.owner_transactions') is null or to_regprocedure('public.post_owner_transaction(jsonb)') is null then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
