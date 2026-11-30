@@ -405,7 +405,7 @@ export default function StockTransferNewPage() {
             </div>
 
             {searchMessage ? (
-              <p role="alert" className="mb-3 text-sm font-medium text-rose-600">
+              <p role="alert" className="mb-3 text-sm font-medium text-[color:var(--erp-color-danger)]">
                 {searchMessage}
               </p>
             ) : null}
