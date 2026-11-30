@@ -235,6 +235,9 @@ union all
 select 'pending', '20261121150000_delivery_act_directors: director names for the delivery act',
        case when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'customers' and column_name = 'director_name') then 'missing' else 'present' end
 union all
+select 'pending', '20261201110000_stock_transfers_atomic: stock transfers numbered, cancellable (STK-1)',
+       case when to_regprocedure('public.cancel_stock_transfer(uuid, text, uuid)') is null then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

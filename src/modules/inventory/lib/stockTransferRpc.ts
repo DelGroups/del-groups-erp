@@ -8,9 +8,9 @@ import type { StockTransferLineInput, SubmitStockTransferPayload } from "./stock
 
 export type TransferPath = "rpc" | "legacy";
 
-/** Which path writes a transfer: the one-transaction function while lot tracking is on. */
-export function transferPath(lotTrackingEnabled: boolean): TransferPath {
-  return lotTrackingEnabled ? "rpc" : "legacy";
+/** Which path writes a transfer: the one-transaction function while lot tracking or STOCK_TRANSFERS_V2 (STK-1) is on. */
+export function transferPath(lotTrackingEnabled: boolean, stockTransfersV2 = false): TransferPath {
+  return lotTrackingEnabled || stockTransfersV2 ? "rpc" : "legacy";
 }
 
 const cleanLots = (lots: StockTransferLineInput["lots"]) =>
@@ -19,9 +19,16 @@ const cleanLots = (lots: StockTransferLineInput["lots"]) =>
     : [];
 
 /** p_payload of post_stock_transfer. A line sends "lots" only when lots were chosen. */
-export function transferRpcPayload(payload: SubmitStockTransferPayload, lines: readonly StockTransferLineInput[], referenceNumber: string) {
+export function transferRpcPayload(
+  payload: SubmitStockTransferPayload,
+  lines: readonly StockTransferLineInput[],
+  referenceNumber: string | null,
+  idempotencyKey: string | null = null
+) {
   return {
+    // STK-1: null = the database numbers it from its sequence (TRN-<year>-<6 digits>).
     reference_number: referenceNumber,
+    idempotency_key: idempotencyKey,
     from_warehouse_id: payload.from_warehouse_id,
     to_warehouse_id: payload.to_warehouse_id,
     transfer_date: payload.transfer_date,
@@ -50,6 +57,13 @@ export function isMissingRpc(error: { code?: string; message?: string } | null |
 }
 
 /** The transfer id of post_stock_transfer's answer ({success, transfer_id, reference_number}). */
+/** The number post_stock_transfer gave the document (STK-1 numbers it itself). */
+export function transferNumberFromRpc(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const no = (data as Record<string, unknown>).reference_number;
+  return typeof no === "string" && no ? no : null;
+}
+
 export function transferIdFromRpc(data: unknown): string | null {
   if (!data || typeof data !== "object") return null;
   const id = (data as Record<string, unknown>).transfer_id;

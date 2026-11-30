@@ -1,9 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { handleOptions } from "@/lib/apiSecurity";
 import { requirePermissionApi } from "@/lib/auth/apiAuth";
+import { resolveEffectiveAccess } from "@/lib/auth/permissionMatrix";
 import { submitStockTransfer, transferPath, type SubmitStockTransferPayload } from "@/modules/inventory";
 import { requireModuleApi } from "@/lib/modules/server";
 import { isLotTrackingEnabled } from "@/lib/features/lotTracking";
+import { isStockTransfersV2Enabled, warehousesInScope } from "@/lib/features/stockTransfersV2";
 
 export const runtime = "nodejs";
 
@@ -24,14 +26,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Sorğu formatı yanlışdır" }, { status: 400 });
   }
 
-  // LOT-3: with LOT_TRACKING on, one database transaction (post_stock_transfer) with the chosen
-  // lots; off, the old path, and the lines' "lots" key is ignored.
+  // STK-1: with STOCK_TRANSFERS_V2 on, both warehouses must be in the user's warehouse scope, and the
+  // database numbers the document (sequence) and keeps the idempotency key.
+  const v2 = isStockTransfersV2Enabled();
+  if (v2) {
+    const access = resolveEffectiveAccess(auth.profile);
+    if (!warehousesInScope({ isAdmin: access.isAdmin, allowed: access.scopes.allowed_warehouses, from: body.from_warehouse_id, to: body.to_warehouse_id })) {
+      return NextResponse.json({ success: false, error: "Bu anbarlarla işləmək icazəniz yoxdur" }, { status: 403 });
+    }
+  }
+
+  // LOT-3 / STK-1: with LOT_TRACKING or STOCK_TRANSFERS_V2 on, one database transaction
+  // (post_stock_transfer); off, the old path, and the lines' "lots" key is ignored.
   const result = await submitStockTransfer(
     {
       ...body,
       created_by: auth.user?.id ?? null,
+      idempotency_key: v2 && typeof body.idempotency_key === "string" ? body.idempotency_key.slice(0, 100) : null,
     },
-    { atomic: transferPath(isLotTrackingEnabled()) === "rpc" }
+    { atomic: transferPath(isLotTrackingEnabled(), v2) === "rpc", databaseNumber: v2 }
   );
 
   if (!result.success) {

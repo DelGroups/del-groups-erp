@@ -32,6 +32,8 @@ export interface SubmitStockTransferPayload {
   notes?: string;
   items: StockTransferLineInput[];
   created_by?: string | null;
+  /** STK-1: made when the form opens; a double click makes one transfer. */
+  idempotency_key?: string | null;
 }
 
 export interface StockTransferPrintLine {

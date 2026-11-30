@@ -27,6 +27,9 @@ import { useUiStandard } from "@/design-system/components";
 import { LineGrid, LineNumberCell, LineText, type LineCellContext } from "@/components/line-grid";
 import { LotAutoText, LotPicker } from "./LotPicker";
 import { useLotTracking } from "./LotTrackingFlag";
+import { useStockTransfersV2 } from "./stockTransfers/StockTransfersV2Flag";
+import { stockTransferHref } from "../lib/stockTransferList";
+import { useRouter } from "next/navigation";
 import { followQuantity, lotsPayload } from "../lib/lotPicker";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { codeName } from "@/components/lists/standardGridLogic";
@@ -65,6 +68,13 @@ export default function StockTransferNewPage() {
   const [transferDate, setTransferDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState("");
   const [referenceNumber] = useState(() => generateStockTransferDocumentNumber());
+  // STK-1 (STOCK_TRANSFERS_V2): the database numbers the document; one key per form (double-click safe);
+  // after saving, the document page opens.
+  const v2 = useStockTransfersV2();
+  const router = useRouter();
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
+  );
   const [lines, setLines] = useState<StockTransferLineInput[]>([]);
   const [barcodeInput, setBarcodeInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -185,7 +195,8 @@ export default function StockTransferNewPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          reference_number: referenceNumber,
+          reference_number: v2 ? undefined : referenceNumber,
+          ...(v2 ? { idempotency_key: idempotencyKey } : {}),
           from_warehouse_id: fromWarehouseId,
           to_warehouse_id: toWarehouseId,
           transfer_date: transferDate,
@@ -203,6 +214,7 @@ export default function StockTransferNewPage() {
       const payload = (await response.json()) as {
         success?: boolean;
         error?: string;
+        transferId?: string;
         print?: StockTransferPrintData;
       };
 
@@ -212,6 +224,11 @@ export default function StockTransferNewPage() {
       }
 
       showSuccess(t("stockTransfer.success"));
+      if (v2 && payload.transferId) {
+        router.push(stockTransferHref(payload.transferId));
+        return;
+      }
+      if (v2) setIdempotencyKey(`${Date.now()}-${Math.random()}`);
       setLines([]);
       setNotes("");
       if (payload.print) setPrintData(payload.print);
