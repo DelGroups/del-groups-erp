@@ -637,6 +637,14 @@ export const ruMessages: Messages = {
     notesPlaceholder: "Необязательное примечание",
     scanBarcode: "Штрихкод / поиск",
     scanPlaceholder: "Сканируйте штрихкод и нажмите Enter",
+
+    pickProduct: "Выберите товар (название, код или штрихкод)",
+
+    lineNeedsProduct: "В этой строке не выбран товар",
+
+    searchNotFound: "На складе-источнике не найден товар по запросу \"{text}\"",
+
+    searchChoose: "Найдено несколько товаров; выберите один",
     addByBarcode: "Добавить",
     addRow: "Добавить строку",
     colProduct: "Товар / деталь",

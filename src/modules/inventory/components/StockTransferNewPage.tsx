@@ -16,6 +16,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import {
   loadWarehousesForTransfer,
   resolveTransferBarcode,
+  searchProductsInWarehouse,
   type StockTransferLineInput,
   type StockTransferPrintData,
 } from "../lib/stockTransfer";
@@ -24,7 +25,9 @@ import type { Warehouse } from "@/types/database.types";
 import { generateStockTransferDocumentNumber } from "@/types/database.types";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { useUiStandard } from "@/design-system/components";
-import { LineGrid, LineNumberCell, LineText, type LineCellContext } from "@/components/line-grid";
+import { LineGrid, LineNumberCell, LineProductCell, LineText, type LineCellContext } from "@/components/line-grid";
+import { applyPickedProduct, isLineMissingProduct, pickedFromRecord, searchOutcome, TRANSFERABLE_PRODUCT_WHERE } from "../lib/stockTransferLines";
+import type { Product } from "@/types/database.types";
 import { LotAutoText, LotPicker } from "./LotPicker";
 import { useLotTracking } from "./LotTrackingFlag";
 import { useStockTransfersV2 } from "./stockTransfers/StockTransfersV2Flag";
@@ -77,6 +80,9 @@ export default function StockTransferNewPage() {
   );
   const [lines, setLines] = useState<StockTransferLineInput[]>([]);
   const [barcodeInput, setBarcodeInput] = useState("");
+  // STK-2: a name / code typed in the search box: several matches are listed to choose from; none = a visible message.
+  const [searchMatches, setSearchMatches] = useState<Product[]>([]);
+  const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const barcodeRef = useRef<HTMLInputElement>(null);
 
@@ -130,14 +136,59 @@ export default function StockTransferNewPage() {
     [lines]
   );
 
+  // STK-2: a product chosen in a line's product cell (search by name, code or barcode).
+  const pickOnLine = async (lineId: string, record: Record<string, unknown> | null) => {
+    if (!record) return;
+    const stock = fromWarehouseId && typeof record.id === "string" ? await fetchTransferSourceStock(record.id, fromWarehouseId) : 0;
+    const picked = pickedFromRecord(record, stock);
+    if (!picked) return;
+    setLines((prev) => applyPickedProduct(prev, lineId, picked));
+  };
+
+  const addFromSearch = async (product: Product) => {
+    const stock = fromWarehouseId ? await fetchTransferSourceStock(product.id, fromWarehouseId) : 0;
+    addResolvedLine({
+      product_id: product.id,
+      product_code: product.code || "",
+      product_name: product.name,
+      unit: product.unit || "Ədəd",
+      barcode: product.barcode || null,
+      offcut_id: null,
+      quantity: 1,
+      available_stock: stock,
+    });
+    setSearchMatches([]);
+    setSearchMessage(null);
+    setBarcodeInput("");
+    barcodeRef.current?.focus();
+  };
+
   const handleBarcodeSubmit = async () => {
+    setSearchMessage(null);
+    setSearchMatches([]);
     if (!fromWarehouseId) {
       showError(t("stockTransfer.selectSourceWarehouse"));
+      setSearchMessage(t("stockTransfer.selectSourceWarehouse"));
       return;
     }
-    const result = await resolveTransferBarcode(barcodeInput, fromWarehouseId);
+    const text = barcodeInput.trim();
+    if (!text) return;
+    const result = await resolveTransferBarcode(text, fromWarehouseId);
     if (!result.ok || !result.line) {
-      showError(result.error || t("common.error"));
+      // STK-2: no exact barcode: search the source warehouse's products by name or code.
+      const found = (await searchProductsInWarehouse(fromWarehouseId, text)).filter((p) => !p.is_composite);
+      const outcome = searchOutcome(found);
+      if (outcome.kind === "one") {
+        await addFromSearch(outcome.match);
+        return;
+      }
+      if (outcome.kind === "many") {
+        setSearchMatches([...outcome.matches]);
+        return;
+      }
+      const message = t("stockTransfer.searchNotFound", { text });
+      setSearchMessage(message);
+      showError(message);
       return;
     }
     addResolvedLine({
@@ -353,6 +404,38 @@ export default function StockTransferNewPage() {
               )}
             </div>
 
+            {searchMessage ? (
+              <p role="alert" className="mb-3 text-sm font-medium text-rose-600">
+                {searchMessage}
+              </p>
+            ) : null}
+            {searchMatches.length > 0 ? (
+              <div className="mb-4 rounded-[var(--erp-radius-md)] border border-[color:var(--erp-border-default)]">
+                <div className="flex items-center justify-between border-b border-[color:var(--erp-border-default)] px-3 py-2 text-xs text-app-muted">
+                  <span id="stock-transfer-search-choose">{t("stockTransfer.searchChoose")}</span>
+                  <Button type="button" appearance="text" size="sm" onClick={() => setSearchMatches([])}>
+                    {t("common.close")}
+                  </Button>
+                </div>
+                <ul aria-labelledby="stock-transfer-search-choose" className="max-h-64 overflow-auto">
+                  {searchMatches.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-app-card-hover focus:bg-app-card-hover focus:outline-none"
+                        onClick={() => void addFromSearch(p)}
+                      >
+                        <span>{codeName(p.code || "", p.name)}</span>
+                        <span className="font-mono text-xs text-app-muted">
+                          {formatQuantity(Number((p as Product & { stock?: number }).stock ?? 0), locale)} {p.unit || ""}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {uiStandard ? (
               <LineGrid<StockTransferLineInput>
                 id="stock-transfer-lines"
@@ -364,7 +447,27 @@ export default function StockTransferNewPage() {
                 onAddLine={() => setLines((prev) => [...prev, createEmptyLine()])}
                 onRemove={(index) => removeLine(lines[index].id)}
                 columns={[
-                  { key: "product", header: t("stockTransfer.colProduct"), width: 260, cell: (line) => <LineText>{codeName(line.product_code, line.product_name)}</LineText> },
+                  {
+                    key: "product",
+                    header: t("stockTransfer.colProduct"),
+                    width: 280,
+                    // STK-2: an empty line gets a product search; a filled line can change its product (offcut lines keep theirs).
+                    error: (line) => (isLineMissingProduct(line) ? t("stockTransfer.lineNeedsProduct") : null),
+                    cell: (line, ctx) =>
+                      line.offcut_id ? (
+                        <LineText>{codeName(line.product_code, line.product_name)}</LineText>
+                      ) : (
+                        <LineProductCell
+                          value={line.product_id || null}
+                          selectedLabel={line.product_id ? codeName(line.product_code, line.product_name) : undefined}
+                          placeholder={t("stockTransfer.pickProduct")}
+                          ctx={ctx}
+                          where={TRANSFERABLE_PRODUCT_WHERE}
+                          autoOpen={!line.product_id}
+                          onChange={(_id, record) => void pickOnLine(line.id, record as Record<string, unknown> | null)}
+                        />
+                      ),
+                  },
                   { key: "barcode", header: t("stockTransfer.colBarcode"), type: "code", cell: (line) => <LineText muted>{line.barcode || "—"}</LineText> },
                   { key: "unit", header: t("stockTransfer.colUnit"), type: "code", width: 88, cell: (line) => <LineText muted>{line.unit}</LineText> },
                   { key: "available", header: t("stockTransfer.colAvailable"), type: "number", cell: (line) => <LineText>{formatQuantity(line.available_stock, locale)}</LineText> },
@@ -428,8 +531,22 @@ export default function StockTransferNewPage() {
                       <tr key={line.id} className="border-t border-[color:var(--erp-border-default)]">
                         <td className="px-3 py-2">{index + 1}</td>
                         <td className="px-3 py-2">
-                          <div className="font-medium">{line.product_name || "—"}</div>
-                          <div className="text-xs text-app-muted font-mono">{line.product_code}</div>
+                          {line.product_id ? (
+                            <>
+                              <div className="font-medium">{line.product_name}</div>
+                              <div className="text-xs text-app-muted font-mono">{line.product_code}</div>
+                            </>
+                          ) : (
+                            <EntityLookup
+                              entity="product"
+                              value={null}
+                              where={TRANSFERABLE_PRODUCT_WHERE}
+                              placeholder={t("stockTransfer.pickProduct")}
+                              aria-label={t("stockTransfer.colProduct")}
+                              invalid
+                              onChange={(_id, record) => void pickOnLine(line.id, record as Record<string, unknown> | null)}
+                            />
+                          )}
                         </td>
                         <td className="px-3 py-2 font-mono text-xs">{line.barcode || "—"}</td>
                         <td className="px-3 py-2">{line.unit}</td>
