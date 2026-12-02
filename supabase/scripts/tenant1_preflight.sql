@@ -238,6 +238,9 @@ union all
 select 'pending', '20261201110000_stock_transfers_atomic: stock transfers numbered, cancellable (STK-1)',
        case when to_regprocedure('public.cancel_stock_transfer(uuid, text, uuid)') is null then 'missing' else 'present' end
 union all
+select 'pending', '20261201130000_stock_transfer_plain_lines: transfer keeps lines without chosen lots (STK-3)',
+       case when coalesce(pg_get_functiondef(to_regprocedure('public.post_stock_transfer(jsonb)')), '') like '%NOT COALESCE(jsonb_typeof(value -> ''lots'')%' then 'present' else 'missing' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
