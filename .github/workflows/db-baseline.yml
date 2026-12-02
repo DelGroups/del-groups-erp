@@ -327,6 +327,18 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/delivery_act_directors.sql | tee "$RUNNER_TEMP/delivery_act.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/delivery_act.txt"
 
+      # Transfers between cash and bank accounts (TR-1): post, fee, refusals, scope, guard on legs, cancel.
+      - name: Cash transfer checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/cash_transfers.sql | tee "$RUNNER_TEMP/cash_transfers.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/cash_transfers.txt"
+
+      # Owner / founder money (OWN-1): capital, loans, repayments, drawings, refusals, cancel.
+      - name: Owner funds checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/owner_funds.sql | tee "$RUNNER_TEMP/owner_funds.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/owner_funds.txt"
+
       # Stock transfers (STK-1): sequence numbers, idempotency, merged lines, refusals, back-dating, cancel.
       - name: Stock transfer checks
         run: |

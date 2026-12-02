@@ -50,6 +50,9 @@ import { getPublicCompanyInfo } from "@/lib/company/server";
 import { CompanyInfoProvider } from "@/hooks/useCompanyProfile";
 import { EnabledModulesProvider } from "@/hooks/useEnabledModules";
 import { getEnabledModules } from "@/lib/modules/server";
+import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
+import { CashTransfersProvider, OwnerFundsProvider } from "@/modules/accounting";
+import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
 import { StockTransfersV2Provider } from "@/modules/inventory";
 
@@ -154,6 +157,10 @@ export default async function RootLayout({
                           <AccountingGuardProvider enabled={isAccountingGuardEnabled()} ai={isGuardAgentFlagOn()}>
                           {/* ASSISTANT_V2 (AST-2): the new assistant panel and avatar, admins unless ASSISTANT_V2_AUDIENCE=all. */}
                           <AssistantProvider value={{ enabled: isAssistantV2On(), audience: assistantAudience() }}>
+                          {/* CASH_TRANSFERS (TR-1): money transfers between cash and bank accounts. */}
+                          <CashTransfersProvider enabled={isCashTransfersEnabled()}>
+                          {/* OWNER_FUNDS (OWN-1): owner / founder money. */}
+                          <OwnerFundsProvider enabled={isOwnerFundsEnabled()}>
                           {/* STOCK_TRANSFERS_V2 (STK-1): transfer list, document page and cancel. */}
                           <StockTransfersV2Provider enabled={isStockTransfersV2Enabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
@@ -165,6 +172,8 @@ export default async function RootLayout({
                             <LegacyModalEscape />
                             <TableColumnResizer />
                           </StockTransfersV2Provider>
+                          </OwnerFundsProvider>
+                          </CashTransfersProvider>
                           </AssistantProvider>
                           </AccountingGuardProvider>
                           </LotTrackingProvider>

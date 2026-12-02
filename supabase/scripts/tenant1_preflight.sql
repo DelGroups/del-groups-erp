@@ -235,6 +235,12 @@ union all
 select 'pending', '20261121150000_delivery_act_directors: director names for the delivery act',
        case when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'customers' and column_name = 'director_name') then 'missing' else 'present' end
 union all
+select 'pending', '20261201100000_cash_transfers: transfers between cash and bank accounts (TR-1)',
+       case when to_regclass('public.cash_transfers') is null or to_regprocedure('public.post_cash_transfer(jsonb)') is null then 'missing' else 'present' end
+union all
+select 'pending', '20261201120000_owner_funds: owner / founder capital, loans and drawings (OWN-1)',
+       case when to_regclass('public.owner_transactions') is null or to_regprocedure('public.post_owner_transaction(jsonb)') is null then 'missing' else 'present' end
+union all
 select 'pending', '20261201110000_stock_transfers_atomic: stock transfers numbered, cancellable (STK-1)',
        case when to_regprocedure('public.cancel_stock_transfer(uuid, text, uuid)') is null then 'missing' else 'present' end
 union all
