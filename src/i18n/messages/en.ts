@@ -642,6 +642,14 @@ export const enMessages: Messages = {
     notesPlaceholder: "Optional notes",
     scanBarcode: "Barcode / search",
     scanPlaceholder: "Scan barcode and press Enter",
+
+    pickProduct: "Choose a product (name, code or barcode)",
+
+    lineNeedsProduct: "No product chosen on this line",
+
+    searchNotFound: "No product found in the source warehouse for \"{text}\"",
+
+    searchChoose: "Several products found; choose one",
     addByBarcode: "Add",
     addRow: "Add row",
     colProduct: "Product / piece",

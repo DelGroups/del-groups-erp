@@ -640,6 +640,14 @@ export const azMessages = {
     notesPlaceholder: "Əlavə qeyd (istəyə bağlı)",
     scanBarcode: "Barkod / axtarış",
     scanPlaceholder: "Barkodu skan edin və Enter basın",
+
+    pickProduct: "Məhsul seçin (ad, kod və ya barkod)",
+
+    lineNeedsProduct: "Bu sətirdə məhsul seçilməyib",
+
+    searchNotFound: "\"{text}\" üzrə çıxış anbarında məhsul tapılmadı",
+
+    searchChoose: "Bir neçə məhsul tapıldı; birini seçin",
     addByBarcode: "Əlavə et",
     addRow: "Sətir əlavə et",
     colProduct: "Məhsul / Hissə",
