@@ -18,7 +18,7 @@ import {
   type MixedDimensionalSaleMode,
 } from "@/lib/polywood/processMixedDimensionalSale";
 import type { OfficialDocumentFields } from "@/lib/finance/officialTransaction";
-import { persistSaleOfficialFields } from "@/lib/finance/officialTransaction";
+import { persistSaleOfficialFields, saleOfficialHeaderFields } from "@/lib/finance/officialTransaction";
 import type { SaleInsert, SaleItem, SalePayment } from "@/types/database.types";
 import { toSalePaymentsJson } from "@/types/database.types";
 import type { SalesCurrency, SalesPaymentType } from "@/lib/invoices/invoiceStatus";
@@ -246,6 +246,8 @@ function buildRpcPayload(payload: SubmitSalePayload, validItems: SaleItem[]) {
       currency_breakdown: payload.currencyBreakdown || {},
       additional_expenses_total: sumDocumentAdditionalExpenses(payload.additionalExpenses || []),
       status: payload.mode === "draft" ? "draft" : "posted",
+      // The official fields travel with the draft, so posting never leaves them out (FIX-2).
+      ...(payload.officialFields ? saleOfficialHeaderFields(payload.officialFields) : {}),
     },
     items: validItems.map((item) => mapSaleItemToRpcPayload(item, decrementStock)),
     payments: payload.payments.map((pay) => ({
@@ -355,7 +357,8 @@ async function persistOfficialAndCommissions(
   saleId: string,
   docNo: string,
   validItems: SaleItem[],
-  runAfterSave: boolean
+  runAfterSave: boolean,
+  officialSavedWithDraft = true
 ): Promise<SubmitSaleResult | null> {
   if (runAfterSave && payload.afterSave) {
     await payload.afterSave({
@@ -367,7 +370,8 @@ async function persistOfficialAndCommissions(
     });
   }
 
-  if (payload.officialFields) {
+  // save_sales_invoice_draft already stored them; only the legacy immediate path writes them afterwards.
+  if (payload.officialFields && !officialSavedWithDraft) {
     const persisted = await persistSaleOfficialFields(saleId, payload.officialFields);
     if (!persisted.ok) {
       return {
@@ -605,7 +609,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     }
   }
 
-  const officialError = await persistOfficialAndCommissions(payload, saleId, docNo, validItems, true);
+  const officialError = await persistOfficialAndCommissions(payload, saleId, docNo, validItems, true, false);
   if (officialError) return officialError;
 
   return { success: true, saleId, docNo, status: "posted" };
