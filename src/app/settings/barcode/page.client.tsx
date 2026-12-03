@@ -66,10 +66,7 @@ function ToggleRow({
 }
 
 export default function BarcodeSettingsPage() {
-  const settingsV2 = useSettingsV2();
   const router = useRouter();
-  const { t } = useI18n();
-  const { can } = useAuth();
 
   useEffect(() => {
     if (!isBarcodeModuleEnabled()) {
@@ -80,6 +77,14 @@ export default function BarcodeSettingsPage() {
   if (!isBarcodeModuleEnabled()) {
     return null;
   }
+  return <BarcodeSettingsContent />;
+}
+
+/** The page itself; only mounted when the barcode module is on, so its hooks always run in the same order. */
+function BarcodeSettingsContent() {
+  const settingsV2 = useSettingsV2();
+  const { t } = useI18n();
+  const { can } = useAuth();
   const canManage = can("can_manage_settings");
   const branding = useCompanyBranding();
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();

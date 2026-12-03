@@ -1,5 +1,6 @@
 import { resolveProductionExpenseCategoryStorage } from "./expenseSupport";
 import { missingColumnFromError } from "./safeQuery";
+import type { InsertReturningIdClient } from "./materialInsert";
 
 /** Live production_materials columns — price pair + workflow fields used by RPC and UI. */
 export const PRODUCTION_MATERIAL_LIVE_COLUMNS = [
@@ -226,12 +227,11 @@ export function buildProductionExpenseInsertPayload(
 }
 
 /** Insert with column-drop retry for mismatched production_expenses schemas. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function insertProductionExpenseRow(
-  admin: { from: (table: string) => any },
+  admin: InsertReturningIdClient,
   source: ProductionExpenseInsertSource
 ): Promise<{ data: { id: string } | null; error: string | null }> {
-  let payload = { ...buildProductionExpenseInsertPayload(source) };
+  const payload = { ...buildProductionExpenseInsertPayload(source) };
 
   for (let attempt = 0; attempt < 12; attempt++) {
     const { data, error } = await admin
@@ -265,8 +265,7 @@ function isCategoryConstraintError(message?: string | null): boolean {
 }
 
 export async function insertProductionExpenseRowWithCategoryFallback(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  admin: { from: (table: string) => any },
+  admin: InsertReturningIdClient,
   source: ProductionExpenseInsertSource
 ): Promise<{ data: { id: string } | null; error: string | null }> {
   const categoryCandidates = Array.from(

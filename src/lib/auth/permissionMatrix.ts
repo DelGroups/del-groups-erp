@@ -54,20 +54,20 @@ const LEGACY_ALIAS: Partial<Record<PermissionKey, PermissionKey>> = {
 };
 
 const PATH_TO_LEGACY: Record<string, PermissionKey> = {};
-for (const module of GRANULAR_PERMISSION_MODULES) {
-  for (const perm of module.permissions) {
+for (const permModule of GRANULAR_PERMISSION_MODULES) {
+  for (const perm of permModule.permissions) {
     if (perm.legacyKey) {
-      PATH_TO_LEGACY[`${module.id}.${perm.key}`] = perm.legacyKey;
+      PATH_TO_LEGACY[`${permModule.id}.${perm.key}`] = perm.legacyKey;
     }
   }
 }
 
 export function createEmptyMatrix(): PermissionMatrix {
   const matrix: PermissionMatrix = {};
-  for (const module of GRANULAR_PERMISSION_MODULES) {
-    matrix[module.id] = {};
-    for (const perm of module.permissions) {
-      matrix[module.id][perm.key] = false;
+  for (const permModule of GRANULAR_PERMISSION_MODULES) {
+    matrix[permModule.id] = {};
+    for (const perm of permModule.permissions) {
+      matrix[permModule.id][perm.key] = false;
     }
   }
   return matrix;
@@ -75,10 +75,10 @@ export function createEmptyMatrix(): PermissionMatrix {
 
 export function matrixFromLegacyPermissions(flat: PermissionMap): PermissionMatrix {
   const matrix = createEmptyMatrix();
-  for (const module of GRANULAR_PERMISSION_MODULES) {
-    for (const perm of module.permissions) {
+  for (const permModule of GRANULAR_PERMISSION_MODULES) {
+    for (const perm of permModule.permissions) {
       if (!perm.legacyKey) continue;
-      matrix[module.id][perm.key] = flat[perm.legacyKey] === true;
+      matrix[permModule.id][perm.key] = flat[perm.legacyKey] === true;
     }
   }
   return matrix;
@@ -86,9 +86,9 @@ export function matrixFromLegacyPermissions(flat: PermissionMap): PermissionMatr
 
 export function legacyFromMatrix(matrix: PermissionMatrix): PermissionMap {
   const flat = createPermissionMap(false);
-  for (const module of GRANULAR_PERMISSION_MODULES) {
-    const modulePerms = matrix[module.id] || {};
-    for (const perm of module.permissions) {
+  for (const permModule of GRANULAR_PERMISSION_MODULES) {
+    const modulePerms = matrix[permModule.id] || {};
+    for (const perm of permModule.permissions) {
       if (!perm.legacyKey) continue;
       if (modulePerms[perm.key]) flat[perm.legacyKey] = true;
     }
@@ -102,11 +102,11 @@ export function parseStoredPermissions(raw: unknown): { flat: PermissionMap; mat
   const flat = normalizePermissions(raw);
   if (storedMatrix && typeof storedMatrix === "object") {
     const matrix = createEmptyMatrix();
-    for (const module of GRANULAR_PERMISSION_MODULES) {
-      const modulePerms = storedMatrix[module.id];
+    for (const permModule of GRANULAR_PERMISSION_MODULES) {
+      const modulePerms = storedMatrix[permModule.id];
       if (!modulePerms) continue;
-      for (const perm of module.permissions) {
-        matrix[module.id][perm.key] = modulePerms[perm.key] === true;
+      for (const perm of permModule.permissions) {
+        matrix[permModule.id][perm.key] = modulePerms[perm.key] === true;
       }
     }
     return { flat, matrix };
@@ -252,9 +252,9 @@ export function filterAccountsByScope<T extends { id: string }>(
 
 export function countGrantedInMatrix(matrix: PermissionMatrix): number {
   let count = 0;
-  for (const module of GRANULAR_PERMISSION_MODULES) {
-    for (const perm of module.permissions) {
-      if (matrix[module.id]?.[perm.key]) count += 1;
+  for (const permModule of GRANULAR_PERMISSION_MODULES) {
+    for (const perm of permModule.permissions) {
+      if (matrix[permModule.id]?.[perm.key]) count += 1;
     }
   }
   return count;

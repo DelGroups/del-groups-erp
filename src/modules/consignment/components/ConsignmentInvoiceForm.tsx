@@ -51,6 +51,18 @@ interface PaymentRow {
   amount: number;
 }
 
+/** A customer, employee, warehouse, account or product row as this form reads it (select *). */
+type LookupRow = {
+  id: string;
+  name?: string | null;
+  full_name?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  voen?: string | null;
+  sell_price?: number | null;
+  [column: string]: unknown;
+};
+
 export default function UniversalInvoiceForm({
   isOpen,
   onClose,
@@ -63,14 +75,14 @@ export default function UniversalInvoiceForm({
   const [docNo] = useState("SS-2026-77154");
   const [docDate, setDocDate] = useState(new Date().toISOString().split("T")[0]);
 
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [employees, setEmployees] = useState<any[]>([]);
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [productsList, setProductsList] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<LookupRow[]>([]);
+  const [employees, setEmployees] = useState<LookupRow[]>([]);
+  const [warehouses, setWarehouses] = useState<LookupRow[]>([]);
+  const [accounts, setAccounts] = useState<LookupRow[]>([]);
+  const [productsList, setProductsList] = useState<LookupRow[]>([]);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
-  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<LookupRow | null>(null);
   const [selectedSellerId, setSelectedSellerId] = useState("");
   const [defaultWarehouseId, setDefaultWarehouseId] = useState("");
 
@@ -109,13 +121,7 @@ export default function UniversalInvoiceForm({
 
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchInitialData();
-    }
-  }, [isOpen]);
-
-  const fetchInitialData = async () => {
+  async function fetchInitialData() {
     const { data: cust } = await supabase.from("customers").select("*");
     if (cust) setCustomers(cust);
 
@@ -140,10 +146,16 @@ export default function UniversalInvoiceForm({
     if (prod) setProductsList(prod);
   };
 
+  useEffect(() => {
+    if (isOpen) {
+      fetchInitialData();
+    }
+  }, [isOpen]);
+
   /** `record`: a customer picked or just created in the lookup (not in `customers` yet). */
   const handleCustomerChange = (id: string, record?: Record<string, unknown> | null) => {
     setSelectedCustomerId(id);
-    const cust = record ?? customers.find((c) => c.id === id);
+    const cust = (record as LookupRow | null | undefined) ?? customers.find((c) => c.id === id);
     setSelectedCustomer(cust || null);
     if (cust && cust.address) setDeliveryAddress(cust.address);
   };
@@ -167,7 +179,7 @@ export default function UniversalInvoiceForm({
     }
   };
 
-  const handleItemChange = (id: string, field: keyof ProductRow, value: any) => {
+  const handleItemChange = (id: string, field: keyof ProductRow, value: string | number) => {
     setItems((prev) =>
       prev.map((row) => {
         if (row.id === id) {
@@ -239,8 +251,8 @@ export default function UniversalInvoiceForm({
       showSuccess("Faktura uğurla yadda saxlanıldı!");
       if (onSuccess) onSuccess();
       onClose();
-    } catch (err: any) {
-      showError(formatRpcError(err.message, t));
+    } catch (err: unknown) {
+      showError(formatRpcError(err instanceof Error ? err.message : String(err), t));
     }
     setSaving(false);
   };

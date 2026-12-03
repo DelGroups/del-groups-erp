@@ -195,7 +195,7 @@ begin
   -- Passes: T-12. Both legs and the header move.
   p := public.preview_document_date_change('stock_transfer', tr, t - 12);
   if not (p->>'ok')::boolean or (p->'affected'->>'stock_moves')::int <> 2 then raise exception 'FAIL tr T-12: %', p; end if;
-  r := public.apply_document_date_change('stock_transfer', tr, t - 12, 'Truck left two days earlier');
+  r := public.apply_document_date_change('stock_transfer', tr, t - 12, 'Truck left two days earlier', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL tr apply: %', r; end if;
   if (select transfer_date from public.stock_transfers where id = tr) <> t - 12 then raise exception 'FAIL tr header'; end if;
   if exists (select 1 from public.stock_movements where reference_id = tr and pg_temp.day(created_at) <> t - 12) then raise exception 'FAIL tr legs'; end if;
@@ -240,7 +240,7 @@ begin
   p := public.preview_document_date_change('inventory_writeoff', wo, t - 35);
   if (p->>'ok')::boolean or not ('stock_negative' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL wo blocked: %', p; end if;
   -- Passes: T-4 (its movement was typed in today: it moves to T-4 too).
-  r := public.apply_document_date_change('inventory_writeoff', wo, t - 4, 'Damage found on the 4th');
+  r := public.apply_document_date_change('inventory_writeoff', wo, t - 4, 'Damage found on the 4th', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL wo apply: %', r; end if;
   if (select writeoff_date from public.inventory_writeoffs where id = wo) <> t - 4 then raise exception 'FAIL wo header'; end if;
   if exists (select 1 from public.stock_movements where reference_id = wo and pg_temp.day(created_at) <> t - 4) then raise exception 'FAIL wo movement'; end if;
@@ -258,7 +258,7 @@ begin
   p := public.preview_document_date_change('inventory_count', cn, t - 25);
   if (p->>'ok')::boolean or not ('inventory_count_between' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL cn R8: %', p; end if;
   -- Passes: T-2, through the F2 date rule.
-  r := public.apply_document_date_change('inventory_count', cn, t - 2, 'Count finished the next morning');
+  r := public.apply_document_date_change('inventory_count', cn, t - 2, 'Count finished the next morning', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL cn apply: %', r; end if;
   if (select count_date from public.inventory_counts where id = cn) <> t - 2 then raise exception 'FAIL cn header'; end if;
   if exists (select 1 from public.stock_movements where reference_id = cn and pg_temp.day(created_at) <> t - 2) then raise exception 'FAIL cn movement'; end if;
@@ -299,7 +299,7 @@ begin
   p := public.preview_document_date_change('import_receipt', ir, t - 18);
   if not (p->>'ok')::boolean or not ('fx_rate_kept' = any (pg_temp.codes(p, 'warnings'))) then raise exception 'FAIL ir T-18: %', p; end if;
   begin
-    perform public.apply_document_date_change('import_receipt', ir, t - 18, 'test');
+    perform public.apply_document_date_change('import_receipt', ir, t - 18, 'test', '{}', array['other_month']);
     raise exception 'FAIL ir unticked W3 accepted';
   exception when invalid_parameter_value then null;
   end;
@@ -349,7 +349,7 @@ begin
   p := public.preview_document_date_change('stock_transfer', (select id from di_ids where k = 'tr'), public.document_today() - 11);
   if not ('not_admin' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL R1: %', p; end if;
   begin
-    perform public.apply_document_date_change('inventory_writeoff', (select id from di_ids where k = 'wo'), public.document_today() - 5, 'test');
+    perform public.apply_document_date_change('inventory_writeoff', (select id from di_ids where k = 'wo'), public.document_today() - 5, 'test', '{}', array['other_month']);
     raise exception 'FAIL R1 apply allowed for a non-admin';
   exception when insufficient_privilege then null;
   end;

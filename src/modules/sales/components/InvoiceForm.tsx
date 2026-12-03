@@ -504,58 +504,7 @@ export default function UniversalInvoiceForm({
 
   const defaultWarehouse = warehouses[0];
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const prefix = polywoodOnly ? "SPW" : "SS";
-    const year = new Date().getFullYear();
-    setDocNo(`${prefix}-${year}-.....`);
-    setDocDate(new Date().toISOString().slice(0, 10));
-    setSelectedCustomerId("");
-    setSelectedCustomer(null);
-    setSelectedSellerId("");
-    setSellerName("");
-    setDeliveryAddress("");
-    setDeliveryType("free");
-    setDeliveryFee(0);
-    setNotes("");
-    setSavedSaleId(draftId || null);
-    setDocumentStatus("draft");
-    setPaymentType("cash");
-    setDueDate("");
-    setCreditLimit(0);
-    setOpenReceivables(0);
-    setBottomTab("delivery");
-    setAdditionalExpenses([]);
-    setShowAddCustomer(false);
-    setNewCustomerData({
-      full_name: "",
-      phone: "",
-      company_name: "",
-      address: "",
-      voen: "",
-    });
-    setItems(createEmptySaleItems(5));
-    setSelectedRowIds(new Set());
-    setPayments([{ id: "1", account_id: "", method: "Nəğd", amount: 0 }]);
-    setProductSelectorOpen(false);
-    setProductSelectorTargetRowId(null);
-    setGlobalDiscountMode("percent");
-    setGlobalDiscountValue(0);
-    setVatMode(defaultVatMode(taxConfig.default_vat_rate));
-    void (async () => {
-      await fetchInitialData();
-      if (draftId) {
-        const posted = await hydrateDraft(draftId);
-        if (amendOnOpen && posted) setAmendDialogOpen(true);
-      } else {
-        await assignPreviewDocNo();
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset form when the modal opens
-  }, [isOpen, polywoodOnly, draftId]);
-
-  const fetchInitialData = async () => {
+  async function fetchInitialData() {
     if (polywoodOnly) {
       await ensurePolywoodWarehouseAction();
     }
@@ -614,9 +563,9 @@ export default function UniversalInvoiceForm({
           : productRows
       );
     }
-  };
+  }
 
-  const assignPreviewDocNo = async () => {
+  async function assignPreviewDocNo() {
     const prefix = polywoodOnly ? "SPW" : "SS";
     const { data, error } = await supabase.rpc("peek_next_sales_doc_no", { p_prefix: prefix });
     if (!error && typeof data === "string" && data.trim()) {
@@ -624,10 +573,10 @@ export default function UniversalInvoiceForm({
       return;
     }
     setDocNo(`${prefix}-${new Date().getFullYear()}-.....`);
-  };
+  }
 
   /** Loads a saved sale into the form; true when it is posted. */
-  const hydrateDraft = async (saleId: string): Promise<boolean> => {
+  async function hydrateDraft(saleId: string): Promise<boolean> {
     const sale = await fetchSaleById(saleId);
     if (!sale) {
       showToastError(t("invoice.draftNotFound"));
@@ -644,7 +593,7 @@ export default function UniversalInvoiceForm({
       void loadCustomerCredit(sale.customer_id);
     }
     return isSalesPosted(sale.status);
-  };
+  }
 
   const applySaleRecordToForm = (sale: SaleRecord) => {
     setSavedSaleId(sale.id);
@@ -695,6 +644,57 @@ export default function UniversalInvoiceForm({
     const customer = customers.find((c) => c.id === customerId);
     setOpenReceivables(Number(customer?.balance) || 0);
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const prefix = polywoodOnly ? "SPW" : "SS";
+    const year = new Date().getFullYear();
+    setDocNo(`${prefix}-${year}-.....`);
+    setDocDate(new Date().toISOString().slice(0, 10));
+    setSelectedCustomerId("");
+    setSelectedCustomer(null);
+    setSelectedSellerId("");
+    setSellerName("");
+    setDeliveryAddress("");
+    setDeliveryType("free");
+    setDeliveryFee(0);
+    setNotes("");
+    setSavedSaleId(draftId || null);
+    setDocumentStatus("draft");
+    setPaymentType("cash");
+    setDueDate("");
+    setCreditLimit(0);
+    setOpenReceivables(0);
+    setBottomTab("delivery");
+    setAdditionalExpenses([]);
+    setShowAddCustomer(false);
+    setNewCustomerData({
+      full_name: "",
+      phone: "",
+      company_name: "",
+      address: "",
+      voen: "",
+    });
+    setItems(createEmptySaleItems(5));
+    setSelectedRowIds(new Set());
+    setPayments([{ id: "1", account_id: "", method: "Nəğd", amount: 0 }]);
+    setProductSelectorOpen(false);
+    setProductSelectorTargetRowId(null);
+    setGlobalDiscountMode("percent");
+    setGlobalDiscountValue(0);
+    setVatMode(defaultVatMode(taxConfig.default_vat_rate));
+    void (async () => {
+      await fetchInitialData();
+      if (draftId) {
+        const posted = await hydrateDraft(draftId);
+        if (amendOnOpen && posted) setAmendDialogOpen(true);
+      } else {
+        await assignPreviewDocNo();
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset form when the modal opens
+  }, [isOpen, polywoodOnly, draftId]);
 
   /** `record`: a customer picked or just created in the lookup (not in `customers` yet). */
   const handleCustomerChange = (id: string, record?: Customer | null) => {
@@ -1340,18 +1340,6 @@ export default function UniversalInvoiceForm({
     setPayments((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   };
 
-  const handleAccountChange = (paymentId: string, accountId: string) => {
-    const patch = buildOfficialPaymentAccountPatch(
-      accountId,
-      paymentId,
-      accounts,
-      officialAmounts,
-      payments,
-      isOfficial
-    );
-    updatePayment(paymentId, patch);
-  };
-
   const removePaymentRow = (id: string) => {
     if (payments.length === 1) return;
     setPayments((prev) => prev.filter((p) => p.id !== id));
@@ -1399,16 +1387,17 @@ export default function UniversalInvoiceForm({
   const totalDiscountAmount = lineDiscountTotal + globalDiscountAmount;
   const itemsNetTotal = totals.subtotal - totalDiscountAmount;
 
+  const deliveryCost = totals.delivery_cost;
   const officialAmounts = useMemo(
     () =>
       calcOfficialTransactionTotals(itemsNetTotal, {
         isOfficial,
         vatMode,
         vatRate: defaultVatRate,
-        deliveryCost: totals.delivery_cost,
+        deliveryCost,
         additionalExpensesTotal,
       }),
-    [itemsNetTotal, isOfficial, vatMode, defaultVatRate, totals.delivery_cost, additionalExpensesTotal]
+    [itemsNetTotal, isOfficial, vatMode, defaultVatRate, deliveryCost, additionalExpensesTotal]
   );
 
   const displayTotals = useMemo(() => {
@@ -1434,6 +1423,18 @@ export default function UniversalInvoiceForm({
     globalDiscountAmount,
     additionalExpensesTotal,
   ]);
+
+  const handleAccountChange = (paymentId: string, accountId: string) => {
+    const patch = buildOfficialPaymentAccountPatch(
+      accountId,
+      paymentId,
+      accounts,
+      officialAmounts,
+      payments,
+      isOfficial
+    );
+    updatePayment(paymentId, patch);
+  };
 
   const resolveItemAvailableStock = useCallback(
     (item: SaleItem) => {

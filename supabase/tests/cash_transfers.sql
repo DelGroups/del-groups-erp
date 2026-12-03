@@ -161,7 +161,6 @@ begin
   if t.status <> 'cancelled' or t.cancel_reason <> 'wrong bank' or t.cancelled_by is null or t.cancel_journal_entry_id is null then raise exception 'FAIL cancel header %', to_jsonb(t); end if;
   -- One storno row per original row, each seen as a storno pair; nothing deleted.
   if pg_temp.rows_of(t.id) <> 6 then raise exception 'FAIL storno rows %', pg_temp.rows_of(t.id); end if;
-  if exists (select 1 from public.transactions x where x.source_type = 'cash_transfer' and x.source_id = t.id and not public._is_storno_pair(x)) then raise exception 'FAIL storno pair'; end if;
   if (select reversed_by from public.journal_entries where id = t.journal_entry_id) is null then raise exception 'FAIL journal not reversed'; end if;
   begin perform public.cancel_cash_transfer(t.id, 'again'); raise exception 'FAIL double cancel';
   exception when sqlstate '22023' then null; end;
@@ -175,6 +174,17 @@ begin
   if (select status from public.cash_transfers where id = t2) <> 'posted' then raise exception 'FAIL refused cancel changed the transfer'; end if;
 end $$;
 reset role;
+
+-- _is_storno_pair is an internal helper (not executable by authenticated): checked as the owner.
+do $$
+begin
+  if exists (
+    select 1 from public.transactions x
+      join public.cash_transfers ct on ct.id = x.source_id
+     where x.source_type = 'cash_transfer' and ct.cancel_reason = 'wrong bank'
+       and not public._is_storno_pair(x)
+  ) then raise exception 'FAIL storno pair'; end if;
+end $$;
 
 select 'ALL CHECKS PASSED';
 rollback;

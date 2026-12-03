@@ -56,6 +56,7 @@ export { getLotPrintOnInvoice, listDocumentLots } from "./actions/lots";
 export { transferPath } from "./lib/stockTransferRpc";
 /** STOCK_TRANSFERS_V2 (STK-1): the flag's provider (root layout) and hook (shell menu). */
 export { StockTransfersV2Provider, useStockTransfersV2 } from "./components/stockTransfers/StockTransfersV2Flag";
+export { CountTeamProvider, useCountTeam } from "./components/CountTeamFlag";
 
 // LOT-4: links to the lot screens and the lot search of the barcode lookup and the command palette.
 export { exactLotMatch, lotCardHref, lotSearchTerm, lotsOfProductHref } from "./lib/lotScreens";

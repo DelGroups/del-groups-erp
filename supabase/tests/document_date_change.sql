@@ -181,7 +181,7 @@ begin
   p := public.preview_document_date_change('purchase', pu1, t - 22);
   if not ('not_admin' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL R1 preview open to a non-admin: %', p; end if;
   begin
-    perform public.apply_document_date_change('purchase', pu1, t - 22, 'test');
+    perform public.apply_document_date_change('purchase', pu1, t - 22, 'test', '{}', array['other_month']);
     raise exception 'FAIL R1 apply allowed for a non-admin';
   exception when insufficient_privilege then null;
   end;
@@ -199,11 +199,11 @@ declare
   v_bad text;
 begin
   begin
-    perform public.apply_document_date_change('purchase', pu1, t - 22, '  ');
+    perform public.apply_document_date_change('purchase', pu1, t - 22, '  ', '{}', array['other_month']);
     raise exception 'FAIL a blank reason was accepted';
   exception when invalid_parameter_value then null;
   end;
-  r := public.apply_document_date_change('purchase', pu1, t - 22, 'Supplier invoice was dated earlier');
+  r := public.apply_document_date_change('purchase', pu1, t - 22, 'Supplier invoice was dated earlier', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL apply: %', r; end if;
   if (select doc_date from public.purchases where id = pu1) <> t - 22 then raise exception 'FAIL header date not moved'; end if;
   select * into v_change from public.document_date_changes where id = (r->>'change_id')::uuid;
@@ -232,12 +232,12 @@ begin
   ) then raise exception 'FAIL time of day not kept'; end if;
 
   -- The same call again: nothing changes.
-  r2 := public.apply_document_date_change('purchase', pu1, t - 22, 'Supplier invoice was dated earlier');
+  r2 := public.apply_document_date_change('purchase', pu1, t - 22, 'Supplier invoice was dated earlier', '{}', array['other_month']);
   if not coalesce((r2->>'already_applied')::boolean, false) or r2->>'change_id' <> r->>'change_id' then raise exception 'FAIL not idempotent: %', r2; end if;
   if (select count(*) from public.document_date_changes where document_id = pu1) <> 1 then raise exception 'FAIL idempotent call wrote a second row'; end if;
 
   -- The reverse change restores the original moments.
-  r := public.apply_document_date_change('purchase', pu1, t - 20, 'Undo the test change');
+  r := public.apply_document_date_change('purchase', pu1, t - 20, 'Undo the test change', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL reverse change: %', r; end if;
 end $$;
 reset role;
@@ -287,11 +287,11 @@ begin
   if not (p->>'ok')::boolean then raise exception 'FAIL R7 S3 with option should pass: %', p; end if;
   if not ('payments_move' = any (pg_temp.codes(p, 'warnings'))) then raise exception 'FAIL warning payments_move missing: %', p; end if;
   begin
-    perform public.apply_document_date_change('sale', s3, t - 11, 'test', '{"move_same_day_payments": true}');
+    perform public.apply_document_date_change('sale', s3, t - 11, 'test', '{"move_same_day_payments": true}', array['other_month']);
     raise exception 'FAIL an unticked warning was accepted';
   exception when invalid_parameter_value then null;
   end;
-  r := public.apply_document_date_change('sale', s3, t - 11, 'Invoice printed a day late', '{"move_same_day_payments": true}', array['payments_move']);
+  r := public.apply_document_date_change('sale', s3, t - 11, 'Invoice printed a day late', '{"move_same_day_payments": true}', array['payments_move', 'other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL apply S3: %', r; end if;
   if exists (select 1 from public.transactions where source_id = s3 and amount = 30 and (transaction_date at time zone 'Asia/Baku')::date <> t - 11) then
     raise exception 'FAIL same-day payment did not move';
@@ -387,7 +387,7 @@ begin
   p := public.preview_document_date_change('sale', s2, t - 9);
   if not ('period_closed_old' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL R2 old date closed: %', p; end if;
   begin
-    perform public.apply_document_date_change('sale', s2, t - 9, 'test');
+    perform public.apply_document_date_change('sale', s2, t - 9, 'test', '{}', array['other_month']);
     raise exception 'FAIL R2 apply in a closed period';
   exception when invalid_parameter_value then null;
   end;

@@ -145,11 +145,21 @@ export function sanitizeMaterialPayloadList(items: any[]): ProductionMaterialIns
   return items.map((item) => sanitizeMaterialPayload(item));
 }
 
+/** The part of a Supabase client used to insert one row and read back its id. */
+export type InsertReturningIdClient = {
+  from: (table: string) => {
+    insert: (rows: Record<string, unknown>[]) => {
+      select: (columns: string) => {
+        single: () => PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
+      };
+    };
+  };
+};
+
 /** Insert with column-drop retry when PostgREST schema cache lacks optional columns. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function insertSanitizedMaterialRow(
-  admin: { from: (table: string) => any },
-  item: any
+  admin: InsertReturningIdClient,
+  item: unknown
 ): Promise<{ data: { id: string } | null; error: string | null }> {
   let payload = buildStrictMaterialInsertPayload(item);
 

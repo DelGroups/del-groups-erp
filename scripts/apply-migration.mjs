@@ -8,15 +8,16 @@
  * 3. `npx supabase db query --linked -f <migration>` fallback
  *
  * Usage:
- *   node scripts/apply-migration.js
- *   node scripts/apply-migration.js supabase/migrations/<file>.sql
+ *   node scripts/apply-migration.mjs
+ *   node scripts/apply-migration.mjs supabase/migrations/<file>.sql
  */
 
-const { execSync } = require("node:child_process");
-const fs = require("node:fs");
-const path = require("node:path");
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_MIGRATION = path.join(
   ROOT,
   "supabase/migrations/20260907120000_sales_list_schema_alignment.sql"
@@ -106,7 +107,8 @@ async function verifySalesColumns(client) {
 }
 
 async function applyWithPg(connectionString, sql) {
-  const { Client } = require("pg");
+  const { default: pg } = await import("pg");
+  const { Client } = pg;
   const client = new Client({
     connectionString,
     ssl: sslConfig(connectionString),

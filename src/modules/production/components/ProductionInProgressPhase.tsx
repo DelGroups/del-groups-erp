@@ -467,7 +467,10 @@ export default function ProductionInProgressPhase({
   };
 
   const scanHandlerRef = useRef(handleScannedCode);
-  scanHandlerRef.current = handleScannedCode;
+  // Keep the scanner callback pointing at the latest handler (set after render, not during it).
+  useEffect(() => {
+    scanHandlerRef.current = handleScannedCode;
+  });
 
   useBarcodeScanner(
     (barcode) => {
