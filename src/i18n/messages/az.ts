@@ -3049,7 +3049,6 @@ export const azMessages = {
     paidImmediately: "Dərhal ödənilib",
     payImmediately: "Dərhal ödə",
     paidImmediatelyShort: "Dərhal",
-    paymentAccount: "Ödəniş hesabı",
     selectPaymentAccount: "Ödəniş hesabı seçin",
     emptyPurchaseLine: "Hər alış sətri üçün məhsul seçilməlidir",
     zeroPurchasePrice: "Alış sətri vahid qiyməti sıfırdan böyük olmalıdır",
@@ -7925,14 +7924,9 @@ export const azMessages = {
   },
 } as const;
 
-export type Messages = {
-  [K in keyof typeof azMessages]: {
-    [P in keyof (typeof azMessages)[K]]: (typeof azMessages)[K][P] extends string
-      ? string
-      : (typeof azMessages)[K][P] extends Record<string, string>
-        ? Record<string, string>
-        : string;
-  };
-};
+/** The shape of a catalog: the az keys at every depth, each leaf a string. */
+type Catalog<T> = { [K in keyof T]: T[K] extends string ? string : Catalog<T[K]> };
+
+export type Messages = Catalog<typeof azMessages>;
 
 export type TranslationKey = string;

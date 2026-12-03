@@ -9,6 +9,7 @@ import {
   slugifyDepartmentCode,
   type EmployeeDepartmentRow,
 } from "../lib/employeeDepartments";
+import type { TablesUpdate } from "@/types/supabase.generated";
 
 export type DepartmentActionResult<T = void> =
   | { success: true; data?: T }
@@ -89,7 +90,7 @@ export async function updateEmployeeDepartmentAction(
     if (!existing) return { success: false, error: "Şöbə tapılmadı" };
 
     const oldCode = existing.code as string;
-    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    const patch: TablesUpdate<"employee_departments"> = { updated_at: new Date().toISOString() };
 
     if (input.name != null) {
       const name = input.name.trim();

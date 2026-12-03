@@ -112,8 +112,8 @@ export async function payEmployeeAdvanceAction(payload: {
       p_employee_id: employeeId,
       p_amount: amount,
       p_account_id: accountId,
-      p_description: description || null,
-      p_request_date: payload.requestDate || null,
+      p_description: description || undefined,
+      p_request_date: payload.requestDate || undefined,
       p_created_by: user.id,
     });
 

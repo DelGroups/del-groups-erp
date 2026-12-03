@@ -381,7 +381,7 @@ export default function SuppliersPage() {
       />
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
-        itemName={deleteTarget?.full_name}
+        itemName={deleteTarget?.full_name ?? undefined}
         loading={deleting}
         onConfirm={() => void handleDeleteSupplier()}
         onCancel={() => setDeleteTarget(null)}

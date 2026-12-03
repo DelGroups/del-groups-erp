@@ -340,7 +340,7 @@ export default function ProductTable({
                     <Td numeric className="font-bold">
                       {isMeterStockProduct(product) ? (
                         <PolywoodStockCell
-                          stock={product.stock}
+                          stock={product.stock ?? 0}
                           unit={product.unit || "Metr"}
                           summary={polywoodSummaries?.get(product.id) ?? null}
                         />

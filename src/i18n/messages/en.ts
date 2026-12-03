@@ -3051,7 +3051,6 @@ export const enMessages: Messages = {
     paidImmediately: "Paid immediately",
     payImmediately: "Pay now",
     paidImmediatelyShort: "Paid",
-    paymentAccount: "Payment account",
     selectPaymentAccount: "Select payment account",
     emptyPurchaseLine: "Every purchase line must have a product selected",
     zeroPurchasePrice: "Purchase line unit price must be greater than zero",

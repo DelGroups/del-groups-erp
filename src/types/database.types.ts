@@ -9,6 +9,7 @@ export type {
 } from "./supabase.generated";
 
 import type { Database, Json, Tables, TablesInsert, TablesUpdate } from "./supabase.generated";
+import { toJson } from "@/lib/supabase/json";
 
 type PublicTable = keyof Database["public"]["Tables"];
 
@@ -1119,7 +1120,7 @@ export type ProfileInsert = {
 export type ProfileUpdate = Partial<Omit<ProfileInsert, "id">>;
 
 /** A profile joined with its role — what the UI works with. */
-export interface UserProfile extends Omit<ProfileRow, "is_active"> {
+export interface UserProfile extends Omit<ProfileRow, "is_active" | "permission_overrides" | "scope_overrides"> {
   is_active: boolean;
   role: Role | null;
   permission_overrides?: Record<string, unknown> | null;
@@ -1430,7 +1431,7 @@ export interface Employee {
 }
 
 /** Exact column names sent to Supabase `employees` table. */
-export type EmployeeDbInsert = {
+type EmployeeFields = {
   /** NOT NULL record key on `employees`; derived in toEmployeeDbRow. */
   code: string;
   employee_code: string;
@@ -1450,8 +1451,11 @@ export type EmployeeDbInsert = {
   documents_json?: Record<string, unknown>;
 };
 
+/** The employees insert row (documents_json as the jsonb value the database takes). */
+export type EmployeeDbInsert = Omit<EmployeeFields, "documents_json"> & { documents_json?: Json };
+
 /** What a form supplies. `code` is derived in toEmployeeDbRow, never typed by hand. */
-export type EmployeeInsert = Omit<EmployeeDbInsert, "code">;
+export type EmployeeInsert = Omit<EmployeeFields, "code">;
 
 export function toEmployeeDbRow(payload: EmployeeInsert): EmployeeDbInsert {
   // `employees` carries two code columns: `code` (NOT NULL, the record key shown
@@ -1476,7 +1480,7 @@ export function toEmployeeDbRow(payload: EmployeeInsert): EmployeeDbInsert {
     hire_date: payload.hire_date || null,
     contract_end_date: payload.contract_end_date || null,
     emergency_phone: payload.emergency_phone?.trim() || null,
-    documents_json: payload.documents_json ?? {},
+    documents_json: toJson(payload.documents_json ?? {}),
   };
 }
 

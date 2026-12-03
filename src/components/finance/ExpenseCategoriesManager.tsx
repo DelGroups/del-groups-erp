@@ -56,7 +56,7 @@ export default function ExpenseCategoriesManager({
     setLoading(true);
     const result = await fetchFinancialCategoryTreeAction();
     if (!result.success || !result.data) {
-      onError(result.error || t("common.error"));
+      onError((!result.success && result.error) || t("common.error"));
       setTree([]);
     } else {
       setTree(result.data);

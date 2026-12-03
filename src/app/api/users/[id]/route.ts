@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth/validate";
 import { checkSeats } from "@/lib/limits/server";
 import { limitResponse } from "@/lib/limits/messages";
+import type { TablesUpdate } from "@/types/supabase.generated";
 import { isSeatLimitDbError } from "@/lib/limits/limits";
 
 interface UpdateUserBody {
@@ -88,7 +89,7 @@ export async function PATCH(
 
   const { data: existingProfile, error: profileFetchError } = await admin
     .from("profiles")
-    .select("id, email, full_name, role_id, is_active, locale")
+    .select("id, email, full_name, role_id, is_active")
     .eq("id", userId)
     .maybeSingle();
 
@@ -163,20 +164,21 @@ export async function PATCH(
     }
   }
 
-  const profilePatch: Record<string, unknown> = {
+  const profilePatch: TablesUpdate<"profiles"> = {
     updated_at: new Date().toISOString(),
   };
   if (fullName !== undefined) profilePatch.full_name = fullName;
   if (email !== undefined) profilePatch.email = email;
   if (roleId !== undefined) profilePatch.role_id = roleId;
   if (isActive !== undefined) profilePatch.is_active = isActive;
-  if (locale !== undefined) profilePatch.locale = locale;
+  // profiles has no locale column: the language is a per-browser cookie (setLocaleAction). The
+  // value is still validated above so a bad request is refused, but it is not stored.
 
   const { data: updatedProfile, error: profileUpdateError } = await admin
     .from("profiles")
     .update(profilePatch)
     .eq("id", userId)
-    .select("id, email, full_name, role_id, is_active, locale, created_at, updated_at")
+    .select("id, email, full_name, role_id, is_active, created_at, updated_at")
     .single();
 
   if (isSeatLimitDbError(profileUpdateError)) {

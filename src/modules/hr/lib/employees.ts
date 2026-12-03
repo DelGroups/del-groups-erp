@@ -1,5 +1,7 @@
 import { supabase } from "@/lib/supabase";
-import type { Employee, EmployeeDbInsert, EmployeeInsert } from "@/types/database.types";
+import type { Employee, EmployeeInsert } from "@/types/database.types";
+import type { TablesUpdate } from "@/types/supabase.generated";
+import { toJson } from "@/lib/supabase/json";
 import { normalizeEmployee, toEmployeeDbRow } from "@/types/database.types";
 
 export async function fetchEmployees(): Promise<Employee[]> {
@@ -29,7 +31,7 @@ export async function updateEmployee(
   id: string,
   payload: Partial<EmployeeInsert>
 ): Promise<{ ok: boolean; error?: string }> {
-  const patch: Record<string, unknown> = {};
+  const patch: TablesUpdate<"employees"> = {};
 
   if (payload.employee_code != null) {
     const employeeCode = payload.employee_code.trim();
@@ -56,12 +58,12 @@ export async function updateEmployee(
     patch.emergency_phone = payload.emergency_phone?.trim() || null;
   }
   if (payload.documents_json !== undefined) {
-    patch.documents_json = payload.documents_json ?? {};
+    patch.documents_json = toJson(payload.documents_json ?? {});
   }
 
   const { error } = await supabase
     .from("employees")
-    .update(patch as Partial<EmployeeDbInsert>)
+    .update(patch)
     .eq("id", id);
   if (error) return { ok: false, error: error.message };
   return { ok: true };

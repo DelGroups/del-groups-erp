@@ -3052,7 +3052,6 @@ export const ruMessages: Messages = {
     paidImmediately: "Оплачено сразу",
     payImmediately: "Оплатить сразу",
     paidImmediatelyShort: "Сразу",
-    paymentAccount: "Счёт оплаты",
     selectPaymentAccount: "Выберите счёт оплаты",
     emptyPurchaseLine: "В каждой строке закупки должен быть выбран товар",
     zeroPurchasePrice: "Цена за единицу в строке закупки должна быть больше нуля",

@@ -46,7 +46,11 @@ export default function CameraBarcodeScanner({
 
     return () => {
       void scanner.stop().catch(() => undefined);
-      scanner.clear().catch(() => undefined);
+      try {
+        scanner.clear();
+      } catch {
+        // already cleared
+      }
       scannerRef.current = null;
     };
   }, [open, regionId]);

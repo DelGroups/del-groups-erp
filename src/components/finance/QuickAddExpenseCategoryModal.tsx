@@ -36,7 +36,7 @@ export default function QuickAddExpenseCategoryModal({
     setSaving(false);
 
     if (!result.success || !result.data) {
-      showError(formatRpcError(result.error, t));
+      showError(formatRpcError(result.success ? null : result.error, t));
       return;
     }
 

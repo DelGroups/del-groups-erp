@@ -50,7 +50,7 @@ export default function FinancePage() {
     setLoading(true);
     const result = await fetchUnifiedLedgerAction();
     if (!result.success || !result.data) {
-      showError(result.error || t("common.error"));
+      showError((!result.success && result.error) || t("common.error"));
       setTransactions([]);
       setSummary({ totalIncome: 0, totalExpense: 0, netBalance: 0 });
     } else {

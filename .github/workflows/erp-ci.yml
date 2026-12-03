@@ -81,6 +81,8 @@ jobs:
         continue-on-error: true
         run: |
           set +e
+          # scripts/tenants/* import control-panel/lib/billing (pdf-lib), as the billing workflow runs them.
+          (cd control-panel && npm ci --ignore-scripts --no-audit --no-fund)
           npx tsc --noEmit -p . > "$RUNNER_TEMP/tsc.txt" 2>&1
           rc=$?
           count=$(grep -c "error TS" "$RUNNER_TEMP/tsc.txt")
