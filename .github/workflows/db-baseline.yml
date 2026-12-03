@@ -98,6 +98,13 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/function_grants.sql | tee "$RUNNER_TEMP/function_grants.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/function_grants.txt"
 
+      # SEC-2: SECURITY DEFINER writers check the caller or are closed to logged-in users; a user
+      # without the permission is refused, one with it, an admin and the service role are not.
+      - name: Function permission checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/function_auth.sql | tee "$RUNNER_TEMP/function_auth.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/function_auth.txt"
+
       # Plan limits in the tenant database (prompt 12): seats trigger, storage policy, status.
       - name: Tenant limits checks
         run: |

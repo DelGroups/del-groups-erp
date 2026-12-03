@@ -27,21 +27,6 @@ function num(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** Recompute customers.balance from SUM(sales.remaining_balance) for one customer. */
-export async function refreshCustomerArBalance(
-  customerId: string
-): Promise<{ success: boolean; error?: string; balance?: number }> {
-  const { data, error } = await supabase.rpc("refresh_customer_ar_balance", {
-    p_customer_id: customerId,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true, balance: num(data) };
-}
-
 /** Read-only mismatch report between customers.balance and open sales totals. */
 export async function checkCustomerArDiscrepancies(): Promise<CustomerArCheckResult> {
   const { data, error } = await supabase.rpc("check_customer_ar_discrepancies");

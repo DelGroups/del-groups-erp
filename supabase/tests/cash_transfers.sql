@@ -168,7 +168,11 @@ begin
   -- Money already spent from the destination: cancel refused.
   r := public.post_cash_transfer('{"from_account_id": "00000000-0000-0000-0c71-0000000000a1", "to_account_id": "00000000-0000-0000-0c71-0000000000a3", "amount": 100}');
   t2 := (r ->> 'transfer_id')::uuid;
+  -- Spend from the destination as the owner: post_cash_transaction is internal since SEC-2
+  -- (20261208100000), logged-in users cannot call it directly.
+  execute 'reset role';
   perform public.post_cash_transaction('00000000-0000-0000-0c71-0000000000a3', 'Məxaric', 60, 'Digər', 'spent');
+  execute 'set local role authenticated';
   begin perform public.cancel_cash_transfer(t2, 'too late'); raise exception 'FAIL cancel after spending';
   exception when sqlstate '22023' then if sqlerrm not like 'Köçürülən pul artıq xərclənib%' then raise; end if; end;
   if (select status from public.cash_transfers where id = t2) <> 'posted' then raise exception 'FAIL refused cancel changed the transfer'; end if;

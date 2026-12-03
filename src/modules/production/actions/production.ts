@@ -2459,14 +2459,14 @@ async function postProductionExpenseCashTransaction(
   }
 ): Promise<{ ok: true; transactionId: string } | { ok: false; error: string }> {
   const memo = `İstehsalat ${input.orderNo}: ${input.notes}`.slice(0, 500);
-  const posted = await client.rpc("post_cash_transaction", {
+  // post_production_expense_cash checks can_manage_production in the database and posts through
+  // post_cash_transaction, which logged-in users cannot call directly (SEC-2).
+  const posted = await client.rpc("post_production_expense_cash", {
     p_account_id: input.accountId,
-    p_type: "Məxaric",
     p_amount: input.amount,
     p_category: input.category,
     p_notes: memo,
     p_production_order_id: input.orderId,
-    p_source_type: "production_expense",
     p_source_id: input.expenseId || undefined,
   });
 

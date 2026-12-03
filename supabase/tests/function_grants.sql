@@ -47,7 +47,6 @@ begin
       'public.save_purchase_invoice_draft(jsonb)',
       'public.post_purchase_invoice_draft(uuid)',
       'public.cancel_purchase_invoice_atomic(uuid,text)',
-      'public.post_cash_transaction(jsonb)',
       'public.post_cash_transfer(jsonb)',
       'public.create_partner_payment(jsonb)',
       'public.peek_next_sales_doc_no(text)',
@@ -67,8 +66,8 @@ set local role anon;
 do $$
 begin
   begin
-    perform public.delete_document_cash_transactions('SEC1-TEST', '00000000-0000-0000-5ec1-000000000001'::uuid, null);
-    raise exception 'FAIL anon executed delete_document_cash_transactions';
+    perform public.stock_move('00000000-0000-0000-5ec1-000000000001'::uuid, '00000000-0000-0000-5ec1-000000000002'::uuid, 1, false);
+    raise exception 'FAIL anon executed stock_move';
   exception when insufficient_privilege then null;
   end;
 end $$;

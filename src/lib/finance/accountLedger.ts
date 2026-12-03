@@ -63,34 +63,5 @@ export function validateCashPaymentsRequireAccount(
   return { ok: true };
 }
 
-/** Post a single cash movement through the ledger helper RPC. */
-export async function postCashTransaction(input: {
-  accountId: string;
-  type: "Mədaxil" | "Məxaric";
-  amount: number;
-  category: string;
-  notes?: string | null;
-  productionOrderId?: string | null;
-  sourceType?: string | null;
-  sourceId?: string | null;
-}): Promise<{ success: boolean; error?: string; transactionId?: string }> {
-  const { data, error } = await supabase.rpc("post_cash_transaction", {
-    p_account_id: input.accountId,
-    p_type: input.type,
-    p_amount: input.amount,
-    p_category: input.category,
-    p_notes: input.notes || undefined,
-    p_production_order_id: input.productionOrderId || undefined,
-    p_source_type: input.sourceType || undefined,
-    p_source_id: input.sourceId || undefined,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true, transactionId: data ? String(data) : undefined };
-}
-
 export type { JournalEntryPayload, JournalEntryLinePayload, JournalEntryWithLines } from "@/lib/finance/journal";
 export { getCashTransactionJournal, getJournalBySource, postJournalEntry } from "@/lib/finance/journal";
