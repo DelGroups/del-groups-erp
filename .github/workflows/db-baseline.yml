@@ -378,6 +378,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/owner_funds.sql | tee "$RUNNER_TEMP/owner_funds.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/owner_funds.txt"
 
+      # Founder operations the 1C way (COA-5): every kind on national codes, splits, limits, goods, balances.
+      - name: Founder 1C checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/founder_1c.sql | tee "$RUNNER_TEMP/founder_1c.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/founder_1c.txt"
+
       # Stock transfers (STK-1): sequence numbers, idempotency, merged lines, refusals, back-dating, cancel.
       - name: Stock transfer checks
         run: |

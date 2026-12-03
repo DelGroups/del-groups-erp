@@ -102,7 +102,23 @@ function reservedRoles() {
 test("COA-3 adds 14 roles on national accounts, and the GlRole list has them", () => {
   const reserved = reservedRoles();
   assert.equal(reserved.length, 14);
-  assert.deepEqual([...GL_ROLES].sort(), [...seededRoles(), ...reserved].map((s) => s.role).sort());
+});
+
+// COA-5 adds the founder roles (unpaid capital, goods taken by a founder, prior years' retained earnings).
+const founder = read("supabase/migrations/20261212100000_founder_1c_model.sql");
+function founderRoles() {
+  const seed = founder.match(/INSERT INTO public\.gl_account_roles[\s\S]*?FROM \(VALUES([\s\S]*?)\) AS v\(/);
+  assert.ok(seed, "COA-5 role seed found");
+  return [...seed[1].matchAll(/\('([a-z_]+)',\s*'(\d{3}\.\d{2})'/g)].map((m) => ({ role: m[1], code: m[2] }));
+}
+
+test("COA-5 adds 3 founder roles, and the GlRole list has every seeded role", () => {
+  assert.deepEqual(founderRoles(), [
+    { role: "owner_capital_unpaid", code: "302.01" },
+    { role: "owner_receivable", code: "211.02" },
+    { role: "retained_earnings_prior", code: "343.01" },
+  ]);
+  assert.deepEqual([...GL_ROLES].sort(), [...seededRoles(), ...reservedRoles(), ...founderRoles()].map((s) => s.role).sort());
 });
 
 const SEEDED_CODES = () => seededRoles().map((s) => s.code);
@@ -146,8 +162,8 @@ test("every role the SQL functions and the app ask for is seeded", () => {
   }
   // 35 functions (COA-2) ask for these roles; every seeded role is used by at least one of them.
   assert.ok(used.size >= 20, `found ${used.size} roles`);
-  for (const [role, fns] of used) assert.ok(seeded.has(role), `${role} (used by ${[...new Set(fns)].join(", ")}) is not seeded`);
-  const reserved = new Set(reservedRoles().map((s) => s.role));
+  const reserved = new Set([...reservedRoles(), ...founderRoles()].map((s) => s.role));
+  for (const [role, fns] of used) assert.ok(seeded.has(role) || reserved.has(role), `${role} (used by ${[...new Set(fns)].join(", ")}) is not seeded`);
   for (const role of reserved) assert.ok(!seeded.has(role), `${role} is seeded twice`);
   for (const role of used.keys()) if (reserved.has(role)) seeded.add(role);
   for (const role of seeded) assert.ok(used.has(role), `${role} is seeded but no function uses it`);
