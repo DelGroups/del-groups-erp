@@ -209,6 +209,7 @@ set local client_min_messages = warning;
 \ir ../migrations/20261210100000_coa_roles_wiring.sql
 \ir ../migrations/20261211100000_coa_national_chart.sql
 \ir ../migrations/20261212100000_founder_1c_model.sql
+\ir ../migrations/20261213100000_vat_gl_split.sql
 insert into public.accounts (id, code, name, type, balance) values
   ('00000000-0000-0000-c0a1-0000000000a1', 'COA1-K', 'COA1 Kassa', 'Cash', 0)
 on conflict (id) do nothing;

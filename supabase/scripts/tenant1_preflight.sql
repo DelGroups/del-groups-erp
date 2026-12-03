@@ -290,6 +290,10 @@ select 'pending', '20261212100000_founder_1c_model: founder operations the 1C wa
               or to_regprocedure('public._post_owner_transaction_1c(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261213100000_vat_gl_split: VAT split in the ledger, off by default (VAT-1)',
+       case when to_regprocedure('public.vat_gl_enabled()') is null or to_regprocedure('public.vat_gl_history_gap()') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
