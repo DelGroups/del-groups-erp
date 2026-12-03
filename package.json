@@ -8,7 +8,7 @@
     "modules:check": "node --experimental-strip-types --import ./scripts/node-ts/register.mjs scripts/check-modules.mjs",
     "start": "next start",
     "lint": "eslint",
-    "lint:ci": "eslint --max-warnings 152",
+    "lint:ci": "eslint --max-warnings 150",
     "db:types": "bash scripts/db/gen-types.sh",
     "ui:guard": "node scripts/ui-guard.mjs",
     "test": "node --import ./scripts/node-ts/register.mjs --test \"tests/**/*.test.mjs\"",
