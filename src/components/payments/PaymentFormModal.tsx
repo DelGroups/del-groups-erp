@@ -85,7 +85,7 @@ export default function PaymentFormModal({
           title={t("payments.newPayment")}
           counterpartyLabel={t("payments.partner")}
           counterpartyName={partner ? partnerDisplayName(partner) : null}
-          counterpartyCode={paymentType === "in" ? "1200" : "2100"}
+          counterpartyRole={paymentType === "in" ? "ar_customers" : "ap_suppliers"}
           counterpartyField={
             <EntityLookup
               entity="partner"

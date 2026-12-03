@@ -10,7 +10,7 @@ import {
   OWNER_KINDS,
   filterOwnerOperations,
   isOwnerKind,
-  ownerCounterAccount,
+  ownerCounterRole,
   ownerJournalLines,
   ownerKindDirection,
   ownerTotals,
@@ -22,6 +22,8 @@ import { formatReferenceTypeLabel } from "../src/lib/finance/unifiedLedger.ts";
 import { azMessages, enMessages, ruMessages } from "../src/i18n/messages/index.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+// The codes COA-1 seeded for the roles (the database reads them from gl_account_roles).
+const SEEDED = { cash: "1100", owner_capital: "3000", owner_loan: "2500", owner_drawings: "3100" };
 const O = "11111111-1111-4111-8111-111111111111";
 const ACC = "22222222-2222-4222-8222-222222222222";
 
@@ -36,14 +38,18 @@ test("accounting: capital to 3000, owner loans to 2500 both ways, drawings to 31
   assert.equal(ownerKindDirection("loan_in"), "in");
   assert.equal(ownerKindDirection("loan_repay"), "out");
   assert.equal(ownerKindDirection("drawing"), "out");
-  assert.deepEqual(ownerJournalLines("capital_in", 100), [{ code: "1100", debit: 100, credit: 0 }, { code: "3000", debit: 0, credit: 100 }]);
-  assert.deepEqual(ownerJournalLines("loan_in", 50), [{ code: "1100", debit: 50, credit: 0 }, { code: "2500", debit: 0, credit: 50 }]);
-  assert.deepEqual(ownerJournalLines("loan_repay", 20), [{ code: "2500", debit: 20, credit: 0 }, { code: "1100", debit: 0, credit: 20 }]);
-  assert.deepEqual(ownerJournalLines("drawing", 10, "1110"), [{ code: "3100", debit: 10, credit: 0 }, { code: "1110", debit: 0, credit: 10 }]);
+  assert.equal(ownerCounterRole("capital_in"), "owner_capital");
+  assert.equal(ownerCounterRole("loan_in"), "owner_loan");
+  assert.equal(ownerCounterRole("loan_repay"), "owner_loan");
+  assert.equal(ownerCounterRole("drawing"), "owner_drawings");
+  assert.deepEqual(ownerJournalLines("capital_in", 100, SEEDED), [{ code: "1100", debit: 100, credit: 0 }, { code: "3000", debit: 0, credit: 100 }]);
+  assert.deepEqual(ownerJournalLines("loan_in", 50, SEEDED), [{ code: "1100", debit: 50, credit: 0 }, { code: "2500", debit: 0, credit: 50 }]);
+  assert.deepEqual(ownerJournalLines("loan_repay", 20, SEEDED), [{ code: "2500", debit: 20, credit: 0 }, { code: "1100", debit: 0, credit: 20 }]);
+  assert.deepEqual(ownerJournalLines("drawing", 10, SEEDED, "1110"), [{ code: "3100", debit: 10, credit: 0 }, { code: "1110", debit: 0, credit: 10 }]);
   for (const k of OWNER_KINDS) {
-    const lines = ownerJournalLines(k, 7);
+    const lines = ownerJournalLines(k, 7, SEEDED);
     assert.equal(lines.reduce((s, l) => s + l.debit, 0), lines.reduce((s, l) => s + l.credit, 0), k);
-    assert.ok(["3000", "2500", "3100"].includes(ownerCounterAccount(k)));
+    assert.ok(["3000", "2500", "3100"].includes(SEEDED[ownerCounterRole(k)]));
   }
   assert.equal(isOwnerKind("gift"), false);
   // The SQL books the same accounts.
@@ -120,7 +126,7 @@ test("texts in az, en and ru", () => {
       assert.ok(m.ownerFunds[`kind_${k}`], k);
       assert.ok(m.ownerFunds[`help_${k}`], k);
     }
-    for (const key of ["new", "owner", "account", "amount", "loanOutstanding", "entryIn", "entryOut", "coa_3000", "coa_2500", "coa_3100", "cancel", "cancelReason"]) assert.ok(m.ownerFunds[key], key);
+    for (const key of ["new", "owner", "account", "amount", "loanOutstanding", "entryIn", "entryOut", "coa_owner_capital", "coa_owner_loan", "coa_owner_drawings", "cancel", "cancelReason"]) assert.ok(m.ownerFunds[key], key);
     for (const key of ["kindRequired", "ownerRequired", "accountRequired", "notEnough", "moreThanLoan", "futureDate", "reasonRequired"]) assert.ok(m.ownerFunds.errors[key], key);
   }
   assert.ok(!/[А-Яа-я]/.test(JSON.stringify(azMessages.ownerFunds)), "no Cyrillic in az");

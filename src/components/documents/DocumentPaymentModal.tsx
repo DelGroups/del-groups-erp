@@ -194,7 +194,7 @@ export default function DocumentPaymentModal({
         title={resolvedTitle}
         counterpartyLabel={counterpartyLabel}
         counterpartyName={counterpartyName}
-        counterpartyCode={paymentDirection === "in" ? "1200" : "2100"}
+        counterpartyRole={paymentDirection === "in" ? "ar_customers" : "ap_suppliers"}
         documentLabel={documentLabel}
         documentNumber={documentNumber}
         openBalance={remainingAmount}

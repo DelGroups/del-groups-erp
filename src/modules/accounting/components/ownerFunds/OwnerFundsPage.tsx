@@ -18,7 +18,7 @@ import {
   EMPTY_OWNER_FILTER,
   OWNER_KINDS,
   filterOwnerOperations,
-  ownerCounterAccount,
+  ownerCounterRole,
   ownerKindDirection,
   ownerTotals,
   parseOwnerMoney,
@@ -27,6 +27,7 @@ import {
   type OwnerFilter,
   type OwnerKind,
 } from "@/lib/finance/ownerFunds";
+import { useGlRoleCodes } from "@/lib/accounting/useGlRoleCodes";
 import { cancelOwnerOperationAction, createOwnerOperationAction, fetchOwnerFundsAction, type OwnerBalance, type OwnerOperation } from "../../actions/ownerFunds";
 
 const KEY = ["owner-funds"] as const;
@@ -210,6 +211,7 @@ function Body() {
 
 function OwnerOperationDialog({ defaultKind, balances, onClose, onDone }: { defaultKind: OwnerKind | null; balances: readonly OwnerBalance[]; onClose: () => void; onDone: () => void }) {
   const { t, locale } = useI18n();
+  const roleCodes = useGlRoleCodes();
   const { toast } = useToast();
   const g = (key: string, p?: Record<string, string | number>) => t(`ownerFunds.${key}`, p);
   const [today] = useState(() => bakuToday());
@@ -250,7 +252,9 @@ function OwnerOperationDialog({ defaultKind, balances, onClose, onDone }: { defa
     onDone();
   };
 
-  const counter = kind ? ownerCounterAccount(kind) : null;
+  const counterRole = kind ? ownerCounterRole(kind) : null;
+  const counter = counterRole ? roleCodes[counterRole] ?? "" : null;
+  const cashCode = roleCodes.cash ?? "";
   return (
     <Dialog
       open
@@ -331,7 +335,9 @@ function OwnerOperationDialog({ defaultKind, balances, onClose, onDone }: { defa
         </Field>
         {kind && counter ? (
           <p className="ds-muted text-[length:var(--ds-text-xs)]" role="note">
-            {ownerKindDirection(kind) === "in" ? g("entryIn", { account: counter, name: g(`coa_${counter}`) }) : g("entryOut", { account: counter, name: g(`coa_${counter}`) })}
+            {ownerKindDirection(kind) === "in"
+              ? g("entryIn", { account: counter, name: g(`coa_${counterRole}`), cash: cashCode })
+              : g("entryOut", { account: counter, name: g(`coa_${counterRole}`), cash: cashCode })}
           </p>
         ) : null}
         {serverError ? (
@@ -344,8 +350,16 @@ function OwnerOperationDialog({ defaultKind, balances, onClose, onDone }: { defa
   );
 }
 
+/** "Dr 1100 / Cr 3000" with the codes of the cash and owner roles. */
+function ownerLedgerText(kind: OwnerKind, codes: ReturnType<typeof useGlRoleCodes>): string {
+  const cash = codes.cash ?? "—";
+  const counter = codes[ownerCounterRole(kind)] ?? "—";
+  return ownerKindDirection(kind) === "in" ? `Dr ${cash} / Cr ${counter}` : `Dr ${counter} / Cr ${cash}`;
+}
+
 function OperationDrawer({ op, canManage, onClose, onChanged }: { op: OwnerOperation | null; canManage: boolean; onClose: () => void; onChanged: () => void }) {
   const { t, locale } = useI18n();
+  const roleCodes = useGlRoleCodes();
   const { toast } = useToast();
   const g = (key: string, p?: Record<string, string | number>) => t(`ownerFunds.${key}`, p);
   const [asking, setAsking] = useState(false);
@@ -401,7 +415,7 @@ function OperationDrawer({ op, canManage, onClose, onChanged }: { op: OwnerOpera
             {fact(g("owner"), op.ownerName)}
             {fact(g("account"), op.accountName)}
             {fact(g("amount"), formatMoney(op.amount, locale))}
-            {fact(g("ledger"), `${ownerKindDirection(op.kind) === "in" ? "Dr 1100 / Cr" : "Dr"} ${ownerCounterAccount(op.kind)}${ownerKindDirection(op.kind) === "in" ? "" : " / Cr 1100"}`)}
+            {fact(g("ledger"), ownerLedgerText(op.kind, roleCodes))}
             {fact(g("createdBy"), `${op.createdByName ?? "—"}, ${formatGridDateTime(op.createdAt)}`)}
             {fact(g("notes"), op.notes ?? "—")}
             {op.status === "cancelled"

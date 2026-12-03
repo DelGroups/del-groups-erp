@@ -5,6 +5,9 @@ import { canViewFinancials } from "@/lib/auth/permissionMatrix";
 import { isNewImportsEnabled } from "@/lib/features/newImports";
 import { IMPORTS_CONFIG_KEY, parseImportsConfig } from "@/lib/imports/config";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/database.types";
+import type { GlRole } from "@/lib/accounting/roles";
 import {
   payablesReport,
   productsReport,
@@ -49,6 +52,20 @@ async function rows(q: Query): Promise<Row[]> {
   return (data as Row[] | null) ?? [];
 }
 
+/**
+ * The goods-in-transit account (role goods_in_transit, COA-2) as a one-row list; empty when no
+ * active account has the role, which leaves the transit report empty as before.
+ */
+async function transitAccount(admin: SupabaseClient<Database>): Promise<Row[]> {
+  const role: GlRole = "goods_in_transit";
+  const { data, error } = await admin.rpc("gl_account_for_role", { p_role: role });
+  if (error) {
+    if (error.message.includes("gl_role_missing:")) return [];
+    throw new Error(error.message);
+  }
+  return data ? [{ id: data }] : [];
+}
+
 const IN_CHUNK = 200;
 /** `in (...)` in chunks, so a long id list never makes the request URL too long. */
 async function rowsIn(client: Client, table: string, columns: string, column: string, ids: readonly unknown[]): Promise<Row[]> {
@@ -65,7 +82,8 @@ export async function importReportsAction(asOf: string | null): Promise<{ succes
     const ctx = await requirePermissionAction("can_view_imports", { module: "imports" });
     if (!canViewFinancials(ctx.profile)) throw new ActionAuthError("imports.errors.financialsRequired");
     const day = typeof asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? asOf : new Date().toISOString().slice(0, 10);
-    const client = (await createSupabaseAdminClient()) as unknown as Client;
+    const admin = await createSupabaseAdminClient();
+    const client = admin as unknown as Client;
 
     const [shipments, payables, settings, entries] = await Promise.all([
       rows(client.from("import_shipments").select("*").order("created_at", { ascending: false }).limit(5000)),
@@ -82,7 +100,7 @@ export async function importReportsAction(asOf: string | null): Promise<{ succes
       rowsIn(client, "import_cost_allocations", "*", "cost_line_id", costs.map((c) => c.id)),
       rowsIn(client, "products", "id, code, name, unit", "id", [...new Set(lines.map((l) => l.product_id))]),
       rowsIn(client, "suppliers", "id, full_name, company_name", "id", [...new Set([...shipments.map((s) => s.supplier_id), ...payables.map((p) => p.partner_id)].filter(Boolean))]),
-      rows(client.from("chart_of_accounts").select("id").eq("code", "1360")),
+      transitAccount(admin),
     ]);
     const entryById = new Map(entries.map((e) => [String(e.id), e]));
     const transitLines = coa.length

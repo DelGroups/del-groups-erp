@@ -954,7 +954,7 @@ export default function ExpensesPage() {
           title={t("expenses.doc.reimburseTitle", { code: reimburseTarget.code })}
           counterpartyLabel={t("paymentDialog.employee")}
           counterpartyName={reimburseTarget.employee_name || "—"}
-          counterpartyCode={null}
+          counterpartyRole={null}
           documentLabel={t("expenses.doc.code")}
           documentNumber={reimburseTarget.code}
           openBalance={reimburseTarget.amount}

@@ -50,7 +50,7 @@ export default function PayPayrollModal({
         title={t("employees.payroll.payTitle")}
         counterpartyLabel={t("paymentDialog.employee")}
         counterpartyName={payroll.employees?.full_name || "—"}
-        counterpartyCode={null}
+        counterpartyRole={null}
         openBalance={payroll.net_salary}
         fixedAmount={payroll.net_salary}
         maxLines={1}

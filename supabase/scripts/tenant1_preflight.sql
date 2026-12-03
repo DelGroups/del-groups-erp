@@ -275,6 +275,11 @@ select 'pending', '20261209100000_coa_structure_roles: ledger account roles and 
               or to_regprocedure('public.gl_account_for_role(text)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261210100000_coa_roles_wiring: posting and report functions read their accounts from roles (COA-2)',
+       case when to_regprocedure('public.gl_account_for_role(text)') is null
+              or (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.post_sale_invoice_gl_journal(uuid,text,numeric,uuid,text)')) !~ 'gl_account_code_for_role'
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

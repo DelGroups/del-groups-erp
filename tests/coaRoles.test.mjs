@@ -35,25 +35,51 @@ function latestFunctionBodies() {
       .filter((f) => f.slice(0, 14) > version)
       .map((f) => `supabase/migrations/${f}`),
   ];
-  const create =
-    /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:"?public"?\.)?"?([a-z_0-9]+)"?\s*\(([\s\S]*?)\)\s*RETURNS[\s\S]*?AS\s+(\$[a-z_]*\$)([\s\S]*?)\3/gi;
-  const drop = /DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:"?public"?\.)?"?([a-z_0-9]+)"?\s*\(([^)]*)\)/gi;
-  const argTypes = (args) =>
-    args
-      .replace(/\bDEFAULT\b[^,]*/gi, "")
-      .split(",")
-      .map((a) => a.trim().split(/\s+/).pop()?.toLowerCase() ?? "")
-      .join(",");
+  // Function key: name + number of input arguments (OUT arguments are not part of the signature).
+  // Arguments are split on top-level commas, so types like numeric(14,2) and defaults are handled.
+  const inputArgs = (sql, open) => {
+    let depth = 0;
+    let i = open;
+    let part = "";
+    const parts = [];
+    for (; i < sql.length; i++) {
+      const ch = sql[i];
+      if (ch === "(") {
+        depth++;
+        if (depth === 1) continue;
+      } else if (ch === ")") {
+        depth--;
+        if (depth === 0) break;
+      } else if (ch === "," && depth === 1) {
+        parts.push(part);
+        part = "";
+        continue;
+      }
+      part += ch;
+    }
+    parts.push(part);
+    const n = parts.map((p) => p.trim()).filter((p) => p && !/^OUT\s/i.test(p)).length;
+    return { n, end: i + 1 };
+  };
+  const head = /(CREATE\s+(?:OR\s+REPLACE\s+)?|DROP\s+)FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:"?public"?\.)?"?([a-z_0-9]+)"?\s*\(/gi;
   const bodies = new Map();
   for (const file of files) {
     const sql = read(file);
-    const events = [
-      ...[...sql.matchAll(create)].map((m) => ({ at: m.index, key: `${m[1].toLowerCase()}(${argTypes(m[2])})`, body: m[4] })),
-      ...[...sql.matchAll(drop)].map((m) => ({ at: m.index, key: `${m[1].toLowerCase()}(${argTypes(m[2])})`, body: null })),
-    ].sort((a, b) => a.at - b.at);
-    for (const e of events) {
-      if (e.body === null) bodies.delete(e.key);
-      else bodies.set(e.key, e.body);
+    for (const m of sql.matchAll(head)) {
+      const { n, end } = inputArgs(sql, m.index + m[0].length - 1);
+      const key = `${m[2].toLowerCase()}/${n}`;
+      if (/^DROP/i.test(m[1])) {
+        bodies.delete(key);
+        continue;
+      }
+      // The body: the first dollar-quoted block after the argument list.
+      const tag = /\bAS\s+(\$[a-z_]*\$)/gi;
+      tag.lastIndex = end;
+      const t = tag.exec(sql);
+      if (!t) continue;
+      const start = t.index + t[0].length;
+      const stop = sql.indexOf(t[1], start);
+      bodies.set(key, sql.slice(start, stop));
     }
   }
   return bodies;
@@ -66,18 +92,51 @@ test("the GlRole list equals the roles the migration seeds", () => {
   assert.equal(new Set(seeded.map((s) => s.code)).size, seeded.length, "one role per account code");
 });
 
-test("every account code the SQL functions post to has a role", () => {
-  const seededCodes = new Set(seededRoles().map((s) => s.code));
-  const used = new Map();
+const SEEDED_CODES = () => seededRoles().map((s) => s.code);
+const quotedCodes = (text, codes) =>
+  [...text.matchAll(new RegExp(`['"\`](${codes.join("|")})['"\`]`, "g"))].map((m) => m[1]);
+
+// COA-2 (supabase/migrations/20261210100000_coa_roles_wiring.sql): no function and no app file names an
+// account by its code any more; they ask for a role. This keeps new hard-coded codes out.
+test("no SQL function hard-codes an account code (COA-2)", () => {
+  const codes = SEEDED_CODES();
+  const offenders = [];
   for (const [fn, body] of latestFunctionBodies()) {
-    for (const m of body.replace(/--[^\n]*/g, "").matchAll(/'(\d{4})'/g)) {
-      used.set(m[1], [...(used.get(m[1]) ?? []), fn]);
-    }
+    const found = quotedCodes(body.replace(/--[^\n]*/g, ""), codes);
+    if (found.length) offenders.push(`${fn}: ${[...new Set(found)].join(", ")}`);
   }
-  assert.ok(used.size >= 20, `found ${used.size} codes`);
-  for (const [code, fns] of used) {
-    assert.ok(seededCodes.has(code), `${code} (used by ${[...new Set(fns)].join(", ")}) has no role`);
+  assert.deepEqual(offenders, [], "use public.gl_account_code_for_role('<role>') or gl_account_for_role('<role>')");
+});
+
+test("no app file hard-codes an account code (COA-2)", () => {
+  const codes = SEEDED_CODES();
+  const files = (dir) =>
+    readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(`${dir}${e.name}/`) : /\.(ts|tsx)$/.test(e.name) ? [`${dir}${e.name}`] : []
+    );
+  const offenders = [];
+  for (const path of files("src/")) {
+    if (/supabase\.generated\.ts$|database\.types\.ts$/.test(path)) continue;
+    const source = read(path).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+    const found = quotedCodes(source, codes);
+    if (found.length) offenders.push(`${path}: ${[...new Set(found)].join(", ")}`);
   }
+  assert.deepEqual(offenders, [], "use a GlRole (src/lib/accounting/roles.ts) instead of an account code");
+});
+
+test("every role the SQL functions and the app ask for is seeded", () => {
+  const seeded = new Set(seededRoles().map((s) => s.role));
+  const used = new Map();
+  const note = (role, where) => used.set(role, [...(used.get(role) ?? []), where]);
+  for (const [fn, body] of latestFunctionBodies()) {
+    for (const m of body.matchAll(/gl_account_(?:code_)?for_role\('([a-z_]+)'\)/g)) note(m[1], fn);
+  }
+  // 35 functions (COA-2) ask for these roles; every seeded role is used by at least one of them.
+  assert.ok(used.size >= 20, `found ${used.size} roles`);
+  for (const [role, fns] of used) assert.ok(seeded.has(role), `${role} (used by ${[...new Set(fns)].join(", ")}) is not seeded`);
+  for (const role of seeded) assert.ok(used.has(role), `${role} is seeded but no function uses it`);
+  const wiring = read("supabase/migrations/20261210100000_coa_roles_wiring.sql");
+  assert.equal([...wiring.matchAll(/^CREATE OR REPLACE FUNCTION /gm)].length, 35);
 });
 
 test("the AZ-NAS block matches the CSVs", () => {
