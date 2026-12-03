@@ -386,5 +386,8 @@ end $$;
 
 -- The migration runs twice without errors.
 \ir ../migrations/20261111100000_partner_ledger.sql
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+\ir ../migrations/20261210100000_coa_roles_wiring.sql
+\ir ../migrations/20261211100000_coa_national_chart.sql
 
 select 'ALL CHECKS PASSED';

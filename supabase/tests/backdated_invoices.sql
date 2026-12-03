@@ -293,11 +293,11 @@ begin
      <> (select sum(remaining_qty) from public.inventory_batches where product_id = '00000000-0000-0000-00f1-0000000000bb') then
     raise exception 'FAIL FIFO remaining differs';
   end if;
-  -- GL 1300 (inventory) net over all entries of each invoice, reversals included.
+  -- GL inventory (1300, since COA-3 205.01) net over all entries of each invoice, reversals included.
   select coalesce(sum(l.debit - l.credit), 0) into v_gl_a from public.journal_entry_lines l join public.journal_entries e on e.id = l.journal_entry_id
-    join public.chart_of_accounts c on c.id = l.coa_id where e.document_id = v_a and c.code = '1300';
+    join public.chart_of_accounts c on c.id = l.coa_id where e.document_id = v_a and c.code = public.gl_account_code_for_role('inventory_goods');
   select coalesce(sum(l.debit - l.credit), 0) into v_gl_b from public.journal_entry_lines l join public.journal_entries e on e.id = l.journal_entry_id
-    join public.chart_of_accounts c on c.id = l.coa_id where e.document_id = v_b and c.code = '1300';
+    join public.chart_of_accounts c on c.id = l.coa_id where e.document_id = v_b and c.code = public.gl_account_code_for_role('inventory_goods');
   if v_gl_a <> v_gl_b then raise exception 'FAIL GL 1300: % vs %', v_gl_a, v_gl_b; end if;
   -- Customer balance equal (both owe 60 - 10).
   if (select balance from public.customers where id = '00000000-0000-0000-00f1-0000000000c2') <> (select balance from public.customers where id = '00000000-0000-0000-00f1-0000000000c3') then

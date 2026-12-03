@@ -7,6 +7,9 @@
 -- 20261105100000, which redefines _post_payment_lines without the partner tag): apply this
 -- migration first, so the test checks its functions whatever ran before on this database.
 \ir ../migrations/20261112100000_gl_partner_tags.sql
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+\ir ../migrations/20261210100000_coa_roles_wiring.sql
+\ir ../migrations/20261211100000_coa_national_chart.sql
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0ed2-00000000000a', 'led2-a@example.test', '{"full_name": "Leyla Admin", "role_name": "Admin"}')
@@ -170,14 +173,14 @@ begin
   join public.journal_entries e on e.id = x.entry_id
   join public.journal_entry_lines l on l.journal_entry_id = e.id
   join public.chart_of_accounts a on a.id = l.coa_id
-  where a.code in ('1200', '2100')
+  where a.code in (public.gl_account_code_for_role('ar_customers'), public.gl_account_code_for_role('ap_suppliers'))
     and l.partner_id is distinct from x.partner;
   if v_bad is not null then raise exception 'FAIL % lines on 1200/2100 without their own partner: %', v_n, v_bad; end if;
 
   -- Each kind of posting was really checked.
   select count(*) into v_n from public.journal_entry_lines l join public.chart_of_accounts a on a.id = l.coa_id
   join public.journal_entries e on e.id = l.journal_entry_id
-  where a.code in ('1200', '2100') and e.document_type in ('customer_opening_balance', 'supplier_opening_balance')
+  where a.code in (public.gl_account_code_for_role('ar_customers'), public.gl_account_code_for_role('ap_suppliers')) and e.document_type in ('customer_opening_balance', 'supplier_opening_balance')
     and e.document_id in ('00000000-0000-0000-0ed2-0000000000c3', '00000000-0000-0000-0ed2-0000000000d2');
   if v_n <> 4 then raise exception 'FAIL opening balance journals: % (expected 4)', v_n; end if;
   if not exists (select 1 from public.journal_entries where source_type = 'payment_lines'
@@ -283,7 +286,7 @@ create temp table led2_old as
 select distinct l.id, l.partner_id from public.journal_entry_lines l
 join public.chart_of_accounts a on a.id = l.coa_id
 join public.transactions t on t.journal_entry_id = l.journal_entry_id
-where a.code = '1200' and t.source_type = 'sale'
+where a.code = public.gl_account_code_for_role('ar_customers') and t.source_type = 'sale'
   and t.source_id in (select id from public.sales where customer_id = '00000000-0000-0000-0ed2-0000000000c2');
 -- As posted before this migration: no partner.
 update public.journal_entry_lines set partner_id = null, partner_type = null where id in (select id from led2_old);
@@ -317,5 +320,8 @@ end $$;
 
 -- The migration runs twice without errors.
 \ir ../migrations/20261112100000_gl_partner_tags.sql
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+\ir ../migrations/20261210100000_coa_roles_wiring.sql
+\ir ../migrations/20261211100000_coa_national_chart.sql
 
 select 'ALL CHECKS PASSED';

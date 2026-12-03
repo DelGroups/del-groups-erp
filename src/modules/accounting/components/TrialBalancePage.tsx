@@ -8,7 +8,7 @@ import ReportFiltersPanel from "@/components/reports/ReportFiltersPanel";
 import TrialBalanceTable from "./TrialBalanceTable";
 import { fetchTrialBalanceAction } from "@/lib/actions/accountingReports";
 import { DEFAULT_REPORT_FILTERS } from "@/lib/reports/dateRange";
-import { isZeroTrialBalanceRow, type TrialBalanceReport } from "@/lib/reports/trialBalance";
+import { isZeroTrialBalanceRow, trialBalanceDisplayRows, type TrialBalanceReport } from "@/lib/reports/trialBalance";
 import { fetchReportFilterOptions } from "@/lib/reports/fetchFilterOptions";
 import type { Category, EmployeeOption, ReportFilters, Warehouse } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -18,6 +18,7 @@ const emptyReport: TrialBalanceReport = {
   startDate: "",
   endDate: "",
   rows: [],
+  groups: [],
   totals: {
     initialDebit: 0,
     initialCredit: 0,
@@ -29,7 +30,7 @@ const emptyReport: TrialBalanceReport = {
 };
 
 export default function TrialBalancePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [filters, setFilters] = useState<ReportFilters>(DEFAULT_REPORT_FILTERS);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -70,18 +71,24 @@ export default function TrialBalancePage() {
     return data.rows.filter((row) => {
       if (hideZero && isZeroTrialBalanceRow(row)) return false;
       if (!q) return true;
-      return row.code.toLowerCase().includes(q) || row.name.toLowerCase().includes(q);
+      return (
+        row.code.toLowerCase().includes(q) ||
+        row.name.toLowerCase().includes(q) ||
+        (row.legacyCode ?? "").toLowerCase().includes(q)
+      );
     });
   }, [data.rows, hideZero, search]);
 
+  // COA-3: subtotal lines per national section and group.
   const displayData = useMemo(
-    () => ({ ...data, rows: filteredRows }),
-    [data, filteredRows]
+    () => ({ ...data, rows: trialBalanceDisplayRows(filteredRows, data.groups, locale) }),
+    [data, filteredRows, locale]
   );
 
   const exportExcel = () => {
     const rows = filteredRows.map((row) => ({
       [t("osv.colCode")]: row.code,
+      [t("osv.colLegacyCode")]: row.legacyCode ?? "",
       [t("osv.colAccount")]: row.name,
       [t("osv.colInitialDebit")]: row.initialDebit,
       [t("osv.colInitialCredit")]: row.initialCredit,

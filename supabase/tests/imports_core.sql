@@ -274,5 +274,8 @@ end $$;
 \ir ../migrations/20261105100000_imports_stages_pay.sql
 \ir ../migrations/20261106100000_imports_duty_override.sql
 \ir ../migrations/20261107100000_gl_partner_cash_account.sql
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+\ir ../migrations/20261210100000_coa_roles_wiring.sql
+\ir ../migrations/20261211100000_coa_national_chart.sql
 
 select 'ALL CHECKS PASSED';

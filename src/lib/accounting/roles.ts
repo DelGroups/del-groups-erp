@@ -6,11 +6,12 @@ import type { Database } from "@/types/database.types";
  *
  * Each role names what an account is used for ("cash", "ar_customers"), so posting code can ask
  * the database for the account instead of hard-coding its code. The `_legacy` roles are
- * the second account of today's duplicate pairs (1000/1100, 4000/4100, 5000/5100); COA-3 merges them.
+ * the second account of the old duplicate pairs (1000/1100, 4000/4100, 5000/5100); since COA-3 each pair
+ * is one national account (221.00, 601.01, 701.01) and both roles point at it.
  * COA-2 moved every posting and report function onto roles; the app uses them for previews and the
  * imports transit report.
  *
- * Keep this list equal to the roles the migration seeds (tests/coaRoles.test.mjs checks it).
+ * Keep this list equal to the roles the migrations seed (tests/coaRoles.test.mjs checks it).
  */
 export const GL_ROLES = [
   "cash",
@@ -38,6 +39,22 @@ export const GL_ROLES = [
   "other_expense",
   "inventory_shortage",
   "fx_loss",
+  // COA-3 (supabase/migrations/20261211100000_coa_national_chart.sql): national accounts kept ready
+  // for payroll, VAT, dividends, advances and the year-end close; nothing posts to them yet.
+  "vat_output",
+  "pit_payable",
+  "dsmf_payable",
+  "unemployment_payable",
+  "medical_payable",
+  "payroll_payable",
+  "dividends_payable",
+  "dividends_declared",
+  "retained_earnings",
+  "advances_given",
+  "advances_received",
+  "cash_in_transit",
+  "loan_to_owner",
+  "sales_returns",
 ] as const;
 
 export type GlRole = (typeof GL_ROLES)[number];

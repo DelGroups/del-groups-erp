@@ -953,6 +953,263 @@ export type Database = {
           },
         ]
       }
+      coa_migration_balances_before: {
+        Row: {
+          code: string
+          credit: number
+          debit: number
+          month: string
+          run_id: string
+        }
+        Insert: {
+          code: string
+          credit?: number
+          debit?: number
+          month: string
+          run_id: string
+        }
+        Update: {
+          code?: string
+          credit?: number
+          debit?: number
+          month?: string
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coa_migration_balances_before_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "coa_migration_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coa_migration_line_moves: {
+        Row: {
+          from_coa_id: string
+          id: number
+          line_id: string
+          log_id: number | null
+          run_id: string | null
+          step: string
+          to_coa_id: string
+        }
+        Insert: {
+          from_coa_id: string
+          id?: number
+          line_id: string
+          log_id?: number | null
+          run_id?: string | null
+          step: string
+          to_coa_id: string
+        }
+        Update: {
+          from_coa_id?: string
+          id?: number
+          line_id?: string
+          log_id?: number | null
+          run_id?: string | null
+          step?: string
+          to_coa_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coa_migration_line_moves_log_id_fkey"
+            columns: ["log_id"]
+            isOneToOne: false
+            referencedRelation: "coa_migration_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coa_migration_line_moves_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "coa_migration_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coa_migration_log: {
+        Row: {
+          closed_period_lines: number
+          created_at: string
+          created_by: string | null
+          detail: Json | null
+          from_coa_id: string | null
+          from_code: string | null
+          id: number
+          line_count: number
+          run_id: string | null
+          step: string
+          to_coa_id: string | null
+          to_code: string | null
+        }
+        Insert: {
+          closed_period_lines?: number
+          created_at?: string
+          created_by?: string | null
+          detail?: Json | null
+          from_coa_id?: string | null
+          from_code?: string | null
+          id?: number
+          line_count?: number
+          run_id?: string | null
+          step: string
+          to_coa_id?: string | null
+          to_code?: string | null
+        }
+        Update: {
+          closed_period_lines?: number
+          created_at?: string
+          created_by?: string | null
+          detail?: Json | null
+          from_coa_id?: string | null
+          from_code?: string | null
+          id?: number
+          line_count?: number
+          run_id?: string | null
+          step?: string
+          to_coa_id?: string | null
+          to_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coa_migration_log_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "coa_migration_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coa_migration_map: {
+        Row: {
+          applied_at: string | null
+          applied_by: string | null
+          new_code: string
+          new_name_az: string | null
+          old_code: string
+          reason: string | null
+        }
+        Insert: {
+          applied_at?: string | null
+          applied_by?: string | null
+          new_code: string
+          new_name_az?: string | null
+          old_code: string
+          reason?: string | null
+        }
+        Update: {
+          applied_at?: string | null
+          applied_by?: string | null
+          new_code?: string
+          new_name_az?: string | null
+          old_code?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      coa_migration_runs: {
+        Row: {
+          applied_by: string | null
+          completed_at: string | null
+          id: string
+          reverted_at: string | null
+          reverted_by: string | null
+          started_at: string
+        }
+        Insert: {
+          applied_by?: string | null
+          completed_at?: string | null
+          id?: string
+          reverted_at?: string | null
+          reverted_by?: string | null
+          started_at?: string
+        }
+        Update: {
+          applied_by?: string | null
+          completed_at?: string | null
+          id?: string
+          reverted_at?: string | null
+          reverted_by?: string | null
+          started_at?: string
+        }
+        Relationships: []
+      }
+      coa_migration_snapshot: {
+        Row: {
+          credit_after: number
+          credit_before: number
+          debit_after: number
+          debit_before: number
+          diff: number | null
+          month: string
+          new_code: string
+          old_codes: string[]
+          run_id: string
+        }
+        Insert: {
+          credit_after?: number
+          credit_before?: number
+          debit_after?: number
+          debit_before?: number
+          diff?: number | null
+          month: string
+          new_code: string
+          old_codes?: string[]
+          run_id: string
+        }
+        Update: {
+          credit_after?: number
+          credit_before?: number
+          debit_after?: number
+          debit_before?: number
+          diff?: number | null
+          month?: string
+          new_code?: string
+          old_codes?: string[]
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coa_migration_snapshot_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "coa_migration_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coa_migration_undo: {
+        Row: {
+          before: Json
+          key: string
+          kind: string
+          run_id: string
+        }
+        Insert: {
+          before: Json
+          key: string
+          kind: string
+          run_id: string
+        }
+        Update: {
+          before?: Json
+          key?: string
+          kind?: string
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coa_migration_undo_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "coa_migration_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coa_template_accounts: {
         Row: {
           account_type: string
@@ -9643,6 +9900,8 @@ export type Database = {
         }[]
       }
       _cash_transfer_allowed_accounts: { Args: never; Returns: Json }
+      _coa_national_apply: { Args: never; Returns: string }
+      _coa_next_subaccount_code: { Args: { p_parent: string }; Returns: string }
       _date_change_chatter_target: {
         Args: { p_document_id: string; p_document_type: string }
         Returns: {
@@ -10592,6 +10851,17 @@ export type Database = {
       }
       coa_credit_for_cash_in: { Args: { p_category: string }; Returns: string }
       coa_debit_for_cash_out: { Args: { p_category: string }; Returns: string }
+      coa_group_code: { Args: { p_code: string }; Returns: string }
+      coa_national_active: { Args: never; Returns: boolean }
+      coa_remap_account: {
+        Args: { p_from: string; p_reason: string; p_to: string }
+        Returns: Json
+      }
+      coa_section: { Args: { p_code: string }; Returns: string }
+      coa_statement_class: {
+        Args: { p_account_type: string; p_code: string }
+        Returns: string
+      }
       compute_customer_open_ar: {
         Args: { p_customer_id: string }
         Returns: number

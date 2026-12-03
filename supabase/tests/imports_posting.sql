@@ -63,15 +63,18 @@ create or replace function pg_temp.coa_net(p_shipment uuid, p_code text) returns
   select coalesce(sum(jl.debit - jl.credit), 0)
   from public.journal_entries je join public.journal_entry_lines jl on jl.journal_entry_id = je.id
   join public.chart_of_accounts c on c.id = jl.coa_id
-  where je.document_id = p_shipment and c.code = p_code;
+  -- COA-3: old codes are read through the map; cash (1000/1100) is every 221/223 sub-account.
+  cross join lateral (select coalesce((select m.new_code from public.coa_migration_map m where m.old_code = p_code), p_code) as code) n
+  where je.document_id = p_shipment and (c.code = n.code or (n.code = '221.00' and c.code ~ '^22[13][.]'));
 $$;
 
 -- Accounts exist.
 do $$ begin
-  if (select count(*) from public.chart_of_accounts where code in ('1360', '4960', '6260') and is_active) <> 3 then
-    raise exception 'FAIL accounts 1360 / 4960 / 6260 missing';
+  -- COA-3: 1360 / 4960 / 6260 are now 205.02 / 611.02 / 731.03.
+  if (select count(*) from public.chart_of_accounts where code in ('205.02', '611.02', '731.03') and is_active) <> 3 then
+    raise exception 'FAIL accounts 205.02 / 611.02 / 731.03 (were 1360 / 4960 / 6260) missing';
   end if;
-  if (select account_type from public.chart_of_accounts where code = '1360') <> 'asset' then raise exception 'FAIL 1360 not an asset'; end if;
+  if (select account_type from public.chart_of_accounts where code = '205.02') <> 'asset' then raise exception 'FAIL 205.02 not an asset'; end if;
 end $$;
 
 -- Shipment 1 (draft, saved like the form does): P1 10 pcs × 10 USD, P2 5 sheets (20 m) × 20 USD,
@@ -133,7 +136,7 @@ begin
   end if;
   if (select partner_id from public.journal_entry_lines jl join public.journal_entries je on je.id = jl.journal_entry_id
       join public.chart_of_accounts c on c.id = jl.coa_id
-      where je.document_id = v_id and c.code = '2100' and jl.credit = 400) is distinct from public.resolve_unified_partner_id(null, '00000000-0000-0000-02a2-0000000000d1') then
+      where je.document_id = v_id and c.code = public.gl_account_code_for_role('ap_suppliers') and jl.credit = 400) is distinct from public.resolve_unified_partner_id(null, '00000000-0000-0000-02a2-0000000000d1') then
     raise exception 'FAIL goods payable not on the supplier partner';
   end if;
 end $$;
@@ -435,5 +438,8 @@ select set_config('request.jwt.claims', '', false);
 \ir ../migrations/20261105100000_imports_stages_pay.sql
 \ir ../migrations/20261106100000_imports_duty_override.sql
 \ir ../migrations/20261107100000_gl_partner_cash_account.sql
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+\ir ../migrations/20261210100000_coa_roles_wiring.sql
+\ir ../migrations/20261211100000_coa_national_chart.sql
 
 select 'ALL CHECKS PASSED';

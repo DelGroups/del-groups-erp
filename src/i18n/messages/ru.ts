@@ -1913,6 +1913,7 @@ export const ruMessages: Messages = {
     pageDescription: "Входящие, обороты и исходящие сальдо по счетам плана.",
     colCode: "Код",
     colAccount: "Счёт",
+    colLegacyCode: "Старый код",
     colInitialDebit: "Сальдо Дт (нач.)",
     colInitialCredit: "Сальдо Кт (нач.)",
     colPeriodDebit: "Оборот Дт",

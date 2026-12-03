@@ -193,7 +193,7 @@ export async function createJournalEntry(
   return { success: true, entryId: String(data) };
 }
 
-/** Load active GL accounts (chart_of_accounts). */
+/** Load active GL posting accounts (chart_of_accounts, groups left out). */
 export async function fetchGlAccounts(options?: {
   useAdmin?: boolean;
 }): Promise<GlAccount[]> {
@@ -205,6 +205,8 @@ export async function fetchGlAccounts(options?: {
     .from("chart_of_accounts")
     .select("id, code, name, account_type, is_active")
     .eq("is_active", true)
+    // National chart (COA-3): group (header) accounts carry no lines; only posting accounts are offered.
+    .eq("is_group", false)
     .order("code", { ascending: true });
 
   if (error) {

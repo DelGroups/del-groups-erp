@@ -66,9 +66,10 @@ begin
     end if;
     n := n + 1;
   end loop;
-  if n <> 25 then raise exception 'FAIL expected 25 seeded roles, found %', n; end if;
-  if public.gl_account_code_for_role('cash') <> '1100' or public.gl_account_code_for_role('ar_customers') <> '1200'
-     or public.gl_account_code_for_role('ap_suppliers') <> '2100' or public.gl_account_code_for_role('owner_drawings') <> '3100' then
+  -- 25 roles from COA-1 and 14 from COA-3; since COA-3 they point at the national chart.
+  if n <> 39 then raise exception 'FAIL expected 39 seeded roles, found %', n; end if;
+  if public.gl_account_code_for_role('cash') <> '221.00' or public.gl_account_code_for_role('ar_customers') <> '211.01'
+     or public.gl_account_code_for_role('ap_suppliers') <> '531.01' or public.gl_account_code_for_role('owner_drawings') <> '217.01' then
     raise exception 'FAIL a role points at the wrong code';
   end if;
   if exists (select 1 from public.gl_account_roles g join public.chart_of_accounts c on c.id = g.coa_id where not c.is_system) then
@@ -77,7 +78,7 @@ begin
   -- A logged-in user can resolve roles (the function is granted to authenticated).
   perform pg_temp.as_user('00000000-0000-0000-c0a1-000000000005');
   execute 'set local role authenticated';
-  if public.gl_account_code_for_role('cash') <> '1100' then raise exception 'FAIL authenticated cannot resolve cash'; end if;
+  if public.gl_account_code_for_role('cash') <> '221.00' then raise exception 'FAIL authenticated cannot resolve cash'; end if;
   execute 'reset role';
   perform pg_temp.as_server();
   if has_function_privilege('anon', 'public.gl_account_for_role(text)', 'EXECUTE') then
@@ -94,10 +95,10 @@ begin
   if e <> 'P0002 gl_role_missing:x' then raise exception 'FAIL missing role: %', e; end if;
   e := pg_temp.error_of($q$select public.gl_account_code_for_role('x')$q$);
   if e not like '%gl_role_missing:x' then raise exception 'FAIL missing role (code): %', e; end if;
-  update public.chart_of_accounts set is_active = false where code = '4990';
+  update public.chart_of_accounts set is_active = false where code = '611.01';
   e := pg_temp.error_of($q$select public.gl_account_for_role('other_income')$q$);
   if e <> 'P0002 gl_role_missing:other_income' then raise exception 'FAIL inactive account: %', e; end if;
-  update public.chart_of_accounts set is_active = true where code = '4990';
+  update public.chart_of_accounts set is_active = true where code = '611.01';
 end $$;
 
 -- 3: only finance changes roles ---------------------------------------------------------------
@@ -105,11 +106,11 @@ do $$
 declare
   e text;
   n int;
-  other uuid := (select id from public.chart_of_accounts where code = '1000');
+  other uuid := (select id from public.chart_of_accounts where code = '222.01');
 begin
   perform pg_temp.as_user('00000000-0000-0000-c0a1-000000000005');
   execute 'set local role authenticated';
-  if (select count(*) from public.gl_account_roles) <> 25 then raise exception 'FAIL a logged-in user cannot read roles'; end if;
+  if (select count(*) from public.gl_account_roles) <> 39 then raise exception 'FAIL a logged-in user cannot read roles'; end if;
   update public.gl_account_roles set coa_id = other where role_key = 'cash';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL a non-finance user updated gl_account_roles'; end if;
@@ -120,7 +121,7 @@ begin
   if n <> 0 then raise exception 'FAIL a non-finance user deleted a role'; end if;
   execute 'reset role';
   perform pg_temp.as_server();
-  if public.gl_account_code_for_role('cash') <> '1100' then raise exception 'FAIL cash changed'; end if;
+  if public.gl_account_code_for_role('cash') <> '221.00' then raise exception 'FAIL cash changed'; end if;
 
   perform pg_temp.as_user('00000000-0000-0000-c0a1-00000000000f');
   execute 'set local role authenticated';
@@ -129,7 +130,7 @@ begin
   if n <> 1 then raise exception 'FAIL a finance user could not update a role'; end if;
   execute 'reset role';
   perform pg_temp.as_server();
-  if public.gl_account_code_for_role('cash') <> '1000' then raise exception 'FAIL finance update did not apply'; end if;
+  if public.gl_account_code_for_role('cash') <> '222.01' then raise exception 'FAIL finance update did not apply'; end if;
   if (select updated_by from public.gl_account_roles where role_key = 'cash') is distinct from '00000000-0000-0000-c0a1-00000000000f'::uuid then
     raise exception 'FAIL updated_by is not the finance user';
   end if;
@@ -181,10 +182,11 @@ begin
   if exists (select 1 from public.chart_of_accounts where normal_side is null or statement is null or name_i18n->>'az' is null) then
     raise exception 'FAIL an account has no normal_side, statement or az name';
   end if;
-  if (select normal_side from public.chart_of_accounts where code = '1200') <> 'debit'
-     or (select normal_side from public.chart_of_accounts where code = '2100') <> 'credit'
-     or (select statement from public.chart_of_accounts where code = '4000') <> 'pnl'
-     or (select statement from public.chart_of_accounts where code = '3000') <> 'balance' then
+  -- Since COA-3 these accounts carry national codes (old code in legacy_code).
+  if (select normal_side from public.chart_of_accounts where legacy_code = '1200') <> 'debit'
+     or (select normal_side from public.chart_of_accounts where legacy_code = '2100') <> 'credit'
+     or (select statement from public.chart_of_accounts where legacy_code = '4000') <> 'pnl'
+     or (select statement from public.chart_of_accounts where legacy_code = '3000') <> 'balance' then
     raise exception 'FAIL normal_side/statement backfill is wrong';
   end if;
   if (select is_system from public.chart_of_accounts where code = '6000') then
@@ -200,9 +202,11 @@ end $$;
 
 -- 6: postings read their accounts from roles (COA-2, 20261210100000_coa_roles_wiring.sql) ----------
 -- Earlier tests in the suite re-apply older migrations (and with them older function versions), so
--- the COA-2 migration is applied again here; this also checks that it runs twice without errors.
+-- the COA-2 migration is applied again here (and COA-3 after it, which replaces the reports again);
+-- this also checks that both run twice without errors.
 set local client_min_messages = warning;
 \ir ../migrations/20261210100000_coa_roles_wiring.sql
+\ir ../migrations/20261211100000_coa_national_chart.sql
 insert into public.accounts (id, code, name, type, balance) values
   ('00000000-0000-0000-c0a1-0000000000a1', 'COA1-K', 'COA1 Kassa', 'Cash', 0)
 on conflict (id) do nothing;
@@ -214,14 +218,16 @@ declare
   e text;
   saved record;
 begin
-  -- With the role: "Digər mədaxil" into a cash box with no ledger account posts Dr 1000 (cash_legacy) / Cr 4990 (other_income).
+  -- With the role: "Digər mədaxil" posts Dr the cash box's own sub-account (COA-3: a new cash account
+  -- gets one under 221) / Cr 611.01 (other_income).
   perform public.post_cash_transaction(acc, 'Mədaxil', 100, 'Digər mədaxil', 'COA-2 test');
   if (select string_agg(c.code || ':' || l.debit || '/' || l.credit, ',' order by c.code)
         from public.journal_entry_lines l join public.chart_of_accounts c on c.id = l.coa_id
         join public.journal_entries je on je.id = l.journal_entry_id
        where je.memo like '%COA-2 test%' or je.description like '%COA-2 test%' or l.line_memo like '%COA-2 test%')
-     is distinct from '1000:100.00/0.00,4990:0.00/100.00' then
-    raise exception 'FAIL cash-in did not post 1000/4990: %', (select string_agg(c.code || ':' || l.debit || '/' || l.credit, ',')
+     is distinct from (select c.code from public.accounts a join public.chart_of_accounts c on c.id = a.coa_id where a.id = acc and c.code like '221.%')
+                      || ':100.00/0.00,611.01:0.00/100.00' then
+    raise exception 'FAIL cash-in did not post <221.xx>/611.01: %', (select string_agg(c.code || ':' || l.debit || '/' || l.credit, ',')
         from public.journal_entry_lines l join public.chart_of_accounts c on c.id = l.coa_id
         join public.journal_entries je on je.id = l.journal_entry_id where je.memo like '%COA-2 test%' or je.description like '%COA-2 test%');
   end if;
@@ -245,12 +251,12 @@ begin
   insert into public.gl_account_roles (role_key, coa_id, description) values (saved.role_key, saved.coa_id, saved.description);
 
   -- Pointing a role at another account moves the posting there (COA-3 recodes this way).
-  update public.gl_account_roles set coa_id = (select id from public.chart_of_accounts where code = '4100') where role_key = 'other_income';
+  update public.gl_account_roles set coa_id = (select id from public.chart_of_accounts where code = '611.02') where role_key = 'other_income';
   perform public.post_cash_transaction(acc, 'Mədaxil', 30, 'Digər mədaxil', 'COA-2 moved role');
   if not exists (select 1 from public.journal_entry_lines l join public.chart_of_accounts c on c.id = l.coa_id
                    join public.journal_entries je on je.id = l.journal_entry_id
-                  where c.code = '4100' and l.credit = 30 and (je.memo like '%COA-2 moved role%' or je.description like '%COA-2 moved role%')) then
-    raise exception 'FAIL the moved role did not post to 4100';
+                  where c.code = '611.02' and l.credit = 30 and (je.memo like '%COA-2 moved role%' or je.description like '%COA-2 moved role%')) then
+    raise exception 'FAIL the moved role did not post to 611.02';
   end if;
   update public.gl_account_roles set coa_id = saved.coa_id where role_key = 'other_income';
 

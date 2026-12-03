@@ -85,11 +85,24 @@ function latestFunctionBodies() {
   return bodies;
 }
 
-test("the GlRole list equals the roles the migration seeds", () => {
+test("COA-1 seeds 25 roles, one per old account code", () => {
   const seeded = seededRoles();
   assert.equal(seeded.length, 25);
-  assert.deepEqual([...GL_ROLES].sort(), seeded.map((s) => s.role).sort());
   assert.equal(new Set(seeded.map((s) => s.code)).size, seeded.length, "one role per account code");
+});
+
+// COA-3 adds roles on national accounts for later work (payroll, VAT, dividends, advances, close).
+const national = read("supabase/migrations/20261211100000_coa_national_chart.sql");
+function reservedRoles() {
+  const seed = national.match(/INSERT INTO public\.gl_account_roles[\s\S]*?FROM \(VALUES([\s\S]*?)\) AS s\(/);
+  assert.ok(seed, "COA-3 role seed found");
+  return [...seed[1].matchAll(/\('([a-z_]+)',\s*'(\d{3}\.\d{2})'/g)].map((m) => ({ role: m[1], code: m[2] }));
+}
+
+test("COA-3 adds 14 roles on national accounts, and the GlRole list has them", () => {
+  const reserved = reservedRoles();
+  assert.equal(reserved.length, 14);
+  assert.deepEqual([...GL_ROLES].sort(), [...seededRoles(), ...reserved].map((s) => s.role).sort());
 });
 
 const SEEDED_CODES = () => seededRoles().map((s) => s.code);
@@ -134,6 +147,9 @@ test("every role the SQL functions and the app ask for is seeded", () => {
   // 35 functions (COA-2) ask for these roles; every seeded role is used by at least one of them.
   assert.ok(used.size >= 20, `found ${used.size} roles`);
   for (const [role, fns] of used) assert.ok(seeded.has(role), `${role} (used by ${[...new Set(fns)].join(", ")}) is not seeded`);
+  const reserved = new Set(reservedRoles().map((s) => s.role));
+  for (const role of reserved) assert.ok(!seeded.has(role), `${role} is seeded twice`);
+  for (const role of used.keys()) if (reserved.has(role)) seeded.add(role);
   for (const role of seeded) assert.ok(used.has(role), `${role} is seeded but no function uses it`);
   const wiring = read("supabase/migrations/20261210100000_coa_roles_wiring.sql");
   assert.equal([...wiring.matchAll(/^CREATE OR REPLACE FUNCTION /gm)].length, 35);

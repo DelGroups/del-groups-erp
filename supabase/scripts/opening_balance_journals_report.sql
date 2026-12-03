@@ -13,7 +13,7 @@ with customer_journals as (
   select e.document_id as customer_id, round(sum(l.debit - l.credit), 2) as journaled
   from public.journal_entries e
   join public.journal_entry_lines l on l.journal_entry_id = e.id
-  join public.chart_of_accounts a on a.id = l.coa_id and a.code = '1200'
+  join public.chart_of_accounts a on a.id = l.coa_id and a.code = public.gl_account_code_for_role('ar_customers')
   where e.document_type = 'customer_opening_balance'
   group by e.document_id
 ),
@@ -21,7 +21,7 @@ supplier_journals as (
   select e.document_id as supplier_id, round(sum(l.credit - l.debit), 2) as journaled
   from public.journal_entries e
   join public.journal_entry_lines l on l.journal_entry_id = e.id
-  join public.chart_of_accounts a on a.id = l.coa_id and a.code = '2100'
+  join public.chart_of_accounts a on a.id = l.coa_id and a.code = public.gl_account_code_for_role('ap_suppliers')
   where e.document_type = 'supplier_opening_balance'
   group by e.document_id
 ),

@@ -29,7 +29,9 @@ create or replace function pg_temp.coa_net(p_shipment uuid, p_code text) returns
   select coalesce(sum(jl.debit - jl.credit), 0)
   from public.journal_entries je join public.journal_entry_lines jl on jl.journal_entry_id = je.id
   join public.chart_of_accounts c on c.id = jl.coa_id
-  where je.document_id = p_shipment and c.code = p_code;
+  -- COA-3: old codes are read through the map; cash (1000/1100) is every 221/223 sub-account.
+  cross join lateral (select coalesce((select m.new_code from public.coa_migration_map m where m.old_code = p_code), p_code) as code) n
+  where je.document_id = p_shipment and (c.code = n.code or (n.code = '221.00' and c.code ~ '^22[13][.]'));
 $$;
 create or replace function pg_temp.assert_balanced(p_shipment uuid) returns void language plpgsql security definer as $$
 declare r record;
@@ -207,5 +209,8 @@ select set_config('request.jwt.claims', '', false);
 \ir ../migrations/20261105100000_imports_stages_pay.sql
 \ir ../migrations/20261106100000_imports_duty_override.sql
 \ir ../migrations/20261107100000_gl_partner_cash_account.sql
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+\ir ../migrations/20261210100000_coa_roles_wiring.sql
+\ir ../migrations/20261211100000_coa_national_chart.sql
 
 select 'ALL CHECKS PASSED';
