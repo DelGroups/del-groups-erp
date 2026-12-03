@@ -9999,8 +9999,15 @@ export type Database = {
         }[]
       }
       _cash_transfer_allowed_accounts: { Args: never; Returns: Json }
+      _coa_is_subaccount: {
+        Args: { p_code: string; p_is_group: boolean }
+        Returns: boolean
+      }
+      _coa_names: { Args: { p_names: Json }; Returns: Json }
       _coa_national_apply: { Args: never; Returns: string }
       _coa_next_subaccount_code: { Args: { p_parent: string }; Returns: string }
+      _coa_settings_allowed: { Args: never; Returns: boolean }
+      _coa_settings_check: { Args: never; Returns: undefined }
       _date_change_chatter_target: {
         Args: { p_document_id: string; p_document_type: string }
         Returns: {
@@ -10954,6 +10961,10 @@ export type Database = {
         Args: { p_id: string; p_idempotency_key?: string }
         Returns: Json
       }
+      coa_add_subaccount: {
+        Args: { p_names: Json; p_parent: string }
+        Returns: Json
+      }
       coa_credit_for_cash_in: { Args: { p_category: string }; Returns: string }
       coa_debit_for_cash_out: { Args: { p_category: string }; Returns: string }
       coa_group_code: { Args: { p_code: string }; Returns: string }
@@ -10962,7 +10973,41 @@ export type Database = {
         Args: { p_from: string; p_reason: string; p_to: string }
         Returns: Json
       }
+      coa_rename_subaccount: {
+        Args: { p_id: string; p_names: Json }
+        Returns: Json
+      }
       coa_section: { Args: { p_code: string }; Returns: string }
+      coa_set_role_account: {
+        Args: { p_coa_id: string; p_reason: string; p_role: string }
+        Returns: Json
+      }
+      coa_set_subaccount_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: Json
+      }
+      coa_settings_chart: {
+        Args: { p_as_of?: string }
+        Returns: {
+          account_type: string
+          cash_accounts: string[]
+          code: string
+          credit: number
+          debit: number
+          id: string
+          is_active: boolean
+          is_group: boolean
+          is_system: boolean
+          legacy_code: string
+          line_count: number
+          name: string
+          name_i18n: Json
+          normal_side: string
+          parent_id: string
+          roles: string[]
+          statement: string
+        }[]
+      }
       coa_statement_class: {
         Args: { p_account_type: string; p_code: string }
         Returns: string
