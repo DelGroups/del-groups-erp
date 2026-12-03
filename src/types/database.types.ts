@@ -10,6 +10,16 @@ export type {
 
 import type { Database, Json, Tables, TablesInsert, TablesUpdate } from "./supabase.generated";
 
+type PublicTable = keyof Database["public"]["Tables"];
+
+/**
+ * App row types built on the generated schema (TYPES-1): `Req` columns are required with their
+ * database type, `Opt` columns are optional and may be null. A renamed or dropped column then
+ * fails the type check here instead of at run time.
+ */
+type RowOf<T extends PublicTable, Req extends keyof Tables<T>, Opt extends keyof Tables<T> = never> =
+  Pick<Tables<T>, Req> & { [K in Opt]?: Tables<T>[K] | null };
+
 /** Strict table row — required keys so Supabase `GenericTable` accepts the schema. */
 type DbRow<T> = {
   [K in keyof T]-?: T[K] extends infer U | undefined ? U : T[K];
@@ -270,22 +280,11 @@ export function toSalePaymentsJson(payments: SalePayment[]): Json {
 
 // ─── Products & Inventory ───────────────────────────────────────────────────
 
-export interface Category {
-  id: string;
-  name: string;
-  parent_id: string | null;
-  created_at?: string | null;
-}
+export type Category = RowOf<"categories", "id" | "name" | "parent_id", "created_at">;
 
-export interface Warehouse {
-  id: string;
-  code: string;
-  name: string;
-  location?: string | null;
-  is_default?: boolean | null;
+export type Warehouse = RowOf<"warehouses", "id" | "code" | "name", "location" | "is_default" | "created_at"> & {
   warehouse_type?: "general" | "polywood" | string | null;
-  created_at?: string | null;
-}
+};
 
 export interface Product {
   id: string;
@@ -571,24 +570,18 @@ export type SaleItemInsert = Omit<SaleItemRow, "id" | "created_at"> & {
 
 export type PriceTier = "retail" | "wholesale" | "distributor";
 
-export interface Customer {
-  id: string;
-  code?: string | null;
-  full_name?: string | null;
-  name?: string | null;
-  phone?: string | null;
-  company_name?: string | null;
-  address?: string | null;
-  voen?: string | null;
+export type Customer = RowOf<
+  "customers",
+  "id",
+  "code" | "full_name" | "name" | "phone" | "company_name" | "address" | "voen" | "balance" | "created_at"
+> & {
   entity_type?: "physical" | "legal" | null;
   /** Who signs for a company customer (delivery act); 20261121150000_delivery_act_directors.sql. */
   director_name?: string | null;
-  balance?: number | null;
   default_price_tier?: PriceTier | null;
-  created_at?: string | null;
   /** Studio custom field values, keyed by x_ field name. */
   custom_fields?: Record<string, unknown> | null;
-}
+};
 
 export interface CompanySettings {
   id: string;
@@ -622,53 +615,38 @@ export type ChartOfAccountType =
   | "expense"
   | "contra";
 
-export interface ChartOfAccount {
-  id: string;
-  code: string;
-  name: string;
+export type ChartOfAccount = RowOf<"chart_of_accounts", "id" | "code" | "name" | "parent_id", "created_at"> & {
   account_type: ChartOfAccountType;
-  parent_id: string | null;
   is_active: boolean;
-  created_at?: string | null;
-}
+};
 
-export interface JournalEntry {
-  id: string;
-  entry_no: string;
-  entry_date: string;
-  source_type: string;
-  source_id: string | null;
-  idempotency_key: string | null;
-  memo: string | null;
+export type JournalEntry = RowOf<
+  "journal_entries",
+  "id" | "entry_no" | "entry_date" | "source_type" | "source_id" | "idempotency_key" | "memo" | "created_by"
+> & {
   posted_at: string | null;
-  created_by: string | null;
-}
+};
 
-export interface JournalEntryLine {
-  id: string;
-  journal_entry_id: string;
-  coa_id: string;
-  debit: number;
-  credit: number;
-  partner_type: string | null;
-  partner_id: string | null;
-  account_id: string | null;
-  line_memo: string | null;
+export type JournalEntryLine = RowOf<
+  "journal_entry_lines",
+  "id" | "journal_entry_id" | "coa_id" | "debit" | "credit" | "partner_type" | "partner_id" | "account_id" | "line_memo"
+> & {
   chart_of_accounts?: ChartOfAccount | null;
-}
+};
 
 /** Audit log row for Phase 2 atomic ERP event processors. */
-export interface ErpEvent {
-  id: string;
-  event_type: string;
-  source_table: string | null;
-  source_id: string | null;
-  idempotency_key: string | null;
-  payload: Json;
-  result: Json | null;
-  journal_entry_id: string | null;
-  created_at: string;
-}
+export type ErpEvent = RowOf<
+  "erp_events",
+  | "id"
+  | "event_type"
+  | "source_table"
+  | "source_id"
+  | "idempotency_key"
+  | "payload"
+  | "result"
+  | "journal_entry_id"
+  | "created_at"
+>;
 
 export interface ProductionMaterialIssueEventResult {
   success: boolean;
@@ -715,14 +693,10 @@ export interface ProductionDeliveryEventResult {
   error?: string;
 }
 
-export interface CommissionRule {
-  id: string;
-  category_name: string;
+export type CommissionRule = RowOf<"commission_rules", "id" | "category_name" | "max_sales", "created_at"> & {
   min_sales: number;
-  max_sales: number | null;
   commission_percentage: number;
-  created_at?: string | null;
-}
+};
 
 export type CommissionRuleInsert = Omit<CommissionRule, "id" | "created_at"> & {
   id?: string;
@@ -797,21 +771,23 @@ export function saleLineItemsToRows(saleId: string, items: SaleItem[]): SaleItem
 
 // ─── Purchases ──────────────────────────────────────────────────────────────
 
-export interface Supplier {
-  id: string;
-  code?: string | null;
-  full_name?: string | null;
-  company_name?: string | null;
-  phone?: string | null;
-  voen?: string | null;
-  address?: string | null;
+export type Supplier = RowOf<
+  "suppliers",
+  "id",
+  | "code"
+  | "full_name"
+  | "company_name"
+  | "phone"
+  | "voen"
+  | "address"
+  | "balance"
+  | "quality_score"
+  | "delivery_speed_score"
+  | "rating_count"
+  | "created_at"
+> & {
   entity_type?: "physical" | "legal" | null;
-  balance?: number | null;
-  quality_score?: number | null;
-  delivery_speed_score?: number | null;
-  rating_count?: number | null;
-  created_at?: string | null;
-}
+};
 
 export interface PurchaseLineItem {
   id: string;
