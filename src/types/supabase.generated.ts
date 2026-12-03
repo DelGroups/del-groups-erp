@@ -5651,6 +5651,45 @@ export type Database = {
           },
         ]
       }
+      payroll_rate_sets: {
+        Row: {
+          country: string
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          id: string
+          name: string
+          notes: string | null
+          rules: Json
+          sector: string
+          updated_at: string
+        }
+        Insert: {
+          country?: string
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          id?: string
+          name: string
+          notes?: string | null
+          rules: Json
+          sector?: string
+          updated_at?: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          rules?: Json
+          sector?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payrolls: {
         Row: {
           account_id: string | null
@@ -5666,12 +5705,15 @@ export type Database = {
           income_tax: number
           its_employee: number
           its_employer: number
+          medical_employee: number | null
+          medical_employer: number | null
           net_salary: number
           notes: string | null
           other_deductions: number
           paid_at: string | null
           period_month: number
           period_year: number
+          rate_set_id: string | null
           salary_payment_id: string | null
           status: string
           taxable_income: number
@@ -5692,12 +5734,15 @@ export type Database = {
           income_tax?: number
           its_employee?: number
           its_employer?: number
+          medical_employee?: number | null
+          medical_employer?: number | null
           net_salary?: number
           notes?: string | null
           other_deductions?: number
           paid_at?: string | null
           period_month: number
           period_year: number
+          rate_set_id?: string | null
           salary_payment_id?: string | null
           status?: string
           taxable_income?: number
@@ -5718,12 +5763,15 @@ export type Database = {
           income_tax?: number
           its_employee?: number
           its_employer?: number
+          medical_employee?: number | null
+          medical_employer?: number | null
           net_salary?: number
           notes?: string | null
           other_deductions?: number
           paid_at?: string | null
           period_month?: number
           period_year?: number
+          rate_set_id?: string | null
           salary_payment_id?: string | null
           status?: string
           taxable_income?: number
@@ -5743,6 +5791,13 @@ export type Database = {
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payrolls_rate_set_id_fkey"
+            columns: ["rate_set_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_rate_sets"
             referencedColumns: ["id"]
           },
           {
@@ -11634,6 +11689,32 @@ export type Database = {
           p_payroll_id: string
         }
         Returns: string
+      }
+      payroll_bands_amount: {
+        Args: { p_bands: Json; p_gross: number }
+        Returns: number
+      }
+      payroll_calc: { Args: { p_gross: number; p_rules: Json }; Returns: Json }
+      payroll_rate_set_for: {
+        Args: { p_country?: string; p_period: string; p_sector?: string }
+        Returns: {
+          country: string
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          id: string
+          name: string
+          notes: string | null
+          rules: Json
+          sector: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payroll_rate_sets"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       peek_next_initial_balance_doc_no: {
         Args: { p_prefix?: string }
