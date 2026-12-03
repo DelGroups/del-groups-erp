@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { lotFromRow } from "@/modules/inventory";
 import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 import { isInvoiceCancelled } from "@/lib/invoices/invoiceStatus";
+import type { VatMode } from "@/lib/finance/vatEngine";
 import type {
   PurchaseInsert,
   PurchaseLineItem,
@@ -11,6 +12,11 @@ import type {
   Warehouse,
   WarehouseSlipStatus,
 } from "@/types/database.types";
+
+/** purchases.vat_mode is free text in the database; anything else than the three modes reads as null. */
+function toVatMode(value: string | null | undefined): VatMode | null {
+  return value === "none" || value === "exclusive" || value === "inclusive" ? value : null;
+}
 
 function mapItemRow(row: {
   product_id: string | null;
@@ -76,7 +82,7 @@ export async function fetchPurchaseList(): Promise<PurchaseRecord[]> {
     warehouse_slip_status: (row.warehouse_slip_status as WarehouseSlipStatus) || null,
     is_official: row.is_official === true,
     contract_id: row.contract_id ?? null,
-    vat_mode: row.vat_mode ?? null,
+    vat_mode: toVatMode(row.vat_mode),
     subtotal_amount: row.subtotal_amount != null ? Number(row.subtotal_amount) : null,
     vat_rate: row.vat_rate != null ? Number(row.vat_rate) : null,
     vat_amount: row.vat_amount != null ? Number(row.vat_amount) : null,
@@ -140,7 +146,7 @@ export async function fetchPurchaseById(id: string): Promise<PurchaseRecord | nu
     warehouse_slip_status: (purchase.warehouse_slip_status as WarehouseSlipStatus) || null,
     is_official: purchase.is_official === true,
     contract_id: purchase.contract_id ?? null,
-    vat_mode: purchase.vat_mode ?? null,
+    vat_mode: toVatMode(purchase.vat_mode),
     subtotal_amount: purchase.subtotal_amount != null ? Number(purchase.subtotal_amount) : null,
     vat_rate: purchase.vat_rate != null ? Number(purchase.vat_rate) : null,
     vat_amount: purchase.vat_amount != null ? Number(purchase.vat_amount) : null,

@@ -3,6 +3,17 @@ import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displa
 import { isInvoiceCancelled } from "@/lib/invoices/invoiceStatus";
 import type { SaleItem, SalePayment, WarehouseSlipStatus } from "@/types/database.types";
 
+
+/**
+ * The two sale modes a sale line stores. "meter" is the older name of linear metres (the sale
+ * RPC treats both the same), so it reads as "linear_m"; anything else is no Polywood mode.
+ */
+export function toPolywoodSaleMode(value: unknown): "linear_m" | "full_sheet" | null {
+  if (value === "full_sheet") return "full_sheet";
+  if (value === "linear_m" || value === "meter") return "linear_m";
+  return null;
+}
+
 export interface SaleRecord {
   id: string;
   doc_no: string | null;
@@ -233,8 +244,7 @@ function mapSaleItemRow(row: Record<string, unknown>): SaleItem {
         ? row.sale_item_type
         : undefined,
     piece_count: row.piece_count != null ? Number(row.piece_count) || 1 : undefined,
-    polywood_sale_mode:
-      typeof row.polywood_sale_mode === "string" ? row.polywood_sale_mode : null,
+    polywood_sale_mode: toPolywoodSaleMode(row.polywood_sale_mode),
     polywood_length_m:
       row.polywood_length_m != null ? Number(row.polywood_length_m) || null : null,
     price_tier:

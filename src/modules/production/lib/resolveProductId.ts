@@ -1,26 +1,11 @@
+import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { isValidUuid } from "@/lib/auth/validate";
 import type { Product } from "@/types/database.types";
 
 const PRODUCT_LOOKUP_FIELDS =
   "id,code,name,unit,buy_price,stock,inventory_mode,barcode";
 
-type ProductLookupClient = {
-  from: (table: string) => {
-    select: (columns: string) => {
-      eq: (column: string, value: string) => {
-        maybeSingle: () => Promise<{ data: unknown; error: { message?: string } | null }>;
-        limit: (n: number) => {
-          maybeSingle: () => Promise<{ data: unknown; error: { message?: string } | null }>;
-        };
-      };
-      ilike: (column: string, value: string) => {
-        limit: (n: number) => {
-          maybeSingle: () => Promise<{ data: unknown; error: { message?: string } | null }>;
-        };
-      };
-    };
-  };
-};
+type ProductLookupClient = Awaited<ReturnType<typeof createSupabaseAdminClient>>;
 
 export type ResolveProductionProductInput = {
   product_id?: string | null;

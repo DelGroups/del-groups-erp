@@ -1,9 +1,9 @@
+import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { normalizeProductionType, type ProductionOrder } from "./types";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 
 /** Untyped admin client — production RPC may not be in generated Database types yet. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type DbClient = { rpc: (fn: string, args: Record<string, unknown>) => any };
+type DbClient = Awaited<ReturnType<typeof createSupabaseAdminClient>>;
 
 export type ProductionDeliveryResult =
   | {
@@ -140,7 +140,7 @@ export async function completeProductionDelivery(
 
   const { data, error } = await admin.rpc("process_production_delivery_event", {
     p_order_id: orderId,
-    p_account_id: accountId || null,
+    p_account_id: accountId || undefined,
   });
 
   if (error) {

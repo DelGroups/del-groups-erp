@@ -770,7 +770,7 @@ export default function PurchaseForm({
       is_official: isOfficial,
       contract_id: contractId,
       vat_mode: isOfficial ? vatMode : "none",
-      subtotal_amount: officialAmounts.subtotal,
+      subtotal_amount: officialAmounts.subtotal_amount,
       vat_rate: defaultVatRate,
       vat_amount: officialAmounts.vat_amount,
       grand_total: officialAmounts.grand_total,
@@ -1085,7 +1085,7 @@ export default function PurchaseForm({
         <OfficialTransactionSection
           transactionType="purchase"
           partyId={supplierId || null}
-          partyName={selectedSupplier?.full_name || selectedSupplier?.company_name}
+          partyName={selectedSupplier?.full_name || selectedSupplier?.company_name || undefined}
           partyVoen={selectedSupplier?.voen}
           isOfficial={isOfficial}
           onIsOfficialChange={handleIsOfficialChange}

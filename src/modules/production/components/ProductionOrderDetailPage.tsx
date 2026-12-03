@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorOf } from "../lib/actionError";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -130,7 +131,7 @@ export default function ProductionOrderDetailPage() {
   const [expenseAccountId, setExpenseAccountId] = useState("");
   const [advanceAccountId, setAdvanceAccountId] = useState("");
 
-  const { message: toastMessage, showError: showToastError } = useToast();
+  const { message: toastMessage, variant: toastVariant, showError: showToastError } = useToast();
   const [actionError, setActionError] = useState<string | null>(null);
 
   const showDeliveryError = useCallback(
@@ -659,15 +660,16 @@ export default function ProductionOrderDetailPage() {
         mode: "contract",
         order: withPrintableProductionContract(draftOrder, companyName),
       });
+      const saveError = actionErrorOf(result);
       if (
-        result.error &&
-        !/production_contracts|schema cache|Could not find the '[^']+' column/i.test(result.error)
+        saveError &&
+        !/production_contracts|schema cache|Could not find the '[^']+' column/i.test(saveError)
       ) {
-        setActionError(formatProductionDbError(result.error));
+        setActionError(formatProductionDbError(saveError));
       }
       return;
     }
-    setActionError(formatProductionDbError(result.error));
+    setActionError(formatProductionDbError(actionErrorOf(result)));
   };
 
   if (loading) {

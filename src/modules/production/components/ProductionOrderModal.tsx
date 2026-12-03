@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorOf } from "../lib/actionError";
 import React, { useMemo, useState } from "react";
 import { Factory, X } from "lucide-react";
 import {
@@ -203,7 +204,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
     try {
       const result = await createProductionOrderAction(payload);
       if (!result.success || !result.data) {
-        setError(result.error || "Sənəd yaradılmadı");
+        setError(actionErrorOf(result) || "Sənəd yaradılmadı");
         return;
       }
       reset();

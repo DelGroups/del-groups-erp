@@ -40,11 +40,12 @@ export async function safeFetchCatalogProducts(
       .from("products")
       .select(fields)
       .order("name")
-      .limit(500);
+      .limit(500)
+      .overrideTypes<Product[], { merge: false }>();
 
     if (error || !data?.length) continue;
 
-    const rows = (data as Product[]).filter((row) => row.name && !isServiceProduct(row));
+    const rows = data.filter((row) => row.name && !isServiceProduct(row));
 
     if (options?.polywoodOnly && fields.includes("inventory_mode")) {
       const polywoodRows = rows.filter(isPolywoodProduct);

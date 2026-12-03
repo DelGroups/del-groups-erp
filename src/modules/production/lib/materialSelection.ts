@@ -88,7 +88,7 @@ export function decodeMaterialLineSelection(
         productId,
         warehouseId: resolvedWarehouseId,
         unitPrice: unitCost,
-        unitCost: unitCost > 0 ? unitCost : resolveProductUnitCost(catalogRow || { buy_price: 0, stock: 0, unit: "" }),
+        unitCost: unitCost > 0 ? unitCost : resolveProductUnitCost(catalogRow || { buy_price: 0 }),
         realStock: Number.isFinite(realStock)
           ? Math.max(0, realStock)
           : catalogRow
