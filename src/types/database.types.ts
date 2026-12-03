@@ -333,7 +333,17 @@ export interface Product {
   created_at?: string | null;
 }
 
-export type ProductInsert = Omit<Product, "id" | "created_at"> & {
+/** NOT NULL columns with a database default: an insert may leave them out but never send null. */
+type ProductInsertDefaultedKeys =
+  | "full_sheet_length_m"
+  | "inventory_mode"
+  | "is_dimensional"
+  | "is_service"
+  | "is_composite";
+
+/** warehouse_id is not a products column (stock lives in warehouse_stocks); an insert with it fails. */
+export type ProductInsert = Omit<Product, "id" | "created_at" | "warehouse_id" | ProductInsertDefaultedKeys> &
+  Pick<TablesInsert<"products">, ProductInsertDefaultedKeys> & {
   id?: string;
   created_at?: string | null;
 };

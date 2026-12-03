@@ -88,7 +88,14 @@ export function computeConfiguratorStock(seatStock: number, baseStock: number): 
 }
 
 function componentSellPrice(product: Product): number {
-  return Number(product.sell_price ?? product.sale_price ?? product.price) || 0;
+  return Number(product.sell_price) || 0;
+}
+
+/** Code of a seat + base kit: "SEAT-BASE", or the one code that is set, or "" when neither is. */
+export function compositeProductCode(seatCode: string, baseCode: string): string {
+  const seat = seatCode.trim();
+  const base = baseCode.trim();
+  return seat && base ? `${seat}-${base}` : seat || base;
 }
 
 /** Preview kit when no persisted composite exists yet. */
@@ -106,7 +113,7 @@ export function buildConfiguratorKitPreview(
     ...seat,
     id: `virtual:${seat.id}:${base.id}`,
     name: `${seat.name || seatCode} ${base.name || baseCode}`.trim(),
-    code: seatCode && baseCode ? `${seatCode}-${baseCode}` : seatCode || baseCode || undefined,
+    code: compositeProductCode(seatCode, baseCode),
     sell_price: componentSellPrice(seat) + componentSellPrice(base),
     buy_price: (Number(seat.buy_price) || 0) + (Number(base.buy_price) || 0),
     stock,

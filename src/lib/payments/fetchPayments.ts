@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 import { partnerDisplayName } from "@/lib/partners/fetchPartners";
@@ -11,8 +10,7 @@ function toAmount(value: unknown): number {
 }
 
 export async function fetchPartnerPayments(): Promise<PartnerPaymentRecord[]> {
-  // Untyped read: the generated types do not know payments.created_by (prompt 24c) yet.
-  const { data, error } = await (supabase as unknown as SupabaseClient)
+  const { data, error } = await supabase
     .from("payments")
     .select(
       "id, payment_date, partner_id, amount, payment_type, payment_method, reference_note, cash_account_id, journal_entry_id, created_at, created_by, partners(name, full_name, company_name), accounts(name)"
@@ -25,7 +23,7 @@ export async function fetchPartnerPayments(): Promise<PartnerPaymentRecord[]> {
   }
 
   const payments: PartnerPaymentRecord[] = (data || []).map((row) => {
-    const partnerRaw = row.partners as Record<string, unknown> | null;
+    const partnerRaw = row.partners;
     const partner = partnerRaw
       ? ({
           name: String(partnerRaw.name || ""),
@@ -33,7 +31,7 @@ export async function fetchPartnerPayments(): Promise<PartnerPaymentRecord[]> {
           company_name: typeof partnerRaw.company_name === "string" ? partnerRaw.company_name : null,
         } as PartnerRecord)
       : null;
-    const account = row.accounts as { name?: string } | null;
+    const account = row.accounts;
     return {
       id: String(row.id),
       payment_date: String(row.payment_date || ""),

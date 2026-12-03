@@ -8,6 +8,7 @@ import {
 } from "@/lib/products/api";
 import type { ProductBomInput } from "@/lib/products/bom";
 import { insertPolywoodPieces } from "@/lib/polywood/inventory";
+import { toJson } from "@/lib/supabase/json";
 import type { Database, Product, ProductInsert } from "@/types/database.types";
 
 export type CreateProductErrorCode = "duplicate" | "validation" | "unknown";
@@ -61,7 +62,7 @@ async function createProductViaRpc(
   isComposite: boolean
 ): Promise<CreateProductWithRelationsResult> {
   const { data, error } = await admin.rpc("create_product_with_bom_atomic", {
-    p_product: payload as unknown as Record<string, unknown>,
+    p_product: toJson(payload),
     p_bom_rows: serializeBomRows(bomRows),
     p_is_composite: isComposite,
   });
@@ -82,7 +83,8 @@ async function createProductViaRpc(
     };
   }
 
-  return { ok: true, product: data as Product };
+  // create_product_with_bom_atomic returns the new products row as jsonb (typed Json).
+  return { ok: true, product: data as unknown as Product };
 }
 
 export async function createProductWithRelations(

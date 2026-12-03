@@ -3,10 +3,10 @@ export const BARCODE_LOOKUP_API_CONFIG_KEY = "barcode_lookup_api_config";
 export const BARCODE_PLACEHOLDER = "[BARCODE]";
 export const API_KEY_PLACEHOLDER = "[API_KEY]";
 
-export interface BarcodeLookupApiConfig {
+export type BarcodeLookupApiConfig = {
   custom_api_endpoint_url: string;
   custom_api_key: string;
-}
+};
 
 export const DEFAULT_BARCODE_LOOKUP_API_CONFIG: BarcodeLookupApiConfig = {
   custom_api_endpoint_url: "",

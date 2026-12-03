@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { createSupabaseServerClient, getServerAuthContext } from "@/lib/supabaseServer";
+import { getServerAuthContext } from "@/lib/supabaseServer";
 import { ActionAuthError } from "@/lib/auth/serverActionAuth";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "@/i18n/types";
 import type { Locale } from "@/i18n/types";
@@ -23,16 +23,8 @@ export async function updateUserLocaleAction(
       return { success: false, error: "Authentication required" };
     }
 
-    const client = await createSupabaseServerClient();
-    const { error } = await client
-      .from("profiles")
-      .update({ locale, updated_at: new Date().toISOString() })
-      .eq("id", user.id);
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
+    // The chosen language lives in the locale cookie only: profiles has no locale column,
+    // so the old profile update always failed and returned before the cookie was set.
     const cookieStore = await cookies();
     cookieStore.set(LOCALE_COOKIE, locale, {
       path: "/",
@@ -66,25 +58,5 @@ export async function getInitialLocale(): Promise<Locale> {
   const cookieStore = await cookies();
   const fromCookie = cookieStore.get(LOCALE_COOKIE)?.value;
   if (isLocale(fromCookie)) return fromCookie;
-
-  try {
-    const client = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await client.auth.getUser();
-    if (!user) return DEFAULT_LOCALE;
-
-    const { data } = await client
-      .from("profiles")
-      .select("locale")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const profileLocale = data?.locale;
-    if (isLocale(profileLocale)) return profileLocale;
-  } catch {
-    // fall through
-  }
-
   return DEFAULT_LOCALE;
 }

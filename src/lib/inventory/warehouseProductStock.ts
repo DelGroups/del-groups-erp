@@ -36,16 +36,8 @@ export async function getProductStockAtWarehouse(
     }
   }
 
-  const { data: product } = await (client as Awaited<ReturnType<typeof createSupabaseAdminClient>>)
-    .from("products")
-    .select("stock, warehouse_id")
-    .eq("id", productId)
-    .maybeSingle();
-
-  if (product && (!product.warehouse_id || product.warehouse_id === warehouseId)) {
-    return num(product.stock);
-  }
-
+  // No warehouse row: nothing is available here. (An old fallback read products.warehouse_id,
+  // a column that does not exist, so it always failed and also ended at 0.)
   return 0;
 }
 

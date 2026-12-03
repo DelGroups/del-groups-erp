@@ -43,11 +43,14 @@ async function fetchTableRows(table: BackupTableName): Promise<Record<string, un
   const admin = await createSupabaseAdminClient();
   const select =
     table === "production_materials" ? PRODUCTION_MATERIAL_LIVE_COLUMNS.join(",") : "*";
-  const { data, error } = await admin.from(table).select(select);
+  const { data, error } = await admin
+    .from(table)
+    .select(select)
+    .overrideTypes<Record<string, unknown>[], { merge: false }>();
   if (error) {
     throw new Error(`${table}: ${error.message}`);
   }
-  return (data as Record<string, unknown>[]) || [];
+  return data || [];
 }
 
 export async function createFullBackupAction(): Promise<
@@ -343,7 +346,7 @@ export async function exportExpensesPayrollSheetAction(): Promise<
           .order("created_at", { ascending: false }),
         admin
           .from("salary_payments")
-          .select("month_year, net_amount, base_salary, commission_total, deductions, status, notes, created_at")
+          .select("month_year, amount, notes, created_at")
           .order("created_at", { ascending: false }),
       ]);
 
@@ -375,10 +378,10 @@ export async function exportExpensesPayrollSheetAction(): Promise<
     const payrollRows = (payroll || []).map((row) => [
       "Əmək haqqı",
       row.month_year,
-      `Əsas: ${row.base_salary} / Kom: ${row.commission_total}`,
-      row.net_amount,
-      `Tutulma: ${row.deductions}`,
-      row.status,
+      "-",
+      row.amount,
+      "-",
+      "-",
       row.created_at,
       row.notes,
     ]);

@@ -137,7 +137,7 @@ export async function reconcileCustomerArBalancesAction(
     const client = await createSupabaseServerClient();
 
     const { data, error } = await client.rpc("reconcile_customer_ar_balances", {
-      p_customer_id: customerId || null,
+      p_customer_id: customerId || undefined,
     });
 
     if (error) {

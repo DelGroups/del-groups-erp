@@ -8,7 +8,12 @@ import {
 } from "@/lib/polywood/constants";
 import { generatePieceBarcode } from "@/lib/products/generateBarcode";
 import type { Product, Warehouse } from "@/types/database.types";
-import type { PolywoodPieceInsert } from "@/lib/polywood/types";
+import type {
+  PolywoodCutPieceSummary,
+  PolywoodInventorySummary,
+  PolywoodPiece,
+  PolywoodPieceInsert,
+} from "@/lib/polywood/types";
 
 export function isPolywoodWarehouse(warehouse: Pick<Warehouse, "warehouse_type"> | null | undefined): boolean {
   return warehouse?.warehouse_type === POLYWOOD_WAREHOUSE_TYPE;

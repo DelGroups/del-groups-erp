@@ -3,12 +3,12 @@ export const AUDIT_CONFIG_KEY = "audit_config";
 export const AUDIT_RETENTION_DAYS = [30, 90, 180, 365, 0] as const;
 export type AuditRetentionDays = (typeof AUDIT_RETENTION_DAYS)[number];
 
-export interface AuditConfig {
+export type AuditConfig = {
   /** 0 = unlimited (never purge). */
   log_retention_days: AuditRetentionDays;
   track_read_events: boolean;
   alert_on_record_deletion: boolean;
-}
+};
 
 export const DEFAULT_AUDIT_CONFIG: AuditConfig = {
   log_retention_days: 0,

@@ -18,7 +18,7 @@ export async function reconcileAccountBalancesAction(
     const client = await createSupabaseServerClient();
 
     const { data, error } = await client.rpc("reconcile_account_balance_atomic", {
-      p_account_id: accountId || null,
+      p_account_id: accountId || undefined,
     });
 
     if (error) {

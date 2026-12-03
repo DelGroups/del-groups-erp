@@ -8,7 +8,7 @@ export type EQaimeExportFormat = (typeof E_QAIME_EXPORT_FORMATS)[number];
 export const DEFAULT_VAT_RATE_OPTIONS = ["18", "0", "exempt"] as const;
 export type DefaultVatRateOption = (typeof DEFAULT_VAT_RATE_OPTIONS)[number];
 
-export interface TaxPayrollConfig {
+export type TaxPayrollConfig = {
   company_voen: string;
   default_vat_rate: DefaultVatRateOption;
   e_qaime_export_format: EQaimeExportFormat;
@@ -20,7 +20,7 @@ export interface TaxPayrollConfig {
   its_rate: number;
   /** Amount of taxable income (AZN) exempt from personal income tax. */
   non_taxable_salary_limit: number;
-}
+};
 
 export const DEFAULT_TAX_PAYROLL_CONFIG: TaxPayrollConfig = {
   company_voen: "",

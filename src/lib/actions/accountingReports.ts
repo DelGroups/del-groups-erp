@@ -101,7 +101,7 @@ export async function fetchInventoryTurnoverAction(
     const { data, error } = await admin.rpc("get_inventory_turnover_report", {
       p_start_date: startDate,
       p_end_date: endDate,
-      p_category_id: categoryId || null,
+      p_category_id: categoryId || undefined,
     });
 
     if (error) return { success: false, error: error.message };

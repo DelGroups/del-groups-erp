@@ -31,6 +31,7 @@ import {
 } from "@/lib/finance/financialCategories";
 import { fetchTransactionsRaw } from "@/lib/finance/transactionQueries";
 import type { ActionResult } from "@/lib/supabase/actionResult";
+import type { TablesInsert, TablesUpdate } from "@/types/supabase.generated";
 import { assertModulesEnabled } from "@/lib/modules/server";
 
 export type { ActionResult };
@@ -141,7 +142,7 @@ export async function quickCreateExpenseCategoryAction(
     if (!trimmed) return { success: false, error: "Kateqoriya adı tələb olunur" };
 
     const admin = await createSupabaseAdminClient();
-    const payload: Record<string, unknown> = {
+    const payload: TablesInsert<"financial_categories"> = {
       name: trimmed,
       type: "EXPENSE",
       is_active: true,
@@ -245,7 +246,7 @@ export async function createFinancialCategoryAction(input: {
     }
 
     const admin = await createSupabaseAdminClient();
-    const payload: Record<string, unknown> = {
+    const payload: TablesInsert<"financial_categories"> = {
       name,
       type,
       is_active: true,
@@ -289,7 +290,7 @@ export async function updateFinancialCategoryAction(input: {
     }
 
     const admin = await createSupabaseAdminClient();
-    const patch: Record<string, unknown> = {
+    const patch: TablesUpdate<"financial_categories"> = {
       name,
       parent_id: parentId,
       ...(input.isActive !== undefined ? { is_active: input.isActive } : {}),
@@ -427,7 +428,7 @@ export async function fetchAccountLedgerBalancesAction(): Promise<
     }
 
     if (!ledger.success || !ledger.data) {
-      return { success: false, error: ledger.error || "Ledger yüklənmədi" };
+      return { success: false, error: (!ledger.success && ledger.error) || "Ledger yüklənmədi" };
     }
 
     const access = resolveEffectiveAccess(profile);
@@ -486,8 +487,8 @@ export async function createExpenseAction(
       p_category: category,
       p_amount: amount,
       p_account_id: accountId,
-      p_description: description || null,
-      p_notes: notes || null,
+      p_description: description || undefined,
+      p_notes: notes || undefined,
       p_created_by: user.id,
     });
 
@@ -498,40 +499,12 @@ export async function createExpenseAction(
       };
     }
 
-    // Surface what actually went wrong. The old fallback below called
-    // create_expense_atomic, which no longer exists in the database, so its
-    // "Could not find the function" error replaced every real message — a
-    // refused expense (for example "Kassa/bank balansı kifayət etmir") reached
-    // the user as nothing at all.
+    // Surface what actually went wrong. There is no fallback: the old one called
+    // create_expense_atomic, which does not exist in the database.
     if (manual.error) {
       return { success: false, error: mapRpcError(manual.error.message) };
     }
-
-    const code = `EXP-${Math.floor(1000 + Math.random() * 9000)}`;
-    const legacy = await client.rpc("create_expense_atomic", {
-      p_code: code,
-      p_category: category,
-      p_amount: amount,
-      p_account_id: accountId,
-      p_notes: description || notes || null,
-    });
-
-    if (legacy.error) {
-      return { success: false, error: mapRpcError(legacy.error.message) };
-    }
-
-    const txId = String(legacy.data);
-    await client
-      .from("transactions")
-      .update({
-        unified_type: "EXPENSE",
-        reference_type: "manual_expense",
-        description: description || notes || category,
-        transaction_date: new Date().toISOString(),
-      } as never)
-      .eq("id", txId);
-
-    return { success: true, data: { expenseId: txId, transactionId: txId } };
+    return { success: false, error: "Xərc qeydə alınmadı" };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return { success: false, error: err instanceof Error ? err.message : "Xərc qeydə alınmadı" };
@@ -702,7 +675,7 @@ export async function updateTransactionAction(
     }
 
     const oldAccountId = (tx.account_id as string) || null;
-    const patch: Record<string, unknown> = {
+    const patch: TablesUpdate<"transactions"> = {
       amount,
       category,
       notes,
@@ -712,7 +685,7 @@ export async function updateTransactionAction(
 
     const { error: updateError } = await client
       .from("transactions")
-      .update(patch as never)
+      .update(patch)
       .eq("id", transactionId);
 
     if (updateError) return { success: false, error: updateError.message };

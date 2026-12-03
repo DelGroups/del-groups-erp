@@ -34,7 +34,7 @@ export async function reconcileAccountBalances(
   accountId?: string | null
 ): Promise<ReconcileAccountBalancesResult> {
   const { data, error } = await supabase.rpc("reconcile_account_balance_atomic", {
-    p_account_id: accountId || null,
+    p_account_id: accountId || undefined,
   });
 
   if (error) {
@@ -79,10 +79,10 @@ export async function postCashTransaction(input: {
     p_type: input.type,
     p_amount: input.amount,
     p_category: input.category,
-    p_notes: input.notes || null,
-    p_production_order_id: input.productionOrderId || null,
-    p_source_type: input.sourceType || null,
-    p_source_id: input.sourceId || null,
+    p_notes: input.notes || undefined,
+    p_production_order_id: input.productionOrderId || undefined,
+    p_source_type: input.sourceType || undefined,
+    p_source_id: input.sourceId || undefined,
   });
 
   if (error) {

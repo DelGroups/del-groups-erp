@@ -35,7 +35,8 @@ async function fetchRecentTransactionsForDashboard() {
       .from("transactions")
       .select(fields)
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(100)
+      .overrideTypes<Record<string, unknown>[], { merge: false }>();
     if (!result.error) return result.data || [];
     if (!isRetryableSelectError(result.error.message)) break;
   }
@@ -44,7 +45,8 @@ async function fetchRecentTransactionsForDashboard() {
     .from("transactions")
     .select("id, type, amount, category, notes, created_at")
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(100)
+    .overrideTypes<Record<string, unknown>[], { merge: false }>();
   return fallback.data || [];
 }
 

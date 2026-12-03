@@ -6,7 +6,7 @@ export type BarcodePaperSize = (typeof BARCODE_PAPER_SIZES)[number];
 export const BARCODE_SYMBOL_TYPES = ["CODE128", "EAN13", "QR_CODE"] as const;
 export type BarcodeSymbolType = (typeof BARCODE_SYMBOL_TYPES)[number];
 
-export interface BarcodeLabelConfig {
+export type BarcodeLabelConfig = {
   paper_size: BarcodePaperSize;
   barcode_type: BarcodeSymbolType;
   show_company_logo: boolean;
@@ -18,7 +18,7 @@ export interface BarcodeLabelConfig {
   margin_padding_mm: number;
   custom_width_mm: number;
   custom_height_mm: number;
-}
+};
 
 export const DEFAULT_BARCODE_LABEL_CONFIG: BarcodeLabelConfig = {
   paper_size: "80x50mm",
