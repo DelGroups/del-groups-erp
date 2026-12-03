@@ -290,6 +290,10 @@ select 'pending', '20261212100000_founder_1c_model: founder operations the 1C wa
               or to_regprocedure('public._post_owner_transaction_1c(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261215100000_purchase_layer_fixes: purchase FIFO layer at the weighted price, expenses in the layers, paid expenses booked once (FIX-1)',
+       case when to_regprocedure('public._purchase_layer_unit_cost(numeric,numeric,numeric,numeric)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

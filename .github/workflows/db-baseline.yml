@@ -396,6 +396,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/coa_roles.sql | tee "$RUNNER_TEMP/coa_roles.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/coa_roles.txt"
 
+      # Purchase posting fixes (FIX-1): weighted FIFO layer per product, additional expenses in the layers, paid-on-the-spot expenses booked once.
+      - name: Purchase layer fix checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/purchase_layer_fixes.sql | tee "$RUNNER_TEMP/purchase_layer_fixes.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/purchase_layer_fixes.txt"
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/pg.log" || true
