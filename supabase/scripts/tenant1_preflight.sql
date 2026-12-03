@@ -290,6 +290,11 @@ select 'pending', '20261212100000_founder_1c_model: founder operations the 1C wa
               or to_regprocedure('public._post_owner_transaction_1c(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261214100000_coa_settings: chart of accounts settings page, sub-accounts and role moves (COA-4)',
+       case when to_regprocedure('public.coa_settings_chart(date)') is null or to_regprocedure('public.coa_add_subaccount(uuid,jsonb)') is null
+              or to_regprocedure('public.coa_set_role_account(text,uuid,text)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

@@ -351,6 +351,10 @@
       "permission": "can_manage_settings"
     },
     {
+      "prefix": "/settings/chart-of-accounts",
+      "permission": "can_manage_finance"
+    },
+    {
       "prefix": "/settings/date-changes",
       "permission": "can_manage_settings"
     },
