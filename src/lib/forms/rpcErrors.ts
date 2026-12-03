@@ -58,6 +58,12 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
       /sales_invoice_number_key|duplicate key.*invoice_number/i.test(raw),
     key: "rpcErrors.duplicateInvoiceNumber",
   },
+  {
+    // gl_account_for_role(): no active ledger account is assigned to the role (COA-1).
+    match: (raw) => /gl_role_missing:/.test(raw),
+    key: "rpcErrors.glRoleMissing",
+    params: (raw) => ({ role: /gl_role_missing:([a-z0-9_]*)/.exec(raw)?.[1] ?? "" }),
+  },
 ];
 
 /** Map Postgres / RPC error strings to localized user-facing messages. */

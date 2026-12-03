@@ -238,6 +238,7 @@ export const azMessages = {
     forbidden: "Bu əməliyyat üçün icazəniz yoxdur.",
     overpayment: "Ödənilən məbləğ qalan borcdan çox ola bilməz.",
     duplicateInvoiceNumber: "Bu sənəd nömrəsi artıq mövcuddur. Səhifəni yeniləyib yenidən saxlayın.",
+    glRoleMissing: "Bu əməliyyat üçün mühasibat hesabı təyin edilməyib ({role}). Maliyyə məsul şəxsinə müraciət edin.",
   },
   auth: {
     loginTitle: "ERP İdarəetmə Sisteminə giriş",

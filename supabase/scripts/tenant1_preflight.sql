@@ -270,6 +270,11 @@ select 'pending', '20261208110000_drop_unused_functions: unused old sale, purcha
               or to_regprocedure('public.post_sale(uuid,uuid,uuid,uuid,jsonb,numeric,text)') is not null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261209100000_coa_structure_roles: ledger account roles and the AZ-NAS chart template (COA-1)',
+       case when to_regclass('public.gl_account_roles') is null or to_regclass('public.coa_template_accounts') is null
+              or to_regprocedure('public.gl_account_for_role(text)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

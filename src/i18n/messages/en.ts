@@ -240,6 +240,7 @@ export const enMessages: Messages = {
     forbidden: "You do not have permission for this operation.",
     overpayment: "Payment amount cannot exceed the remaining balance.",
     duplicateInvoiceNumber: "This invoice number already exists. Refresh and save again.",
+    glRoleMissing: "No ledger account is assigned for this operation ({role}). Ask the finance manager to set it.",
   },
   auth: {
     loginTitle: "Sign in to ERP Management System",
