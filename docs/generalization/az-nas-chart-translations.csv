@@ -1,0 +1,199 @@
+code,name_en,name_ru
+1,Non-current assets,Долгосрочные активы
+10,Intangible assets,Нематериальные активы
+101,Intangible assets - cost,Нематериальные активы - стоимость
+102,Intangible assets - amortisation,Нематериальные активы - амортизация
+103,Capitalised expenditure on intangible assets,Капитализация затрат по нематериальным активам
+11,"Property, plant and equipment","Земля, здания и оборудование"
+111,"Property, plant and equipment - cost","Земля, здания и оборудование - стоимость"
+112,"Property, plant and equipment - depreciation","Земля, здания и оборудование - амортизация"
+113,"Capitalised expenditure on property, plant and equipment","Капитализация затрат по земле, зданиям и оборудованию"
+12,Investment property,Инвестиции в недвижимость
+121,Investment property - cost,Инвестиции в недвижимость - стоимость
+122,Investment property - depreciation,Инвестиции в недвижимость - амортизация
+13,Biological assets,Биологические активы
+131,Biological assets - cost,Биологические активы - стоимость
+132,Biological assets - depreciation,Биологические активы - амортизация
+14,Natural resources,Природные ресурсы
+141,Natural resources - cost,Природные ресурсы - стоимость
+142,Natural resources - depletion,Природные ресурсы - истощение
+15,Equity-accounted investments,"Инвестиции, учитываемые по методу долевого участия"
+151,Investments in associates,Инвестиции в ассоциированные предприятия
+152,Investments in joint ventures,Инвестиции в совместные предприятия
+16,Deferred tax assets,Отложенные налоговые активы
+161,Deferred tax assets on profit tax,Отложенные налоговые активы по налогу на прибыль
+162,Other deferred tax assets,Прочие отложенные налоговые активы
+17,Long-term receivables,Долгосрочная дебиторская задолженность
+171,Long-term receivables from customers,Долгосрочная дебиторская задолженность покупателей и заказчиков
+172,Long-term receivables from subsidiaries (associates),Долгосрочная дебиторская задолженность дочерних (зависимых) предприятий
+173,Long-term receivables from key management personnel,Долгосрочная дебиторская задолженность основного управленческого персонала
+174,Long-term lease receivables,Долгосрочная дебиторская задолженность по аренде
+175,Long-term receivables under construction contracts,Долгосрочная дебиторская задолженность по договорам строительства
+176,Long-term interest receivables,Долгосрочная дебиторская задолженность по процентам
+177,Other long-term receivables,Прочая долгосрочная дебиторская задолженность
+18,Other non-current financial assets,Прочие долгосрочные финансовые активы
+181,Long-term held-to-maturity investments,"Долгосрочные инвестиции, удерживаемые до погашения"
+182,Long-term loans given,Долгосрочные выданные займы
+183,Other long-term investments,Прочие долгосрочные инвестиции
+184,Impairment of other non-current financial assets,Корректировки на обесценение прочих долгосрочных финансовых активов
+19,Other non-current assets,Прочие долгосрочные активы
+191,Deferred expenses (future periods),Расходы будущих отчётных периодов
+192,Long-term advances paid,Выданные долгосрочные авансы
+193,Other non-current assets,Прочие долгосрочные активы
+2,Current assets,Краткосрочные активы
+20,Inventories,Запасы
+201,Raw materials,Материальные запасы
+202,Production costs (work in progress),Производственные затраты
+203,Construction in progress under construction contracts,Незавершённое строительство по договорам строительства
+204,Finished goods,Готовая продукция
+205,Goods for resale,Товары
+206,Other assets held for sale,"Прочие активы, удерживаемые для продажи"
+207,Other inventories,Прочие запасы
+208,Inventory write-down adjustments,Корректировки на обесценение запасов
+21,Short-term receivables,Краткосрочная дебиторская задолженность
+211,Short-term receivables from customers,Краткосрочная дебиторская задолженность покупателей и заказчиков
+212,Short-term receivables from subsidiaries (associates),Краткосрочная дебиторская задолженность дочерних (зависимых) предприятий
+213,Short-term receivables from key management personnel,Краткосрочная дебиторская задолженность основного управленческого персонала
+214,Short-term lease receivables,Краткосрочная дебиторская задолженность по аренде
+215,Short-term receivables under construction contracts,Краткосрочная дебиторская задолженность по договорам строительства
+216,Short-term interest receivables,Краткосрочная дебиторская задолженность по процентам
+217,Other short-term receivables,Прочая краткосрочная дебиторская задолженность
+218,Allowance for doubtful debts,Корректировки по сомнительным долгам
+22,Cash and cash equivalents,Денежные средства и их эквиваленты
+221,Cash on hand,Касса
+222,Cash in transit,Денежные переводы в пути
+223,Bank settlement accounts,Расчётные счета в банках
+224,Other demand bank accounts,Прочие счета до востребования в банках
+225,Cash equivalents,Эквиваленты денежных средств
+23,Other current financial assets,Прочие краткосрочные финансовые активы
+231,Short-term investments held for sale,"Краткосрочные инвестиции, удерживаемые для продажи"
+232,Short-term held-to-maturity investments,"Краткосрочные инвестиции, удерживаемые до погашения"
+233,Short-term loans given,Краткосрочные выданные займы
+234,Other short-term investments,Прочие краткосрочные инвестиции
+235,Impairment of other current financial assets,Корректировки на обесценение прочих краткосрочных финансовых активов
+24,Other current assets,Прочие краткосрочные активы
+241,Recoverable VAT (input VAT),Зачитываемый налог на добавленную стоимость
+242,Prepaid expenses (next period),Расходы будущего отчётного периода
+243,Short-term advances paid,Выданные краткосрочные авансы
+244,Amounts held by accountable persons,Подотчётные суммы
+245,Other current assets,Прочие краткосрочные активы
+3,Equity,Капитал
+30,Paid-in share (charter) capital,Оплаченный номинальный (уставный) капитал
+301,Share (charter) capital,Номинальный (уставный) капитал
+302,Unpaid share (charter) capital,Неоплаченная часть номинального (уставного) капитала
+31,Share premium,Эмиссионный доход
+311,Share premium,Эмиссионный доход
+32,Treasury shares (bought-back capital),Выкупленный капитал (акции)
+321,Treasury shares (bought-back capital),Выкупленный капитал (акции)
+33,Capital reserves,Резервы капитала
+331,Revaluation reserve,Резерв переоценки
+332,Foreign exchange reserve,Резерв по курсовым разницам
+333,Statutory reserve (legislation),Резерв по законодательству
+334,Reserve under the charter,Резерв по уставу
+335,Other reserves,Прочие резервы
+34,Retained earnings (accumulated losses),Нераспределённая прибыль (непокрытый убыток)
+341,Net profit (loss) for the reporting period,Чистая прибыль (убыток) отчётного периода
+342,Adjustments for changes in accounting policy,Корректировки прибыли (убытка) в связи с изменением учётной политики
+343,Retained earnings (accumulated losses) of prior years,Нераспределённая прибыль (непокрытый убыток) прошлых лет
+344,Dividends declared,Объявленные дивиденды
+4,Non-current liabilities,Долгосрочные обязательства
+40,Long-term interest-bearing liabilities,Долгосрочные процентные обязательства
+401,Long-term bank loans,Долгосрочные банковские кредиты
+402,Long-term bank loans for employees,Долгосрочные банковские кредиты для работников
+403,Long-term convertible bonds,Долгосрочные конвертируемые облигации
+404,Long-term borrowings,Долгосрочные займы
+405,Redeemable preference shares with limited term (long-term),Выкупаемые привилегированные акции с ограниченным сроком обращения (долгосрочные)
+406,Long-term finance lease liabilities,Долгосрочные обязательства по финансовой аренде
+407,Long-term interest-bearing liabilities to subsidiaries (associates),Долгосрочные процентные обязательства перед дочерними (зависимыми) предприятиями
+408,Other long-term interest-bearing liabilities,Прочие долгосрочные процентные обязательства
+41,Long-term provisions,Долгосрочные оценочные обязательства
+411,Long-term termination benefits and obligations,Долгосрочные пособия и обязательства в связи с увольнением
+412,Long-term warranty provisions,Долгосрочные гарантийные обязательства
+413,Long-term legal provisions,Долгосрочные юридические обязательства
+414,Other long-term provisions,Прочие долгосрочные оценочные обязательства
+42,Deferred tax liabilities,Отложенные налоговые обязательства
+421,Deferred tax liabilities on profit tax,Отложенные налоговые обязательства по налогу на прибыль
+422,Other deferred tax liabilities,Прочие отложенные налоговые обязательства
+43,Long-term payables,Долгосрочная кредиторская задолженность
+431,Long-term payables to suppliers and contractors,Долгосрочная кредиторская задолженность поставщикам и подрядчикам
+432,Long-term payables to subsidiaries (associates),Долгосрочная кредиторская задолженность дочерним (зависимым) предприятиям
+433,Long-term payables under construction contracts,Долгосрочная кредиторская задолженность по договорам строительства
+434,Long-term interest payables,Долгосрочная кредиторская задолженность по процентам
+435,Other long-term payables,Прочая долгосрочная кредиторская задолженность
+44,Other non-current liabilities,Прочие долгосрочные обязательства
+441,Long-term pension obligations,Долгосрочные пенсионные обязательства
+442,Deferred income (future periods),Доходы будущих отчётных периодов
+443,Long-term advances received,Полученные долгосрочные авансы
+444,Long-term targeted financing and receipts,Долгосрочное целевое финансирование и поступления
+445,Other non-current liabilities,Прочие долгосрочные обязательства
+5,Current liabilities,Краткосрочные обязательства
+50,Short-term interest-bearing liabilities,Краткосрочные процентные обязательства
+501,Short-term bank loans,Краткосрочные банковские кредиты
+502,Short-term bank loans for employees,Краткосрочные банковские кредиты для работников
+503,Short-term convertible bonds,Краткосрочные конвертируемые облигации
+504,Short-term borrowings,Краткосрочные займы
+505,Redeemable preference shares with limited term (short-term),Выкупаемые привилегированные акции с ограниченным сроком обращения (краткосрочные)
+506,Short-term interest-bearing liabilities to subsidiaries (associates),Краткосрочные процентные обязательства перед дочерними (зависимыми) предприятиями
+507,Other short-term interest-bearing liabilities,Прочие краткосрочные процентные обязательства
+51,Short-term provisions,Краткосрочные оценочные обязательства
+511,Short-term termination benefits and obligations,Краткосрочные пособия и обязательства в связи с увольнением
+512,Short-term warranty provisions,Краткосрочные гарантийные обязательства
+513,Short-term legal provisions,Краткосрочные юридические обязательства
+514,Profit-sharing and benefit plans,Планы участия в прибыли и планы вознаграждений
+515,Other short-term provisions,Прочие краткосрочные оценочные обязательства
+52,Tax and other mandatory payment liabilities,Обязательства по налогам и прочим обязательным платежам
+521,Tax liabilities,Налоговые обязательства
+522,Social insurance and security liabilities,Обязательства по социальному страхованию и обеспечению
+523,Other mandatory payment liabilities,Обязательства по прочим обязательным платежам
+53,Short-term payables,Краткосрочная кредиторская задолженность
+531,Short-term payables to suppliers and contractors,Краткосрочная кредиторская задолженность поставщикам и подрядчикам
+532,Short-term payables to subsidiaries (associates),Краткосрочная кредиторская задолженность дочерним (зависимым) предприятиям
+533,Short-term payables to employees,Краткосрочная кредиторская задолженность персоналу
+534,Dividends payable to founders,Кредиторская задолженность учредителям по выплате дивидендов
+535,Short-term lease payables,Краткосрочная кредиторская задолженность по аренде
+536,Short-term payables under construction contracts,Краткосрочная кредиторская задолженность по договорам строительства
+537,Short-term interest payables,Краткосрочная кредиторская задолженность по процентам
+538,Other short-term payables,Прочая краткосрочная кредиторская задолженность
+54,Other current liabilities,Прочие краткосрочные обязательства
+541,Short-term pension obligations,Краткосрочные пенсионные обязательства
+542,Deferred income (next period),Доходы будущего отчётного периода
+543,Short-term advances received,Полученные краткосрочные авансы
+544,Short-term targeted financing and receipts,Краткосрочное целевое финансирование и поступления
+545,Other current liabilities,Прочие краткосрочные обязательства
+6,Income,Доходы
+60,Main operating revenue,Доход от основной деятельности
+601,Sales,Продажи
+602,Returns and allowances on goods sold,Возврат и уценка проданных товаров
+603,Discounts given,Предоставленные скидки
+61,Other operating income,Прочие операционные доходы
+611,Other operating income,Прочие операционные доходы
+62,Gains from discontinued operations,Прибыль от прекращения деятельности
+621,Gains from discontinued operations,Прибыль от прекращения деятельности
+63,Finance income,Финансовые доходы
+631,Finance income,Финансовые доходы
+64,Extraordinary income,Чрезвычайные доходы
+641,Extraordinary income,Чрезвычайные доходы
+7,Expenses,Расходы
+70,Cost of sales,Себестоимость продаж
+701,Cost of sales,Себестоимость продаж
+71,Selling (commercial) expenses,Коммерческие расходы
+711,Selling (commercial) expenses,Коммерческие расходы
+72,Administrative expenses,Административные расходы
+721,Administrative expenses,Административные расходы
+73,Other operating expenses,Прочие операционные расходы
+731,Other operating expenses,Прочие операционные расходы
+74,Losses from discontinued operations,Убытки от прекращения деятельности
+741,Losses from discontinued operations,Убытки от прекращения деятельности
+75,Finance costs,Финансовые расходы
+751,Finance costs,Финансовые расходы
+76,Extraordinary expenses,Чрезвычайные расходы
+761,Extraordinary expenses,Чрезвычайные расходы
+8,Profits (losses),Прибыли (убытки)
+80,Gross profit (loss),Валовая прибыль (убыток)
+801,Gross profit (loss),Валовая прибыль (убыток)
+81,Share of profit (loss) of associates and joint ventures,Доля в прибыли (убытке) ассоциированных и совместных предприятий
+811,Share of profit (loss) of associates and joint ventures,Доля в прибыли (убытке) ассоциированных и совместных предприятий
+9,Profit tax,Налог на прибыль
+90,Profit tax,Налог на прибыль
+901,Current profit tax expense,Расходы по текущему налогу на прибыль
+902,Deferred profit tax expense,Расходы по отложенному налогу на прибыль

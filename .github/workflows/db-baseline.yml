@@ -377,6 +377,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/stock_transfers_atomic.sql | tee "$RUNNER_TEMP/stock_transfers.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/stock_transfers.txt"
 
+      # Ledger account roles and the AZ-NAS chart template (COA-1).
+      - name: Chart roles checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/coa_roles.sql | tee "$RUNNER_TEMP/coa_roles.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/coa_roles.txt"
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/pg.log" || true

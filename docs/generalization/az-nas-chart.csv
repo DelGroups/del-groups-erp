@@ -1,0 +1,199 @@
+code,parent_code,level,is_group,account_type,normal_side,statement,name_az
+1,,1,true,asset,debit,balance,Uzunmüddətli aktivlər
+10,1,2,true,asset,debit,balance,Qeyri-maddi aktivlər
+101,10,3,false,asset,debit,balance,Qeyri-maddi aktivlər - Dəyər
+102,10,3,false,contra,credit,balance,Qeyri-maddi aktivlər - Amortizasiya
+103,10,3,false,asset,debit,balance,Qeyri-maddi aktivlərlə bağlı məsrəflərin kapitallaşdırılması
+11,1,2,true,asset,debit,balance,"Torpaq, tikili və avadanlıqlar"
+111,11,3,false,asset,debit,balance,"Torpaq, tikili və avadanlıqlar - Dəyər"
+112,11,3,false,contra,credit,balance,"Torpaq, tikili və avadanlıqlar - Amortizasiya"
+113,11,3,false,asset,debit,balance,"Torpaq, tikili və avadanlıqlarla bağlı məsrəflərin kapitallaşdırılması"
+12,1,2,true,asset,debit,balance,Daşınmaz əmlaka investisiyalar
+121,12,3,false,asset,debit,balance,Daşınmaz əmlaka investisiyalar - Dəyər
+122,12,3,false,contra,credit,balance,Daşınmaz əmlaka investisiyalar - Amortizasiya
+13,1,2,true,asset,debit,balance,Bioloji aktivlər
+131,13,3,false,asset,debit,balance,Bioloji aktivlər - Dəyər
+132,13,3,false,contra,credit,balance,Bioloji aktivlər - Amortizasiya
+14,1,2,true,asset,debit,balance,Təbii sərvətlər
+141,14,3,false,asset,debit,balance,Təbii sərvətlər - Dəyər
+142,14,3,false,contra,credit,balance,Təbii sərvətlər - Tükənməsi
+15,1,2,true,asset,debit,balance,İştirak payı metodu ilə uçota alınmış investisiyalar
+151,15,3,false,asset,debit,balance,Asılı müəssisələrə investisiyalar
+152,15,3,false,asset,debit,balance,Birgə müəssisələrə investisiyalar
+16,1,2,true,asset,debit,balance,Təxirə salınmış vergi aktivləri
+161,16,3,false,asset,debit,balance,Mənfəət vergisi üzrə təxirə salınmış vergi aktivləri
+162,16,3,false,asset,debit,balance,Digər təxirə salınmış vergi aktivləri
+17,1,2,true,asset,debit,balance,Uzunmüddətli debitor borcları
+171,17,3,false,asset,debit,balance,Alıcılar və sifarişçilərin uzunmüddətli debitor borcları
+172,17,3,false,asset,debit,balance,Törəmə (asılı) müəssisələrin uzunmüddətli debitor borcları
+173,17,3,false,asset,debit,balance,Əsas idarəetmə heyətinin uzunmüddətli debitor borcları
+174,17,3,false,asset,debit,balance,İcarə üzrə uzunmüddətli debitor borcları
+175,17,3,false,asset,debit,balance,Tikinti müqavilələri üzrə uzunmüddətli debitor borcları
+176,17,3,false,asset,debit,balance,Faizlər üzrə uzunmüddətli debitor borcları
+177,17,3,false,asset,debit,balance,Digər uzunmüddətli debitor borcları
+18,1,2,true,asset,debit,balance,Sair uzunmüddətli maliyyə aktivləri
+181,18,3,false,asset,debit,balance,Ödənişə qədər saxlanılan uzunmüddətli investisiyalar
+182,18,3,false,asset,debit,balance,Uzunmüddətli verilmiş borclar
+183,18,3,false,asset,debit,balance,Digər uzunmüddətli investisiyalar
+184,18,3,false,contra,credit,balance,Sair uzunmüddətli maliyyə aktivlərinin dəyərinin azalmasına görə düzəlişlər
+19,1,2,true,asset,debit,balance,Sair uzunmüddətli aktivlər
+191,19,3,false,asset,debit,balance,Gələcək hesabat dövrlərinin xərcləri
+192,19,3,false,asset,debit,balance,Verilmiş uzunmüddətli avanslar
+193,19,3,false,asset,debit,balance,Digər uzunmüddətli aktivlər
+2,,1,true,asset,debit,balance,Qısamüddətli aktivlər
+20,2,2,true,asset,debit,balance,Ehtiyatlar
+201,20,3,false,asset,debit,balance,Material ehtiyatları
+202,20,3,false,asset,debit,balance,İstehsalat məsrəfləri
+203,20,3,false,asset,debit,balance,Tikinti müqavilələri üzrə bitməmiş tikinti işləri
+204,20,3,false,asset,debit,balance,Hazır məhsul
+205,20,3,false,asset,debit,balance,Mallar
+206,20,3,false,asset,debit,balance,Satış məqsədilə saxlanılan digər aktivlər
+207,20,3,false,asset,debit,balance,Digər ehtiyatlar
+208,20,3,false,contra,credit,balance,Ehtiyatların dəyərinin azalmasına görə düzəlişlər
+21,2,2,true,asset,debit,balance,Qısamüddətli debitor borcları
+211,21,3,false,asset,debit,balance,Alıcılar və sifarişçilərin qısamüddətli debitor borcları
+212,21,3,false,asset,debit,balance,Törəmə (asılı) müəssisələrin qısamüddətli debitor borcları
+213,21,3,false,asset,debit,balance,Əsas idarəetmə heyətin qısamüddətli debitor borcları
+214,21,3,false,asset,debit,balance,İcarə üzrə qısamüddətli debitor borcları
+215,21,3,false,asset,debit,balance,Tikinti müqavilələri üzrə qısamüddətli debitor borcları
+216,21,3,false,asset,debit,balance,Faizlər üzrə qısamüddətli debitor borcları
+217,21,3,false,asset,debit,balance,Digər qısamüddətli debitor borcları
+218,21,3,false,contra,credit,balance,Şübhəli borclar üzrə düzəlişlər
+22,2,2,true,asset,debit,balance,Pul vəsaitləri və onların ekvivalentləri
+221,22,3,false,asset,debit,balance,Kassa
+222,22,3,false,asset,debit,balance,Yolda olan pul köçürmələri
+223,22,3,false,asset,debit,balance,Bank hesablaşma hesabları
+224,22,3,false,asset,debit,balance,Digər tələbli bank hesabları
+225,22,3,false,asset,debit,balance,Pul vəsaitlərinin ekvivalentləri
+23,2,2,true,asset,debit,balance,Sair qısamüddətli maliyyə aktivləri
+231,23,3,false,asset,debit,balance,Satış məqsədilə saxlanılan qısamüddətli investisiyalar
+232,23,3,false,asset,debit,balance,Ödənişə qədər saxlanılan qısamüddətli investisiyalar
+233,23,3,false,asset,debit,balance,Qısamüddətli verilmiş borclar
+234,23,3,false,asset,debit,balance,Digər qısamüddətli investisiyalar
+235,23,3,false,contra,credit,balance,Sair qısamüddətli maliyyə aktivlərinin dəyərinin azalmasına görə düzəlişlər
+24,2,2,true,asset,debit,balance,Sair qısamüddətli aktivlər
+241,24,3,false,asset,debit,balance,Əvəzləşdirilən əlavə dəyər vergisi
+242,24,3,false,asset,debit,balance,Gələcək hesabat dövrünün xərcləri
+243,24,3,false,asset,debit,balance,Verilmiş qısamüddətli avanslar
+244,24,3,false,asset,debit,balance,Təhtəlhesab məbləğlər
+245,24,3,false,asset,debit,balance,Digər qısamüddətli aktivlər
+3,,1,true,equity,credit,balance,Kapital
+30,3,2,true,equity,credit,balance,Ödənilmiş nominal (nizamnamə) kapital
+301,30,3,false,equity,credit,balance,Nominal (nizamnamə) kapital
+302,30,3,false,contra,debit,balance,Nominal (nizamnamə) kapitalın ödənilməmiş hissəsi
+31,3,2,true,equity,credit,balance,Emissiya gəliri
+311,31,3,false,equity,credit,balance,Emissiya gəliri
+32,3,2,true,equity,credit,balance,Geri alınmış kapital (səhmlər)
+321,32,3,false,contra,debit,balance,Geri alınmış kapital (səhmlər)
+33,3,2,true,equity,credit,balance,Kapital ehtiyatları
+331,33,3,false,equity,credit,balance,Yenidən qiymətləndirilmə üzrə ehtiyat
+332,33,3,false,equity,credit,balance,Məzənnə fərqləri üzrə ehtiyat
+333,33,3,false,equity,credit,balance,Qanunvericilik üzrə ehtiyat
+334,33,3,false,equity,credit,balance,Nizamnamə üzrə ehtiyat
+335,33,3,false,equity,credit,balance,Digər ehtiyatlar
+34,3,2,true,equity,credit,balance,Bölüşdürülməmiş mənfəət (ödənilməmiş zərər)
+341,34,3,false,equity,credit,balance,Hesabat dövründə xalis mənfəət (zərər)
+342,34,3,false,equity,credit,balance,Mühasibat uçotu siyasətində dəyişikliklərlə bağlı mənfəət (zərər) üzrə düzəlişlər
+343,34,3,false,equity,credit,balance,Keçmiş illər üzrə bölüşdürülməmiş mənfəət (ödənilməmiş zərər)
+344,34,3,false,equity,debit,balance,Elan edilmiş dividendlər
+4,,1,true,liability,credit,balance,Uzunmüddətli öhdəliklər
+40,4,2,true,liability,credit,balance,Uzunmüddətli faiz xərcləri yaradan öhdəliklər
+401,40,3,false,liability,credit,balance,Uzunmüddətli bank kreditləri
+402,40,3,false,liability,credit,balance,İşçilər üçün uzunmüddətli bank kreditləri
+403,40,3,false,liability,credit,balance,Uzunmüddətli konvertasiya olunan istiqrazlar
+404,40,3,false,liability,credit,balance,Uzunmüddətli borclar
+405,40,3,false,liability,credit,balance,Geri alınan məhdud tədavül müddətli imtiyazlı səhmlər (uzunmüddətli)
+406,40,3,false,liability,credit,balance,Maliyyə icarəsi üzrə uzunmüddətli öhdəliklər
+407,40,3,false,liability,credit,balance,Törəmə (asılı) müəssisələrə uzunmüddətli faiz xərcləri yaradan öhdəliklər
+408,40,3,false,liability,credit,balance,Digər uzunmüddətli faiz xərcləri yaradan öhdəliklər
+41,4,2,true,liability,credit,balance,Uzunmüddətli qiymətləndirilmiş öhdəliklər
+411,41,3,false,liability,credit,balance,İşdən azad olma ilə bağlı uzunmüddətli müavinətlər və öhdəliklər
+412,41,3,false,liability,credit,balance,Uzunmüddətli zəmanət öhdəlikləri
+413,41,3,false,liability,credit,balance,Uzunmüddətli hüquqi öhdəliklər
+414,41,3,false,liability,credit,balance,Digər uzunmüddətli qiymətləndirilmiş öhdəliklər
+42,4,2,true,liability,credit,balance,Təxirə salınmış vergi öhdəlikləri
+421,42,3,false,liability,credit,balance,Mənfəət vergisi üzrə təxirə salınmış vergi öhdəlikləri
+422,42,3,false,liability,credit,balance,Digər təxirə salınmış vergi öhdəlikləri
+43,4,2,true,liability,credit,balance,Uzunmüddətli kreditor borcları
+431,43,3,false,liability,credit,balance,Malsatan və podratçılara uzunmüddətli kreditor borcları
+432,43,3,false,liability,credit,balance,Törəmə (asılı) müəssisələrə uzunmüddətli kreditor borcları
+433,43,3,false,liability,credit,balance,Tikinti müqavilələri üzrə uzunmüddətli kreditor borcları
+434,43,3,false,liability,credit,balance,Faizlər üzrə uzunmüddətli kreditor borcları
+435,43,3,false,liability,credit,balance,Digər uzunmüddətli kreditor borcları
+44,4,2,true,liability,credit,balance,Sair uzunmüddətli öhdəliklər
+441,44,3,false,liability,credit,balance,Uzunmüddətli pensiya öhdəlikləri
+442,44,3,false,liability,credit,balance,Gələcək hesabat dövrlərinin gəlirləri
+443,44,3,false,liability,credit,balance,Alınmış uzunmüddətli avanslar
+444,44,3,false,liability,credit,balance,Uzunmüddətli məqsədli maliyyələşmələr və daxilolmalar
+445,44,3,false,liability,credit,balance,Digər uzunmüddətli öhdəliklər
+5,,1,true,liability,credit,balance,Qısamüddətli öhdəliklər
+50,5,2,true,liability,credit,balance,Qısamüddətli faiz xərcləri yaradan öhdəliklər
+501,50,3,false,liability,credit,balance,Qısamüddətli bank kreditləri
+502,50,3,false,liability,credit,balance,İşçilər üçün qısamüddətli bank kreditləri
+503,50,3,false,liability,credit,balance,Qısamüddətli konvertasiya olunan istiqrazlar
+504,50,3,false,liability,credit,balance,Qısamüddətli borclar
+505,50,3,false,liability,credit,balance,Geri alınan məhdud tədavül müddətli imtiyazlı səhmlər (qısamüddətli)
+506,50,3,false,liability,credit,balance,Törəmə (asılı) müəssisələrə qısamüddətli faiz xərcləri yaradan öhdəliklər
+507,50,3,false,liability,credit,balance,Digər qısamüddətli faiz xərcləri yaradan öhdəliklər
+51,5,2,true,liability,credit,balance,Qısamüddətli qiymətləndirilmiş öhdəliklər
+511,51,3,false,liability,credit,balance,İşdən azad olma ilə bağlı qısamüddətli müavinətlər və öhdəliklər
+512,51,3,false,liability,credit,balance,Qısamüddətli zəmanət öhdəlikləri
+513,51,3,false,liability,credit,balance,Qısamüddətli hüquqi öhdəliklər
+514,51,3,false,liability,credit,balance,Mənfəətdə iştirak planı və müavinət planları
+515,51,3,false,liability,credit,balance,Digər qısamüddətli qiymətləndirilmiş öhdəliklər
+52,5,2,true,liability,credit,balance,Vergi və sair məcburi ödənişlər üzrə öhdəliklər
+521,52,3,false,liability,credit,balance,Vergi öhdəlikləri
+522,52,3,false,liability,credit,balance,Sosial sığorta və təminat üzrə öhdəliklər
+523,52,3,false,liability,credit,balance,Digər məcburi ödənişlər üzrə öhdəliklər
+53,5,2,true,liability,credit,balance,Qısamüddətli kreditor borcları
+531,53,3,false,liability,credit,balance,Malsatan və podratçılara qısamüddətli kreditor borcları
+532,53,3,false,liability,credit,balance,Törəmə (asılı) müəssisələrə qısamüddətli kreditor borcları
+533,53,3,false,liability,credit,balance,İşçi heyətinə qısamüddətli kreditor borcları
+534,53,3,false,liability,credit,balance,Dividendlərin ödənilməsi üzrə təsisçilərə kreditor borcları
+535,53,3,false,liability,credit,balance,İcarə üzrə qısamüddətli kreditor borcları
+536,53,3,false,liability,credit,balance,Tikinti müqavilələri üzrə qısamüddətli kreditor borcları
+537,53,3,false,liability,credit,balance,Faizlər üzrə qısamüddətli kreditor borcları
+538,53,3,false,liability,credit,balance,Digər qısamüddətli kreditor borcları
+54,5,2,true,liability,credit,balance,Sair qısamüddətli öhdəliklər
+541,54,3,false,liability,credit,balance,Qısamüddətli pensiya öhdəlikləri
+542,54,3,false,liability,credit,balance,Gələcək hesabat dövrünün gəlirləri
+543,54,3,false,liability,credit,balance,Alınmış qısamüddətli avanslar
+544,54,3,false,liability,credit,balance,Qısamüddətli məqsədli maliyyələşmələr və daxilolmalar
+545,54,3,false,liability,credit,balance,Digər qısamüddətli öhdəliklər
+6,,1,true,revenue,credit,pnl,Gəlirlər
+60,6,2,true,revenue,credit,pnl,Əsas əməliyyat gəliri
+601,60,3,false,revenue,credit,pnl,Satış
+602,60,3,false,contra,debit,pnl,Satılmış malların qaytarılması və ucuzlaşdırılması
+603,60,3,false,contra,debit,pnl,Verilmiş güzəştlər
+61,6,2,true,revenue,credit,pnl,Sair əməliyyat gəlirləri
+611,61,3,false,revenue,credit,pnl,Sair əməliyyat gəlirləri
+62,6,2,true,revenue,credit,pnl,Fəaliyyətin dayandırılmasından mənfəətlər
+621,62,3,false,revenue,credit,pnl,Fəaliyyətin dayandırılmasından mənfəətlər
+63,6,2,true,revenue,credit,pnl,Maliyyə gəlirləri
+631,63,3,false,revenue,credit,pnl,Maliyyə gəlirləri
+64,6,2,true,revenue,credit,pnl,Fövqəladə gəlirlər
+641,64,3,false,revenue,credit,pnl,Fövqəladə gəlirlər
+7,,1,true,expense,debit,pnl,Xərclər
+70,7,2,true,expense,debit,pnl,Satışın maya dəyəri
+701,70,3,false,expense,debit,pnl,Satışın maya dəyəri
+71,7,2,true,expense,debit,pnl,Kommersiya xərcləri
+711,71,3,false,expense,debit,pnl,Kommersiya xərcləri
+72,7,2,true,expense,debit,pnl,İnzibati xərclər
+721,72,3,false,expense,debit,pnl,İnzibati xərclər
+73,7,2,true,expense,debit,pnl,Sair əməliyyat xərcləri
+731,73,3,false,expense,debit,pnl,Sair əməliyyat xərcləri
+74,7,2,true,expense,debit,pnl,Fəaliyyətin dayandırılmasından zərərlər
+741,74,3,false,expense,debit,pnl,Fəaliyyətin dayandırılmasından zərərlər
+75,7,2,true,expense,debit,pnl,Maliyyə xərcləri
+751,75,3,false,expense,debit,pnl,Maliyyə xərcləri
+76,7,2,true,expense,debit,pnl,Fövqəladə xərclər
+761,76,3,false,expense,debit,pnl,Fövqəladə xərclər
+8,,1,true,equity,credit,pnl,Mənfəətlər (zərərlər)
+80,8,2,true,equity,credit,pnl,Ümumi mənfəət (zərər)
+801,80,3,false,equity,credit,pnl,Ümumi mənfəət (zərər)
+81,8,2,true,equity,credit,pnl,Asılı və birgə müəssisələrin mənfəətlərində (zərərlərində) pay
+811,81,3,false,equity,credit,pnl,Asılı və birgə müəssisələrin mənfəətlərində (zərərlərində) pay
+9,,1,true,expense,debit,pnl,Mənfəət vergisi
+90,9,2,true,expense,debit,pnl,Mənfəət vergisi
+901,90,3,false,expense,debit,pnl,Cari mənfəət vergisi üzrə xərclər
+902,90,3,false,expense,debit,pnl,Təxirə salınmış mənfəət vergisi üzrə xərclər

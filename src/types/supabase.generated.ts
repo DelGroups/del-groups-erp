@@ -894,8 +894,15 @@ export type Database = {
           created_at: string | null
           id: string
           is_active: boolean | null
+          is_group: boolean
+          is_system: boolean
+          legacy_code: string | null
           name: string
+          name_i18n: Json
+          normal_side: string | null
           parent_id: string | null
+          sort_order: number | null
+          statement: string | null
         }
         Insert: {
           account_type: string
@@ -903,8 +910,15 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
+          is_group?: boolean
+          is_system?: boolean
+          legacy_code?: string | null
           name: string
+          name_i18n?: Json
+          normal_side?: string | null
           parent_id?: string | null
+          sort_order?: number | null
+          statement?: string | null
         }
         Update: {
           account_type?: string
@@ -912,8 +926,15 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
+          is_group?: boolean
+          is_system?: boolean
+          legacy_code?: string | null
           name?: string
+          name_i18n?: Json
+          normal_side?: string | null
           parent_id?: string | null
+          sort_order?: number | null
+          statement?: string | null
         }
         Relationships: [
           {
@@ -931,6 +952,74 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      coa_template_accounts: {
+        Row: {
+          account_type: string
+          code: string
+          is_group: boolean
+          level: number
+          name_i18n: Json
+          normal_side: string | null
+          parent_code: string | null
+          statement: string | null
+          template_code: string
+        }
+        Insert: {
+          account_type: string
+          code: string
+          is_group?: boolean
+          level: number
+          name_i18n?: Json
+          normal_side?: string | null
+          parent_code?: string | null
+          statement?: string | null
+          template_code: string
+        }
+        Update: {
+          account_type?: string
+          code?: string
+          is_group?: boolean
+          level?: number
+          name_i18n?: Json
+          normal_side?: string | null
+          parent_code?: string | null
+          statement?: string | null
+          template_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coa_template_accounts_template_code_fkey"
+            columns: ["template_code"]
+            isOneToOne: false
+            referencedRelation: "coa_templates"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      coa_templates: {
+        Row: {
+          code: string
+          country: string
+          name: string
+          source_url: string | null
+          version: string | null
+        }
+        Insert: {
+          code: string
+          country: string
+          name: string
+          source_url?: string | null
+          version?: string | null
+        }
+        Update: {
+          code?: string
+          country?: string
+          name?: string
+          source_url?: string | null
+          version?: string | null
+        }
+        Relationships: []
       }
       commission_rules: {
         Row: {
@@ -2924,6 +3013,45 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gl_account_roles: {
+        Row: {
+          coa_id: string
+          description: string | null
+          role_key: string
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          coa_id: string
+          description?: string | null
+          role_key: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          coa_id?: string
+          description?: string | null
+          role_key?: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gl_account_roles_coa_id_fkey"
+            columns: ["coa_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gl_account_roles_coa_id_fkey"
+            columns: ["coa_id"]
+            isOneToOne: false
+            referencedRelation: "gl_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -10736,6 +10864,8 @@ export type Database = {
           subcategory_name: string
         }[]
       }
+      gl_account_code_for_role: { Args: { p_role: string }; Returns: string }
+      gl_account_for_role: { Args: { p_role: string }; Returns: string }
       gl_coa_for_cash_account: {
         Args: { p_account_id: string; p_payment_method: string }
         Returns: string

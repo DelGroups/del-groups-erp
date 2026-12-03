@@ -1,0 +1,199 @@
+-- Checks supabase/migrations/20261209100000_coa_structure_roles.sql (COA-1) on a database built with
+-- scripts/db/build-fresh.sh --plain-postgres. One transaction, rolled back; the last line prints
+-- ALL CHECKS PASSED.
+--
+-- 1. Every seeded role resolves to an active account, and gl_account_code_for_role agrees.
+-- 2. A missing role, or a role whose account is inactive, raises gl_role_missing:<role>.
+-- 3. A logged-in user without can_manage_finance cannot change gl_account_roles; a finance user can.
+-- 4. The AZ-NAS template has 198 rows, 144 posting accounts, every parent exists, and the key
+--    national codes are there.
+-- 5. The new chart_of_accounts columns are filled for every existing account.
+
+begin;
+set local client_min_messages = warning;
+
+insert into public.roles (name, permissions, description, is_system)
+select v.name, v.perms::jsonb, 'COA-1 test', false
+  from (values
+    ('COA1 test: sales', '{"can_create_invoice": true}'),
+    ('COA1 test: finance', '{"can_manage_finance": true}')
+  ) as v(name, perms)
+ where not exists (select 1 from public.roles r where r.name = v.name);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-c0a1-000000000005', 'coa1-s@example.test', '{"full_name": "COA1 Sales", "role_name": "COA1 test: sales"}'),
+  ('00000000-0000-0000-c0a1-00000000000f', 'coa1-f@example.test', '{"full_name": "COA1 Finance", "role_name": "COA1 test: finance"}')
+on conflict (id) do nothing;
+update public.profiles p set is_active = true, role_id = r.id
+  from (values
+    ('00000000-0000-0000-c0a1-000000000005'::uuid, 'COA1 test: sales'),
+    ('00000000-0000-0000-c0a1-00000000000f'::uuid, 'COA1 test: finance')
+  ) as v(id, role_name)
+  join public.roles r on r.name = v.role_name
+ where p.id = v.id;
+
+create or replace function pg_temp.as_user(p uuid) returns void language sql as $$
+  select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', p), true);
+$$;
+create or replace function pg_temp.as_server() returns void language sql as $$
+  select set_config('request.jwt.claims', '', true);
+$$;
+-- The error a statement fails with ('ok' when it succeeds). Runs as the role set before it.
+create or replace function pg_temp.error_of(p_sql text) returns text language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  return sqlstate || ' ' || sqlerrm;
+end;
+$$;
+grant execute on function pg_temp.error_of(text) to authenticated;
+
+-- 1: every seeded role resolves -------------------------------------------------------------------
+do $$
+declare
+  r record;
+  n int := 0;
+begin
+  for r in select g.role_key, c.id, c.code from public.gl_account_roles g join public.chart_of_accounts c on c.id = g.coa_id loop
+    if public.gl_account_for_role(r.role_key) is distinct from r.id then
+      raise exception 'FAIL gl_account_for_role(%) did not return its account', r.role_key;
+    end if;
+    if public.gl_account_code_for_role(r.role_key) is distinct from r.code then
+      raise exception 'FAIL gl_account_code_for_role(%) is not %', r.role_key, r.code;
+    end if;
+    n := n + 1;
+  end loop;
+  if n <> 25 then raise exception 'FAIL expected 25 seeded roles, found %', n; end if;
+  if public.gl_account_code_for_role('cash') <> '1100' or public.gl_account_code_for_role('ar_customers') <> '1200'
+     or public.gl_account_code_for_role('ap_suppliers') <> '2100' or public.gl_account_code_for_role('owner_drawings') <> '3100' then
+    raise exception 'FAIL a role points at the wrong code';
+  end if;
+  if exists (select 1 from public.gl_account_roles g join public.chart_of_accounts c on c.id = g.coa_id where not c.is_system) then
+    raise exception 'FAIL an account with a role is not marked is_system';
+  end if;
+  -- A logged-in user can resolve roles (the function is granted to authenticated).
+  perform pg_temp.as_user('00000000-0000-0000-c0a1-000000000005');
+  execute 'set local role authenticated';
+  if public.gl_account_code_for_role('cash') <> '1100' then raise exception 'FAIL authenticated cannot resolve cash'; end if;
+  execute 'reset role';
+  perform pg_temp.as_server();
+  if has_function_privilege('anon', 'public.gl_account_for_role(text)', 'EXECUTE') then
+    raise exception 'FAIL anon can execute gl_account_for_role';
+  end if;
+end $$;
+
+-- 2: missing or inactive role -------------------------------------------------------------------
+do $$
+declare
+  e text;
+begin
+  e := pg_temp.error_of($q$select public.gl_account_for_role('x')$q$);
+  if e <> 'P0002 gl_role_missing:x' then raise exception 'FAIL missing role: %', e; end if;
+  e := pg_temp.error_of($q$select public.gl_account_code_for_role('x')$q$);
+  if e not like '%gl_role_missing:x' then raise exception 'FAIL missing role (code): %', e; end if;
+  update public.chart_of_accounts set is_active = false where code = '4990';
+  e := pg_temp.error_of($q$select public.gl_account_for_role('other_income')$q$);
+  if e <> 'P0002 gl_role_missing:other_income' then raise exception 'FAIL inactive account: %', e; end if;
+  update public.chart_of_accounts set is_active = true where code = '4990';
+end $$;
+
+-- 3: only finance changes roles ---------------------------------------------------------------
+do $$
+declare
+  e text;
+  n int;
+  other uuid := (select id from public.chart_of_accounts where code = '1000');
+begin
+  perform pg_temp.as_user('00000000-0000-0000-c0a1-000000000005');
+  execute 'set local role authenticated';
+  if (select count(*) from public.gl_account_roles) <> 25 then raise exception 'FAIL a logged-in user cannot read roles'; end if;
+  update public.gl_account_roles set coa_id = other where role_key = 'cash';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL a non-finance user updated gl_account_roles'; end if;
+  e := pg_temp.error_of(format($q$insert into public.gl_account_roles (role_key, coa_id) values ('test_role', %L)$q$, other));
+  if e not like '42501%' then raise exception 'FAIL a non-finance user inserted a role: %', e; end if;
+  delete from public.gl_account_roles where role_key = 'cash';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL a non-finance user deleted a role'; end if;
+  execute 'reset role';
+  perform pg_temp.as_server();
+  if public.gl_account_code_for_role('cash') <> '1100' then raise exception 'FAIL cash changed'; end if;
+
+  perform pg_temp.as_user('00000000-0000-0000-c0a1-00000000000f');
+  execute 'set local role authenticated';
+  update public.gl_account_roles set coa_id = other where role_key = 'cash';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL a finance user could not update a role'; end if;
+  execute 'reset role';
+  perform pg_temp.as_server();
+  if public.gl_account_code_for_role('cash') <> '1000' then raise exception 'FAIL finance update did not apply'; end if;
+  if (select updated_by from public.gl_account_roles where role_key = 'cash') is distinct from '00000000-0000-0000-c0a1-00000000000f'::uuid then
+    raise exception 'FAIL updated_by is not the finance user';
+  end if;
+  if not exists (select 1 from public.audit_logs where table_name = 'gl_account_roles') then
+    raise exception 'FAIL the role change was not audited';
+  end if;
+
+  -- Templates are read-only for logged-in users.
+  perform pg_temp.as_user('00000000-0000-0000-c0a1-00000000000f');
+  execute 'set local role authenticated';
+  if (select count(*) from public.coa_template_accounts where template_code = 'AZ-NAS') <> 198 then
+    raise exception 'FAIL a logged-in user cannot read the template';
+  end if;
+  e := pg_temp.error_of($q$update public.coa_template_accounts set level = 9 where code = '221'$q$);
+  if e not like '42501%' then raise exception 'FAIL a logged-in user changed the template: %', e; end if;
+  execute 'reset role';
+  perform pg_temp.as_server();
+end $$;
+
+-- 4: AZ-NAS template --------------------------------------------------------------------------
+do $$
+declare
+  missing text;
+begin
+  if (select count(*) from public.coa_template_accounts where template_code = 'AZ-NAS') <> 198 then
+    raise exception 'FAIL AZ-NAS does not have 198 rows';
+  end if;
+  if (select count(*) from public.coa_template_accounts where template_code = 'AZ-NAS' and not is_group) <> 144 then
+    raise exception 'FAIL AZ-NAS does not have 144 posting accounts';
+  end if;
+  select string_agg(a.code, ', ') into missing
+    from public.coa_template_accounts a
+   where a.template_code = 'AZ-NAS' and a.parent_code is not null
+     and not exists (select 1 from public.coa_template_accounts p where p.template_code = a.template_code and p.code = a.parent_code);
+  if missing is not null then raise exception 'FAIL AZ-NAS rows with a missing parent: %', missing; end if;
+  select string_agg(c, ', ') into missing
+    from unnest(array['221','223','211','531','601','701','241','521','533']) c
+   where not exists (select 1 from public.coa_template_accounts a where a.template_code = 'AZ-NAS' and a.code = c and not a.is_group);
+  if missing is not null then raise exception 'FAIL AZ-NAS posting accounts missing: %', missing; end if;
+  if exists (select 1 from public.coa_template_accounts where template_code = 'AZ-NAS'
+              and (coalesce(name_i18n->>'az', '') = '' or coalesce(name_i18n->>'en', '') = '' or coalesce(name_i18n->>'ru', '') = '')) then
+    raise exception 'FAIL an AZ-NAS row has no az/en/ru name';
+  end if;
+end $$;
+
+-- 5: new chart_of_accounts columns --------------------------------------------------------------
+do $$
+begin
+  if exists (select 1 from public.chart_of_accounts where normal_side is null or statement is null or name_i18n->>'az' is null) then
+    raise exception 'FAIL an account has no normal_side, statement or az name';
+  end if;
+  if (select normal_side from public.chart_of_accounts where code = '1200') <> 'debit'
+     or (select normal_side from public.chart_of_accounts where code = '2100') <> 'credit'
+     or (select statement from public.chart_of_accounts where code = '4000') <> 'pnl'
+     or (select statement from public.chart_of_accounts where code = '3000') <> 'balance' then
+    raise exception 'FAIL normal_side/statement backfill is wrong';
+  end if;
+  if (select is_system from public.chart_of_accounts where code = '6000') then
+    raise exception 'FAIL 6000 is unreferenced and must not be is_system';
+  end if;
+  -- An account added later gets the same defaults.
+  insert into public.chart_of_accounts (code, name, account_type) values ('2990', 'COA1 test payable', 'liability');
+  if (select normal_side || '/' || statement || '/' || (name_i18n->>'az') from public.chart_of_accounts where code = '2990')
+     <> 'credit/balance/COA1 test payable' then
+    raise exception 'FAIL a new account did not get normal_side/statement/name_i18n';
+  end if;
+end $$;
+
+select 'ALL CHECKS PASSED';
+rollback;
