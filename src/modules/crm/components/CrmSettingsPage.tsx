@@ -90,7 +90,7 @@ export default function CrmSettingsPage() {
     setConfig((current) => {
       const stages = current.stages.map((stage, i) => (i === index ? { ...stage, ...partial } : stage));
       const kind = partial.kind;
-      const normalized =
+      const normalized: CrmPipelineStage[] =
         kind && kind !== "open"
           ? stages.map((stage, i) => (i === index ? stage : stage.kind === kind ? { ...stage, kind: "open" } : stage))
           : stages;

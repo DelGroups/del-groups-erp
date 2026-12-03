@@ -50,7 +50,7 @@ field unchanged. The component lives in `src/components/lookups/` (see docs/ui-s
 | Production order `src/modules/production/components/ProductionOrderModal.tsx` | Customer, subcontractor, warehouse, advance account | customer, supplier, warehouse, account | native select | EntityLookup + quick create |
 | Production workflow `src/modules/production/components/ProductionWorkflowModal.tsx` | Customer, installer, payment account | customer, employee, account | native select | EntityLookup + quick create |
 | Production order detail `src/modules/production/components/ProductionOrderDetailPage.tsx` | Advance account, outsourcing supplier, contractor team | account, supplier, employee | native select | EntityLookup + quick create |
-| Consignment invoice `src/modules/consignment/components/ConsignmentInvoiceForm.tsx` | Customer, payment accounts | customer, account | select + inline "+ Yeni Müştəri" form | EntityLookup + quick create |
+| Consignment invoice (ConsignmentInvoiceForm.tsx, removed in TYPES-2: never used) | Customer, payment accounts | customer, account | select + inline "+ Yeni Müştəri" form | EntityLookup + quick create |
 | Consignment dispatch `src/modules/consignment/components/ConsignmentDispatchNewPage.tsx` | Partner shop, sales rep, warehouse | consignmentPartner, employee, warehouse | native select | EntityLookup + quick create |
 | Consignment settlement `src/modules/consignment/components/ConsignmentSettlementNewPage.tsx` | Partner shop, sales rep | consignmentPartner, employee | native select | EntityLookup + quick create |
 | Consignment opening balance `src/modules/consignment/components/ConsignmentInitialBalanceNewPage.tsx` | Partner shop | consignmentPartner | native select | EntityLookup + quick create |

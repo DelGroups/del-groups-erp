@@ -24,6 +24,8 @@ import {
   type QuotationItem,
   type QuotationStatus,
 } from "@/types/database.types";
+import type { TablesUpdate } from "@/types/supabase.generated";
+import { toJson } from "@/lib/supabase/json";
 
 type ActionResult<T = void> = { success: boolean; error?: string; data?: T };
 
@@ -75,7 +77,7 @@ async function syncDealFromQuotation(
   total: number,
   config: CrmConfig
 ) {
-  const patch: Record<string, unknown> = {
+  const patch: TablesUpdate<"deals"> = {
     expected_value: total,
     updated_at: new Date().toISOString(),
   };
@@ -143,7 +145,7 @@ export async function updateDealAction(
     await requirePermissionAction("can_manage_crm", { module: "crm" });
     if (!isValidUuid(dealId)) return { success: false, error: "Etibarlı sövdələşmə seçin" };
 
-    const update: Record<string, unknown> = {};
+    const update: TablesUpdate<"deals"> = {};
     if (patch.title !== undefined) {
       const title = clampString(patch.title || "", 240);
       if (!title) return { success: false, error: "Sövdələşmə adı tələb olunur" };
@@ -224,7 +226,7 @@ export async function saveQuotationAction(payload: {
       const { data, error } = await client
         .from("quotations")
         .update({
-          items_json: items,
+          items_json: toJson(items),
           discount: totals.discount,
           tax: totals.tax,
           total_amount: totals.total,
@@ -257,7 +259,7 @@ export async function saveQuotationAction(payload: {
         {
           deal_id: payload.dealId,
           quote_number: quoteNumber,
-          items_json: items,
+          items_json: toJson(items),
           discount: totals.discount,
           tax: totals.tax,
           total_amount: totals.total,
@@ -343,7 +345,7 @@ export async function convertQuotationToProductionAction(
     });
 
     if (!created.success || !created.data) {
-      return { success: false, error: created.error || "İstehsalat sənədi yaradılmadı" };
+      return { success: false, error: (!created.success && created.error) || "İstehsalat sənədi yaradılmadı" };
     }
 
     const orderId = created.data.id;

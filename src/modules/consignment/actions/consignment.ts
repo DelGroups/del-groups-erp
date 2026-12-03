@@ -17,6 +17,7 @@ import {
   type ConsignmentSoldItem,
 } from "../lib/types";
 import type { Customer, Employee, Product, Warehouse } from "@/types/database.types";
+import { toJson } from "@/lib/supabase/json";
 
 export type ConsignmentActionResult<T = void> =
   | { success: true; data?: T }
@@ -352,7 +353,7 @@ export async function createConsignmentDispatchAtomicAction(input: {
     if (!items.length) return { success: false, error: "Ən azı bir məhsul əlavə edin" };
 
     const { data, error } = await admin.rpc("create_consignment_dispatch_atomic", {
-      p_payload: {
+      p_payload: toJson({
         dispatch_no: input.dispatch_no || null,
         partner_id: input.partner_id,
         warehouse_id: input.warehouse_id,
@@ -363,7 +364,7 @@ export async function createConsignmentDispatchAtomicAction(input: {
         sales_rep_name: input.sales_rep_name || null,
         items,
         created_by: user.id,
-      },
+      }),
     });
     if (error) return { success: false, error: error.message };
     return { success: true, data: mapDispatch(data as Record<string, unknown>, (data as Record<string, unknown>)?.partner_name as string) };
@@ -484,7 +485,7 @@ export async function createConsignmentReturnAction(input: {
           warehouse_id: input.warehouse_id,
           warehouse_name: input.warehouse_name || null,
           return_date: input.return_date,
-          items: snapshot,
+          items: toJson(snapshot),
           notes: input.notes?.trim() || null,
           created_by: user.id,
         },
@@ -731,14 +732,14 @@ export async function setConsignmentInitialBalanceAtomicAction(input: {
     if (!items.length) return { success: false, error: "Ən azı bir məhsul əlavə edin" };
 
     const { data, error } = await admin.rpc("set_consignment_initial_balance_atomic", {
-      p_payload: {
+      p_payload: toJson({
         dispatch_no: input.dispatch_no || null,
         partner_id: input.partner_id,
         balance_date: input.balance_date,
         notes: input.notes || null,
         items,
         created_by: user.id,
-      },
+      }),
     });
     if (error) return { success: false, error: error.message };
     return {
