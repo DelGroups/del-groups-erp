@@ -9,6 +9,7 @@ import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { Button, Chip, Dialog, ErrorState, Field, LoadingState, ToastProvider, useToast } from "@/design-system/components";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useRecordCrumb } from "@/components/shell/useShell";
 import { useI18n } from "@/i18n/I18nProvider";
 import { stateLabels } from "@/i18n/uiUnifiedLabels";
 import { formatGridDate, formatGridDateTime, formatQuantity } from "@/lib/dates/localeDate";
@@ -60,6 +61,9 @@ function Body({ id }: { id: string }) {
       return r.data;
     },
   });
+
+  // NAV-2: the crumb shows the document number (TRN-…), not the record id.
+  useRecordCrumb(q.data?.transfer.referenceNumber);
 
   useEffect(() => {
     if (!printing) return;
@@ -204,7 +208,7 @@ function Body({ id }: { id: string }) {
         footer={
           <>
             <Button variant="secondary" onClick={() => setAsking(false)} disabled={busy}>
-              {t("common.cancel")}
+              {t("common.close")}
             </Button>
             <Button variant="danger" icon={Ban} onClick={() => void cancel()} loading={busy}>
               {g("cancel")}

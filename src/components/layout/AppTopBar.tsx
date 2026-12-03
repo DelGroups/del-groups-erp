@@ -31,6 +31,7 @@ import {
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useNewUi } from "@/components/shell/NewUiProvider";
+import { useRecordLabel } from "@/components/shell/useShell";
 
 export default function AppTopBar() {
   const pathname = usePathname();
@@ -43,10 +44,12 @@ export default function AppTopBar() {
   // NEW_UI on and an admin (or everyone with NEW_UI_AUDIENCE=all): offer the new shell. Hidden otherwise.
   const { canToggle: canTryNewShell, setPreferred: setNewShell, audience: newShellAudience } = useNewUi();
 
-  const crumbs = useMemo(
-    () => buildBreadcrumbsFromPath(pathname, t),
-    [pathname, t]
-  );
+  // A record page may name its crumb (useRecordCrumb): "TRN-2026-000001" instead of "Sənəd #49f382ae…".
+  const recordLabel = useRecordLabel(pathname);
+  const crumbs = useMemo(() => {
+    const base = buildBreadcrumbsFromPath(pathname, t);
+    return recordLabel && base.length ? [...base.slice(0, -1), { ...base[base.length - 1], label: recordLabel }] : base;
+  }, [pathname, t, recordLabel]);
 
   const showBreadcrumbs = shouldShowGlobalBreadcrumbs(pathname) && crumbs.length > 0;
   const isDark = theme !== "daylight";

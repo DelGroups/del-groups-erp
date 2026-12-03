@@ -165,6 +165,11 @@ export function recordLabelFor(path: string): string | null {
   return recordLabels.get(path) ?? null;
 }
 
+/** The name a record page gave `path`, kept current (the classic top bar uses it for its last crumb). */
+export function useRecordLabel(path: string): string | null {
+  return useSyncExternalStore(subscribe, () => recordLabels.get(path) ?? null, () => null);
+}
+
 /** A record page names its crumb (view engine forms, prompt 17). */
 export function useRecordCrumb(label: string | null | undefined): void {
   const pathname = usePathname();
