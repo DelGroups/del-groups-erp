@@ -2,11 +2,14 @@
  * OWN-1: money between the company and its owners / founders. Pure helpers shared by the page, the
  * dialog and the tests; the database (post_owner_transaction) checks everything again.
  *
- *   capital_in  owner puts in capital (not repaid)   Dr cash / Cr 3000 Nizamnamə kapitalı
- *   loan_in     owner lends to the company            Dr cash / Cr 2500 Təsisçilərə borclar
- *   loan_repay  company repays the owner's loan       Dr 2500 / Cr cash
- *   drawing     owner takes money out for himself     Dr 3100 Təsisçinin götürmələri / Cr cash
+ *   capital_in  owner puts in capital (not repaid)   Dr cash / Cr owner_capital (3000 Nizamnamə kapitalı)
+ *   loan_in     owner lends to the company            Dr cash / Cr owner_loan (2500 Təsisçilərə borclar)
+ *   loan_repay  company repays the owner's loan       Dr owner_loan / Cr cash
+ *   drawing     owner takes money out for himself     Dr owner_drawings (3100) / Cr cash
+ * The codes come from gl_account_roles (COA-2); the ones in brackets are the seeded accounts.
  */
+
+import type { GlRole, GlRoleCodes } from "@/lib/accounting/roles";
 
 export const OWNER_KINDS = ["capital_in", "loan_in", "loan_repay", "drawing"] as const;
 export type OwnerKind = (typeof OWNER_KINDS)[number];
@@ -20,14 +23,25 @@ export function ownerKindDirection(kind: OwnerKind): "in" | "out" {
   return kind === "loan_repay" || kind === "drawing" ? "out" : "in";
 }
 
-/** The ledger account the operation books against the cash account. */
-export function ownerCounterAccount(kind: OwnerKind): "3000" | "2500" | "3100" {
-  return kind === "capital_in" ? "3000" : kind === "drawing" ? "3100" : "2500";
+export type OwnerCounterRole = Extract<GlRole, "owner_capital" | "owner_loan" | "owner_drawings">;
+
+/** The ledger role the operation books against the cash account (gl_account_roles, COA-2). */
+export function ownerCounterRole(kind: OwnerKind): OwnerCounterRole {
+  return kind === "capital_in" ? "owner_capital" : kind === "drawing" ? "owner_drawings" : "owner_loan";
 }
 
-/** Balanced journal lines of an operation (cash = the account's ledger code). */
-export function ownerJournalLines(kind: OwnerKind, amount: number, cashCode = "1100"): Array<{ code: string; debit: number; credit: number }> {
-  const counter = ownerCounterAccount(kind);
+/**
+ * Balanced journal lines of an operation. `codes` are the role codes (useGlRoleCodes); cashCode is
+ * the cash account's own ledger code when it has one, else the cash role's.
+ */
+export function ownerJournalLines(
+  kind: OwnerKind,
+  amount: number,
+  codes: GlRoleCodes,
+  cashCode?: string
+): Array<{ code: string; debit: number; credit: number }> {
+  const counter = codes[ownerCounterRole(kind)] ?? "";
+  cashCode ??= codes.cash ?? "";
   return ownerKindDirection(kind) === "in"
     ? [
         { code: cashCode, debit: amount, credit: 0 },

@@ -1,5 +1,6 @@
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import { getAccountIdForRole, type GlRole } from "./roles";
 
 /** GL account types (maps to chart_of_accounts.account_type). */
 export type GlAccountType =
@@ -24,8 +25,10 @@ export type GlAccount = {
 export type JournalLineInput = {
   /** GL account UUID (chart_of_accounts.id). */
   accountId?: string | null;
-  /** GL account code, e.g. '1200'. Resolved server-side when accountId is omitted. */
+  /** GL account code. Resolved server-side when accountId is omitted. Kept for compatibility: prefer accountRole. */
   accountCode?: string | null;
+  /** Ledger role (gl_account_roles, COA-2), resolved to the account id before posting. */
+  accountRole?: GlRole | null;
   /** Business partner for AR/AP sub-ledgers. */
   partnerId?: string | null;
   partnerType?: string | null;
@@ -94,8 +97,8 @@ export function validateJournalLines(lines: JournalLineInput[]): string | null {
 
     if (debit < 0 || credit < 0) return "Debet və kredit mənfi ola bilməz";
     if (debit > 0 && credit > 0) return "Eyni sətirdə debet və kredit eyni vaxtda ola bilməz";
-    if (!line.accountId && !line.accountCode) {
-      return "Hər sətir üçün accountId və ya accountCode tələb olunur";
+    if (!line.accountId && !line.accountCode && !line.accountRole) {
+      return "Hər sətir üçün accountId, accountRole və ya accountCode tələb olunur";
     }
 
     totalDebit += debit;
@@ -161,8 +164,22 @@ export async function createJournalEntry(
     ? await createSupabaseAdminClient()
     : await createSupabaseServerClient();
 
+  // Roles become account ids here; gl_account_for_role raises gl_role_missing:<role> when unset.
+  let lines: JournalLineInput[];
+  try {
+    lines = await Promise.all(
+      input.lines.map(async (line) =>
+        line.accountRole && !line.accountId
+          ? { ...line, accountId: await getAccountIdForRole(client, line.accountRole), accountCode: null }
+          : line
+      )
+    );
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  }
+
   const { data, error } = await client.rpc("create_journal_entry", {
-    p_payload: buildRpcPayload(input),
+    p_payload: buildRpcPayload({ ...input, lines }),
   });
 
   if (error) {

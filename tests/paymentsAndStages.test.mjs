@@ -99,10 +99,13 @@ test("entry preview: Dt 2100 DGK 150.00 / Kt ABB 100.00, Kt Kassa 50.00; money i
   const inn = entryPreview({ direction: "in", counterpartyCode: "1200", counterpartyLabel: "Customer", lines: two, accounts: [ABB, KASSA] });
   assert.deepEqual(inn.map((r) => previewText(r, money)), ["Dt ABB bank 100.00", "Dt Kassa 50.00", "Kt 1200 Customer 150.00"]);
   // 400 USD booked at 1.70 (680) paid at 1.72 (688): Dt 2100 680, Kt cash 688, Dt 6260 8.
-  const fx = entryPreview({ direction: "out", counterpartyCode: "2100", counterpartyLabel: "Trans", lines: [line("a-abb", 500), line("a-kassa", 188)], accounts: [ABB, KASSA], settledAzn: 680, fxLabels: { loss: "loss", gain: "gain" } });
+  const fx = entryPreview({ direction: "out", counterpartyCode: "2100", counterpartyLabel: "Trans", lines: [line("a-abb", 500), line("a-kassa", 188)], accounts: [ABB, KASSA], settledAzn: 680, fxLabels: { loss: "loss", gain: "gain" }, fxCodes: { loss: "6260", gain: "4960" } });
   assert.deepEqual(fx.map((r) => previewText(r, money)), ["Dt 2100 Trans 680.00", "Kt ABB bank 500.00", "Kt Kassa 188.00", "Dt 6260 loss 8.00"]);
-  const gain = entryPreview({ direction: "out", counterpartyCode: "2100", counterpartyLabel: "Trans", lines: [line("a-abb", 672)], accounts: [ABB], settledAzn: 680, fxLabels: { loss: "loss", gain: "gain" } });
+  const gain = entryPreview({ direction: "out", counterpartyCode: "2100", counterpartyLabel: "Trans", lines: [line("a-abb", 672)], accounts: [ABB], settledAzn: 680, fxLabels: { loss: "loss", gain: "gain" }, fxCodes: { loss: "6260", gain: "4960" } });
   assert.equal(previewText(gain.at(-1), money), "Kt 4960 gain 8.00");
+  // The fx codes come from the fx_loss / fx_gain roles; without them the row shows no code.
+  const noCodes = entryPreview({ direction: "out", counterpartyCode: "2100", counterpartyLabel: "Trans", lines: [line("a-abb", 672)], accounts: [ABB], settledAzn: 680, fxLabels: { loss: "loss", gain: "gain" } });
+  assert.equal(previewText(noCodes.at(-1), money), "Kt gain 8.00");
 });
 
 test("an older database without payment lines is recognised, so each line is posted on its own", () => {

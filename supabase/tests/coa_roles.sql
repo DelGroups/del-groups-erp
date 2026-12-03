@@ -8,6 +8,9 @@
 -- 4. The AZ-NAS template has 198 rows, 144 posting accounts, every parent exists, and the key
 --    national codes are there.
 -- 5. The new chart_of_accounts columns are filled for every existing account.
+-- 6. COA-2: postings read their accounts from roles; a missing role stops the posting with
+--    gl_role_missing:<role> and writes nothing; moving a role moves the posting; no function in
+--    public hard-codes an account code.
 
 begin;
 set local client_min_messages = warning;
@@ -192,6 +195,71 @@ begin
   if (select normal_side || '/' || statement || '/' || (name_i18n->>'az') from public.chart_of_accounts where code = '2990')
      <> 'credit/balance/COA1 test payable' then
     raise exception 'FAIL a new account did not get normal_side/statement/name_i18n';
+  end if;
+end $$;
+
+-- 6: postings read their accounts from roles (COA-2, 20261210100000_coa_roles_wiring.sql) ----------
+-- Earlier tests in the suite re-apply older migrations (and with them older function versions), so
+-- the COA-2 migration is applied again here; this also checks that it runs twice without errors.
+set local client_min_messages = warning;
+\ir ../migrations/20261210100000_coa_roles_wiring.sql
+insert into public.accounts (id, code, name, type, balance) values
+  ('00000000-0000-0000-c0a1-0000000000a1', 'COA1-K', 'COA1 Kassa', 'Cash', 0)
+on conflict (id) do nothing;
+do $$
+declare
+  acc uuid := '00000000-0000-0000-c0a1-0000000000a1';
+  lines_before bigint;
+  tx_before bigint;
+  e text;
+  saved record;
+begin
+  -- With the role: "Digər mədaxil" into a cash box with no ledger account posts Dr 1000 (cash_legacy) / Cr 4990 (other_income).
+  perform public.post_cash_transaction(acc, 'Mədaxil', 100, 'Digər mədaxil', 'COA-2 test');
+  if (select string_agg(c.code || ':' || l.debit || '/' || l.credit, ',' order by c.code)
+        from public.journal_entry_lines l join public.chart_of_accounts c on c.id = l.coa_id
+        join public.journal_entries je on je.id = l.journal_entry_id
+       where je.memo like '%COA-2 test%' or je.description like '%COA-2 test%' or l.line_memo like '%COA-2 test%')
+     is distinct from '1000:100.00/0.00,4990:0.00/100.00' then
+    raise exception 'FAIL cash-in did not post 1000/4990: %', (select string_agg(c.code || ':' || l.debit || '/' || l.credit, ',')
+        from public.journal_entry_lines l join public.chart_of_accounts c on c.id = l.coa_id
+        join public.journal_entries je on je.id = l.journal_entry_id where je.memo like '%COA-2 test%' or je.description like '%COA-2 test%');
+  end if;
+
+  -- Without the role the posting fails with gl_role_missing:other_income and writes nothing.
+  select * into saved from public.gl_account_roles where role_key = 'other_income';
+  delete from public.gl_account_roles where role_key = 'other_income';
+  lines_before := (select count(*) from public.journal_entry_lines);
+  tx_before := (select count(*) from public.transactions);
+  begin
+    perform public.post_cash_transaction(acc, 'Mədaxil', 50, 'Digər mədaxil', 'COA-2 missing role');
+    e := 'ok';
+  exception when others then
+    e := sqlerrm;
+  end;
+  if e <> 'gl_role_missing:other_income' then raise exception 'FAIL missing role posting: %', e; end if;
+  if (select count(*) from public.journal_entry_lines) <> lines_before or (select count(*) from public.transactions) <> tx_before
+     or (select balance from public.accounts where id = acc) <> 100 then
+    raise exception 'FAIL a posting with a missing role wrote something';
+  end if;
+  insert into public.gl_account_roles (role_key, coa_id, description) values (saved.role_key, saved.coa_id, saved.description);
+
+  -- Pointing a role at another account moves the posting there (COA-3 recodes this way).
+  update public.gl_account_roles set coa_id = (select id from public.chart_of_accounts where code = '4100') where role_key = 'other_income';
+  perform public.post_cash_transaction(acc, 'Mədaxil', 30, 'Digər mədaxil', 'COA-2 moved role');
+  if not exists (select 1 from public.journal_entry_lines l join public.chart_of_accounts c on c.id = l.coa_id
+                   join public.journal_entries je on je.id = l.journal_entry_id
+                  where c.code = '4100' and l.credit = 30 and (je.memo like '%COA-2 moved role%' or je.description like '%COA-2 moved role%')) then
+    raise exception 'FAIL the moved role did not post to 4100';
+  end if;
+  update public.gl_account_roles set coa_id = saved.coa_id where role_key = 'other_income';
+
+  -- No function in public names an account by its code any more.
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'public'
+                and p.prosrc ~ '''(1000|1100|1200|1300|1350|1360|1410|2100|2150|2400|2500|3000|3100|3900|4000|4100|4950|4960|4990|5000|5100|6100|6190|6250|6260)'''
+                and p.proname not in ('gl_account_for_role', 'gl_account_code_for_role')) then
+    raise exception 'FAIL functions still hard-code account codes';
   end if;
 end $$;
 

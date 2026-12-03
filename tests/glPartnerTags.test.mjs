@@ -15,7 +15,10 @@ function latestDefinition(signature) {
   for (const file of [...migrations].reverse()) {
     const sql = read(`supabase/migrations/${file}`);
     const at = sql.search(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${signature.replace(/[()]/g, "\\$&")}`, "i"));
-    if (at >= 0) return { file, body: sql.slice(at, sql.indexOf("$function$;", at) > 0 ? sql.indexOf("$function$;", at) : sql.indexOf("\n$$;", at)) };
+    if (at < 0) continue;
+    // The body ends at "$function$;" or, inside a DO block (COA-2), at "$function$" + "$def$;".
+    const ends = ["$function$;", "$function$\n$def$;", "\n$$;"].map((end) => sql.indexOf(end, at)).filter((i) => i > 0);
+    return { file, body: sql.slice(at, Math.min(...ends)) };
   }
   throw new Error(`no migration defines ${signature}`);
 }
@@ -24,8 +27,9 @@ test("the latest definition of every 1200 / 2100 poster keeps the partner tag", 
   const cases = [
     ["post_cash_transaction(p_account_id", /_gl_partner_tag\(v_counter_coa,[\s\S]*_gl_partner_tag\(v_counter_coa,/],
     ["_post_payment_lines(", /_gl_partner_tag\(v_counter,/],
-    ["set_customer_opening_balance_atomic(", /_gl_partner_tag\('1200', public\._partner_ledger_partner\(p_customer_id, NULL\)\)/],
-    ["set_supplier_opening_balance_atomic(", /_gl_partner_tag\('2100', public\._partner_ledger_partner\(NULL, p_supplier_id\)\)/],
+    // Since COA-2 the account comes from its role (ar_customers = 1200, ap_suppliers = 2100).
+    ["set_customer_opening_balance_atomic(", /_gl_partner_tag\((?:'1200'|public\.gl_account_code_for_role\('ar_customers'\)), public\._partner_ledger_partner\(p_customer_id, NULL\)\)/],
+    ["set_supplier_opening_balance_atomic(", /_gl_partner_tag\((?:'2100'|public\.gl_account_code_for_role\('ap_suppliers'\)), public\._partner_ledger_partner\(NULL, p_supplier_id\)\)/],
     ["process_production_delivery_event(", /'partner_id', public\._partner_ledger_partner\(v_order\.customer_id, NULL\)/],
   ];
   for (const [signature, pattern] of cases) {

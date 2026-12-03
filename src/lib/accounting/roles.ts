@@ -5,9 +5,10 @@ import type { Database } from "@/types/database.types";
  * Ledger account roles (COA-1, supabase/migrations/20261209100000_coa_structure_roles.sql).
  *
  * Each role names what an account is used for ("cash", "ar_customers"), so posting code can ask
- * the database for the account instead of hard-coding a code like '1200'. The `_legacy` roles are
+ * the database for the account instead of hard-coding its code. The `_legacy` roles are
  * the second account of today's duplicate pairs (1000/1100, 4000/4100, 5000/5100); COA-3 merges them.
- * Nothing calls this yet: COA-2 moves the posting functions onto roles.
+ * COA-2 moved every posting and report function onto roles; the app uses them for previews and the
+ * imports transit report.
  *
  * Keep this list equal to the roles the migration seeds (tests/coaRoles.test.mjs checks it).
  */
@@ -50,4 +51,23 @@ export async function getAccountIdForRole(client: SupabaseClient<Database>, role
   if (error) throw new Error(error.message);
   if (!data) throw new Error(`gl_role_missing:${role}`);
   return data;
+}
+
+/** Role -> account code, for screens that show the code ("Dt 2100 ..."). Roles without an active account are left out. */
+export type GlRoleCodes = Partial<Record<GlRole, string>>;
+
+export function isGlRole(value: unknown): value is GlRole {
+  return typeof value === "string" && (GL_ROLES as readonly string[]).includes(value);
+}
+
+/** The account code of every role, read from gl_account_roles (readable by every active user). */
+export async function fetchGlRoleCodes(client: SupabaseClient<Database>): Promise<GlRoleCodes> {
+  const { data, error } = await client.from("gl_account_roles").select("role_key, chart_of_accounts(code, is_active)");
+  if (error) throw new Error(error.message);
+  const codes: GlRoleCodes = {};
+  for (const row of data ?? []) {
+    const account = row.chart_of_accounts as { code: string; is_active: boolean } | null;
+    if (isGlRole(row.role_key) && account?.is_active) codes[row.role_key] = account.code;
+  }
+  return codes;
 }

@@ -15,6 +15,8 @@ import { dateFieldLabels, lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatMoney } from "@/lib/dates/localeDate";
 import { defaultPaymentDate, formatDayMonthYear, todayLocalDate, validatePaymentDate } from "@/lib/forms/paymentDate";
 import { getSupabaseClient } from "@/lib/supabase";
+import type { GlRole, GlRoleCodes } from "@/lib/accounting/roles";
+import { useGlRoleCodes } from "@/lib/accounting/useGlRoleCodes";
 import {
   addPaymentLine,
   checkPayment,
@@ -62,7 +64,12 @@ export interface PaymentDialogProps {
   counterpartyName?: string | null;
   /** A field to choose the counterparty (partner payments); replaces the fixed name. */
   counterpartyField?: React.ReactNode;
-  /** The ledger account of the counterparty in the preview (2100 payables, 1200 receivables). */
+  /**
+   * The ledger role of the counterparty in the preview (ap_suppliers for payables, ar_customers for
+   * receivables; null for none). Its code comes from gl_account_roles. Defaults by direction.
+   */
+  counterpartyRole?: GlRole | null;
+  /** An explicit account code instead of a role (kept for compatibility; prefer counterpartyRole). */
   counterpartyCode?: string | null;
   documentLabel?: string;
   documentNumber?: string | null;
@@ -112,6 +119,18 @@ export function PaymentDialog(props: PaymentDialogProps) {
   );
 }
 
+/** The counterparty code in the preview: an explicit code wins, else the role's code (by direction when unset). */
+function counterpartyPreviewCode(
+  codes: GlRoleCodes,
+  direction: PaymentDirection,
+  role: GlRole | null | undefined,
+  code: string | null | undefined
+): string | null {
+  if (code !== undefined) return code;
+  const r = role === undefined ? (direction === "out" ? "ap_suppliers" : "ar_customers") : role;
+  return r ? codes[r] ?? null : null;
+}
+
 function PaymentDialogInner({
   onClose,
   direction,
@@ -119,6 +138,7 @@ function PaymentDialogInner({
   counterpartyLabel,
   counterpartyName,
   counterpartyField,
+  counterpartyRole,
   counterpartyCode,
   documentLabel,
   documentNumber,
@@ -140,6 +160,7 @@ function PaymentDialogInner({
   onSubmit,
 }: PaymentDialogProps) {
   const { t, locale } = useI18n();
+  const roleCodes = useGlRoleCodes();
   const { user } = useAuth();
   const { portalContainer } = useDesignScope();
   const reduced = useReducedMotion();
@@ -247,12 +268,13 @@ function PaymentDialogInner({
   const settled = foreign && bookingRate ? Math.round((amountFc ?? 0) * bookingRate * 100) / 100 : null;
   const preview = entryPreview({
     direction,
-    counterpartyCode: counterpartyCode === undefined ? (direction === "out" ? "2100" : "1200") : counterpartyCode,
+    counterpartyCode: counterpartyPreviewCode(roleCodes, direction, counterpartyRole, counterpartyCode),
     counterpartyLabel: counterpartyName || counterpartyLabel,
     lines,
     accounts,
     settledAzn: settled,
     fxLabels: { loss: t("paymentDialog.fxLoss"), gain: t("paymentDialog.fxGain") },
+    fxCodes: { loss: roleCodes.fx_loss, gain: roleCodes.fx_gain },
   });
 
   const badKey = check.badLines.join(",");

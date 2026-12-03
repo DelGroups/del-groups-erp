@@ -200,6 +200,8 @@ export function entryPreview(input: {
   /** The booking value the counterparty side moves by, when it differs from the cash (FX). */
   settledAzn?: number | null;
   fxLabels?: { loss: string; gain: string };
+  /** Account codes of the fx_loss / fx_gain roles (useGlRoleCodes); a missing one shows no code. */
+  fxCodes?: { loss?: string | null; gain?: string | null };
 }): EntryPreviewRow[] {
   const cash = input.lines
     .filter((l) => l.accountId && l.amount > 0)
@@ -211,8 +213,9 @@ export function entryPreview(input: {
   const cashRows: EntryPreviewRow[] = cash.map((c) => ({ side: input.direction === "out" ? "Kt" : "Dt", code: null, label: c.label, amount: c.amount }));
   const rows = input.direction === "out" ? [counter, ...cashRows] : [...cashRows, counter];
   if (diff !== 0 && input.fxLabels) {
-    // Paid more AZN than booked: a loss (Dt 6260); less: a gain (Kt 4960).
-    rows.push(diff > 0 ? { side: "Dt", code: "6260", label: input.fxLabels.loss, amount: diff } : { side: "Kt", code: "4960", label: input.fxLabels.gain, amount: -diff });
+    // Paid more AZN than booked: a loss (Dt fx_loss); less: a gain (Kt fx_gain).
+    const codes = input.fxCodes ?? {};
+    rows.push(diff > 0 ? { side: "Dt", code: codes.loss ?? null, label: input.fxLabels.loss, amount: diff } : { side: "Kt", code: codes.gain ?? null, label: input.fxLabels.gain, amount: -diff });
   }
   return rows;
 }

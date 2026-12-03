@@ -246,7 +246,7 @@ function ExpenseRecordView({ record, options, onEdit }: { record: ExpenseRecord;
         title={t("expenses.doc.reimburseTitle", { code: record.code })}
         counterpartyLabel={t("paymentDialog.employee")}
         counterpartyName={record.employee_name ?? "—"}
-        counterpartyCode={null}
+        counterpartyRole={null}
         documentLabel={t("expenses.doc.code")}
         documentNumber={record.code}
         openBalance={record.amount}
