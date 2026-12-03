@@ -8,7 +8,7 @@ export type {
   TablesUpdate,
 } from "./supabase.generated";
 
-import type { Database, Json, Tables, TablesInsert, TablesUpdate } from "./supabase.generated";
+import type { Database, Json, Tables, TablesInsert } from "./supabase.generated";
 import { toJson } from "@/lib/supabase/json";
 
 type PublicTable = keyof Database["public"]["Tables"];
@@ -20,11 +20,6 @@ type PublicTable = keyof Database["public"]["Tables"];
  */
 type RowOf<T extends PublicTable, Req extends keyof Tables<T>, Opt extends keyof Tables<T> = never> =
   Pick<Tables<T>, Req> & { [K in Opt]?: Tables<T>[K] | null };
-
-/** Strict table row — required keys so Supabase `GenericTable` accepts the schema. */
-type DbRow<T> = {
-  [K in keyof T]-?: T[K] extends infer U | undefined ? U : T[K];
-};
 
 /** Form line item (UI) — persisted in sale_items table */
 export type InvoiceCurrency = "AZN" | "USD" | "EUR";

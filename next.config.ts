@@ -66,7 +66,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   compress: true,
   typescript: {
-    ignoreBuildErrors: true,
+    // next build type-checks the app with tsc and fails on any error. The build config leaves out
+    // scripts/ (run by node, not part of the app) and control-panel/ (its own image): the Docker
+    // context has no control-panel/, which scripts/tenants/* import. CI's tsc step checks all of it.
+    tsconfigPath: "tsconfig.build.json",
   },
   images: {
     remotePatterns: [

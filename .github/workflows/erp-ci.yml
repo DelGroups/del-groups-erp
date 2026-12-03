@@ -76,16 +76,17 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Not blocking yet (TYPES-1..3): shows how many TypeScript errors are left.
-      - name: TypeScript errors (informational)
-        continue-on-error: true
+      # Blocking (TYPES-3): the whole project, scripts and their control-panel imports included.
+      # npm run build checks the app itself (tsconfig.build.json).
+      - name: TypeScript (tsc --noEmit)
         run: |
-          set +e
           # scripts/tenants/* import control-panel/lib/billing (pdf-lib), as the billing workflow runs them.
           (cd control-panel && npm ci --ignore-scripts --no-audit --no-fund)
+          set +e
           npx tsc --noEmit -p . > "$RUNNER_TEMP/tsc.txt" 2>&1
           rc=$?
           count=$(grep -c "error TS" "$RUNNER_TEMP/tsc.txt")
           echo "TypeScript errors: $count"
           echo "### TypeScript errors: $count" >> "$GITHUB_STEP_SUMMARY"
+          [ "$rc" -ne 0 ] && cat "$RUNNER_TEMP/tsc.txt"
           exit $rc
