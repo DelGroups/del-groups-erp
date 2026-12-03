@@ -73,10 +73,12 @@ begin
   if v_payment->>'date' <> v_past::text then raise exception 'FAIL [%] payments[].date = %', current_setting('TimeZone'), v_payment->>'date'; end if;
 
   -- Without payment_date the payment is dated today in Baku (document_today) on the invoice, whatever the
-  -- session zone. The journal entry keeps the ledger's own rule (create_journal_entry: the UTC date of
-  -- je.date, which journal_entry_date() and every report read): Baku today, or the day before while Baku is
-  -- between 00:00 and 04:00 (20:00-24:00 UTC). That gap is a ledger dating rule, listed for Del in FIX-1;
-  -- this test pins it so it cannot change unnoticed.
+  -- session zone. The journal entry follows the ledger's dating rule, which this test pins so it cannot change
+  -- unnoticed:
+  --   * with FIX-2 (create_journal_entry dates by document_today()): Baku today, at any hour;
+  --   * before FIX-2: the UTC date of je.date, which journal_entry_date() and every report read, so Baku today
+  --     or the day before while Baku is between 00:00 and 04:00 (20:00-24:00 UTC).
+  -- The same file holds on both, so FIX-1 and FIX-2 carry it unchanged.
   v_result := public.process_invoice_payment_event(jsonb_build_object(
     'document_type', 'sale',
     'document_id', v_sale,
@@ -91,7 +93,11 @@ begin
   if v_je.entry_date <> public.journal_entry_date(v_je) then
     raise exception 'FAIL [%] entry_date % <> journal_entry_date %', current_setting('TimeZone'), v_je.entry_date, public.journal_entry_date(v_je);
   end if;
-  if v_je.entry_date <> (now() at time zone 'UTC')::date
+  if position('document_today()' in pg_get_functiondef('public.create_journal_entry(jsonb)'::regprocedure)) > 0 then
+    if v_je.entry_date <> v_today then
+      raise exception 'FAIL [%] default journal date % <> Baku today %', current_setting('TimeZone'), v_je.entry_date, v_today;
+    end if;
+  elsif v_je.entry_date <> (now() at time zone 'UTC')::date
      or v_je.entry_date not in (v_today, v_today - 1)
      or (v_je.entry_date = v_today - 1 and (now() at time zone 'Asia/Baku')::time >= time '04:00') then
     raise exception 'FAIL [%] default journal date % (Baku today %)', current_setting('TimeZone'), v_je.entry_date, v_today;
