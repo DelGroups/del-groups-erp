@@ -5787,9 +5787,86 @@ export type Database = {
         }
         Relationships: []
       }
+      owner_transaction_lines: {
+        Row: {
+          cost_amount: number
+          created_at: string
+          id: string
+          line_no: number
+          lots: Json | null
+          net_amount: number
+          owner_transaction_id: string
+          price: number
+          product_id: string
+          quantity: number
+          unit: string | null
+          vat_amount: number
+          warehouse_id: string | null
+        }
+        Insert: {
+          cost_amount?: number
+          created_at?: string
+          id?: string
+          line_no: number
+          lots?: Json | null
+          net_amount?: number
+          owner_transaction_id: string
+          price: number
+          product_id: string
+          quantity: number
+          unit?: string | null
+          vat_amount?: number
+          warehouse_id?: string | null
+        }
+        Update: {
+          cost_amount?: number
+          created_at?: string
+          id?: string
+          line_no?: number
+          lots?: Json | null
+          net_amount?: number
+          owner_transaction_id?: string
+          price?: number
+          product_id?: string
+          quantity?: number
+          unit?: string | null
+          vat_amount?: number
+          warehouse_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_transaction_lines_owner_transaction_id_fkey"
+            columns: ["owner_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "owner_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_transaction_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_category_paths"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "owner_transaction_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_transaction_lines_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       owner_transactions: {
         Row: {
-          account_id: string
+          account_id: string | null
           amount: number
           cancel_journal_entry_id: string | null
           cancel_reason: string | null
@@ -5803,13 +5880,19 @@ export type Database = {
           idempotency_key: string | null
           journal_entry_id: string | null
           kind: string
+          mode: string | null
+          model: string
           notes: string | null
+          offset_from: string | null
+          offset_to: string | null
           owner_id: string
+          settle: string | null
+          settled_amount: number | null
           status: string
           tx_id: string | null
         }
         Insert: {
-          account_id: string
+          account_id?: string | null
           amount: number
           cancel_journal_entry_id?: string | null
           cancel_reason?: string | null
@@ -5823,13 +5906,19 @@ export type Database = {
           idempotency_key?: string | null
           journal_entry_id?: string | null
           kind: string
+          mode?: string | null
+          model?: string
           notes?: string | null
+          offset_from?: string | null
+          offset_to?: string | null
           owner_id: string
+          settle?: string | null
+          settled_amount?: number | null
           status?: string
           tx_id?: string | null
         }
         Update: {
-          account_id?: string
+          account_id?: string | null
           amount?: number
           cancel_journal_entry_id?: string | null
           cancel_reason?: string | null
@@ -5843,8 +5932,14 @@ export type Database = {
           idempotency_key?: string | null
           journal_entry_id?: string | null
           kind?: string
+          mode?: string | null
+          model?: string
           notes?: string | null
+          offset_from?: string | null
+          offset_to?: string | null
           owner_id?: string
+          settle?: string | null
+          settled_amount?: number | null
           status?: string
           tx_id?: string | null
         }
@@ -9882,6 +9977,10 @@ export type Database = {
         Returns: boolean
       }
       _baku_day: { Args: { p_ts: string }; Returns: string }
+      _cancel_owner_transaction_1c: {
+        Args: { p_id: string; p_reason: string }
+        Returns: Json
+      }
       _cash_events: {
         Args: { p_account_id: string }
         Returns: {
@@ -10009,6 +10108,11 @@ export type Database = {
         }
         Returns: number
       }
+      _founder_gl_net: {
+        Args: { p_owner: string; p_role: string }
+        Returns: number
+      }
+      _founder_vat_rate: { Args: never; Returns: number }
       _gl_partner_for_source: {
         Args: { p_source_id: string; p_source_type: string }
         Returns: string
@@ -10495,6 +10599,7 @@ export type Database = {
         Returns: boolean
       }
       _payment_lines: { Args: { p_lines: Json }; Returns: Json }
+      _post_owner_transaction_1c: { Args: { p_payload: Json }; Returns: Json }
       _post_payment_lines: {
         Args: {
           p_category: string
@@ -11033,6 +11138,24 @@ export type Database = {
         Returns: Json
       }
       find_erp_event_by_idempotency: { Args: { p_key: string }; Returns: Json }
+      founder_balances: {
+        Args: never
+        Returns: {
+          capital_registered: number
+          capital_unpaid: number
+          company_owes: number
+          dividends_payable: number
+          drawings: number
+          founder_owes: number
+          goods_receivable: number
+          last_date: string
+          loan_payable: number
+          loan_receivable: number
+          net: number
+          owner_id: string
+          owner_name: string
+        }[]
+      }
       get_batch_available_stock: {
         Args: { p_product_id: string }
         Returns: number
@@ -12027,6 +12150,14 @@ export type Database = {
           loans_repaid: number
           owner_id: string
           owner_name: string
+        }[]
+      }
+      owner_transaction_codes: {
+        Args: never
+        Returns: {
+          credit_codes: string
+          debit_codes: string
+          id: string
         }[]
       }
       pay_employee_advance_atomic: {
