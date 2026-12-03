@@ -33,7 +33,7 @@ export default function CommissionRulesPage() {
     fetchRules();
   }, []);
 
-  const fetchRules = async () => {
+  async function fetchRules() {
     setLoading(true);
     const { data, error } = await supabase
       .from("commission_rules")

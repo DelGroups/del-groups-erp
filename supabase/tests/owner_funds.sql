@@ -49,16 +49,17 @@ select pg_temp.as_user('00000000-0000-0000-0a71-00000000000a');
 do $$
 declare r jsonb; v_cap uuid; v_loan uuid; v_rep uuid; v_draw uuid; v_rows bigint;
 begin
-  -- 1. The four operations, with their journals.
+  -- 1. The four operations, with their journals. The test Kassa has no coa_id, so its ledger side is
+  --    1000 Kassa (gl_coa_for_cash_account falls back to the payment-method default, which is 1000).
   r := pg_temp.op('capital_in', 1000, p_extra => '{"idempotency_key": "own-1"}'); v_cap := (r ->> 'id')::uuid;
   if r ->> 'doc_no' !~ '^TS-\d{4}-\d{6}$' then raise exception 'FAIL number %', r; end if;
-  if pg_temp.lines_of(v_cap) not like '1100:1000%,3000:0%' then raise exception 'FAIL capital journal %', pg_temp.lines_of(v_cap); end if;
+  if pg_temp.lines_of(v_cap) not like '1000:1000%,3000:0%' then raise exception 'FAIL capital journal %', pg_temp.lines_of(v_cap); end if;
   r := pg_temp.op('loan_in', 500); v_loan := (r ->> 'id')::uuid;
-  if pg_temp.lines_of(v_loan) not like '%1100:500%2500:0%' then raise exception 'FAIL loan journal %', pg_temp.lines_of(v_loan); end if;
+  if pg_temp.lines_of(v_loan) not like '%1000:500%2500:0%' then raise exception 'FAIL loan journal %', pg_temp.lines_of(v_loan); end if;
   r := pg_temp.op('loan_repay', 200); v_rep := (r ->> 'id')::uuid;
-  if pg_temp.lines_of(v_rep) not like '%2500:200%1100:0%' then raise exception 'FAIL repay journal %', pg_temp.lines_of(v_rep); end if;
+  if pg_temp.lines_of(v_rep) not like '%2500:200%1000:0%' then raise exception 'FAIL repay journal %', pg_temp.lines_of(v_rep); end if;
   r := pg_temp.op('drawing', 100); v_draw := (r ->> 'id')::uuid;
-  if pg_temp.lines_of(v_draw) not like '%3100:100%1100:0%' then raise exception 'FAIL drawing journal %', pg_temp.lines_of(v_draw); end if;
+  if pg_temp.lines_of(v_draw) not like '%3100:100%1000:0%' then raise exception 'FAIL drawing journal %', pg_temp.lines_of(v_draw); end if;
   if pg_temp.bal('00000000-0000-0000-0a71-0000000000a1') <> 1200 then raise exception 'FAIL balance %', pg_temp.bal('00000000-0000-0000-0a71-0000000000a1'); end if;
   -- One cash row each, never income or expense; the row points at its journal.
   if exists (select 1 from public.transactions where source_type = 'owner_transaction' and unified_type <> 'TRANSFER') then raise exception 'FAIL row type'; end if;

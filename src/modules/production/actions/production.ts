@@ -535,7 +535,7 @@ async function updateMaterialOmittingMissingColumns(
   materialId: string,
   patch: Record<string, unknown>
 ): Promise<{ ok: boolean; error?: string }> {
-  let payload: Record<string, unknown> = {};
+  const payload: Record<string, unknown> = {};
   if (patch.issued !== undefined) payload.issued = patch.issued;
   if (patch.issued_at !== undefined) payload.issued_at = patch.issued_at;
   if (patch.polywood_length_m !== undefined) payload.polywood_length_m = patch.polywood_length_m;

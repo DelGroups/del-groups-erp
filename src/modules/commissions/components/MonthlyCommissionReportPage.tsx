@@ -41,11 +41,7 @@ export default function MonthlyCommissionReportPage() {
   const [loading, setLoading] = useState(false);
   const [summaries, setSummaries] = useState<SellerCommissionSummary[]>([]);
 
-  useEffect(() => {
-    calculateCommissions();
-  }, [selectedMonth]);
-
-  const calculateCommissions = async () => {
+  async function calculateCommissions() {
     setLoading(true);
 
     const { data: rulesData } = await supabase
@@ -125,6 +121,10 @@ export default function MonthlyCommissionReportPage() {
     setSummaries(computedSummaries);
     setLoading(false);
   };
+
+  useEffect(() => {
+    calculateCommissions();
+  }, [selectedMonth]);
 
   return (
     <PageLayout>

@@ -9,8 +9,7 @@
  * One difference from the print: people are named by their display name, never an e-mail
  * (personName), where the print still shows the e-mail of a profile without a name.
  */
-import { mapSaleToInvoicePrint } from "@/modules/sales/lib/mapSaleToInvoicePrint";
-import type { SaleRecord } from "@/modules/sales/lib/fetchSales";
+import { mapSaleToInvoicePrint, type SaleRecord } from "@/modules/sales";
 import { normalizePurchaseDocumentStatus, normalizeSalesDocumentStatus } from "@/lib/invoices/invoiceStatus";
 import { parseDocumentAdditionalExpenses, sumDocumentAdditionalExpenses } from "@/lib/forms/documentExpenses";
 import { calcLineDiscountAmount, type PurchaseRecord } from "@/types/database.types";

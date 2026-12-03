@@ -4,12 +4,10 @@ name: db-baseline
 # plain Postgres 17 (no Docker, no Supabase stack) and checks that the baseline
 # matches the production catalog snapshot in supabase/baseline/live-catalog.json.
 # Never connects to production.
+# On pull requests it runs as part of erp-ci.yml (workflow_call), only when the PR touches
+# supabase/ or scripts/db/, so the single required check "erp-ci" covers the database too.
 on:
-  pull_request:
-    paths:
-      - "supabase/**"
-      - "scripts/db/**"
-      - ".github/workflows/db-baseline.yml"
+  workflow_call:
   push:
     branches: [main]
     paths:

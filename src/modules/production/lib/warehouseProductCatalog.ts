@@ -44,7 +44,7 @@ export async function safeFetchCatalogProducts(
 
     if (error || !data?.length) continue;
 
-    let rows = (data as Product[]).filter((row) => row.name && !isServiceProduct(row));
+    const rows = (data as Product[]).filter((row) => row.name && !isServiceProduct(row));
 
     if (options?.polywoodOnly && fields.includes("inventory_mode")) {
       const polywoodRows = rows.filter(isPolywoodProduct);

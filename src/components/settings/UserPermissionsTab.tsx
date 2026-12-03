@@ -179,13 +179,13 @@ export default function UserPermissionsTab() {
                 accounts={accounts}
                 onMatrixChange={(matrix) => {
                   const overrides: PermissionMatrix = {};
-                  for (const module of Object.keys(matrix)) {
+                  for (const moduleId of Object.keys(matrix)) {
                     const moduleOverrides: Record<string, boolean> = {};
-                    for (const [key, value] of Object.entries(matrix[module] || {})) {
-                      const roleValue = roleMatrix[module]?.[key];
+                    for (const [key, value] of Object.entries(matrix[moduleId] || {})) {
+                      const roleValue = roleMatrix[moduleId]?.[key];
                       if (value !== roleValue) moduleOverrides[key] = value;
                     }
-                    if (Object.keys(moduleOverrides).length) overrides[module] = moduleOverrides;
+                    if (Object.keys(moduleOverrides).length) overrides[moduleId] = moduleOverrides;
                   }
                   setOverrideMatrix(overrides);
                 }}

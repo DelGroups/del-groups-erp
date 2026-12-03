@@ -31,7 +31,7 @@ import { InvoiceToolsProvider } from "@/components/invoices/InvoiceToolsFlag";
 import { isDocDateChangeEnabled } from "@/lib/features/docDateChange";
 import { DocDateChangeProvider } from "@/components/documents/DocDateChangeFlag";
 import { isLotTrackingEnabled, lotTrackingAudience } from "@/lib/features/lotTracking";
-import { LotTrackingProvider } from "@/modules/inventory";
+import { CountTeamProvider, LotTrackingProvider } from "@/modules/inventory";
 import { isAccountingGuardEnabled } from "@/lib/features/accountingGuard";
 import { isGuardAgentFlagOn } from "@/lib/guard/agentConfig";
 import { assistantAudience, isAssistantV2On } from "@/lib/assistant/config";
@@ -40,7 +40,6 @@ import { AccountingGuardProvider } from "@/components/guard/AccountingGuardFlag"
 import { isCountTeamEnabled } from "@/lib/features/countTeam";
 import { isPartnerLedgersEnabled, partnerLedgersAudience } from "@/lib/features/partnerLedgers";
 import { PartnerLedgersProvider } from "@/components/reports/PartnerLedgersFlag";
-import { CountTeamProvider } from "@/modules/inventory/components/CountTeamFlag";
 import { NEW_UI_COOKIE, parseNewUiAudience, parseNewUiCookie } from "@/lib/shell/shell";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { loadBrandColor } from "@/design-system/server";

@@ -48,7 +48,10 @@ export default function OfficialTransactionSection({
   const [showQuickCreate, setShowQuickCreate] = useState(false);
   const prevPartyIdRef = useRef<string | null>(null);
   const contractIdRef = useRef(contractId);
-  contractIdRef.current = contractId;
+  // Latest contract id for the async fetch below; updated after render, before the fetch effect runs.
+  useEffect(() => {
+    contractIdRef.current = contractId;
+  }, [contractId]);
 
   useEffect(() => {
     if (!partyId || !isOfficial) {

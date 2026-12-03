@@ -1,12 +1,17 @@
 import { buildStrictMaterialInsertPayload } from "./materialInsert";
 import type { ProductionMaterialInsertPayload } from "./payloads";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type FromClient = { from: (table: string) => any };
+type WriteResult = PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
+/** The part of a Supabase client these helpers use: one insert or upsert on production_materials. */
+type FromClient = {
+  from: (table: string) => {
+    insert: (rows: Record<string, unknown>[]) => WriteResult;
+    upsert: (rows: Record<string, unknown>[], options?: { onConflict?: string }) => WriteResult;
+  };
+};
 
 /** Hard-coded insert whitelist — never spread raw UI/form objects. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function insertProductionMaterials(client: FromClient, rows: any | any[]) {
+export function insertProductionMaterials(client: FromClient, rows: unknown) {
   const list = (Array.isArray(rows) ? rows : [rows]).map((item) =>
     buildStrictMaterialInsertPayload(item)
   );
@@ -14,18 +19,18 @@ export function insertProductionMaterials(client: FromClient, rows: any | any[])
 }
 
 /** Hard-coded upsert whitelist — never spread raw UI/form objects. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function upsertProductionMaterials(
   client: FromClient,
-  rows: any | any[],
+  rows: unknown,
   options?: { onConflict?: string }
 ) {
   const list = (Array.isArray(rows) ? rows : [rows]).map((item) =>
     buildStrictMaterialInsertPayload(item)
   );
-  let query = client.from("production_materials").upsert(list);
-  if (options?.onConflict) query = query.onConflict(options.onConflict);
-  return query;
+  // supabase-js takes the conflict target as an upsert option (builders have no .onConflict()).
+  return client
+    .from("production_materials")
+    .upsert(list, options?.onConflict ? { onConflict: options.onConflict } : undefined);
 }
 
 export type { ProductionMaterialInsertPayload as ProductionMaterialDbInsert };

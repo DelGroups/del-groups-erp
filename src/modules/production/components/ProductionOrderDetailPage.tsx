@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import PageLayout from "@/components/layout/PageLayout";
 import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
@@ -307,10 +308,10 @@ export default function ProductionOrderDetailPage() {
     if (!order || order.type !== "Custom") return { ok: true as const };
     return validateCustomDeliveryPreflight(order, deliverForm);
   }, [deliverForm, order]);
+  const finishedProductId = order?.finished_product_id;
   const finishedProduct = useMemo(
-    () =>
-      order?.finished_product_id ? productsById.get(order.finished_product_id) || null : null,
-    [order?.finished_product_id, productsById]
+    () => (finishedProductId ? productsById.get(finishedProductId) || null : null),
+    [finishedProductId, productsById]
   );
   const seriesDeliverPreflight = useMemo(() => {
     if (!order || order.type !== "Series") return { ok: true as const };
@@ -843,9 +844,9 @@ export default function ProductionOrderDetailPage() {
                 : t("production.deliveryIntegratedHint")}
             </p>
             {order.sale_id && (
-              <a href="/sales" className="mt-2 inline-block text-xs font-semibold underline">
+              <Link href="/sales" className="mt-2 inline-block text-xs font-semibold underline">
                 {t("production.viewSalesInvoice")}
-              </a>
+              </Link>
             )}
           </div>
         )}

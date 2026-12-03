@@ -180,7 +180,7 @@ begin
   p := public.preview_document_date_change('invoice_payment', ip, t - 12);
   if not (p->>'ok')::boolean then raise exception 'FAIL ip T-12 should pass: %', p; end if;
   if (p->'affected'->>'cash')::int <> 1 or (p->'affected'->>'journals')::int <> 1 then raise exception 'FAIL ip affected: %', p->'affected'; end if;
-  r := public.apply_document_date_change('invoice_payment', ip, t - 12, 'Paid on the 12th, booked late');
+  r := public.apply_document_date_change('invoice_payment', ip, t - 12, 'Paid on the 12th, booked late', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL ip apply: %', r; end if;
   if (select pg_temp.day(transaction_date) from public.transactions where id = ip) <> t - 12 then raise exception 'FAIL ip cash row not moved'; end if;
   if exists (select 1 from public.transactions tx join public.journal_entries je on je.id = tx.journal_entry_id
@@ -192,7 +192,7 @@ begin
   end if;
   if (select doc_date from public.sales where id = sx) <> t - 15 then raise exception 'FAIL ip moved the invoice'; end if;
   -- Idempotent; the chatter is on the invoice.
-  r := public.apply_document_date_change('invoice_payment', ip, t - 12, 'Paid on the 12th, booked late');
+  r := public.apply_document_date_change('invoice_payment', ip, t - 12, 'Paid on the 12th, booked late', '{}', array['other_month']);
   if not coalesce((r->>'already_applied')::boolean, false) then raise exception 'FAIL ip not idempotent: %', r; end if;
 end $$;
 reset role;
@@ -217,7 +217,7 @@ begin
   p := public.preview_document_date_change('partner_payment', pp, t - 6);
   if (p->>'ok')::boolean or not ('cash_negative' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL pp R6: %', p; end if;
   -- Passes: T-11; the payments row, its cash row and its journal move, the time of day stays.
-  r := public.apply_document_date_change('partner_payment', pp, t - 11, 'Receipt dated the day before');
+  r := public.apply_document_date_change('partner_payment', pp, t - 11, 'Receipt dated the day before', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL pp apply: %', r; end if;
   if (select pg_temp.day(payment_date) from public.payments where id = pp) <> t - 11 then raise exception 'FAIL pp payment_date not moved'; end if;
   if ((select payment_date from public.payments where id = pp) at time zone 'Asia/Baku')::time <> time '11:30' then
@@ -244,7 +244,7 @@ begin
   p := public.preview_document_date_change('cash_transaction', mc1, t - 13);
   if (p->>'ok')::boolean or not ('cash_negative' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL mc R6: %', p; end if;
   -- Passes: later.
-  r := public.apply_document_date_change('cash_transaction', mc1, t - 6, 'Receipt was from the 6th');
+  r := public.apply_document_date_change('cash_transaction', mc1, t - 6, 'Receipt was from the 6th', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL mc apply: %', r; end if;
   if (select pg_temp.day(transaction_date) from public.transactions where id = mc1) <> t - 6 then raise exception 'FAIL mc not moved'; end if;
   -- W2: another month is a warning to tick (40 days back is always another month).
@@ -273,7 +273,7 @@ begin
   -- Passes: T-4. Both cash rows and the journal move, and the header.
   p := public.preview_document_date_change('expense', ex, t - 4);
   if not (p->>'ok')::boolean or (p->'affected'->>'cash')::int <> 2 then raise exception 'FAIL ex T-4: %', p; end if;
-  r := public.apply_document_date_change('expense', ex, t - 4, 'Invoice date of the consultant');
+  r := public.apply_document_date_change('expense', ex, t - 4, 'Invoice date of the consultant', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL ex apply: %', r; end if;
   if (select expense_date from public.expenses where id = ex) <> t - 4 then raise exception 'FAIL ex header not moved'; end if;
   if exists (select 1 from public.transactions where source_type = 'expense' and source_id = ex and pg_temp.day(transaction_date) <> t - 4) then
@@ -297,7 +297,7 @@ begin
   p := public.preview_document_date_change('expense', ee, t - 8);
   if (p->>'ok')::boolean or not ('reimbursement_before_expense' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL ee R7: %', p; end if;
   -- Passes: earlier. The approval journal moves; the reimbursement stays on T-9.
-  r := public.apply_document_date_change('expense', ee, t - 11, 'Taxi was on the 11th');
+  r := public.apply_document_date_change('expense', ee, t - 11, 'Taxi was on the 11th', '{}', array['other_month']);
   if not (r->>'ok')::boolean then raise exception 'FAIL ee apply: %', r; end if;
   if (select expense_date from public.expenses where id = ee) <> t - 11 then raise exception 'FAIL ee header not moved'; end if;
   if exists (select 1 from public.journal_entries where source_type = 'expense' and source_id = ee and id <> v_reimb and entry_date <> t - 11) then
@@ -320,7 +320,7 @@ begin
   if not ('not_admin' = any (pg_temp.codes(p, 'blockers'))) then raise exception 'FAIL R1 preview: %', p; end if;
   if public.resolve_date_change_document((select id from dd_ids where k = 'mc2')) is not null then raise exception 'FAIL R1 resolve'; end if;
   begin
-    perform public.apply_document_date_change('expense', (select id from dd_ids where k = 'ex'), t - 5, 'test');
+    perform public.apply_document_date_change('expense', (select id from dd_ids where k = 'ex'), t - 5, 'test', '{}', array['other_month']);
     raise exception 'FAIL R1 apply allowed for a non-admin';
   exception when insufficient_privilege then null;
   end;

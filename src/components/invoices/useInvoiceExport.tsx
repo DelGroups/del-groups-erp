@@ -8,7 +8,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { InvoiceExportDoc, InvoiceExportFormat } from "@/lib/export/invoiceExport";
 import { fetchDocumentPeople, fetchPartyVoen, resolveBranding } from "@/lib/tax/eQaimeDocuments";
 import type { PrintMode } from "@/lib/print/types";
-import type { SaleRecord } from "@/modules/sales/lib/fetchSales";
+import type { SaleRecord } from "@/modules/sales";
 import type { PurchaseRecord } from "@/types/database.types";
 import { useInvoiceTools } from "./InvoiceToolsFlag";
 

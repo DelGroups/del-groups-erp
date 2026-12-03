@@ -11,6 +11,7 @@ import PurchaseForm from "./PurchaseForm";
 import PurchaseDocumentStatusBadge from "./PurchaseDocumentStatusBadge";
 import { isPurchaseDraft, normalizePurchaseDocumentStatus } from "@/lib/invoices/invoiceStatus";
 import PurchaseViewModal from "./PurchaseViewModal";
+import PurchasePrintTemplate from "./PurchasePrintTemplate";
 import { useDocumentDateChange } from "@/components/documents/DocumentDateChange";
 import { purchaseDocumentDate } from "../lib/purchaseDates";
 import { useInvoiceExport } from "@/components/invoices/useInvoiceExport";
