@@ -13,6 +13,7 @@ on:
     paths:
       - "supabase/**"
       - "scripts/db/**"
+      - "src/types/supabase.generated.ts"
       - ".github/workflows/db-baseline.yml"
   workflow_dispatch:
 
@@ -70,6 +71,24 @@ jobs:
 
       - name: Newer migrations apply on top of the baseline
         run: scripts/db/build-fresh.sh --plain-postgres
+
+      # TYPES-1: src/types/supabase.generated.ts must match the schema built from the repo.
+      # A migration PR that changes tables, views or functions must run `npm run db:types`.
+      - name: Database types are up to date
+        run: |
+          scripts/db/gen-types.sh
+          git diff --stat --exit-code -- src/types/supabase.generated.ts || {
+            echo "::error::src/types/supabase.generated.ts is out of date with the migrations. Run npm run db:types (needs Docker) and commit it, or take the file from this run's artifact 'supabase-generated-types'."
+            exit 1
+          }
+
+      - name: Upload the regenerated types
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-generated-types
+          path: src/types/supabase.generated.ts
+          if-no-files-found: ignore
 
       # SEC-1: no function in public executable by anon (outside the allowlist), every
       # SECURITY DEFINER function has a fixed search_path. Fails when a new migration forgets
