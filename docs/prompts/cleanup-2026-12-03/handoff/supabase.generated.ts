@@ -10120,6 +10120,10 @@ export type Database = {
         }
         Returns: Json
       }
+      _require_any_permission: {
+        Args: { p_permissions: string[] }
+        Returns: undefined
+      }
       _reverse_purchase_invoice_posting: {
         Args: {
           p_keep_cash?: boolean
@@ -10231,14 +10235,6 @@ export type Database = {
           p_reason: string
         }
         Returns: Json
-      }
-      apply_invoice_payment_date: {
-        Args: {
-          p_journal_entry_id: string
-          p_payment_date: string
-          p_transaction_id: string
-        }
-        Returns: undefined
       }
       apply_late_import_cost: {
         Args: { p_cost_line_id: string; p_idempotency_key?: string }
@@ -10468,10 +10464,6 @@ export type Database = {
       }
       coa_credit_for_cash_in: { Args: { p_category: string }; Returns: string }
       coa_debit_for_cash_out: { Args: { p_category: string }; Returns: string }
-      complete_custom_production_delivery_atomic: {
-        Args: { p_account_id?: string; p_order_id: string }
-        Returns: Json
-      }
       compute_customer_open_ar: {
         Args: { p_customer_id: string }
         Returns: number
@@ -10574,12 +10566,10 @@ export type Database = {
         }
         Returns: string
       }
-      create_purchase_atomic: { Args: { p_payload: Json }; Returns: Json }
       create_safety_stock_request: {
         Args: { p_product_id: string }
         Returns: string
       }
-      create_sale_atomic: { Args: { p_payload: Json }; Returns: Json }
       crm_default_team: { Args: never; Returns: string }
       crm_first_stage: { Args: { p_team: string }; Returns: string }
       crm_outcome_stage: {
@@ -10594,14 +10584,6 @@ export type Database = {
       current_user_permissions: { Args: never; Returns: Json }
       current_user_role_name: { Args: never; Returns: string }
       current_user_scopes: { Args: never; Returns: Json }
-      delete_document_cash_transactions: {
-        Args: {
-          p_doc_label?: string
-          p_source_id: string
-          p_source_type: string
-        }
-        Returns: number
-      }
       delete_import_draft: { Args: { p_id: string }; Returns: Json }
       document_folder_allowed: {
         Args: { p_folder: string; p_write: boolean }
@@ -11725,21 +11707,19 @@ export type Database = {
         Returns: string
       }
       peek_next_sales_doc_no: { Args: { p_prefix?: string }; Returns: string }
-      post_cash_transaction:
-        | {
-            Args: {
-              p_account_id: string
-              p_amount: number
-              p_category: string
-              p_notes?: string
-              p_production_order_id?: string
-              p_source_id?: string
-              p_source_type?: string
-              p_type: string
-            }
-            Returns: string
-          }
-        | { Args: { p_payload: Json }; Returns: string }
+      post_cash_transaction: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_category: string
+          p_notes?: string
+          p_production_order_id?: string
+          p_source_id?: string
+          p_source_type?: string
+          p_type: string
+        }
+        Returns: string
+      }
       post_cash_transfer: { Args: { p_payload: Json }; Returns: Json }
       post_expense_atomic: { Args: { p_expense_id: string }; Returns: string }
       post_expense_internal: { Args: { p_expense_id: string }; Returns: string }
@@ -11762,6 +11742,17 @@ export type Database = {
         }
         Returns: string
       }
+      post_production_expense_cash: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_category: string
+          p_notes: string
+          p_production_order_id: string
+          p_source_id?: string
+        }
+        Returns: string
+      }
       post_purchase_bill_gl_journal: {
         Args: {
           p_idempotency?: string
@@ -11775,18 +11766,6 @@ export type Database = {
       post_purchase_invoice_draft: {
         Args: { p_purchase_id: string }
         Returns: Json
-      }
-      post_sale: {
-        Args: {
-          p_account_id: string
-          p_customer_id: string
-          p_items: Json
-          p_notes?: string
-          p_paid_amount: number
-          p_seller_id: string
-          p_warehouse_id: string
-        }
-        Returns: string
       }
       post_sale_cogs_journal: {
         Args: {
@@ -11927,7 +11906,6 @@ export type Database = {
         Returns: Json
       }
       record_expense_atomic: { Args: { p_payload: Json }; Returns: Json }
-      record_payment_atomic: { Args: { p_payload: Json }; Returns: Json }
       refresh_customer_ar_balance: {
         Args: { p_customer_id: string }
         Returns: number
@@ -11996,10 +11974,6 @@ export type Database = {
       }
       reverse_orphaned_document_journals: {
         Args: { p_reason?: string }
-        Returns: number
-      }
-      revert_purchase_stock: {
-        Args: { p_purchase_id: string }
         Returns: number
       }
       rollback_mixed_dimensional_sale: {
@@ -12120,19 +12094,6 @@ export type Database = {
       }
       user_is_admin: { Args: never; Returns: boolean }
       user_record_access_all: { Args: never; Returns: boolean }
-      void_purchase_atomic: {
-        Args: { p_purchase_id: string; p_reason?: string }
-        Returns: Json
-      }
-      void_purchase_invoice: {
-        Args: { p_purchase_id: string }
-        Returns: undefined
-      }
-      void_sale_atomic: {
-        Args: { p_reason?: string; p_sale_id: string }
-        Returns: Json
-      }
-      void_sale_invoice: { Args: { p_sale_id: string }; Returns: undefined }
     }
     Enums: {
       slip_status: "pending" | "approved" | "rejected"
