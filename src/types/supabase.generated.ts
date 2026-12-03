@@ -10612,6 +10612,22 @@ export type Database = {
         }
         Returns: Json
       }
+      _purchase_expense_totals: {
+        Args: { p_expenses: Json }
+        Returns: {
+          paid: number
+          total: number
+        }[]
+      }
+      _purchase_layer_unit_cost: {
+        Args: {
+          p_expenses: number
+          p_items_value: number
+          p_qty: number
+          p_value: number
+        }
+        Returns: number
+      }
       _require_any_permission: {
         Args: { p_permissions: string[] }
         Returns: undefined
