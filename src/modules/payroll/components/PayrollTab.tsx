@@ -11,7 +11,7 @@ import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 import { formatMoney } from "@/lib/dates/localeDate";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { payrollRunToBreakdown } from "@/lib/tax/azPayroll";
-import { useTaxPayrollConfig } from "@/hooks/useTaxPayrollConfig";
+import { azRulesFor, rateHintParams } from "@/lib/tax/payrollRules";
 import { fetchPayrollRuns } from "../lib/payrollRuns";
 import { calculateMonthlyPayrollAction, payPayrollRunAction } from "../actions/payroll";
 import PayPayrollModal from "./PayPayrollModal";
@@ -23,7 +23,6 @@ export default function PayrollTab({ accounts, canManageHr, showError, showSucce
   const { t, locale } = useI18n();
   // UI_STANDARD (UI-6): the payroll runs on the grid, "Pay" in the row menu; old table with the flag off.
   const standard = useUiStandard();
-  const { config: taxConfig } = useTaxPayrollConfig();
 
   const now = new Date();
   const [payrollMonth, setPayrollMonth] = useState(now.getMonth() + 1);
@@ -154,12 +153,7 @@ export default function PayrollTab({ accounts, canManageHr, showError, showSucce
         </div>
 
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] text-amber-900">
-          {t("employees.payroll.ratesHint", {
-            dsmfEmployee: taxConfig.dsmf_employee_rate,
-            dsmfEmployer: taxConfig.dsmf_employer_rate,
-            its: taxConfig.its_rate,
-            limit: taxConfig.non_taxable_salary_limit,
-          })}
+          {t("employees.payroll.ratesHint", rateHintParams(azRulesFor(payrollYear, payrollMonth)))}
         </p>
 
         <div className="app-table-wrap">
@@ -173,23 +167,24 @@ export default function PayrollTab({ accounts, canManageHr, showError, showSucce
               empty={t("employees.payroll.empty")}
               columns={[
                 { key: "employee", header: t("employees.employee"), className: "font-semibold", cell: (row) => row.employees?.full_name || "—", sortValue: (row) => row.employees?.full_name },
-                { key: "gross", header: t("employees.payroll.gross"), type: "money", cell: (row) => fig(payrollRunToBreakdown(row, taxConfig).grossSalary), sortValue: (row) => payrollRunToBreakdown(row, taxConfig).grossSalary },
+                { key: "gross", header: t("employees.payroll.gross"), type: "money", cell: (row) => fig(payrollRunToBreakdown(row).grossSalary), sortValue: (row) => payrollRunToBreakdown(row).grossSalary },
                 {
                   key: "dsmf",
                   header: t("employees.payroll.dsmf"),
                   type: "money",
                   className: "ds-text-danger",
                   cell: (row) => {
-                    const tax = payrollRunToBreakdown(row, taxConfig);
+                    const tax = payrollRunToBreakdown(row);
                     return (
-                      <span title={t("tax.employerNote", { dsmf: fig(tax.dsmfEmployer), its: fig(tax.itsEmployer), total: fig(tax.dsmfEmployer + tax.itsEmployer) })}>
+                      <span title={t("tax.employerNote", { dsmf: fig(tax.dsmfEmployer), its: fig(tax.itsEmployer), medical: fig(tax.medicalEmployer), total: fig(tax.employerCost) })}>
                         −{fig(tax.dsmfEmployee)}
                       </span>
                     );
                   },
                 },
-                { key: "its", header: t("employees.payroll.its"), type: "money", className: "ds-text-danger", cell: (row) => `−${fig(payrollRunToBreakdown(row, taxConfig).itsEmployee)}` },
-                { key: "incomeTax", header: t("employees.payroll.incomeTax"), type: "money", className: "ds-text-danger", cell: (row) => `−${fig(payrollRunToBreakdown(row, taxConfig).incomeTax)}` },
+                { key: "its", header: t("employees.payroll.its"), type: "money", className: "ds-text-danger", cell: (row) => `−${fig(payrollRunToBreakdown(row).itsEmployee)}` },
+                { key: "medical", header: t("employees.payroll.medical"), type: "money", className: "ds-text-danger", cell: (row) => `−${fig(payrollRunToBreakdown(row).medicalEmployee)}` },
+                { key: "incomeTax", header: t("employees.payroll.incomeTax"), type: "money", className: "ds-text-danger", cell: (row) => `−${fig(payrollRunToBreakdown(row).incomeTax)}` },
                 { key: "other", header: t("employees.payroll.otherDeductions"), type: "money", className: "ds-text-warning", cell: (row) => `−${fig(row.advances_deducted + row.other_deductions)}` },
                 { key: "net", header: t("employees.payroll.netSalary"), type: "money", className: "font-semibold", cell: (row) => formatMoney(row.net_salary, locale, { currency: t("common.currency") }), sortValue: (row) => row.net_salary },
                 { key: "status", header: t("common.status"), type: "status", cell: (row) => <PayrollStatusBadge status={row.status} t={t} />, sortValue: (row) => row.status },
@@ -213,6 +208,7 @@ export default function PayrollTab({ accounts, canManageHr, showError, showSucce
                     <th className="px-4 py-3 text-right">{t("employees.payroll.gross")}</th>
                     <th className="px-4 py-3 text-right">{t("employees.payroll.dsmf")}</th>
                     <th className="px-4 py-3 text-right">{t("employees.payroll.its")}</th>
+                    <th className="px-4 py-3 text-right">{t("employees.payroll.medical")}</th>
                     <th className="px-4 py-3 text-right">{t("employees.payroll.incomeTax")}</th>
                     <th className="px-4 py-3 text-right">{t("employees.payroll.otherDeductions")}</th>
                     <th className="px-4 py-3 text-right">{t("employees.payroll.netSalary")}</th>
@@ -222,7 +218,7 @@ export default function PayrollTab({ accounts, canManageHr, showError, showSucce
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {payrollRuns.map((row) => {
-                    const tax = payrollRunToBreakdown(row, taxConfig);
+                    const tax = payrollRunToBreakdown(row);
                     const other = row.advances_deducted + row.other_deductions;
                     return (
                     <tr key={row.id} className="hover:bg-app-card-hover">
@@ -233,13 +229,17 @@ export default function PayrollTab({ accounts, canManageHr, showError, showSucce
                         title={`${t("tax.employerNote", {
                           dsmf: tax.dsmfEmployer.toFixed(2),
                           its: tax.itsEmployer.toFixed(2),
-                          total: (tax.dsmfEmployer + tax.itsEmployer).toFixed(2),
+                          medical: tax.medicalEmployer.toFixed(2),
+                          total: tax.employerCost.toFixed(2),
                         })}`}
                       >
                         −{tax.dsmfEmployee.toFixed(2)}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-rose-600">
                         −{tax.itsEmployee.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono ds-text-danger">
+                        −{tax.medicalEmployee.toFixed(2)}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-rose-600">
                         −{tax.incomeTax.toFixed(2)}

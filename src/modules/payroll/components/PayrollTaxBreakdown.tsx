@@ -24,6 +24,7 @@ export default function PayrollTaxBreakdown({
     { label: t("tax.grossSalary"), value: breakdown.grossSalary, tone: "neutral" as const },
     { label: t("tax.dsmfEmployee"), value: -breakdown.dsmfEmployee, tone: "danger" as const },
     { label: t("tax.itsEmployee"), value: -breakdown.itsEmployee, tone: "danger" as const },
+    { label: t("tax.medicalEmployee"), value: -breakdown.medicalEmployee, tone: "danger" as const },
     { label: t("tax.incomeTax"), value: -breakdown.incomeTax, tone: "danger" as const },
     ...(advancesDeducted > 0
       ? [{ label: t("employees.advance.deducted"), value: -advancesDeducted, tone: "danger" as const }]
@@ -58,6 +59,7 @@ export default function PayrollTaxBreakdown({
         {t("tax.employerNote", {
           dsmf: breakdown.dsmfEmployer.toFixed(2),
           its: breakdown.itsEmployer.toFixed(2),
+          medical: breakdown.medicalEmployer.toFixed(2),
           total: breakdown.employerCost.toFixed(2),
         })}
       </p>

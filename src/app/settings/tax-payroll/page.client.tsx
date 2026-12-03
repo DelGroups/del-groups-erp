@@ -23,6 +23,7 @@ import {
   type TaxPayrollConfig,
 } from "@/lib/tax/payrollConfig";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
+import { azRulesFor, rateHintParams } from "@/lib/tax/payrollRules";
 import { Combobox } from "@/design-system/components";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
 import { SettingsSaveBar, useUnsavedChangesGuard } from "@/components/settings/v2/SettingsSaveBar";
@@ -33,6 +34,7 @@ export default function TaxPayrollSettingsPage() {
   const { t } = useI18n();
   const { can } = useAuth();
   const canManage = can("can_manage_settings");
+  const payrollRates = rateHintParams(azRulesFor(new Date().getFullYear(), new Date().getMonth() + 1));
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
   const [config, setConfig] = useState<TaxPayrollConfig>(DEFAULT_TAX_PAYROLL_CONFIG);
   const [loading, setLoading] = useState(true);
@@ -155,68 +157,15 @@ export default function TaxPayrollSettingsPage() {
               <section className="app-card app-card-elevated space-y-4 p-5">
                 <h2 className="text-sm font-bold text-app">{t("taxPayrollSettings.payrollTitle")}</h2>
                 <p className="text-xs text-app-muted">{t("taxPayrollSettings.payrollHint")}</p>
-
-                <label className="block text-xs font-semibold text-app-muted">
-                  {t("taxPayrollSettings.dsmfEmployer")}
-                  <input
-                    type="number"
-                    min={0}
-                    max={50}
-                    step={0.01}
-                    className="app-input mt-1 w-full"
-                    value={config.dsmf_employer_rate}
-                    disabled={!canManage}
-                    onChange={(event) =>
-                      patch({ dsmf_employer_rate: Number(event.target.value) })
-                    }
-                  />
-                </label>
-
-                <label className="block text-xs font-semibold text-app-muted">
-                  {t("taxPayrollSettings.dsmfEmployee")}
-                  <input
-                    type="number"
-                    min={0}
-                    max={50}
-                    step={0.01}
-                    className="app-input mt-1 w-full"
-                    value={config.dsmf_employee_rate}
-                    disabled={!canManage}
-                    onChange={(event) =>
-                      patch({ dsmf_employee_rate: Number(event.target.value) })
-                    }
-                  />
-                </label>
-
-                <label className="block text-xs font-semibold text-app-muted">
-                  {t("taxPayrollSettings.itsRate")}
-                  <input
-                    type="number"
-                    min={0}
-                    max={10}
-                    step={0.01}
-                    className="app-input mt-1 w-full"
-                    value={config.its_rate}
-                    disabled={!canManage}
-                    onChange={(event) => patch({ its_rate: Number(event.target.value) })}
-                  />
-                </label>
-
-                <label className="block text-xs font-semibold text-app-muted">
-                  {t("taxPayrollSettings.taxFreeLimit")}
-                  <input
-                    type="number"
-                    min={0}
-                    max={100000}
-                    step={1}
-                    className="app-input mt-1 w-full"
-                    value={config.non_taxable_salary_limit}
-                    disabled={!canManage}
-                    onChange={(event) =>
-                      patch({ non_taxable_salary_limit: Number(event.target.value) })
-                    }
-                  />
-                </label>
+                {/* PAY-FIX-1: payroll rates come from dated rate sets (payroll_rate_sets); the old
+                    dsmf / its / tax-free fields of tax_payroll_config are deprecated and no longer
+                    shown. Editing the rate sets is PAY-FIX-2. */}
+                <ul className="space-y-1 font-mono text-xs tabular-nums text-app-muted">
+                  <li>{t("tax.dsmfRate", payrollRates)}</li>
+                  <li>{t("tax.itsRate", payrollRates)}</li>
+                  <li>{t("tax.medicalRate", payrollRates)}</li>
+                  <li>{t("tax.pitRate", payrollRates)}</li>
+                </ul>
               </section>
             </div>
     </>

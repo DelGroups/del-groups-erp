@@ -1572,11 +1572,12 @@ export const ruMessages: Messages = {
       gross: "Брутто",
       dsmf: "ДСМФ",
       its: "ИТШ",
+      medical: "Мед. страхование",
       incomeTax: "Подоходный налог",
       otherDeductions: "Прочие удержания",
       netSalary: "Чистая зарплата",
       ratesHint:
-        "DSMF работник {dsmfEmployee}% (первые 200 AZN) + 10%; работодатель {dsmfEmployer}% / 15% / 11%. İTŞ {its}% + {its}%. Необлагаемый порог {limit} AZN.",
+        "DSMF работник {dsmfEmployee}% (первые 200 AZN) + 10%; работодатель {dsmfEmployer}% / 15% / 11%. İTŞ {its}% + {its}%. Медицинское страхование {medical}% + {medical}% до {medicalBand} AZN, свыше {medicalHigh}% + {medicalHigh}%. Подоходный налог с брутто минус {limit} AZN (при брутто до {pitBand} AZN).",
     },
     advance: {
       newTitle: "Новый аванс",
@@ -4465,7 +4466,7 @@ export const ruMessages: Messages = {
     exportFormat: "Формат экспорта e-Qaimə",
     payrollTitle: "Удержания из зарплаты (Трудовой кодекс)",
     payrollHint:
-      "DSMF работника применяется к первым 200 AZN; остаток остаётся 10%. DSMF работодателя — ставка первого диапазона, затем 15% / 11%. İTŞ начисляется обеим сторонам.",
+      "Ставки берутся из датированных наборов ставок (Азербайджан, частный ненефтяной сектор, 2026 / 2027 / 2028). Период считается по набору, действующему на его первый день; уже рассчитанные строки не меняются.",
     dsmfEmployer: "DSMF работодателя (%)",
     dsmfEmployee: "DSMF работника (%)",
     itsRate: "Страхование от безработицы İTŞ (%)",
@@ -4503,9 +4504,10 @@ export const ruMessages: Messages = {
     grossSalary: "Брутто",
     dsmfEmployee: "ДСМФ (работник)",
     itsEmployee: "ИТШ (работник)",
+    medicalEmployee: "Мед. страхование (работник)",
     incomeTax: "Подоходный налог",
     netSalary: "Чистая зарплата",
-    employerNote: "Обязательства работодателя: DSMF {dsmf} + İTŞ {its} = {total} AZN (из нетто не удерживается).",
+    employerNote: "Обязательства работодателя: DSMF {dsmf} + İTŞ {its} + мед. страхование {medical}; всего затраты {total} AZN (из нетто не удерживается).",
     eQaimeExport: "Экспорт e-Qaimə",
     exporting: "Подготовка...",
     exportSuccess: "Файл e-Qaimə скачан.",
@@ -4513,8 +4515,9 @@ export const ruMessages: Messages = {
     dsmfRate:
       "DSMF: работник {dsmfEmployee}% (первые 200 AZN) + 10%; работодатель {dsmfEmployer}% / 15% / 11% свыше 8000 AZN.",
     itsRate: "Страхование от безработицы (İTŞ): {its}% работник + {its}% работодатель.",
+    medicalRate: "Обязательное медицинское страхование: {medical}% работник + {medical}% работодатель до {medicalBand} AZN, свыше {medicalHigh}% + {medicalHigh}%.",
     pitRate:
-      "Подоходный налог: 3% до 2500 AZN, 10% до 8000, 14% свыше (после DSMF и İTŞ). Необлагаемый порог {limit} AZN.",
+      "Подоходный налог: брутто до {pitBand} AZN: (брутто − {limit} AZN) × {pitLow}%; {pitBand}–8000: фиксированная сумма + 10%; свыше 8000: фиксированная сумма + 14%.",
   },
   aiAssistant: {
     title: "AI-помощник",

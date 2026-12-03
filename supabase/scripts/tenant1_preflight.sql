@@ -255,6 +255,9 @@ select 'pending', '20261205100000_revoke_anon_function_execute: no function in p
                  and has_function_privilege('anon', p.oid, 'EXECUTE'))
             then 'missing' else 'present' end
 union all
+select 'pending', '20261207100000_payroll_rate_sets: dated payroll rate sets, medical insurance on payrolls (PAY-FIX-1)',
+       case when to_regclass('public.payroll_rate_sets') is null or to_regprocedure('public.payroll_calc(numeric, jsonb)') is null then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

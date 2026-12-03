@@ -28,6 +28,7 @@ export interface PayrollRecord extends ViewRecord {
   gross_salary: number;
   dsmf_employee: number;
   its_employee: number;
+  medical_employee: number;
   income_tax: number;
   net_salary: number;
   employer_cost: number;
@@ -50,10 +51,11 @@ export function payrollToRecord(row: Record<string, unknown>): PayrollRecord {
     gross_salary: num(row.gross_salary),
     dsmf_employee: num(row.dsmf_employee),
     its_employee: num(row.its_employee),
+    medical_employee: num(row.medical_employee),
     income_tax: num(row.income_tax),
     net_salary: num(row.net_salary),
-    // Gross plus the employer's social and unemployment insurance (the classic employer note).
-    employer_cost: Math.round((num(row.gross_salary) + num(row.dsmf_employer) + num(row.its_employer)) * 100) / 100,
+    // Gross plus the employer's social, unemployment and medical insurance (the classic employer note).
+    employer_cost: Math.round((num(row.gross_salary) + num(row.dsmf_employer) + num(row.its_employer) + num(row.medical_employer)) * 100) / 100,
     status,
     paid_at: str(row.paid_at),
   };
@@ -74,6 +76,7 @@ export function payrollDefinition(fetchers: Fetchers): ViewDefinition<PayrollRec
       { name: "gross_salary", labelKey: "employees.payroll.gross", type: "monetary", readonly: true },
       { name: "dsmf_employee", labelKey: "employees.payroll.dsmf", type: "monetary", readonly: true },
       { name: "its_employee", labelKey: "employees.payroll.its", type: "monetary", readonly: true },
+      { name: "medical_employee", labelKey: "employees.payroll.medical", type: "monetary", readonly: true },
       { name: "income_tax", labelKey: "employees.payroll.incomeTax", type: "monetary", readonly: true },
       { name: "advances_deducted", labelKey: "employees.advance.deducted", type: "monetary", readonly: true },
       { name: "other_deductions", labelKey: "employees.payroll.otherDeductions", type: "monetary", readonly: true },
@@ -99,12 +102,12 @@ export function payrollDefinition(fetchers: Fetchers): ViewDefinition<PayrollRec
     ],
     groupBys: ["status", "employee_id"],
     views: ["list", "kanban", "graph"],
-    list: { columns: ["employee_id", "gross_salary", "dsmf_employee", "its_employee", "income_tax", "other_deductions", "net_salary", "status"], sums: ["gross_salary", "dsmf_employee", "its_employee", "income_tax", "other_deductions", "net_salary", "employer_cost"] },
+    list: { columns: ["employee_id", "gross_salary", "dsmf_employee", "its_employee", "medical_employee", "income_tax", "other_deductions", "net_salary", "status"], sums: ["gross_salary", "dsmf_employee", "its_employee", "medical_employee", "income_tax", "other_deductions", "net_salary", "employer_cost"] },
     kanban: { groupBy: "status", title: "employee_id", subtitle: "employee_code", amount: "net_salary", fields: ["gross_salary"] },
     form: {
       title: "employee_id",
       statusField: "status",
-      fields: ["employee_code", "base_salary", "bonuses", "gross_salary", "dsmf_employee", "its_employee", "income_tax", "advances_deducted", "other_deductions", "net_salary", "employer_cost", "paid_at"],
+      fields: ["employee_code", "base_salary", "bonuses", "gross_salary", "dsmf_employee", "its_employee", "medical_employee", "income_tax", "advances_deducted", "other_deductions", "net_salary", "employer_cost", "paid_at"],
     },
     graph: { groupBy: "employee_id", measure: "net_salary", type: "bar" },
   };

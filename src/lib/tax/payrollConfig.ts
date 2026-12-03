@@ -12,13 +12,16 @@ export type TaxPayrollConfig = {
   company_voen: string;
   default_vat_rate: DefaultVatRateOption;
   e_qaime_export_format: EQaimeExportFormat;
-  /** Employer DSMF % on the first 200 AZN band (statutory remainder stays 15%/11%). */
+  /**
+   * @deprecated PAY-FIX-1: payroll amounts come from payroll_rate_sets (src/lib/tax/payrollRules.ts).
+   * Kept so stored settings still parse; it no longer changes any amount.
+   */
   dsmf_employer_rate: number;
-  /** Employee DSMF % on the first 200 AZN band (remainder stays 10%). */
+  /** @deprecated see dsmf_employer_rate. */
   dsmf_employee_rate: number;
-  /** Unemployment insurance (İTŞ) % applied to both employee and employer. */
+  /** @deprecated see dsmf_employer_rate. */
   its_rate: number;
-  /** Amount of taxable income (AZN) exempt from personal income tax. */
+  /** @deprecated see dsmf_employer_rate (the PIT exemption is pit.exempt_amount of the rate set). */
   non_taxable_salary_limit: number;
 };
 

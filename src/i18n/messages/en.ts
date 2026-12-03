@@ -1572,11 +1572,12 @@ export const enMessages: Messages = {
       gross: "Gross salary",
       dsmf: "SSF (DSMF)",
       its: "Unemployment (İTŞ)",
+      medical: "Medical insurance",
       incomeTax: "Income tax",
       otherDeductions: "Other deductions",
       netSalary: "Net salary",
       ratesHint:
-        "DSMF employee {dsmfEmployee}% (first 200 AZN) + 10%; employer {dsmfEmployer}% / 15% / 11%. İTŞ {its}% + {its}%. Income-tax free threshold {limit} AZN.",
+        "DSMF employee {dsmfEmployee}% (first 200 AZN) + 10%; employer {dsmfEmployer}% / 15% / 11%. İTŞ {its}% + {its}%. Medical insurance {medical}% + {medical}% up to {medicalBand} AZN, {medicalHigh}% + {medicalHigh}% above. Income tax on gross minus {limit} AZN (when gross is up to {pitBand} AZN).",
     },
     advance: {
       newTitle: "New advance",
@@ -4464,7 +4465,7 @@ export const enMessages: Messages = {
     exportFormat: "e-Qaimə export format",
     payrollTitle: "Payroll deductions (Labour Code)",
     payrollHint:
-      "Employee DSMF applies to the first 200 AZN; the remainder stays at the statutory 10%. Employer DSMF uses the first-band rate, then 15% / 11%. İTŞ applies to both sides.",
+      "Rates come from dated rate sets (Azerbaijan, private non-oil sector, 2026 / 2027 / 2028). A period uses the set in force on its first day; rows already calculated do not change.",
     dsmfEmployer: "DSMF employer rate (%)",
     dsmfEmployee: "DSMF employee rate (%)",
     itsRate: "Unemployment insurance İTŞ (%)",
@@ -4502,9 +4503,10 @@ export const enMessages: Messages = {
     grossSalary: "Gross salary",
     dsmfEmployee: "SSF employee (DSMF)",
     itsEmployee: "Unemployment employee (İTŞ)",
+    medicalEmployee: "Medical insurance employee",
     incomeTax: "Income tax",
     netSalary: "Net salary",
-    employerNote: "Employer cost: DSMF {dsmf} + İTŞ {its} = {total} AZN (not deducted from net).",
+    employerNote: "Employer cost: DSMF {dsmf} + İTŞ {its} + medical {medical}; total cost {total} AZN (not deducted from net).",
     eQaimeExport: "e-Qaimə export",
     exporting: "Preparing...",
     exportSuccess: "e-Qaimə file downloaded.",
@@ -4512,8 +4514,9 @@ export const enMessages: Messages = {
     dsmfRate:
       "DSMF: employee {dsmfEmployee}% (first 200 AZN) + 10%; employer {dsmfEmployer}% / 15% / 11% above 8000 AZN.",
     itsRate: "Unemployment insurance (İTŞ): {its}% employee + {its}% employer.",
+    medicalRate: "Compulsory medical insurance: {medical}% employee + {medical}% employer up to {medicalBand} AZN, {medicalHigh}% + {medicalHigh}% above.",
     pitRate:
-      "Income tax: 3% up to 2500 AZN, 10% up to 8000, 14% above (after DSMF and İTŞ). Tax-free threshold {limit} AZN.",
+      "Income tax: gross up to {pitBand} AZN: (gross − {limit} AZN) × {pitLow}%; {pitBand}–8000: fixed amount + 10%; above 8000: fixed amount + 14%.",
   },
   aiAssistant: {
     title: "AI Copilot",
