@@ -247,6 +247,14 @@ union all
 select 'pending', '20261201130000_stock_transfer_plain_lines: transfer keeps lines without chosen lots (STK-3)',
        case when coalesce(pg_get_functiondef(to_regprocedure('public.post_stock_transfer(jsonb)')), '') like '%NOT COALESCE(jsonb_typeof(value -> ''lots'')%' then 'present' else 'missing' end
 union all
+select 'pending', '20261205100000_revoke_anon_function_execute: no function in public executable by anon (SEC-1)',
+       case when exists (
+              select 1 from pg_proc p
+               where p.pronamespace = 'public'::regnamespace
+                 and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
+                 and has_function_privilege('anon', p.oid, 'EXECUTE'))
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
