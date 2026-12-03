@@ -200,8 +200,8 @@ export function resolveContractRemainingBalance(source: Record<string, unknown>)
     return Number(raw) || 0;
   }
   return remainingBalanceFromOrder({
-    total_project_price: source.total_project_price ?? resolveContractTotalAmount(source),
-    installation_fee: source.installation_fee,
+    total_project_price: toNumber(source.total_project_price ?? resolveContractTotalAmount(source)),
+    installation_fee: toNumber(source.installation_fee),
     advance_payment: resolveContractAdvancePayment(source),
   });
 }

@@ -1,3 +1,4 @@
+import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { erpIdempotencyKey } from "@/lib/finance/erpEvents";
 
 export function productionAdvanceIdempotencyKey(orderId: string): string {
@@ -15,8 +16,7 @@ export type ProcessProductionAdvanceResponse = {
 };
 
 /** Untyped admin client — RPC may not be in generated Database types yet. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => any };
+type RpcClient = Awaited<ReturnType<typeof createSupabaseAdminClient>>;
 
 export async function recordProductionAdvancePayment(
   client: RpcClient,

@@ -6,7 +6,7 @@ function inferLineKind(item: SaleItemWithMeta): InvoiceLineKind {
   if (item.sale_item_type === "service") return "service";
   if (item.sale_item_type === "dimensional") return "dimensional";
   if (item.sale_item_type === "accessory") return "accessory";
-  if (item.polywood_sale_mode === "full_sheet" || item.polywood_sale_mode === "meter" || item.polywood_sale_mode === "linear_m") {
+  if (item.polywood_sale_mode === "full_sheet" || item.polywood_sale_mode === "linear_m") {
     return "dimensional";
   }
   return "standard";

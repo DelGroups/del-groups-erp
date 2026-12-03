@@ -243,8 +243,11 @@ const OUTSOURCING_OPTIONAL_INSERT_COLUMNS = new Set([
   "description",
   "notes",
 ]);
+// production_contractors has no contractor_id or notes column: the supplier link lives on
+// production_orders.subcontractor_id. Selecting them made the whole query fail, so orders
+// showed no contractor at all.
 const CONTRACTOR_FIELDS =
-  "id,production_order_id,contractor_id,contractor_name,commission_percentage,calculated_fee,notes";
+  "id,production_order_id,contractor_name,commission_percentage,calculated_fee";
 const EXPENSE_FIELDS = EXPENSE_SELECT_FIELD_ATTEMPTS[0];
 const BOM_FIELDS = "id,finished_product_id,name,notes";
 const BOM_ITEM_FIELDS =
@@ -985,7 +988,11 @@ export async function fetchProductionLookupsAction(): Promise<
       itemsByBom.set(item.bom_id, list);
     }
 
-    let employeeRows = employees.data;
+    // The fallback select (older databases without employees.position) has no position.
+    type EmployeeLookupRow = Omit<NonNullable<typeof employees.data>[number], "position"> & {
+      position?: string | null;
+    };
+    let employeeRows: EmployeeLookupRow[] | null = employees.data;
     if (employees.error) {
       const fallback = await admin
         .from("employees")
@@ -1366,15 +1373,15 @@ export async function createProductionOrderAction(
 
     if (input.materials?.length) {
       const productIds = [...new Set(input.materials.map((row) => row.product_id).filter(Boolean))];
+      // products has no warehouse_id column: asking for it made this query fail, so every order
+      // created with materials was deleted again with a "column does not exist" error.
       const { data: products, error: productsError } = await admin
         .from("products")
-        .select("id,code,name,unit,buy_price,warehouse_id,inventory_mode")
+        .select("id,code,name,unit,buy_price,inventory_mode")
         .in("id", productIds);
       if (productsError) return failCreatedOrder(productsError.message);
 
-      const productsById = new Map(
-        ((products || []) as Product[]).map((product) => [product.id, product])
-      );
+      const productsById = new Map((products || []).map((product) => [product.id, product]));
       const materialInputs: MaterialInsertInput[] = [];
       for (const item of input.materials) {
         const product = productsById.get(item.product_id);
@@ -1386,7 +1393,7 @@ export async function createProductionOrderAction(
           product_id: product.id,
           product_code: product.code,
           product_name: product.name,
-          warehouse_id: item.warehouse_id || product.warehouse_id || input.warehouse_id || null,
+          warehouse_id: item.warehouse_id || input.warehouse_id || null,
           warehouse_name: item.warehouse_name || input.warehouse_name || null,
           quantity,
           unit: product.unit || "Ədəd",
@@ -1434,7 +1441,6 @@ export async function createProductionOrderAction(
       const { error: contractorError } = await admin.from("production_contractors").insert([
         {
           production_order_id: orderId,
-          contractor_id: input.contractor.contractor_id || null,
           contractor_name: input.contractor.contractor_name.trim(),
           commission_percentage: subcontractorFeePercent || DEFAULT_CONTRACTOR_COMMISSION,
           calculated_fee: subcontractorFeeAmount || (totalPrice * DEFAULT_CONTRACTOR_COMMISSION) / 100,
@@ -1612,7 +1618,7 @@ export async function updateProductionOrderAction(
         accountId: advanceAccountId,
         amount: advance,
       });
-      if (!adv.ok) return { success: false, error: adv.error };
+      if (!adv.ok) return { success: false, error: adv.error || "Avans qeydə alınmadı" };
     }
 
     const order = await loadOrderBundle(admin, id);
@@ -1630,8 +1636,8 @@ async function runProductionMaterialIssueEvent(
 ): Promise<{ ok: boolean; error?: string }> {
   const { data, error } = await admin.rpc("process_production_material_issue_event", {
     p_order_id: orderId,
-    p_material_ids: options?.materialIds?.length ? options.materialIds : null,
-    p_update_status: options?.updateStatus ?? null,
+    p_material_ids: options?.materialIds?.length ? options.materialIds : undefined,
+    p_update_status: options?.updateStatus,
   });
 
   if (error) return { ok: false, error: error.message };
@@ -2026,7 +2032,8 @@ export async function addProductionMaterialAction(
       return { success: false, error: resolved.error };
     }
     const p = resolved.product;
-    const unitCost = safeInput.unit_cost > 0 ? safeInput.unit_cost : num(p.buy_price);
+    const inputUnitCost = num(safeInput.unit_cost);
+    const unitCost = inputUnitCost > 0 ? inputUnitCost : num(p.buy_price);
     const inventoryMode = p.inventory_mode === POLYWOOD_INVENTORY_MODE ? POLYWOOD_INVENTORY_MODE : "standard";
     const stageNo = Math.max(1, Math.round(num(safeInput.stage_no) || 1));
     const issueNow = Boolean(safeInput.issue_now) || order.status !== "Draft";
@@ -2391,9 +2398,9 @@ async function postFinanceSideExpense(
     p_amount: input.amount,
     p_expense_date: input.expenseDate || new Date().toISOString().slice(0, 10),
     p_account_id: input.accountId,
-    p_account_name: input.accountName || null,
-    p_notes: notes || null,
-    p_actor_name: input.actorName || null,
+    p_account_name: input.accountName || undefined,
+    p_notes: notes || undefined,
+    p_actor_name: input.actorName || undefined,
   });
   if (error || !data) {
     const admin = await createSupabaseAdminClient();
@@ -2423,7 +2430,8 @@ async function postFinanceSideExpense(
 }
 
 export interface AddProductionExpenseInput {
-  category: string;
+  /** Legacy name or id; the forms send category_id + category_name instead. */
+  category?: string;
   category_id?: string | null;
   category_name?: string | null;
   description: string;
@@ -2459,7 +2467,7 @@ async function postProductionExpenseCashTransaction(
     p_notes: memo,
     p_production_order_id: input.orderId,
     p_source_type: "production_expense",
-    p_source_id: input.expenseId || null,
+    p_source_id: input.expenseId || undefined,
   });
 
   if (posted.error || !posted.data) {
@@ -2503,7 +2511,7 @@ export async function addProductionExpenseAction(
     if (!description) return { success: false, error: "Xərc təsviri tələb olunur" };
     if (amount <= 0) return { success: false, error: "Məbləğ sıfırdan böyük olmalıdır" };
 
-    const categoryId = isValidUuid(input.category_id || input.category)
+    const categoryId = isValidUuid(input.category_id || input.category || "")
       ? String(input.category_id || input.category)
       : null;
     const categoryName = String(input.category_name || input.category || "").trim();
@@ -2557,7 +2565,7 @@ export async function addProductionExpenseAction(
     if (inserted.error || !inserted.data) {
       if (financeTransactionId) {
         await admin.from("transactions").delete().eq("id", financeTransactionId);
-        await client.rpc("reconcile_account_balance_atomic", { p_account_id: accountId });
+        await client.rpc("reconcile_account_balance_atomic", { p_account_id: accountId ?? undefined });
       }
       return { success: false, error: inserted.error || "Xərc əlavə edilmədi" };
     }
@@ -2667,11 +2675,9 @@ export async function assignProductionContractorAction(
     const { error } = await admin.from("production_contractors").insert([
       {
         production_order_id: orderId,
-        contractor_id: input.contractor_id || null,
         contractor_name: input.contractor_name.trim(),
         commission_percentage: DEFAULT_CONTRACTOR_COMMISSION,
         calculated_fee: fee,
-        notes: input.notes?.trim() || null,
       },
     ]);
     if (error) return { success: false, error: error.message };
@@ -2758,7 +2764,7 @@ export async function saveProductionContractAction(
 
     if (num(base.advance_payment) > 0 && !base.advance_transaction_id) {
       const adv = await syncProductionAdvancePayment(admin, base);
-      if (!adv.ok) return { success: false, error: adv.error };
+      if (!adv.ok) return { success: false, error: adv.error || "Avans qeydə alınmadı" };
     }
 
     const afterAdvance = await loadOrderBundle(admin, orderId);
@@ -3372,7 +3378,8 @@ export async function updateProductionLogisticsAction(
       }
     );
 
-    if (error) return { success: false, error: error.message };
+    // mutateOmittingMissingColumns returns the message itself; error.message was always undefined.
+    if (error) return { success: false, error };
 
     const companyPaysShipping =
       shippingCost > 0 && !(input.shipping_paid_by_customer ?? order.shipping_paid_by_customer);

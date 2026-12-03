@@ -185,7 +185,8 @@ export interface ProductionContract {
   notes: string | null;
 }
 
-export interface ProductionOrder {
+// A type alias (not an interface) so an order can be passed where Record<string, unknown> is read.
+export type ProductionOrder = {
   id: string;
   order_no: string;
   production_model: ProductionModel;
@@ -242,7 +243,7 @@ export interface ProductionOrder {
   installation_floor?: string | null;
   has_elevator?: boolean | null;
   installation_difficulty_notes?: string | null;
-}
+};
 
 export type PurchaseRequestStatus =
   | "pending"

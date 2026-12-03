@@ -1,3 +1,4 @@
+import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { DEFAULT_FULL_SHEET_LENGTH_M, POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
 import { planPolywoodSaleCut } from "@/lib/polywood/cutting";
 import { syncPolywoodProductStockFromPieces } from "@/lib/inventory/polywoodStock";
@@ -5,8 +6,7 @@ import type { PolywoodPiece, PolywoodCutResult } from "@/lib/polywood/types";
 import type { Product } from "@/types/database.types";
 
 /** Untyped query builder — production tables may not be in generated Database yet. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type DbClient = { from: (table: string) => any };
+type DbClient = Awaited<ReturnType<typeof createSupabaseAdminClient>>;
 
 export async function fetchProductById(admin: DbClient, productId: string): Promise<Product | null> {
   const { data, error } = await admin.from("products").select("*").eq("id", productId).maybeSingle();

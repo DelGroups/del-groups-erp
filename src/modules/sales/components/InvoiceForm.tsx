@@ -15,6 +15,7 @@ import {
   type SaleInsert,
   type SaleItem,
   type SalePayment,
+  type Product as DbProduct,
 } from "@/types/database.types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { submitSale, type SaleSavedHook } from "../lib/submitSale";
@@ -210,36 +211,7 @@ interface Warehouse {
   warehouse_type?: string | null;
 }
 
-interface Product {
-  id: string;
-  name: string;
-  code?: string;
-  sku?: string;
-  barcode?: string;
-  unit?: string;
-  sell_price?: number;
-  sell_price_cut?: number | null;
-  price_wholesale?: number | null;
-  price_distributor?: number | null;
-  sale_price?: number;
-  price?: number;
-  stock?: number;
-  warehouse_id?: string;
-  inventory_mode?: string | null;
-  full_sheet_length_m?: number | null;
-  base_length?: number | null;
-  is_dimensional?: boolean | null;
-  vat_rate?: number;
-  tax_rate?: number;
-  discount_percent?: number;
-  discount?: number;
-  is_composite?: boolean | null;
-  is_service?: boolean | null;
-  category?: string | null;
-  subcategory?: string | null;
-  extra_info?: string | null;
-  base_width?: number | null;
-}
+type Product = DbProduct;
 
 function isPolywoodWarehouseRow(warehouseId: string, warehouses: Warehouse[]): boolean {
   const wh = warehouses.find((w) => w?.id === warehouseId);
@@ -288,7 +260,7 @@ function employeeLabel(e: Employee, t: (key: string) => string) {
 function productPrice(p: Product, tier?: PriceTier | null) {
   if (tier === "wholesale" && p.price_wholesale != null) return Number(p.price_wholesale) || 0;
   if (tier === "distributor" && p.price_distributor != null) return Number(p.price_distributor) || 0;
-  return Number(p.sell_price ?? p.sale_price ?? p.price) || 0;
+  return Number(p.sell_price) || 0;
 }
 
 function roundPrice(value: number): number {
@@ -928,10 +900,9 @@ export default function UniversalInvoiceForm({
     return { availableStock: Number(prod.stock) || 0 };
   };
 
-  const resolveLineVatRate = (prod: Product): number => {
+  const resolveLineVatRate = (): number => {
+    // Products carry no VAT rate of their own (no vat_rate / tax_rate column): the default applies.
     if (!isOfficial || vatMode === "none") return 0;
-    const productRate = Number(prod.vat_rate ?? prod.tax_rate);
-    if (Number.isFinite(productRate) && productRate > 0) return productRate;
     return defaultVatRate;
   };
 
@@ -1008,8 +979,8 @@ export default function UniversalInvoiceForm({
       unit_price: polywoodRow
         ? resolvePolywoodRowUnitPrice(prod, polywoodDraftRow)
         : productPrice(prod, rowPriceTier),
-      discount_percent: Number(prod.discount_percent ?? prod.discount) || 0,
-      vat_rate: resolveLineVatRate(prod),
+      discount_percent: 0,
+      vat_rate: resolveLineVatRate(),
       available_stock: stockResult.availableStock,
       polywood_sale_mode: polywoodRow ? row?.polywood_sale_mode || "linear_m" : null,
       polywood_length_m: polywoodRow ? quantityOverride ?? row?.quantity ?? 1 : null,
@@ -1138,13 +1109,13 @@ export default function UniversalInvoiceForm({
         polywood_full_sheet_length_m: fullSheetLengthM,
         priceTier,
       }),
-      discount_percent: Number(prod.discount_percent ?? prod.discount) || 0,
-      vat_rate: Number(prod.vat_rate ?? prod.tax_rate) || 0,
+      discount_percent: 0,
+      vat_rate: 0,
       available_stock: availableStock ?? (Number(prod.stock) || 0),
       quantity: nextQuantity,
       polywood_sale_mode: mode,
       polywood_length_m: polywoodRow && mode === "linear_m" ? nextQuantity : null,
-      polywood_full_sheet_length_m: polywoodRow ? fullSheetLengthM : null,
+      polywood_full_sheet_length_m: polywoodRow ? fullSheetLengthM : undefined,
       polywood_cut_confirmed: false,
     };
     updated.total = calcLineTotal(
@@ -1677,7 +1648,7 @@ export default function UniversalInvoiceForm({
       header: salesPayload,
       items: saleItems,
       payments,
-      docNo: salesPayload.doc_no,
+      docNo: salesPayload.doc_no ?? "",
       additionalExpenses,
       officialFields,
       mode,

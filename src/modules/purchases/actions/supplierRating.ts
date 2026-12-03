@@ -31,7 +31,6 @@ export async function rateSupplierDeliveryAction(input: {
       p_purchase_id: input.purchaseId,
       p_quality: quality,
       p_speed: speed,
-      p_notes: null,
     });
 
     if (error) {

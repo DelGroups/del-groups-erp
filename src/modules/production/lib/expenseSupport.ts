@@ -38,12 +38,6 @@ function isMasterEmployee(row: {
   );
 }
 
-function isExternalContractor(row: Record<string, unknown>): boolean {
-  const type = String(row.type || row.supplier_type || "").toLowerCase();
-  if (row.is_contractor === true) return true;
-  return type === "contractor" || type.includes("podrat");
-}
-
 export async function fetchActiveExpenseCategories(
   admin: DbClient
 ): Promise<ExpenseCategoryOption[]> {
@@ -62,11 +56,9 @@ export async function fetchProductionPartyOptions(
       .eq("status", "active")
       .order("full_name")
       .limit(250),
-    admin
-      .from("suppliers")
-      .select("id,full_name,company_name,type,is_contractor,supplier_type")
-      .order("full_name")
-      .limit(250),
+    // suppliers has no type / is_contractor / supplier_type columns: asking for them failed every
+    // time and the list came from a second query. Every supplier is a possible contractor.
+    admin.from("suppliers").select("id,full_name,company_name").order("full_name").limit(250),
   ]);
 
   let employees = (employeesRes.data || []) as {
@@ -86,15 +78,7 @@ export async function fetchProductionPartyOptions(
     employees = (fallback.data || []) as typeof employees;
   }
 
-  let suppliers = (suppliersRes.data || []) as Record<string, unknown>[];
-  if (suppliersRes.error) {
-    const fallback = await admin
-      .from("suppliers")
-      .select("id,full_name,company_name")
-      .order("full_name")
-      .limit(250);
-    suppliers = (fallback.data || []) as Record<string, unknown>[];
-  }
+  const suppliers = suppliersRes.data || [];
 
   const internalMasters = employees
     .filter(isMasterEmployee)
@@ -104,10 +88,7 @@ export async function fetchProductionPartyOptions(
       group: "internal" as const,
     }));
 
-  const contractorCandidates = suppliers.filter(isExternalContractor);
-  const externalRows = contractorCandidates.length ? contractorCandidates : suppliers;
-
-  const externalContractors = externalRows.map((row) => ({
+  const externalContractors = suppliers.map((row) => ({
     id: `supplier:${String(row.id)}`,
     label: String(row.company_name || row.full_name || "Podratçı"),
     group: "external" as const,

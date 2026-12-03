@@ -1,13 +1,13 @@
 export const PROCUREMENT_CONFIG_KEY = "procurement_config";
 
-export interface ProcurementConfig {
+export type ProcurementConfig = {
   auto_create_purchase_request: boolean;
   default_lead_time_days: number;
   critical_stock_notification: boolean;
   price_weight: number;
   quality_weight: number;
   delivery_speed_weight: number;
-}
+};
 
 export const DEFAULT_PROCUREMENT_CONFIG: ProcurementConfig = {
   auto_create_purchase_request: true,

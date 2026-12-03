@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorOf } from "../lib/actionError";
 import React, { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -119,7 +120,7 @@ export default function ProductionWorkflowModal({
     });
     setSaving(false);
     if (!result.success || !result.data) {
-      setError(result.error || "Saxlanmadı");
+      setError(actionErrorOf(result) || "Saxlanmadı");
       return;
     }
     onCompleted(result.data);
@@ -144,7 +145,7 @@ export default function ProductionWorkflowModal({
     });
     setSaving(false);
     if (!result.success || !result.data) {
-      setError(result.error || "Logistika saxlanmadı");
+      setError(actionErrorOf(result) || "Logistika saxlanmadı");
       return;
     }
     onCompleted(result.data);
@@ -163,7 +164,7 @@ export default function ProductionWorkflowModal({
     });
     setSaving(false);
     if (!result.success || !result.data) {
-      setError(result.error || "Ödəniş qeydə alınmadı");
+      setError(actionErrorOf(result) || "Ödəniş qeydə alınmadı");
       return;
     }
     onCompleted(result.data);
