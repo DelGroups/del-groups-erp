@@ -66,8 +66,8 @@ begin
     end if;
     n := n + 1;
   end loop;
-  -- 25 roles from COA-1 and 14 from COA-3; since COA-3 they point at the national chart.
-  if n <> 39 then raise exception 'FAIL expected 39 seeded roles, found %', n; end if;
+  -- 25 roles from COA-1, 14 from COA-3 and 3 from COA-5; since COA-3 they point at the national chart.
+  if n <> 42 then raise exception 'FAIL expected 42 seeded roles, found %', n; end if;
   if public.gl_account_code_for_role('cash') <> '221.00' or public.gl_account_code_for_role('ar_customers') <> '211.01'
      or public.gl_account_code_for_role('ap_suppliers') <> '531.01' or public.gl_account_code_for_role('owner_drawings') <> '217.01' then
     raise exception 'FAIL a role points at the wrong code';
@@ -110,7 +110,7 @@ declare
 begin
   perform pg_temp.as_user('00000000-0000-0000-c0a1-000000000005');
   execute 'set local role authenticated';
-  if (select count(*) from public.gl_account_roles) <> 39 then raise exception 'FAIL a logged-in user cannot read roles'; end if;
+  if (select count(*) from public.gl_account_roles) <> 42 then raise exception 'FAIL a logged-in user cannot read roles'; end if;
   update public.gl_account_roles set coa_id = other where role_key = 'cash';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL a non-finance user updated gl_account_roles'; end if;
@@ -202,11 +202,13 @@ end $$;
 
 -- 6: postings read their accounts from roles (COA-2, 20261210100000_coa_roles_wiring.sql) ----------
 -- Earlier tests in the suite re-apply older migrations (and with them older function versions), so
--- the COA-2 migration is applied again here (and COA-3 after it, which replaces the reports again);
+-- the COA-2 migration is applied again here (and COA-3 after it, which replaces the reports again,
+-- then COA-5, which adds the founder branch to post_owner_transaction);
 -- this also checks that both run twice without errors.
 set local client_min_messages = warning;
 \ir ../migrations/20261210100000_coa_roles_wiring.sql
 \ir ../migrations/20261211100000_coa_national_chart.sql
+\ir ../migrations/20261212100000_founder_1c_model.sql
 insert into public.accounts (id, code, name, type, balance) values
   ('00000000-0000-0000-c0a1-0000000000a1', 'COA1-K', 'COA1 Kassa', 'Cash', 0)
 on conflict (id) do nothing;

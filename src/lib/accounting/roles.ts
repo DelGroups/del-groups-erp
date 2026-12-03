@@ -55,6 +55,10 @@ export const GL_ROLES = [
   "cash_in_transit",
   "loan_to_owner",
   "sales_returns",
+  // COA-5 (supabase/migrations/20261212100000_founder_1c_model.sql): founder operations the 1C way.
+  "owner_capital_unpaid",
+  "owner_receivable",
+  "retained_earnings_prior",
 ] as const;
 
 export type GlRole = (typeof GL_ROLES)[number];

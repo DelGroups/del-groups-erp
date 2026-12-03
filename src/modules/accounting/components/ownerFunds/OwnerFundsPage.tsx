@@ -29,17 +29,21 @@ import {
 } from "@/lib/finance/ownerFunds";
 import { useGlRoleCodes } from "@/lib/accounting/useGlRoleCodes";
 import { cancelOwnerOperationAction, createOwnerOperationAction, fetchOwnerFundsAction, type OwnerBalance, type OwnerOperation } from "../../actions/ownerFunds";
+import FounderFundsBody, { type FounderLotsSlot } from "./FounderFundsBody";
 
 const KEY = ["owner-funds"] as const;
 
-/** OWN-1: owner / founder money (/finance/owner-funds): balances per owner, the operations, a new operation. */
-export default function OwnerFundsPage() {
+/**
+ * OWN-1: owner / founder money (/finance/owner-funds): balances per owner, the operations, a new operation.
+ * COA-5: with FOUNDER_1C on (founder1c), the founder operations the 1C way (FounderFundsBody).
+ */
+export default function OwnerFundsPage({ founder1c = false, lots }: { founder1c?: boolean; lots?: FounderLotsSlot }) {
   const { t } = useI18n();
   return (
     <PageLayout>
       <LookupScope className="flex flex-1 flex-col">
         <ToastProvider closeLabel={t("common.close")}>
-          <Body />
+          {founder1c ? <FounderFundsBody lots={lots} /> : <Body />}
         </ToastProvider>
       </LookupScope>
     </PageLayout>

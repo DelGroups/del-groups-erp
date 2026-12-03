@@ -7,9 +7,11 @@
 -- 20261105100000, which redefines _post_payment_lines without the partner tag): apply this
 -- migration first, so the test checks its functions whatever ran before on this database.
 \ir ../migrations/20261112100000_gl_partner_tags.sql
--- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart), then COA-5
+-- (post_owner_transaction with the founder branch): last.
 \ir ../migrations/20261210100000_coa_roles_wiring.sql
 \ir ../migrations/20261211100000_coa_national_chart.sql
+\ir ../migrations/20261212100000_founder_1c_model.sql
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0ed2-00000000000a', 'led2-a@example.test', '{"full_name": "Leyla Admin", "role_name": "Admin"}')
@@ -320,8 +322,10 @@ end $$;
 
 -- The migration runs twice without errors.
 \ir ../migrations/20261112100000_gl_partner_tags.sql
--- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
+-- COA-2 / COA-3 replace these functions again (accounts from roles, national chart), then COA-5
+-- (post_owner_transaction with the founder branch): last.
 \ir ../migrations/20261210100000_coa_roles_wiring.sql
 \ir ../migrations/20261211100000_coa_national_chart.sql
+\ir ../migrations/20261212100000_founder_1c_model.sql
 
 select 'ALL CHECKS PASSED';

@@ -285,6 +285,11 @@ select 'pending', '20261211100000_coa_national_chart: live chart moved to the na
               or to_regprocedure('public.coa_national_active()') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261212100000_founder_1c_model: founder operations the 1C way (COA-5)',
+       case when to_regclass('public.owner_transaction_lines') is null or to_regprocedure('public.founder_balances()') is null
+              or to_regprocedure('public._post_owner_transaction_1c(jsonb)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
