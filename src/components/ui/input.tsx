@@ -6,6 +6,8 @@ import { formControlClass, formControlErrorClass } from "@/components/ui/form-fi
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: boolean;
+  /** React 19: a ref is a plain prop and reaches the <input> through the spread. */
+  ref?: React.Ref<HTMLInputElement>;
 }
 
 export const FIELD_CLASS = formControlClass;
