@@ -7,6 +7,7 @@
 -- accounts, opening balances, sales, purchases, payments, expenses, imports, production, inventory
 -- count, founder transactions, two accounts the mapping table does not know, lines in a closed
 -- period), then:
+-- 1a. a move that would change the trial balance raises and leaves nothing;
 -- 1. runs the move; the trial balance is identical (per old account, mapped through the map and the
 --    cash split), P&L totals unchanged, snapshot diff 0;
 -- 2. the chart: every active posting account has a 3-digit national parent, none has a 4-digit code,
@@ -128,6 +129,43 @@ select (select count(*) from public.chart_of_accounts) as coa_rows,
        (select string_agg(role_key || coa_id, ',' order by role_key) from public.gl_account_roles) as roles,
        (select string_agg(id::text || COALESCE(coa_id::text, '-'), ',' order by id) from public.accounts) as links,
        (select string_agg(id::text || coa_id, ',' order by id) from public.journal_entry_lines) as lines;
+
+-- 1a. A move that changes the trial balance is refused and leaves nothing ---------------------------
+-- A test trigger adds 1 to the debit of each line the move re-points, so the "after" balances differ
+-- from the "before" ones. The move must raise its trial-balance error and commit nothing.
+create function public._coa3_test_skew() returns trigger language plpgsql as $f$
+begin
+  if new.coa_id is distinct from old.coa_id and new.debit > 0 then new.debit := new.debit + 1; end if;
+  return new;
+end $f$;
+create trigger _coa3_test_skew before update on public.journal_entry_lines
+  for each row execute function public._coa3_test_skew();
+do $$
+declare v_err text;
+begin
+  begin
+    perform public._coa_national_apply();
+    raise exception 'FAIL 1a: a move that changed the trial balance was kept';
+  exception when others then
+    v_err := sqlerrm;
+  end;
+  if v_err not like 'COA-3: the trial balance changed%' then raise exception 'FAIL 1a: wrong error: %', v_err; end if;
+end $$;
+drop trigger _coa3_test_skew on public.journal_entry_lines;
+drop function public._coa3_test_skew();
+do $$
+begin
+  if public.coa_national_active() then raise exception 'FAIL 1a: active after the refused move'; end if;
+  if exists (select 1 from public.coa_migration_runs where reverted_at is null and completed_at is null) then raise exception 'FAIL 1a: a run row was kept'; end if;
+  if exists (select 1 from public.chart_of_accounts where code = '221.00') then raise exception 'FAIL 1a: national rows were kept'; end if;
+  if (select string_agg(id::text || code || name || account_type || COALESCE(parent_id::text, '') || COALESCE(is_active::text, ''), ',' order by id) from public.chart_of_accounts) <> (select coa from t_start)
+     or (select string_agg(role_key || coa_id, ',' order by role_key) from public.gl_account_roles) <> (select roles from t_start)
+     or (select string_agg(id::text || COALESCE(coa_id::text, '-'), ',' order by id) from public.accounts) <> (select links from t_start)
+     or (select string_agg(id::text || coa_id, ',' order by id) from public.journal_entry_lines) <> (select lines from t_start) then
+    raise exception 'FAIL 1a: the refused move changed the chart, roles, links or lines';
+  end if;
+  if exists (select 1 from public.coa_migration_map where applied_at is not null and reason not like 'auto%') then raise exception 'FAIL 1a: map marked applied'; end if;
+end $$;
 
 -- 1. The move -------------------------------------------------------------------------------------
 do $$
