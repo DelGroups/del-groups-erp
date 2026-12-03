@@ -73,11 +73,14 @@ export async function fetchProfileDisplayNames(client: ProfileNamesClient, ids: 
   for (let i = 0; i < unique.length; i += CHUNK) {
     const part = unique.slice(i, i + CHUNK);
     const { data, error } = await client.rpc("profile_display_names", { p_ids: part });
-    if (!error) {
+    // The function answers only a signed-in user (auth.uid()); called with the service role it returns
+    // no rows at all, so then read profiles directly (the service role is not limited by row level security).
+    const noRows = !error && Array.isArray(data) && data.length === 0;
+    if (!error && !noRows) {
       for (const [id, name] of namesFromRows(data)) names.set(id, name);
       continue;
     }
-    if (!MISSING_FUNCTION.has(error.code ?? "")) continue;
+    if (error && !MISSING_FUNCTION.has(error.code ?? "")) continue;
     const fallback = await client.from("profiles").select("id, full_name").in("id", part);
     if (!fallback.error) for (const [id, name] of namesFromRows(fallback.data)) names.set(id, name);
   }

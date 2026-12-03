@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { motion, useReducedMotion } from "motion/react";
 import { Plus, Split, Trash2 } from "lucide-react";
-import { Button, Chip, Combobox, IconButton, type ComboOption } from "@/design-system/components";
+import { Button, Chip, Combobox, IconButton, useDesignScope, type ComboOption } from "@/design-system/components";
 import { motionPreset, panelVariants } from "@/design-system/motion";
 import { useI18n } from "@/i18n/I18nProvider";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
@@ -121,6 +121,8 @@ export function LotPicker({ productId, warehouseId, quantity, unit, value, onCha
   const today = bakuToday();
   const { lots, canManage, loading } = useProductLots(productId, warehouseId);
   const [splitOpen, setSplitOpen] = useState(false);
+  // Portal into the design scope: the panel's ds-* styles and tokens only exist under [data-ds].
+  const { portalContainer } = useDesignScope();
   // A single chosen lot always takes the whole line (it follows the quantity).
   const choice = followQuantity(value, quantity);
   const u = unit ?? "";
@@ -172,7 +174,7 @@ export function LotPicker({ productId, warehouseId, quantity, unit, value, onCha
         <Popover.Trigger asChild>
           <IconButton size="sm" label={t("lots.picker.split", { name: label })} icon={<Split className="h-3.5 w-3.5" aria-hidden />} disabled={disabled || loading || lots.length === 0} />
         </Popover.Trigger>
-        <Popover.Portal>
+        <Popover.Portal container={portalContainer ?? undefined}>
           <Popover.Content align="end" sideOffset={6} collisionPadding={12} className="z-50">
             <LotSplitPanel
               lots={lots}

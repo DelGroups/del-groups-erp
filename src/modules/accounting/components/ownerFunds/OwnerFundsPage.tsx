@@ -421,7 +421,7 @@ function OperationDrawer({ op, canManage, onClose, onChanged }: { op: OwnerOpera
         footer={
           <>
             <Button variant="secondary" onClick={() => setAsking(false)} disabled={busy}>
-              {t("common.cancel")}
+              {t("common.close")}
             </Button>
             <Button variant="danger" icon={Ban} onClick={() => void cancel()} loading={busy}>
               {g("cancel")}
