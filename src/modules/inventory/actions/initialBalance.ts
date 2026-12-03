@@ -650,7 +650,7 @@ export async function unpostInitialBalanceDocumentAction(
     const admin = await createSupabaseAdminClient();
     const { data, error } = await admin.rpc("unpost_inventory_initial_balance", {
       p_document_id: documentId,
-      p_reason: reason?.trim() || null,
+      p_reason: reason?.trim() || undefined,
       p_actor: user.id,
     });
 

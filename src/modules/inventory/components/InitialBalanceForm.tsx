@@ -261,7 +261,7 @@ export default function InitialBalanceForm({
     const result = await saveInitialBalanceDraftAction(payload);
     setSaving(false);
     if (!result.success || !result.data) {
-      showError(formatRpcError(result.error, t) || t("common.error"));
+      showError(formatRpcError(result.success ? null : result.error, t) || t("common.error"));
       return;
     }
     setDocumentId(result.data.id);
@@ -275,7 +275,7 @@ export default function InitialBalanceForm({
     const saveResult = await saveInitialBalanceDraftAction(buildPayload());
     if (!saveResult.success || !saveResult.data) {
       setPosting(false);
-      showError(formatRpcError(saveResult.error, t) || t("common.error"));
+      showError(formatRpcError(saveResult.success ? null : saveResult.error, t) || t("common.error"));
       return;
     }
     setDocumentId(saveResult.data.id);

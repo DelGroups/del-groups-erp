@@ -57,8 +57,9 @@ export default function WarehousesPage() {
       is_default: false,
     };
 
-    const isEdit = Boolean(editingWarehouseId);
-    const { data, error } = isEdit
+    const editingId = editingWarehouseId;
+    const isEdit = Boolean(editingId);
+    const { data, error } = editingId
       ? await supabase
           .from("warehouses")
           .update({
@@ -66,7 +67,7 @@ export default function WarehousesPage() {
             name: newWh.name,
             location: newWh.location,
           })
-          .eq("id", editingWarehouseId)
+          .eq("id", editingId)
           .select("*")
           .single()
       : await supabase.from("warehouses").insert([newWh]).select("*").single();
@@ -101,7 +102,7 @@ export default function WarehousesPage() {
   };
 
   const totalStockValuation = products.reduce(
-    (sum, p) => sum + (p.stock * p.buy_price),
+    (sum, p) => sum + (p.stock ?? 0) * (p.buy_price ?? 0),
     0
   );
 

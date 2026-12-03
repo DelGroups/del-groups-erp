@@ -3,22 +3,22 @@ export const CRM_CONFIG_KEY = "crm_config";
 export const CRM_STAGE_KINDS = ["open", "proposal", "won", "lost"] as const;
 export type CrmStageKind = (typeof CRM_STAGE_KINDS)[number];
 
-export interface CrmPipelineStage {
+export type CrmPipelineStage = {
   id: string;
   label: string;
   color: string;
   kind: CrmStageKind;
   locked: boolean;
-}
+};
 
-export interface CrmConfig {
+export type CrmConfig = {
   quote_prefix: string;
   default_validity_days: number;
   terms_and_conditions: string;
   show_bank_details_on_quote: boolean;
   company_seal_signature_url: string | null;
   stages: CrmPipelineStage[];
-}
+};
 
 export const DEFAULT_CRM_STAGES: CrmPipelineStage[] = [
   { id: "LEAD", label: "Lead", color: "#38bdf8", kind: "open", locked: false },

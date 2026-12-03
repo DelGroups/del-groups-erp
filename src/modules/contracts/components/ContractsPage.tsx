@@ -428,7 +428,7 @@ export default function ContractsPageClient() {
   };
 
   return (
-    <PageLayout title={t("official.contractsPageTitle")}>
+    <PageLayout>
       <div className="space-y-4">
         <ContractStatsCards contracts={contracts} />
 

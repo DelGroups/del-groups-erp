@@ -92,7 +92,8 @@ async function updateSlipStatus(
     }
 
     const slip = mapRow(data as Record<string, unknown>);
-    if (slip.source_document_id && slip.source_type && slip.source_type !== "writeoff") {
+    // Only sales and purchases carry a slip status (production and write-off slips have no document column).
+    if (slip.source_document_id && (slip.source_type === "sale" || slip.source_type === "purchase")) {
       try {
         const admin = await createSupabaseAdminClient();
         await syncDocumentSlipStatus(

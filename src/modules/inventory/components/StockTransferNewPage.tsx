@@ -293,7 +293,7 @@ export default function StockTransferNewPage() {
   return (
     <PageLayout>
       <ERPPage
-        title={t("stockTransfer.pageTitle")}
+        pageTitle={t("stockTransfer.pageTitle")}
         subtitle={t("stockTransfer.pageDescription")}
       >
         <div className="space-y-4">
