@@ -105,10 +105,15 @@ export async function fetchProfileQueryRow(
   let lastError: string | null = null;
 
   for (const fields of PROFILE_SELECT_ATTEMPTS) {
-    const { data, error } = await client.from("profiles").select(fields).eq("id", userId).maybeSingle();
+    const { data, error } = await client
+      .from("profiles")
+      .select(fields)
+      .eq("id", userId)
+      .maybeSingle()
+      .overrideTypes<ProfileQueryRow, { merge: false }>();
 
     if (!error && data) {
-      const hydrated = await hydrateProfileRole(client, data as ProfileQueryRow);
+      const hydrated = await hydrateProfileRole(client, data);
       return { row: hydrated, error: null };
     }
 
@@ -135,13 +140,15 @@ export async function fetchAllProfiles(
   let lastError: string | null = null;
 
   for (const fields of PROFILE_SELECT_ATTEMPTS) {
-    const { data, error } = await client.from("profiles").select(fields).order("created_at", {
-      ascending: true,
-    });
+    const { data, error } = await client
+      .from("profiles")
+      .select(fields)
+      .order("created_at", { ascending: true })
+      .overrideTypes<ProfileQueryRow[], { merge: false }>();
 
     if (!error && data) {
       const rows: ProfileQueryRow[] = [];
-      for (const row of data as ProfileQueryRow[]) {
+      for (const row of data) {
         rows.push(await hydrateProfileRole(client, row));
       }
       return rows.map(toUserProfile);
@@ -158,11 +165,13 @@ export async function fetchRoles(client: SupabaseClient<Database>): Promise<Role
   const attempts = ["*", "id, name, description, permissions, scopes, is_system, created_at"];
 
   for (const fields of attempts) {
-    const { data, error } = await client.from("roles").select(fields).order("created_at", {
-      ascending: true,
-    });
+    const { data, error } = await client
+      .from("roles")
+      .select(fields)
+      .order("created_at", { ascending: true })
+      .overrideTypes<Record<string, unknown>[], { merge: false }>();
     if (!error && data) {
-      return (data as Record<string, unknown>[]).map(normalizeRole);
+      return data.map(normalizeRole);
     }
     if (!isSchemaColumnError(error?.message)) {
       throw new Error(error?.message || "Failed to load roles");

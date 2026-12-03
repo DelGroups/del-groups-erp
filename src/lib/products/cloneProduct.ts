@@ -1,6 +1,6 @@
 import type { Product } from "@/types/database.types";
 
-export type ProductClonePrefill = Omit<Product, "id" | "created_at" | "image_url">;
+export type ProductClonePrefill = Omit<Product, "id" | "created_at">;
 
 export function buildProductClonePrefill(source: Product): ProductClonePrefill {
   const { id: _id, created_at: _createdAt, image_url: _imageUrl, ...rest } = source;

@@ -73,7 +73,7 @@ export async function reconcileCustomerArBalances(
   customerId?: string | null
 ): Promise<CustomerArReconcileResult> {
   const { data, error } = await supabase.rpc("reconcile_customer_ar_balances", {
-    p_customer_id: customerId || null,
+    p_customer_id: customerId || undefined,
   });
 
   if (error) {

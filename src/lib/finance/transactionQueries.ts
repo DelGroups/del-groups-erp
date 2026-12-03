@@ -53,9 +53,9 @@ export async function fetchTransactionsRaw(
       query = query.eq("unified_type", filter.type);
     }
 
-    const { data, error } = await query;
+    const { data, error } = await query.overrideTypes<Record<string, unknown>[], { merge: false }>();
     if (!error) {
-      let rows = (data || []) as Record<string, unknown>[];
+      let rows = data || [];
       if (filter?.type && !fields.includes("unified_type")) {
         rows = rows.filter((row) => mapUnifiedLedgerRow(row).type === filter.type);
       }

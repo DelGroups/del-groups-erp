@@ -25,7 +25,7 @@ export function filterProducts(
 }
 
 export function getUniqueCategories(products: Product[]): string[] {
-  return [...new Set(products.map((p) => p.category).filter(Boolean))].sort();
+  return [...new Set(products.map((p) => p.category || "").filter(Boolean))].sort();
 }
 
 export function getUniqueSubcategories(products: Product[]): string[] {

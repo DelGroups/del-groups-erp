@@ -183,7 +183,7 @@ export function formatBulkImportPricePair(piece: string, meter: string): string 
 export function validateBulkImportRow(
   row: Omit<
     BulkImportRow,
-    "errors" | "isValid" | "rowNumber" | "is_dimensional" | "unit" | "stock_mode"
+    "errors" | "isValid" | "is_dimensional" | "unit" | "stock_mode"
   >,
   seenCodes: Set<string>
 ): BulkImportRow {

@@ -6,6 +6,7 @@ import {
 } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import type { ProductBomInput } from "@/lib/products/bom";
+import { compositeProductCode } from "@/lib/products/modularRoles";
 
 export async function saveProductBomAction(
   parentProductId: string,
@@ -283,10 +284,10 @@ export async function resolveConfiguratorKitAction(
 
     const seatName = String(seat.name || "").trim();
     const baseName = String(base.name || "").trim();
-    const seatCode = String(seat.code || "").trim();
-    const baseCode = String(base.code || "").trim();
     const name = `${seatName} ${baseName}`.trim();
-    const code = seatCode && baseCode ? `${seatCode}-${baseCode}` : seatCode || baseCode || null;
+    // products.code is NOT NULL: without a code the insert used to fail with a raw database error.
+    const code = compositeProductCode(String(seat.code || ""), String(base.code || ""));
+    if (!code) return { success: false, error: "Komponent məhsulların kodu yoxdur" };
     const sellPrice =
       (Number(seat.sell_price) || 0) + (Number(base.sell_price) || 0);
     const buyPrice = (Number(seat.buy_price) || 0) + (Number(base.buy_price) || 0);

@@ -108,7 +108,8 @@ export function groupExpenseCategoriesForSelect(rows: ExpenseCategoryOption[]): 
     }
   }
 
-  const groups = Array.from(parents.entries()).map(([parentId, value]) => ({
+  const groups: Array<{ parentId: string | null; parentName: string; items: ExpenseCategoryOption[] }> =
+    Array.from(parents.entries()).map(([parentId, value]) => ({
     parentId,
     parentName: value.parentName,
     items: value.items,
@@ -140,10 +141,10 @@ export async function fetchFinancialCategoryRows(
       query = query.eq("is_active", true);
     }
 
-    const { data, error } = await query;
+    const { data, error } = await query.overrideTypes<Record<string, unknown>[], { merge: false }>();
     if (!error) {
       return {
-        rows: ((data || []) as Record<string, unknown>[]).map(mapFinancialCategoryRow),
+        rows: (data || []).map(mapFinancialCategoryRow),
         error: null,
       };
     }

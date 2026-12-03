@@ -4,9 +4,19 @@ type AdminClient = Awaited<ReturnType<typeof createSupabaseAdminClient>>;
 
 export type DeleteProductServiceResult = { success: boolean; error?: string };
 
+/** Tables whose rows point at a product through product_id and go with it. */
+const PURGE_TABLES = [
+  "stock_transfer_items",
+  "stock_movements",
+  "warehouse_stocks",
+  "inventory_initial_balance_items",
+  "purchase_requests",
+  "consignment_inventory",
+] as const;
+
 async function deleteByProductId(
   admin: AdminClient,
-  table: string,
+  table: (typeof PURGE_TABLES)[number],
   productId: string
 ): Promise<DeleteProductServiceResult> {
   const { error } = await admin.from(table).delete().eq("product_id", productId);
@@ -67,18 +77,9 @@ export async function purgeProductDependencies(
     };
   }
 
-  const purgeTables = [
-    "stock_transfer_items",
-    "stock_movements",
-    "warehouse_stocks",
-    "inventory_audit_items",
-    "inventory_initial_balance_items",
-    "purchase_requests",
-    "consignment_inventory",
-    "warehouse_slip_items",
-  ];
-
-  for (const table of purgeTables) {
+  // inventory_audit_items (dropped by 20260924140000_inventory_counts) and warehouse_slip_items
+  // (never created) used to be listed too; their "does not exist" errors were ignored.
+  for (const table of PURGE_TABLES) {
     const result = await deleteByProductId(admin, table, productId);
     if (!result.success) return result;
   }

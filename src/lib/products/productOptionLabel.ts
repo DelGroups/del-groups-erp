@@ -7,7 +7,7 @@ export type ProductStockHint = {
 };
 
 export function productCode(product: Product): string {
-  return (product.code || product.sku || "").trim();
+  return (product.code || "").trim();
 }
 
 export function formatProductDropdownLabel(

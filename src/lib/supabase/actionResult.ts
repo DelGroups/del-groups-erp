@@ -12,7 +12,7 @@ export function actionFail(error: string): { success: false; error: string } {
   return { success: false, error };
 }
 
-export function catchActionError(err: unknown, fallback = "Failed"): ActionResult {
+export function catchActionError(err: unknown, fallback = "Failed"): { success: false; error: string } {
   if (err instanceof ActionAuthError) return { success: false, error: err.message };
   return { success: false, error: err instanceof Error ? err.message : fallback };
 }
