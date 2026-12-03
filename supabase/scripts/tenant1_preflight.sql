@@ -86,7 +86,9 @@ select 'pending', '20261017110000_inventory_count_start_all_category_products: c
        ) then 'yes' else 'no' end
 union all
 select 'pending', '20261017120000_invoice_payment_date: function (invoice payments keep the chosen date)',
-       case when to_regprocedure('public.apply_invoice_payment_date(uuid,uuid,date)') is null then 'missing' else 'present' end
+       -- The payment event reads payment_date (apply_invoice_payment_date, also added there, is
+       -- removed again by 20261208110000).
+       case when coalesce(pg_get_functiondef(to_regprocedure('public.process_invoice_payment_event(jsonb)')), '') like '%payment_date%' then 'present' else 'missing' end
 union all
 select 'pending', '20261024100000_calendar: tables (calendar of the new UI)',
        case when to_regclass('public.calendar_events') is null or to_regclass('public.calendar_attendees') is null
@@ -257,6 +259,16 @@ select 'pending', '20261205100000_revoke_anon_function_execute: no function in p
 union all
 select 'pending', '20261207100000_payroll_rate_sets: dated payroll rate sets, medical insurance on payrolls (PAY-FIX-1)',
        case when to_regclass('public.payroll_rate_sets') is null or to_regprocedure('public.payroll_calc(numeric, jsonb)') is null then 'missing' else 'present' end
+union all
+select 'pending', '20261208100000_function_permission_checks: writer functions check the caller or are closed to logged-in users (SEC-2)',
+       case when to_regprocedure('public._require_any_permission(text[])') is null
+              or has_function_privilege('authenticated', to_regprocedure('public.stock_move(uuid,uuid,numeric,boolean)'), 'EXECUTE')
+            then 'missing' else 'present' end
+union all
+select 'pending', '20261208110000_drop_unused_functions: unused old sale, purchase and payment functions removed (SEC-2, Del approves the list)',
+       case when to_regprocedure('public.void_sale_atomic(uuid,text)') is not null
+              or to_regprocedure('public.post_sale(uuid,uuid,uuid,uuid,jsonb,numeric,text)') is not null
+            then 'missing' else 'present' end
 union all
 select 'data', 'rows in ' || name, n::text from counted
 union all

@@ -162,13 +162,3 @@ export async function processMixedDimensionalSaleRpc(
   return { ok: true, data: parsed };
 }
 
-/** Reverses a previously-applied dimensional cut (used when voiding a sale). */
-export async function rollbackMixedDimensionalSaleRpc(
-  saleItemId: string
-): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await supabase.rpc("rollback_mixed_dimensional_sale", {
-    p_sale_item_id: saleItemId,
-  });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
-}

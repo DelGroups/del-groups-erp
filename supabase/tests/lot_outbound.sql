@@ -168,8 +168,9 @@ begin
   end if;
   perform pg_temp.assert_match('sale chosen');
 
-  -- Void: back to the chosen lots.
-  perform public.void_sale_atomic(v_sale, 'L3 void');
+  -- Cancel: back to the chosen lots (cancel_sales_invoice_atomic; the old void_sale_atomic is
+  -- dropped by 20261208110000).
+  perform public.cancel_sales_invoice_atomic(v_sale, 'L3 void');
   if pg_temp.bal('L3-A-1', 1) <> 5 or pg_temp.bal('L3-A-2', 1) <> 5 then raise exception 'FAIL void lots: % %', pg_temp.bal('L3-A-1', 1), pg_temp.bal('L3-A-2', 1); end if;
   perform pg_temp.assert_match('sale void');
 
