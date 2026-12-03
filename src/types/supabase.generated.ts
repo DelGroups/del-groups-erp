@@ -9594,6 +9594,77 @@ export type Database = {
           },
         ]
       }
+      vat_settlements: {
+        Row: {
+          account_id: string | null
+          amount: number
+          cancel_journal_entry_id: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          created_by: string | null
+          doc_date: string
+          doc_no: string
+          id: string
+          idempotency_key: string | null
+          journal_entry_id: string | null
+          kind: string
+          notes: string | null
+          period_month: string
+          status: string
+          tx_id: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          amount: number
+          cancel_journal_entry_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          doc_date: string
+          doc_no: string
+          id?: string
+          idempotency_key?: string | null
+          journal_entry_id?: string | null
+          kind: string
+          notes?: string | null
+          period_month: string
+          status?: string
+          tx_id?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          cancel_journal_entry_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          doc_date?: string
+          doc_no?: string
+          id?: string
+          idempotency_key?: string | null
+          journal_entry_id?: string | null
+          kind?: string
+          notes?: string | null
+          period_month?: string
+          status?: string
+          tx_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vat_settlements_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       view_favorites: {
         Row: {
           created_at: string
@@ -10701,6 +10772,19 @@ export type Database = {
         Args: { p_sale_id: string; p_total: number }
         Returns: number
       }
+      _vat_month_rows: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          input_vat: number
+          month: string
+          offsets: number
+          open_payable: number
+          open_receivable: number
+          output_vat: number
+          paid_to_budget: number
+        }[]
+      }
+      _vat_settlement_check: { Args: never; Returns: undefined }
       add_import_cost: {
         Args: {
           p_cost: Json
@@ -12655,6 +12739,24 @@ export type Database = {
           output_gap: number
         }[]
       }
+      vat_month_summary: {
+        Args: { p_from?: string; p_to?: string }
+        Returns: {
+          input_vat: number
+          month: string
+          offsets: number
+          open_payable: number
+          open_receivable: number
+          output_vat: number
+          paid_to_budget: number
+        }[]
+      }
+      vat_settlement_cancel: {
+        Args: { p_id: string; p_reason: string }
+        Returns: Json
+      }
+      vat_settlement_post: { Args: { p_payload: Json }; Returns: Json }
+      vat_settlement_preview: { Args: { p_month: string }; Returns: Json }
     }
     Enums: {
       slip_status: "pending" | "approved" | "rejected"
