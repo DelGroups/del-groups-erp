@@ -16,10 +16,12 @@ export async function fetchFinancialReport(filters: ReportFilters): Promise<Fina
     const result = await supabase
       .from("transactions")
       .select(fields)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      // One of several select strings (the accounts embed differs per schema): typed by hand.
+      .overrideTypes<Record<string, unknown>[], { merge: false }>();
 
     if (!result.error) {
-      data = (result.data || []) as Record<string, unknown>[];
+      data = result.data || [];
       break;
     }
 

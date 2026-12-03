@@ -49,8 +49,8 @@ export async function fetchGlFinancialReportsAction(
       admin.rpc("get_gl_general_ledger", {
         p_start_date: query.startDate,
         p_end_date: query.endDate,
-        p_account_id: query.accountId || null,
-        p_partner_id: query.partnerId || null,
+        p_account_id: query.accountId || undefined,
+        p_partner_id: query.partnerId || undefined,
         p_limit: limit,
         p_offset: offset,
       }),

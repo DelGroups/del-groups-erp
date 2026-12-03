@@ -50,11 +50,14 @@ export default function LegacyCommissionRulesPage() {
     if (!categoryName.trim() || commissionPercentage.trim() === "") return;
 
     setSaving(true);
+    const percentage = parseFloat(commissionPercentage) || 0;
     const payload = {
       category_name: categoryName.trim(),
       min_sales: parseFloat(minSales) || 0,
       max_sales: parseNullableMaxSales(maxSales),
-      commission_percentage: parseFloat(commissionPercentage) || 0,
+      commission_percentage: percentage,
+      // NOT NULL legacy column with no default: without it every new rule failed to save.
+      commission_rate: percentage,
     };
 
     const { error } = await supabase.from("commission_rules").insert([payload]);

@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import {
   preflightMessage,
   validateDocumentPaymentPreflight,
+  type PreflightIssue,
 } from "@/lib/forms/documentPreflight";
 import {
   assertPaymentAccountId,
@@ -148,19 +149,16 @@ export default function DocumentPaymentModal({
     totalAmount,
   ]);
 
-  const paymentPreflightIssue = useMemo(() => {
-    if (useSplitTreasury && canSplitTreasury) {
-      if (numericAmount <= 0) return "amount_required" as const;
-      if (numericAmount > remainingAmount + 0.001) return "amount_exceeds_remaining" as const;
-      if (!accountId) return "account_required" as const;
-      if (!vatAccountId) return "vat_account_required" as const;
-      return null;
-    }
-    return validateDocumentPaymentPreflight({
+  const paymentPreflightIssue = useMemo((): PreflightIssue | null => {
+    // Same checks in both modes (amount, remaining, account); a split payment also needs the VAT account.
+    const issue = validateDocumentPaymentPreflight({
       amount: numericAmount,
       remainingAmount,
       accountId,
     });
+    if (issue) return issue;
+    if (useSplitTreasury && canSplitTreasury && !vatAccountId) return { key: "official.vatAccountRequired" };
+    return null;
   }, [
     accountId,
     canSplitTreasury,
@@ -175,9 +173,7 @@ export default function DocumentPaymentModal({
   const paymentDateIssue = validatePaymentDate(paymentDate, today, minDate);
 
   const paymentPreflightHint = paymentPreflightIssue
-    ? paymentPreflightIssue === "vat_account_required"
-      ? t("official.vatAccountRequired")
-      : preflightMessage(t, paymentPreflightIssue)
+    ? preflightMessage(t, paymentPreflightIssue)
     : paymentDateIssue
       ? paymentDateIssue === "date_in_future"
         ? t("modals.payment.futureDate")

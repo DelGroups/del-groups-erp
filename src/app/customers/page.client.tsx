@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import type { Customer, PriceTier } from "@/types/database.types";
 import type { EntityType } from "@/lib/customers/entityType";
 import { entityTypeLabel } from "@/lib/customers/entityType";
+import { customerFromRow } from "@/lib/customers/customerRow";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import {
@@ -80,7 +81,7 @@ export default function CustomersPage() {
     if (error) {
       console.error("Xəta baş verdi:", error.message);
     } else {
-      setCustomers(data || []);
+      setCustomers((data || []).map(customerFromRow));
     }
     setLoading(false);
   };
@@ -682,7 +683,7 @@ export default function CustomersPage() {
       )}
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
-        itemName={deleteTarget?.full_name}
+        itemName={deleteTarget?.full_name ?? undefined}
         loading={deleting}
         onConfirm={() => void handleDeleteCustomer()}
         onCancel={() => setDeleteTarget(null)}

@@ -20,7 +20,6 @@ function productMatches(p: Product, query: string) {
   return (
     (p.name || "").toLowerCase().includes(q) ||
     (p.code || "").toLowerCase().includes(q) ||
-    (p.sku || "").toLowerCase().includes(q) ||
     (p.barcode || "").toLowerCase().includes(q)
   );
 }

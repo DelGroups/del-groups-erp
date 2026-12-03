@@ -86,6 +86,13 @@ function azFormatter(input: Options): DateFormatter {
 }
 
 /** Drop-in for `new Intl.DateTimeFormat(locale, options)` (only `.format` is supported). */
+/** Hour (0-23), minute and second of a moment in a time zone. */
+export function zonedTimeParts(date: Date | number, timeZone: string): { hour: number; minute: number; second: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return { hour: get("hour"), minute: get("minute"), second: get("second") };
+}
+
 export function dateFormat(locale: string | undefined, options: Options = {}): DateFormatter {
   if (isAz(locale)) return azFormatter(options);
   return new Intl.DateTimeFormat(locale, options);

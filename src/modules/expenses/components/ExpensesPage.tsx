@@ -427,6 +427,7 @@ export default function ExpensesPage() {
   const rowActions = (r: ExpenseDocument) => {
     const isOpen = r.status === "draft" || r.status === "submitted";
     const byEmployee = r.payment_mode === "employee";
+    const cancelled = r.status === "cancelled";
     return (
       <>
         <TableRowActionsMenu

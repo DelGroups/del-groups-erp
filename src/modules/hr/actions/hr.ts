@@ -10,6 +10,8 @@ import {
 import { clampString, isValidUuid } from "@/lib/auth/validate";
 import type { EmployeeInsert, LeaveStatus, LeaveType } from "@/types/database.types";
 import { calcLeaveDays, EMPLOYEE_DEPARTMENTS, toEmployeeDbRow } from "@/types/database.types";
+import type { TablesUpdate } from "@/types/supabase.generated";
+import { toJson } from "@/lib/supabase/json";
 
 export async function createEmployeeLeaveAction(payload: {
   employeeId: string;
@@ -145,7 +147,7 @@ export async function updateEmployeeAction(
     await requirePermissionAction("can_manage_hr");
     if (!isValidUuid(id)) return { success: false, error: "İşçi tapılmadı" };
 
-    const patch: Record<string, unknown> = {};
+    const patch: TablesUpdate<"employees"> = {};
 
     if (payload.employee_code != null) {
       const employeeCode = payload.employee_code.trim();
@@ -177,7 +179,7 @@ export async function updateEmployeeAction(
       patch.emergency_phone = payload.emergency_phone?.trim() || null;
     }
     if (payload.documents_json !== undefined) {
-      patch.documents_json = payload.documents_json ?? {};
+      patch.documents_json = toJson(payload.documents_json ?? {});
     }
 
     const admin = await createSupabaseAdminClient();

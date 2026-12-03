@@ -40,7 +40,7 @@ import { WidgetFrame, WidgetState } from "../WidgetFrame";
 import { useWidgetData } from "../useWidgetData";
 import { useFigures } from "./format";
 import { frameProps, type WidgetProps } from "./types";
-import { dateFormat } from "@/lib/dates/localeDate";
+import { dateFormat, zonedTimeParts } from "@/lib/dates/localeDate";
 
 /** The current time, ticking once a second (or a minute when only minutes are shown). */
 function useNow(stepMs = 1000) {
@@ -86,11 +86,7 @@ export function ClockWidget(props: WidgetProps) {
   const timeZone = props.placement.settings?.timeZone || HOME_TIME_ZONE;
   const analogue = props.placement.settings?.face === "analogue";
   const now = useNow(1000);
-  const parts = dateFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const h = get("hour");
-  const m = get("minute");
-  const s = get("second");
+  const { hour: h, minute: m, second: s } = zonedTimeParts(now, timeZone);
   const time = dateFormat(locale, { timeZone, hour: "2-digit", minute: "2-digit" }).format(now);
   const date = dateFormat(locale, { timeZone, weekday: "short", day: "numeric", month: "short" }).format(now);
   const big = props.placement.size === "M";

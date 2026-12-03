@@ -41,13 +41,12 @@ function productMatchesQuery(product: Product, query: string): boolean {
   return (
     (product.name || "").toLowerCase().includes(q) ||
     (product.code || "").toLowerCase().includes(q) ||
-    (product.sku || "").toLowerCase().includes(q) ||
     (product.barcode || "").toLowerCase().includes(q)
   );
 }
 
 function productPrice(product: Product): number {
-  return Number(product.sell_price ?? product.sale_price ?? product.price) || 0;
+  return Number(product.sell_price) || 0;
 }
 
 function QuantityStepper({
@@ -356,8 +355,8 @@ export default function InvoiceProductSelectorModal({
       return;
     }
 
-    const resolvedProduct = {
-      ...(result.product as Product),
+    const resolvedProduct: Product = {
+      ...result.product,
       stock: result.stock ?? 0,
       is_composite: true,
     };

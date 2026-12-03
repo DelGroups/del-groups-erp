@@ -51,7 +51,7 @@ export default function CashBankPage() {
     setLoading(true);
     const result = await fetchAccountLedgerBalancesAction();
     if (!result.success || !result.data) {
-      showError(result.error || t("common.error"));
+      showError((!result.success && result.error) || t("common.error"));
       setAccounts([]);
     } else {
       setAccounts(result.data.accounts);

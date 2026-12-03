@@ -5,6 +5,7 @@ import {
   requirePermissionAction,
 } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import type { Tables } from "@/types/supabase.generated";
 import type { ProductBomInput } from "@/lib/products/bom";
 import { compositeProductCode } from "@/lib/products/modularRoles";
 
@@ -220,7 +221,7 @@ export async function resolveConfiguratorKitAction(
   baseId: string
 ): Promise<{
   success: boolean;
-  product?: Record<string, unknown>;
+  product?: Tables<"products">;
   stock?: number;
   created?: boolean;
   error?: string;
