@@ -5,9 +5,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, Calculator, Plus } from "lucide-react";
 import { useToast } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
-import { useTaxPayrollConfig } from "@/hooks/useTaxPayrollConfig";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { payrollRunToBreakdown } from "@/lib/tax/azPayroll";
+import { azRulesFor, rateHintParams } from "@/lib/tax/payrollRules";
 import type { PayrollRun } from "@/types/database.types";
 import type { EmployeesPageTabProps } from "@/modules/hr";
 import { EngineScreen, FormView, invalidateModel, useFormatter, useViewAccess, ViewToastScope, type FormAction, type ViewData } from "@/views";
@@ -36,7 +36,6 @@ function PayrollEngineTabBody({ accounts, canManageHr, header }: EmployeesPageTa
   const { t } = useI18n();
   const { toast } = useToast();
   const client = useQueryClient();
-  const { config: taxConfig } = useTaxPayrollConfig();
   const access = useViewAccess(PAYROLL);
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -95,7 +94,7 @@ function PayrollEngineTabBody({ accounts, canManageHr, header }: EmployeesPageTa
           <>
             {header}
             <p className="rounded-[var(--ds-radius-md)] p-3 text-[length:var(--ds-text-xs)]" style={{ background: "var(--ds-warning-soft)" }}>
-              {t("employees.payroll.ratesHint", { dsmfEmployee: taxConfig.dsmf_employee_rate, dsmfEmployer: taxConfig.dsmf_employer_rate, its: taxConfig.its_rate, limit: taxConfig.non_taxable_salary_limit })}
+              {t("employees.payroll.ratesHint", rateHintParams(azRulesFor(year, month)))}
             </p>
           </>
         }
@@ -133,7 +132,6 @@ function PayrollEngineTabBody({ accounts, canManageHr, header }: EmployeesPageTa
           <PayrollRecordView
             record={r}
             run={(runs.data ?? []).find((x) => x.id === r.id) ?? null}
-            taxConfig={taxConfig}
             canPay={canManageHr}
             onPay={(run) => {
               close();
@@ -147,7 +145,7 @@ function PayrollEngineTabBody({ accounts, canManageHr, header }: EmployeesPageTa
   );
 }
 
-function PayrollRecordView({ record, run, taxConfig, canPay, onPay }: { record: PayrollRecord; run: PayrollRun | null; taxConfig: ReturnType<typeof useTaxPayrollConfig>["config"]; canPay: boolean; onPay: (run: PayrollRun) => void }) {
+function PayrollRecordView({ record, run, canPay, onPay }: { record: PayrollRecord; run: PayrollRun | null; canPay: boolean; onPay: (run: PayrollRun) => void }) {
   const { t } = useI18n();
   const fmt = useFormatter();
   const actions: FormAction[] = run && canPay && canPayRun(record) ? [{ key: "pay", label: t("employees.payroll.confirmPay"), primary: true, icon: <Banknote className="h-4 w-4" aria-hidden />, onClick: () => onPay(run) }] : [];
@@ -160,7 +158,7 @@ function PayrollRecordView({ record, run, taxConfig, canPay, onPay }: { record: 
       actions={actions}
       extraTabs={
         run
-          ? [{ key: "tax", label: t("payroll.engine.taxBreakdown"), content: <PayrollTaxBreakdown breakdown={payrollRunToBreakdown(run, taxConfig)} advancesDeducted={run.advances_deducted} otherDeductions={run.other_deductions} /> }]
+          ? [{ key: "tax", label: t("payroll.engine.taxBreakdown"), content: <PayrollTaxBreakdown breakdown={payrollRunToBreakdown(run)} advancesDeducted={run.advances_deducted} otherDeductions={run.other_deductions} /> }]
           : []
       }
     />

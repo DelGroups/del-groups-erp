@@ -1570,11 +1570,12 @@ export const azMessages = {
       gross: "Brüt Maaş",
       dsmf: "DSMF",
       its: "İTŞ",
+      medical: "Tibbi sığorta",
       incomeTax: "Gəlir vergisi",
       otherDeductions: "Digər tutulmalar",
       netSalary: "Xalis Maaş",
       ratesHint:
-        "DSMF işçi {dsmfEmployee}% (ilk 200 AZN) + 10%; işəgötürən {dsmfEmployer}% / 15% / 11%. İTŞ {its}% + {its}%. Gəlir vergisi azad həddi {limit} AZN.",
+        "DSMF işçi {dsmfEmployee}% (ilk 200 AZN) + 10%; işəgötürən {dsmfEmployer}% / 15% / 11%. İTŞ {its}% + {its}%. Tibbi sığorta {medical}% + {medical}% ({medicalBand} AZN-ə qədər), üstü {medicalHigh}% + {medicalHigh}%. Gəlir vergisi brütdən {limit} AZN çıxılmaqla (brüt {pitBand} AZN-ə qədər olduqda).",
     },
     advance: {
       newTitle: "Yeni avans",
@@ -4463,7 +4464,7 @@ export const azMessages = {
     exportFormat: "e-Qaimə eksport formatı",
     payrollTitle: "Əməkhaqqı tutulmaları (Əmək Məcəlləsi)",
     payrollHint:
-      "İşçi DSMF ilk 200 AZN-ə tətbiq olunur; qalan hissə qanuni 10% qalır. İşəgötürən DSMF birinci zolaq dərəcəsi, sonra 15% / 11%. İTŞ hər iki tərəfə şamil edilir.",
+      "Dərəcələr tarixli dərəcə dəstlərindən gəlir (Azərbaycan, özəl qeyri-neft sektoru, 2026 / 2027 / 2028). Dövr öz başlanğıcında qüvvədə olan dəstlə hesablanır; artıq hesablanmış sətirlər dəyişmir.",
     dsmfEmployer: "DSMF işəgötürən dərəcəsi (%)",
     dsmfEmployee: "DSMF işçi dərəcəsi (%)",
     itsRate: "İşsizlikdən sığorta İTŞ (%)",
@@ -4501,9 +4502,10 @@ export const azMessages = {
     grossSalary: "Brüt Maaş",
     dsmfEmployee: "DSMF (işçi)",
     itsEmployee: "İTŞ (işçi)",
+    medicalEmployee: "Tibbi sığorta (işçi)",
     incomeTax: "Gəlir vergisi",
     netSalary: "Xalis Maaş (Net)",
-    employerNote: "İşəgötürən öhdəliyi: DSMF {dsmf} + İTŞ {its} = {total} AZN (xalis maaşdan tutulmur).",
+    employerNote: "İşəgötürən öhdəliyi: DSMF {dsmf} + İTŞ {its} + tibbi sığorta {medical}; ümumi xərc {total} AZN (xalis maaşdan tutulmur).",
     eQaimeExport: "e-Qaimə Eksport",
     exporting: "Hazırlanır...",
     exportSuccess: "e-Qaimə faylı yükləndi.",
@@ -4511,8 +4513,9 @@ export const azMessages = {
     dsmfRate:
       "DSMF: işçi {dsmfEmployee}% (ilk 200 AZN) + 10%; işəgötürən {dsmfEmployer}% / 15% / 11% (8000 AZN-dən yuxarı).",
     itsRate: "İTŞ (işsizlikdən sığorta): {its}% işçi + {its}% işəgötürən.",
+    medicalRate: "İcbari tibbi sığorta: {medicalBand} AZN-ə qədər {medical}% işçi + {medical}% işəgötürən, üstündə {medicalHigh}% + {medicalHigh}%.",
     pitRate:
-      "Gəlir vergisi: 2500 AZN-ə qədər 3%, 8000-ə qədər 10%, üstü 14% (DSMF və İTŞ çıxıldıqdan sonra). Azad hədd {limit} AZN.",
+      "Gəlir vergisi: brüt {pitBand} AZN-ə qədər (brüt − {limit} AZN) × {pitLow}%; {pitBand}–8000 sabit məbləğ + 10%; 8000-dən yuxarı sabit məbləğ + 14%.",
   },
   aiAssistant: {
     title: "AI Köməkçi",

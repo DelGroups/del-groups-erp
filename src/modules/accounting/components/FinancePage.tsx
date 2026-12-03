@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/useToast";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchUnifiedLedgerAction } from "@/lib/actions/finance";
-import { useTaxPayrollConfig } from "@/hooks/useTaxPayrollConfig";
+import { azRulesFor, rateHintParams } from "@/lib/tax/payrollRules";
 import { formatReferenceTypeLabel, type UnifiedLedgerTransaction } from "@/lib/finance/unifiedLedger";
 import { ArrowDownRight, ArrowUpRight, CircleDollarSign, FileSpreadsheet, RefreshCw } from "lucide-react";
 import { ListBodyCells, ListHeadCells, dash, useTableColumns, type TableColumn } from "@/components/lists/listTable";
@@ -39,13 +39,8 @@ export default function FinancePage() {
   const canManageExpenses = can("can_manage_expenses");
   const canManage = canManageFinance || canManageExpenses;
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
-  const { config: taxConfig } = useTaxPayrollConfig();
-  const taxRateParams = {
-    dsmfEmployee: taxConfig.dsmf_employee_rate,
-    dsmfEmployer: taxConfig.dsmf_employer_rate,
-    its: taxConfig.its_rate,
-    limit: taxConfig.non_taxable_salary_limit,
-  };
+  // Rates of the rate set in force this year (PAY-FIX-1), not the deprecated tax_payroll_config fields.
+  const taxRateParams = rateHintParams(azRulesFor(new Date().getFullYear(), new Date().getMonth() + 1));
   const [transactions, setTransactions] = useState<UnifiedLedgerTransaction[]>([]);
   const [summary, setSummary] = useState({ totalIncome: 0, totalExpense: 0, netBalance: 0 });
   const [loading, setLoading] = useState(true);
@@ -218,6 +213,7 @@ export default function FinancePage() {
             <ul className="mt-2 space-y-1 font-mono text-[11px] tabular-nums text-app-muted">
               <li>{t("tax.dsmfRate", taxRateParams)}</li>
               <li>{t("tax.itsRate", taxRateParams)}</li>
+              <li>{t("tax.medicalRate", taxRateParams)}</li>
               <li>{t("tax.pitRate", taxRateParams)}</li>
             </ul>
           </Card>

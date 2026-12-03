@@ -1526,6 +1526,11 @@ export interface PayrollRun {
   dsmf_employer: number;
   its_employee: number;
   its_employer: number;
+  /** Compulsory medical insurance; null on rows calculated before the 2026 rate sets. */
+  medical_employee?: number | null;
+  medical_employer?: number | null;
+  /** payroll_rate_sets row the draft was calculated with. */
+  rate_set_id?: string | null;
   income_tax: number;
   taxable_income: number;
   net_salary: number;

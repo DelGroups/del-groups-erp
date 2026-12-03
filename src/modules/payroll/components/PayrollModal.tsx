@@ -5,7 +5,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Calculator, X } from "lucide-react";
 import type { Employee, SalesCommission } from "@/types/database.types";
 import { calcAzPayroll } from "@/lib/tax/azPayroll";
-import { useTaxPayrollConfig } from "@/hooks/useTaxPayrollConfig";
 import PayrollTaxBreakdown from "./PayrollTaxBreakdown";
 import { fetchPendingCommissionsForEmployee } from "@/modules/commissions";
 import { parseFieldNumber } from "@/lib/forms/numericField";
@@ -41,7 +40,6 @@ export default function PayrollModal({
   const { t, intlTag } = useI18n();
   // UI_STANDARD (UI-2 lookups): lookups through EntityLookup with quick-create.
   const uiStandard = useUiStandard();
-  const { config: taxConfig } = useTaxPayrollConfig();
   const [pending, setPending] = useState<SalesCommission[]>([]);
   const [loadingCommissions, setLoadingCommissions] = useState(false);
   const [accountId, setAccountId] = useState("");
@@ -79,7 +77,6 @@ export default function PayrollModal({
     baseSalary,
     bonusesCommissions: commissionTotal,
     otherDeductions: deductionNum,
-    config: taxConfig,
   });
   const netPay = taxBreakdown.netSalary;
   const totalDeductions = taxBreakdown.employeeDeductions + deductionNum;
