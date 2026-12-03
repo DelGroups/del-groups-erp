@@ -18,7 +18,7 @@ with lines as (
   join public.chart_of_accounts a on a.id = l.coa_id
   join public.journal_entries e on e.id = l.journal_entry_id
   -- partner_id is a validated foreign key to partners: an empty one is the only wrong value.
-  where a.code in ('1200', '2100') and l.partner_id is null
+  where a.code in (public.gl_account_code_for_role('ar_customers'), public.gl_account_code_for_role('ap_suppliers')) and l.partner_id is null
 ),
 candidates as (
   -- matching rules (begin): keep this block identical in the report and the backfill.

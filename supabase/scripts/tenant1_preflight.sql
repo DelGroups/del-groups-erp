@@ -280,6 +280,11 @@ select 'pending', '20261210100000_coa_roles_wiring: posting and report functions
               or (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.post_sale_invoice_gl_journal(uuid,text,numeric,uuid,text)')) !~ 'gl_account_code_for_role'
             then 'missing' else 'present' end
 union all
+select 'pending', '20261211100000_coa_national_chart: live chart moved to the national chart, cash split per account (COA-3)',
+       case when to_regclass('public.coa_migration_map') is null or to_regprocedure('public.coa_remap_account(uuid,uuid,text)') is null
+              or to_regprocedure('public.coa_national_active()') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

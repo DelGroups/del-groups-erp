@@ -16,8 +16,8 @@ begin
       'description', 'JE number test',
       'idempotency_key', 'je-no-test:' || i,
       'lines', jsonb_build_array(
-        jsonb_build_object('account_code', '1100', 'debit', 1, 'credit', 0),
-        jsonb_build_object('account_code', '3900', 'debit', 0, 'credit', 1))));
+        jsonb_build_object('account_code', public.gl_account_code_for_role('cash'), 'debit', 1, 'credit', 0),
+        jsonb_build_object('account_code', public.gl_account_code_for_role('opening_balance'), 'debit', 0, 'credit', 1))));
     v_ids := v_ids || v_id;
   end loop;
 
@@ -32,8 +32,8 @@ begin
   v_id := public.create_journal_entry(jsonb_build_object(
     'entry_no', 'JE-MANUAL-1', 'entry_date', '2026-11-01', 'description', 'JE number test',
     'lines', jsonb_build_array(
-      jsonb_build_object('account_code', '1100', 'debit', 1, 'credit', 0),
-      jsonb_build_object('account_code', '3900', 'debit', 0, 'credit', 1))));
+      jsonb_build_object('account_code', public.gl_account_code_for_role('cash'), 'debit', 1, 'credit', 0),
+      jsonb_build_object('account_code', public.gl_account_code_for_role('opening_balance'), 'debit', 0, 'credit', 1))));
   if (select entry_no from public.journal_entries where id = v_id) <> 'JE-MANUAL-1' then
     raise exception 'FAIL a given entry_no was replaced';
   end if;

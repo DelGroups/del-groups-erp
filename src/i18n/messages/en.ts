@@ -1913,6 +1913,7 @@ export const enMessages: Messages = {
     pageDescription: "Opening, period turnover and closing balances by GL account.",
     colCode: "Code",
     colAccount: "Account",
+    colLegacyCode: "Old code",
     colInitialDebit: "Opening Debit",
     colInitialCredit: "Opening Credit",
     colPeriodDebit: "Period Debit",

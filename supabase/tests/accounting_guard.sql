@@ -49,8 +49,11 @@ begin
 end $$;
 
 -- ─── Helpers ────────────────────────────────────────────────────────────────
+-- Old codes are read through the COA-3 map (the live chart now uses the national codes).
 create or replace function pg_temp.coa(p_code text) returns uuid language sql as $$
-  select id from public.chart_of_accounts where code = p_code order by is_active desc limit 1;
+  select id from public.chart_of_accounts
+   where code = coalesce((select new_code from public.coa_migration_map where old_code = p_code), p_code)
+   order by is_active desc limit 1;
 $$;
 -- A journal entry with its lines: [code, debit, credit, cash account, partner].
 create or replace function pg_temp.je(p_id uuid, p_no text, p_date date, p_type text, p_doc uuid, p_lines jsonb,

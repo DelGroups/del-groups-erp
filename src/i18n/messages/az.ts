@@ -1911,6 +1911,7 @@ export const azMessages = {
     pageDescription: "Hesablar planı üzrə dövr əvvəli, dövr içi və qalıq balanslar.",
     colCode: "Kod",
     colAccount: "Hesab",
+    colLegacyCode: "Köhnə kod",
     colInitialDebit: "Dövr əvvəli Debet",
     colInitialCredit: "Dövr əvvəli Kredit",
     colPeriodDebit: "Dövr Debet",

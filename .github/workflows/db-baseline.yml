@@ -106,6 +106,13 @@ jobs:
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/function_auth.txt"
 
       # Plan limits in the tenant database (prompt 12): seats trigger, storage policy, status.
+      # COA-3 first: it rolls the move back and runs it again on a ledger of its own, before any
+      # later check leaves journal lines behind.
+      - name: National chart move checks (COA-3)
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/coa_national.sql | tee "$RUNNER_TEMP/coa_national.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/coa_national.txt"
+
       - name: Tenant limits checks
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/tenant_limits.sql | tee "$RUNNER_TEMP/tenant_limits.txt"
