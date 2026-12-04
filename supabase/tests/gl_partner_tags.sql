@@ -12,6 +12,7 @@
 \ir ../migrations/20261210100000_coa_roles_wiring.sql
 \ir ../migrations/20261211100000_coa_national_chart.sql
 \ir ../migrations/20261212100000_founder_1c_model.sql
+\ir ../migrations/20261213100000_vat_gl_split.sql
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0ed2-00000000000a', 'led2-a@example.test', '{"full_name": "Leyla Admin", "role_name": "Admin"}')
@@ -327,5 +328,6 @@ end $$;
 \ir ../migrations/20261210100000_coa_roles_wiring.sql
 \ir ../migrations/20261211100000_coa_national_chart.sql
 \ir ../migrations/20261212100000_founder_1c_model.sql
+\ir ../migrations/20261213100000_vat_gl_split.sql
 
 select 'ALL CHECKS PASSED';

@@ -1382,6 +1382,7 @@ export type Database = {
           iban: string | null
           id: string
           phone: string | null
+          vat_gl_enabled: boolean
           vat_rate: number | null
           voen: string | null
         }
@@ -1395,6 +1396,7 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          vat_gl_enabled?: boolean
           vat_rate?: number | null
           voen?: string | null
         }
@@ -1408,6 +1410,7 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          vat_gl_enabled?: boolean
           vat_rate?: number | null
           voen?: string | null
         }
@@ -10693,6 +10696,18 @@ export type Database = {
           shortfall: number
         }[]
       }
+      _vat_gl_net_purchase_layers: {
+        Args: { p_purchase_id: string; p_vat: number }
+        Returns: undefined
+      }
+      _vat_gl_purchase_vat: {
+        Args: { p_purchase_id: string; p_total: number }
+        Returns: number
+      }
+      _vat_gl_sale_vat: {
+        Args: { p_sale_id: string; p_total: number }
+        Returns: number
+      }
       add_import_cost: {
         Args: {
           p_cost: Json
@@ -12670,6 +12685,21 @@ export type Database = {
       }
       user_is_admin: { Args: never; Returns: boolean }
       user_record_access_all: { Args: never; Returns: boolean }
+      vat_gl_enabled: { Args: never; Returns: boolean }
+      vat_gl_history_gap: {
+        Args: never
+        Returns: {
+          doc_input_vat: number
+          doc_output_vat: number
+          gl_input_total: number
+          gl_input_vat: number
+          gl_output_total: number
+          gl_output_vat: number
+          input_gap: number
+          month: string
+          output_gap: number
+        }[]
+      }
     }
     Enums: {
       slip_status: "pending" | "approved" | "rejected"
