@@ -5,7 +5,7 @@ export default defineModule({
   name: "Sales",
   version: "1.0.0",
   depends: ["core", "inventory", "accounting", "contracts"],
-  permissions: ["can_view_sales", "can_create_invoice", "can_edit_sales", "can_delete_sales", "can_edit_posted_sales"],
+  permissions: ["can_view_sales", "can_create_invoice", "can_edit_sales", "can_delete_sales", "can_edit_posted_sales", "can_change_vat"],
   matrix: [
     { group: "sales", key: "view", label: "Satışları görmək", labelKey: "sales.permissions.view", legacyKey: "can_view_sales", order: 10 },
     { group: "sales", key: "create", label: "Satış fakturası yaratmaq", labelKey: "sales.permissions.create", legacyKey: "can_create_invoice", order: 20 },
@@ -19,6 +19,15 @@ export default defineModule({
       labelKey: "invoice.amend.permissionSales",
       legacyKey: "can_edit_posted_sales",
       order: 50,
+    },
+    // VAT-U1 (VAT_UNIFIED): set a sales line's VAT to 0, with a reason. Admins always; nobody else by default.
+    {
+      group: "sales",
+      key: "change_vat",
+      label: "ƏDV-ni dəyişmək (ƏDV-siz satış)",
+      labelKey: "invoice.vatUnified.permission",
+      legacyKey: "can_change_vat",
+      order: 60,
     },
   ],
   menus: [

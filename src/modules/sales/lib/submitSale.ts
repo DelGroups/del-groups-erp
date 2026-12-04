@@ -565,8 +565,6 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     return { success: true, saleId: draftId, docNo, status: "posted" };
   }
 
-  console.log("SALE_PAYLOAD_ITEMS:", rpcPayload.items);
-
   const { data, error } = await supabase.rpc("process_sales_invoice_event", {
     p_payload: rpcPayload,
   });

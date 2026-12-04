@@ -1382,8 +1382,10 @@ export type Database = {
           iban: string | null
           id: string
           phone: string | null
+          sales_price_includes_vat: boolean
           vat_gl_enabled: boolean
           vat_rate: number | null
+          vat_unified_enabled: boolean
           voen: string | null
         }
         Insert: {
@@ -1396,8 +1398,10 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          sales_price_includes_vat?: boolean
           vat_gl_enabled?: boolean
           vat_rate?: number | null
+          vat_unified_enabled?: boolean
           voen?: string | null
         }
         Update: {
@@ -1410,8 +1414,10 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          sales_price_includes_vat?: boolean
           vat_gl_enabled?: boolean
           vat_rate?: number | null
+          vat_unified_enabled?: boolean
           voen?: string | null
         }
         Relationships: []
@@ -8341,6 +8347,7 @@ export type Database = {
           updated_at: string | null
           vat_amount: number
           vat_mode: string
+          vat_override_reason: string | null
           vat_rate: number
           vat_total: number | null
           warehouse_id: string | null
@@ -8400,6 +8407,7 @@ export type Database = {
           updated_at?: string | null
           vat_amount?: number
           vat_mode?: string
+          vat_override_reason?: string | null
           vat_rate?: number
           vat_total?: number | null
           warehouse_id?: string | null
@@ -8459,6 +8467,7 @@ export type Database = {
           updated_at?: string | null
           vat_amount?: number
           vat_mode?: string
+          vat_override_reason?: string | null
           vat_rate?: number
           vat_total?: number | null
           warehouse_id?: string | null
@@ -10826,6 +10835,16 @@ export type Database = {
         }[]
       }
       _vat_settlement_check: { Args: never; Returns: undefined }
+      _vat_unified_company_rate: { Args: never; Returns: number }
+      _vat_unified_price_includes_vat: { Args: never; Returns: boolean }
+      _vat_unified_sale_apply: {
+        Args: { p_header: Json; p_sale_id: string }
+        Returns: undefined
+      }
+      _vat_unified_vat_of: {
+        Args: { p_amount: number; p_inclusive: boolean; p_rate: number }
+        Returns: number
+      }
       add_import_cost: {
         Args: {
           p_cost: Json
@@ -12841,6 +12860,8 @@ export type Database = {
       }
       vat_settlement_post: { Args: { p_payload: Json }; Returns: Json }
       vat_settlement_preview: { Args: { p_month: string }; Returns: Json }
+      vat_unified_enabled: { Args: never; Returns: boolean }
+      vat_unified_settings: { Args: never; Returns: Json }
     }
     Enums: {
       slip_status: "pending" | "approved" | "rejected"
