@@ -887,6 +887,8 @@ export interface PurchaseRecord extends Purchase {
   /** Prompt 24c: who created the invoice (purchases.created_by) and their name. */
   created_by?: string | null;
   created_by_name?: string | null;
+  /** VAT-U4: the linked contract as printed ("MQ-2026-001 · 04.12.2026"), read for the print only. */
+  contract_ref?: string | null;
   items: PurchaseLineItem[];
 }
 

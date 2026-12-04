@@ -129,6 +129,16 @@ export async function fetchActiveContractsForParty(partyId: string): Promise<Con
   return (data || []).map((row) => toContract(row as Record<string, unknown>));
 }
 
+/**
+ * VAT-U4: one contract by id (any status), for an invoice that is linked to it: the form shows it even when
+ * it is no longer active, and the print / file show its number and date. null when not found or not readable.
+ */
+export async function fetchContractById(id: string): Promise<Contract | null> {
+  const { data, error } = await supabase.from("contracts").select("*").eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  return toContract(data as Record<string, unknown>);
+}
+
 export async function fetchContracts(filters?: {
   type?: ContractType;
   types?: ContractType[];

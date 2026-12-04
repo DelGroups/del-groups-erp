@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { InvoicePrintData, PrintMode } from "@/lib/print/types";
 import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
+import { contractRefText } from "@/lib/finance/contractRef";
+import { fetchContractById } from "@/modules/contracts";
 
 export interface InvoicePrintPayload {
   data: InvoicePrintData;
@@ -19,6 +21,13 @@ export function useInvoicePrint() {
   const requestPrint = useCallback(
     (data: InvoicePrintData) => {
       if (vatUnified) {
+        // VAT-U4: the linked contract's number and date, looked up when the caller only knows its id.
+        if (data.contractId && data.contractRef === undefined) {
+          void fetchContractById(data.contractId).then((contract) =>
+            setPrintPayload({ data: { ...data, vatUnified: true, contractRef: contractRefText(contract) }, mode: "official" })
+          );
+          return;
+        }
         setPrintPayload({ data: { ...data, vatUnified: true }, mode: "official" });
         return;
       }

@@ -225,8 +225,8 @@ test("people: the display name wins over an e-mail; an e-mail only when no name 
 test("people: the export looks up display names (names only) and passes them to the mapping", () => {
   const hook = read("src/components/invoices/useInvoiceExport.tsx");
   assert.match(hook, /fetchDocumentPeople\(\{ createdBy: sale\.created_by, issuedBy: sale\.issued_by \}\)/);
-  assert.match(hook, /m\.saleToExportDoc\(sale, \{ branding: full, partyVoen: voen, people(, vatUnified)? \}\)/);
-  assert.match(hook, /m\.purchaseToExportDoc\(purchase, \{ branding: full, partyVoen: voen, people(, vatUnified)? \}\)/);
+  assert.match(hook, /m\.saleToExportDoc\(sale, \{ branding: full, partyVoen: voen, people(, vatUnified(, contractRef)?)? \}\)/);
+  assert.match(hook, /m\.purchaseToExportDoc\(purchase, \{ branding: full, partyVoen: voen, people(, vatUnified(, contractRef)?)? \}\)/);
   const lookup = read("src/lib/tax/eQaimeDocuments.ts");
   assert.match(lookup, /fetchProfileDisplayNames\(supabase as unknown as ProfileNamesClient, wanted\)/);
 });

@@ -3570,6 +3570,7 @@ export const azMessages = {
     },
   },
   print: {
+    contract: "Müqavilə",
     lotNumbers: "Lot: {lots}",
     salesInvoice: "Satış fakturası",
     invoiceTitle: "SATIŞ FAKTURASI",
@@ -3952,6 +3953,17 @@ export const azMessages = {
     vatOff: "ƏDV 0%",
     vatOn: "ƏDV {rate}%",
     // VAT-U1 (VAT_UNIFIED): VAT inside the line prices, no official/unofficial invoice.
+    contract: {
+      label: "Müqavilə",
+      placeholder: "Müqavilə seçin (istəyə bağlı)",
+      noneYet: "Bu tərəfin aktiv müqaviləsi yoxdur",
+      companiesOnly: "Müqavilə yalnız VÖEN-i olan hüquqi şəxslə bağlanır",
+      new: "Yeni müqavilə",
+      selectPartyFirst: {
+        sale: "Əvvəlcə müştərini seçin",
+        purchase: "Əvvəlcə təchizatçını seçin",
+      },
+    },
     vatUnified: {
       net: "Cəmi (ƏDV-siz)",
       vat: "ƏDV ({rate}%)",
@@ -8641,6 +8653,7 @@ export const azMessages = {
         notes: "Qeyd",
         vatReasonSale: "ƏDV-siz satışın səbəbi: {reason}",
         vatReasonPurchase: "ƏDV-siz alışın səbəbi: {reason}",
+        contract: "Müqavilə",
       },
       cols: {
         no: "№",
@@ -8772,7 +8785,7 @@ export const azMessages = {
     contractLinkedHint: "Fakturaya bağlı müqavilədən götürülüb; bu akt üçün dəyişə bilərsiniz.",
     contractTypeHint: "Fakturaya müqavilə bağlanmayıb: çap üçün nömrəsini və tarixini yazın. Heç nə yadda saxlanmır.",
     warnings: {
-      no_contract_company: "Bu fakturanın müqaviləsi yoxdur: yuxarıda müqavilənin nömrəsini və tarixini yazın, yoxsa akt müqavilə sətri olmadan çap olunur.",
+      no_contract_company: "Bu fakturanın müqaviləsi yoxdur: fakturanın «Müqavilə» sahəsində seçin və ya yuxarıda müqavilənin nömrəsini və tarixini yazın, yoxsa akt müqavilə sətri olmadan çap olunur.",
       no_contract: "Bu rəsmi fakturanın müqaviləsi yoxdur: yuxarıda müqavilənin nömrəsini və tarixini yazın, yoxsa akt müqavilə sətri olmadan çap olunur.",
       no_seller_director: "Direktorumuzun adı boşdur (Ayarlar → Şirkət): əllə yazmaq üçün boş xətt çap olunur.",
       no_buyer_director: "Müştərinin direktoru boşdur (müştəri kartı): əllə yazmaq üçün boş xətt çap olunur.",

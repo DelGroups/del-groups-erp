@@ -29,6 +29,7 @@ import { recordPurchasePaymentAction } from "../actions/payments";
 import { fetchPurchaseFormData } from "../lib/fetchPurchases";
 import { usePurchasesDefinition } from "../hooks/usePurchasesDefinition";
 import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
+import { withContractRef } from "../lib/purchaseContract";
 import { purchaseKpis, PURCHASES_VIEW_KEY, type PurchaseListRecord } from "../views/purchases";
 import PurchaseForm from "./PurchaseForm";
 import PurchasePrintTemplate from "./PurchasePrintTemplate";
@@ -197,7 +198,7 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
       ? [{ key: "edit", label: isDraft ? t("sales.engine.actions.editDraft") : t("common.edit"), primary: isDraft, icon: <PencilLine className="h-4 w-4" aria-hidden />, onClick: () => (isDraft ? router.push(`/purchases/new?draft=${purchase.id}`) : setMode("edit")) }]
       : []),
     ...(record.remaining > 0 ? [{ key: "pay", label: t("purchases.engine.registerPayment"), primary: !isDraft, icon: <Banknote className="h-4 w-4" aria-hidden />, onClick: () => setPaying(true) }] : []),
-    { key: "print", label: t("common.print"), icon: <Printer className="h-4 w-4" aria-hidden />, onClick: () => setPrintData(purchase) },
+    { key: "print", label: t("common.print"), icon: <Printer className="h-4 w-4" aria-hidden />, onClick: () => void withContractRef(purchase, vatUnified).then(setPrintData) },
     ...invoiceExportFormActions(t, invoiceExport.enabled, (format) => void invoiceExport.exportPurchase(purchase, format)),
     ...dateChange.formActions(record.doc_status === "posted", { type: "purchase", id: purchase.id, label: purchase.invoice_number ?? purchase.id, date: purchaseDocumentDate(purchase) }),
     { key: "xml", label: `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.XML_ETAXES")}`, icon: <FileCode2 className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("xml") },

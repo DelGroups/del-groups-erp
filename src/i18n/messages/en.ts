@@ -3572,6 +3572,7 @@ export const enMessages: Messages = {
     },
   },
   print: {
+    contract: "Contract",
     lotNumbers: "Lot: {lots}",
     salesInvoice: "Sales invoice",
     invoiceTitle: "SALES INVOICE",
@@ -3954,6 +3955,17 @@ export const enMessages: Messages = {
     vatOff: "VAT 0%",
     vatOn: "VAT {rate}%",
     // VAT-U1 (VAT_UNIFIED): VAT inside the line prices, no official/unofficial invoice.
+    contract: {
+      label: "Contract",
+      placeholder: "Choose a contract (optional)",
+      noneYet: "No active contracts with this party",
+      companiesOnly: "Contracts are only made with a company that has a VÖEN",
+      new: "New contract",
+      selectPartyFirst: {
+        sale: "Choose the customer first",
+        purchase: "Choose the supplier first",
+      },
+    },
     vatUnified: {
       net: "Net amount (excl. VAT)",
       vat: "VAT ({rate}%)",
@@ -8642,6 +8654,7 @@ export const enMessages: Messages = {
         notes: "Notes",
         vatReasonSale: "Reason for selling without VAT: {reason}",
         vatReasonPurchase: "Reason for buying without VAT: {reason}",
+        contract: "Contract",
       },
       cols: {
         no: "No.",
@@ -8773,7 +8786,7 @@ export const enMessages: Messages = {
     contractLinkedHint: "From the contract linked to the invoice; you may change it for this act.",
     contractTypeHint: "The invoice has no linked contract: type its number and date to print them. Nothing is saved.",
     warnings: {
-      no_contract_company: "This invoice has no contract: type the contract number and date above, otherwise the act is printed without the contract line.",
+      no_contract_company: "This invoice has no contract: pick one in the invoice's Contract field or type the contract number and date above, otherwise the act is printed without the contract line.",
       no_contract: "This official invoice has no contract: type the contract number and date above, otherwise the act is printed without the contract line.",
       no_seller_director: "Our director's name is empty (Settings → Company): a blank line is printed to sign by hand.",
       no_buyer_director: "The customer's director is empty (customer card): a blank line is printed to sign by hand.",

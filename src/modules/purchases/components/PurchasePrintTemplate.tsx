@@ -49,6 +49,12 @@ export default function PurchasePrintTemplate({
           <p className="text-xs uppercase text-slate-500">{t("purchases.warehouse")}</p>
           <p className="font-bold">{purchase.warehouse_name || "-"}</p>
         </div>
+        {vatUnified && purchase.contract_ref ? (
+          <div data-testid="purchase-print-contract">
+            <p className="text-xs uppercase">{t("print.contract")}</p>
+            <p className="font-bold">{purchase.contract_ref}</p>
+          </div>
+        ) : null}
       </div>
       <table className="mb-6 w-full border-collapse text-sm">
         <thead>
