@@ -66,6 +66,23 @@ export async function persistSaleOfficialFields(
   return { ok: true };
 }
 
+/**
+ * FIX-3: the official / VAT fields of a purchase as header keys for process_purchase_receipt_event, which
+ * stores them in the same INSERT (and transaction) as the posting. total_amount stays the posted total
+ * (paid + debt), so it is not overridden here.
+ */
+export function purchaseOfficialHeaderFields(fields: OfficialDocumentFields) {
+  return {
+    is_official: fields.is_official,
+    contract_id: fields.contract_id,
+    vat_mode: fields.vat_mode,
+    subtotal_amount: fields.subtotal_amount,
+    vat_rate: fields.vat_rate,
+    vat_amount: fields.vat_amount,
+    grand_total: fields.grand_total,
+  };
+}
+
 export async function persistPurchaseOfficialFields(
   purchaseId: string,
   fields: OfficialDocumentFields
