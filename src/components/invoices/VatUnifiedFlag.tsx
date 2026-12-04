@@ -10,6 +10,11 @@ export function VatUnifiedProvider({ enabled, children }: { enabled: boolean; ch
   return <VatUnifiedContext.Provider value={enabled}>{children}</VatUnifiedContext.Provider>;
 }
 
+/** VAT_UNIFIED is on (VAT-U3: prints, files and lists show no official/unofficial choice). */
+export function useVatUnifiedOn(): boolean {
+  return useContext(VatUnifiedContext);
+}
+
 export interface VatUnifiedState {
   /** VAT_UNIFIED is on: no official switch, VAT per line inside the price. */
   on: boolean;

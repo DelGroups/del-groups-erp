@@ -12,6 +12,7 @@ import { dialogLabels } from "@/i18n/uiUnifiedLabels";
 import { loadDeliveryActAction } from "@/lib/actions/deliveryAct";
 import { actContract, actFileName, buildDeliveryAct } from "@/lib/deliveryAct/act";
 import { actToHtml } from "@/components/print/deliveryActHtml";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 import { buildDocx } from "@/lib/deliveryAct/docx";
 import { drawBarcodes } from "@/lib/deliveryAct/barcodes";
 
@@ -56,12 +57,14 @@ export function DeliveryActDialog({ saleId, open, onOpenChange }: { saleId: stri
     return () => window.clearTimeout(timer);
   }, [open, saleId, invoiceDate, linkedNo, linkedDate]);
 
+  // VAT-U3 (VAT_UNIFIED): no official invoice; a company customer gets the company template.
+  const vatUnified = useVatUnifiedOn();
   const act = useMemo(
     () =>
       q.data
-        ? buildDeliveryAct({ ...q.data, contract: actContract(contractNo, contractDate), actDate: actDate ?? q.data.sale.doc_date ?? "" })
+        ? buildDeliveryAct({ ...q.data, contract: actContract(contractNo, contractDate), actDate: actDate ?? q.data.sale.doc_date ?? "", vatUnified })
         : null,
-    [q.data, actDate, contractNo, contractDate]
+    [q.data, actDate, contractNo, contractDate, vatUnified]
   );
   // The barcodes drawn once per invoice (Code 128, as on the product labels), for the page and the Word file.
   const barcodeValues = useMemo(() => (q.data ? [...new Set(q.data.lines.map((l) => (l.barcode ?? "").trim()).filter(Boolean))].sort() : []), [q.data]);
@@ -153,7 +156,7 @@ export function DeliveryActDialog({ saleId, open, onOpenChange }: { saleId: stri
               {act.warnings.map((w) => (
                 <li key={w}>
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-                  <span>{t(`deliveryAct.warnings.${w}`)}</span>
+                  <span>{t(`deliveryAct.warnings.${vatUnified && w === "no_contract" ? "no_contract_company" : w}`)}</span>
                 </li>
               ))}
             </ul>

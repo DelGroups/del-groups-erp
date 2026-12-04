@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { InvoicePrintData, PrintMode } from "@/lib/print/types";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 
 export interface InvoicePrintPayload {
   data: InvoicePrintData;
@@ -12,15 +13,24 @@ export function useInvoicePrint() {
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingData, setPendingData] = useState<InvoicePrintData | null>(null);
   const [printPayload, setPrintPayload] = useState<InvoicePrintPayload | null>(null);
+  // VAT-U3: with VAT_UNIFIED there is one print (company block, net / VAT / total): no choice asked.
+  const vatUnified = useVatUnifiedOn();
 
-  const requestPrint = useCallback((data: InvoicePrintData) => {
-    if (data.isOfficial) {
-      setPrintPayload({ data, mode: "official" });
-      return;
-    }
-    setPendingData(data);
-    setModalOpen(true);
-  }, []);
+  const requestPrint = useCallback(
+    (data: InvoicePrintData) => {
+      if (vatUnified) {
+        setPrintPayload({ data: { ...data, vatUnified: true }, mode: "official" });
+        return;
+      }
+      if (data.isOfficial) {
+        setPrintPayload({ data, mode: "official" });
+        return;
+      }
+      setPendingData(data);
+      setModalOpen(true);
+    },
+    [vatUnified]
+  );
 
   const closeModal = useCallback(() => {
     setModalOpen(false);

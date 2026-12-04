@@ -3639,6 +3639,10 @@ export const azMessages = {
       additionalExpenses: "Əlavə xərclər",
       discount: "Endirim",
       grandTotal: "Yekun məbləğ",
+      net: "Cəmi (ƏDV-siz)",
+      vatRate: "ƏDV ({rate}%)",
+      vatPlain: "ƏDV",
+      vatReason: "ƏDV-siz satışın səbəbi: {reason}",
     },
     signatures: {
       seller: "Satıcı",
@@ -8635,6 +8639,8 @@ export const azMessages = {
         rate: "Məzənnə",
         status: "Status",
         notes: "Qeyd",
+        vatReasonSale: "ƏDV-siz satışın səbəbi: {reason}",
+        vatReasonPurchase: "ƏDV-siz alışın səbəbi: {reason}",
       },
       cols: {
         no: "№",
@@ -8653,6 +8659,8 @@ export const azMessages = {
         subtotal: "Ara cəm",
         discount: "Endirim",
         vat: "ƏDV",
+        vatRate: "ƏDV ({rate}%)",
+        net: "Cəmi (ƏDV-siz)",
         extraCosts: "Əlavə xərclər",
         grandTotal: "Yekun məbləğ",
         paid: "Ödənilib",
@@ -8764,6 +8772,7 @@ export const azMessages = {
     contractLinkedHint: "Fakturaya bağlı müqavilədən götürülüb; bu akt üçün dəyişə bilərsiniz.",
     contractTypeHint: "Fakturaya müqavilə bağlanmayıb: çap üçün nömrəsini və tarixini yazın. Heç nə yadda saxlanmır.",
     warnings: {
+      no_contract_company: "Bu fakturanın müqaviləsi yoxdur: yuxarıda müqavilənin nömrəsini və tarixini yazın, yoxsa akt müqavilə sətri olmadan çap olunur.",
       no_contract: "Bu rəsmi fakturanın müqaviləsi yoxdur: yuxarıda müqavilənin nömrəsini və tarixini yazın, yoxsa akt müqavilə sətri olmadan çap olunur.",
       no_seller_director: "Direktorumuzun adı boşdur (Ayarlar → Şirkət): əllə yazmaq üçün boş xətt çap olunur.",
       no_buyer_director: "Müştərinin direktoru boşdur (müştəri kartı): əllə yazmaq üçün boş xətt çap olunur.",

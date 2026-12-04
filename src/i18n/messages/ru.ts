@@ -3641,6 +3641,10 @@ export const ruMessages: Messages = {
       additionalExpenses: "Доп. расходы",
       discount: "Скидка",
       grandTotal: "Итого к оплате",
+      net: "Итого без НДС",
+      vatRate: "НДС ({rate}%)",
+      vatPlain: "НДС",
+      vatReason: "Причина продажи без НДС: {reason}",
     },
     signatures: {
       seller: "Продавец",
@@ -8637,6 +8641,8 @@ export const ruMessages: Messages = {
         rate: "Курс",
         status: "Статус",
         notes: "Примечание",
+        vatReasonSale: "Причина продажи без НДС: {reason}",
+        vatReasonPurchase: "Причина покупки без НДС: {reason}",
       },
       cols: {
         no: "№",
@@ -8655,6 +8661,8 @@ export const ruMessages: Messages = {
         subtotal: "Подытог",
         discount: "Скидка",
         vat: "НДС",
+        vatRate: "НДС ({rate}%)",
+        net: "Итого без НДС",
         extraCosts: "Доп. расходы",
         grandTotal: "Итого",
         paid: "Оплачено",
@@ -8766,6 +8774,7 @@ export const ruMessages: Messages = {
     contractLinkedHint: "Из договора, привязанного к счёту; для этого акта можно изменить.",
     contractTypeHint: "К счёту не привязан договор: введите его номер и дату для печати. Ничего не сохраняется.",
     warnings: {
+      no_contract_company: "У этого счёта нет договора: введите номер и дату договора выше, иначе акт печатается без строки договора.",
       no_contract: "У этого официального счёта нет договора: введите номер и дату договора выше, иначе акт печатается без строки договора.",
       no_seller_director: "Имя нашего директора не заполнено (Настройки → Компания): печатается пустая строка для подписи от руки.",
       no_buyer_director: "Директор клиента не заполнен (карточка клиента): печатается пустая строка для подписи от руки.",

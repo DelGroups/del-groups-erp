@@ -43,7 +43,7 @@ export function InvoicePrintSystem({
         <div className="print-area">
           <InvoicePrintLayout
             data={printPayload.data}
-            mode={printPayload.data.isOfficial ? "official" : printPayload.mode}
+            mode={printPayload.data.isOfficial || printPayload.data.vatUnified ? "official" : printPayload.mode}
             branding={branding}
           />
         </div>

@@ -29,7 +29,8 @@ import { FormView, invalidateModel, useFormatter, useViewRecord, ViewScope, type
 import { recordSalePaymentAction } from "../actions/payments";
 import { mapSaleToInvoicePrint } from "../lib/mapSaleToInvoicePrint";
 import type { SaleRecord } from "../lib/fetchSales";
-import { SALES_DEFINITION } from "../hooks/useSalesDefinition";
+import { useSalesDefinition } from "../hooks/useSalesDefinition";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 import { SALES_VIEW_KEY } from "../views/sales";
 import { useInvoiceExport } from "@/components/invoices/useInvoiceExport";
 import { invoiceExportFormActions } from "@/components/invoices/invoiceExportActions";
@@ -63,7 +64,9 @@ function SaleForm({ id }: { id: string }) {
   const invoiceExport = useInvoiceExport();
   // DOC_DATE_CHANGE (DATE-1): "Tarixi dəyiş" for admins on a posted invoice.
   const dateChange = useDocumentDateChange(() => void invalidateModel(client, SALES_VIEW_KEY));
-  const data = useViewRecord(SALES_DEFINITION, id);
+  const data = useViewRecord(useSalesDefinition(), id);
+  // VAT-U3 (VAT_UNIFIED): no base / VAT split of the debt or the payment (no official invoice).
+  const vatUnified = useVatUnifiedOn();
   const sale = data.row as unknown as SaleRecord | null;
   const [paying, setPaying] = useState(false);
   const [voiding, setVoiding] = useState(false);
@@ -107,7 +110,7 @@ function SaleForm({ id }: { id: string }) {
   const money = (n: number) => `${formatFigure(n, 2, fmt.locale)} ${t("common.currency")}`;
   const debt = computeInvoiceDebtBreakdown(
     {
-      isOfficial: sale.is_official,
+      isOfficial: !vatUnified && sale.is_official,
       subtotalAmount: sale.subtotal_amount,
       vatAmount: sale.vat_amount ?? sale.vat_total,
       grandTotal: sale.grand_total ?? sale.total_amount,
@@ -312,7 +315,7 @@ function SaleForm({ id }: { id: string }) {
           totalAmount={Number(sale.total_amount || 0)}
           paidAmount={Number(sale.paid_amount || 0)}
           remainingAmount={record.remaining}
-          isOfficial={sale.is_official === true}
+          isOfficial={!vatUnified && sale.is_official === true}
           documentSubtotalAmount={Number(sale.subtotal_amount ?? sale.subtotal ?? 0)}
           documentVatAmount={Number(sale.vat_amount ?? sale.vat_total ?? 0)}
           documentDate={sale.doc_date}

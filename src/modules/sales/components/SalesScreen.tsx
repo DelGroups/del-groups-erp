@@ -8,7 +8,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { invalidateModel, useFilterContext, useFormatter, useViewData, ViewEngine, ViewScope, type RowActionSpec, type ViewRecord } from "@/views";
 import { SALES_VIEW_KEY } from "../views/sales";
-import { SALES_DEFINITION } from "../hooks/useSalesDefinition";
+import { useSalesDefinition } from "../hooks/useSalesDefinition";
 import { SalesDashboard } from "./SalesDashboard";
 import { useInvoiceTools } from "@/components/invoices/InvoiceToolsFlag";
 import { invoiceExportRowActions } from "@/components/invoices/invoiceExportActions";
@@ -33,7 +33,7 @@ function SalesBody() {
   const fmt = useFormatter();
   const ctx = useFilterContext();
   const client = useQueryClient();
-  const data = useViewData(SALES_DEFINITION);
+  const data = useViewData(useSalesDefinition());
   // INVOICE_TOOLS (INV-2, INV-3): export entries in the row menu, person filters in the search panel.
   const exportOn = useInvoiceTools();
   // DOC_DATE_CHANGE (DATE-1): admins change a posted invoice's date in place.

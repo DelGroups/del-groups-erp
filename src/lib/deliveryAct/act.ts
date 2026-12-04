@@ -6,6 +6,7 @@
  * Official: the invoice is official and the customer is a company: seller and buyer companies with their
  * directors, and the contract number and date when a contract is linked (a warning when it is not).
  * Informal: an unofficial invoice or a private customer: the customer's name only, no contract line,
+ * (VAT-U3, VAT_UNIFIED: there is no official invoice; a company customer always gets the company template)
  * opening says (satıcı) / (alıcı), as Del's sample, and the signatures "Təhvil verən" / "Təhvil alan". A missing director or contract value prints a blank line to
  * be written by hand. The document itself is in Azerbaijani (a legal paper); the screen around it is not.
  */
@@ -21,6 +22,8 @@ export interface ActInput {
   lines: Array<{ barcode: string | null; name: string; unit: string | null; quantity: number }>;
   /** YYYY-MM-DD; the invoice date unless changed in the dialog. */
   actDate: string;
+  /** VAT-U3 (VAT_UNIFIED): the template follows the customer only (a company always has VAT). */
+  vatUnified?: boolean;
 }
 
 export interface ActParty {
@@ -88,9 +91,9 @@ export function quoteCompany(name: string): string {
 const text = (v: string | null | undefined) => (v ?? "").replace(/\s+/g, " ").trim();
 const qty = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 1000) / 1000).replace(".", ",") : "");
 
-export function chooseTemplate(input: Pick<ActInput, "sale" | "customer">): ActTemplate {
+export function chooseTemplate(input: Pick<ActInput, "sale" | "customer" | "vatUnified">): ActTemplate {
   const legal = input.customer?.entity_type === "legal" && !!text(input.customer.company_name);
-  return input.sale.is_official && legal ? "official" : "informal";
+  return (input.vatUnified || input.sale.is_official) && legal ? "official" : "informal";
 }
 
 export function buildDeliveryAct(input: ActInput): DeliveryAct {

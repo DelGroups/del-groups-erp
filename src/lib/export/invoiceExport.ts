@@ -54,6 +54,12 @@ export interface InvoiceExportDoc {
   /** yyyy-mm-dd, or null when the invoice has no date. */
   docDate: string | null;
   isOfficial: boolean;
+  /** VAT-U3 (VAT_UNIFIED): company block and net / VAT / total always; no official/unofficial choice. */
+  vatUnified?: boolean;
+  /** The invoice's top VAT rate (sales.vat_rate / purchases.vat_rate). */
+  vatRate?: number | null;
+  /** Why the invoice carries less VAT than the company rate (vat_override_reason). */
+  vatReason?: string | null;
   company: Pick<CompanyBranding, "companyName" | "voen" | "address" | "phone" | "logoUrl">;
   partyName: string;
   partyVoen: string | null;
@@ -106,6 +112,8 @@ export interface InvoiceExportContext {
    * an e-mail), looked up by the caller. They win over stored labels that may be an e-mail.
    */
   people?: { createdBy?: string | null; issuedBy?: string | null };
+  /** VAT-U3: VAT_UNIFIED is on (the hook passes it). */
+  vatUnified?: boolean;
 }
 
 /** A sales invoice, on the print mapping plus the fields the print leaves out. */
@@ -120,6 +128,7 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
     docNo: print.docNo,
     docDate: day(sale.doc_date),
     isOfficial: print.isOfficial === true,
+    ...(ctx.vatUnified ? { vatUnified: true, vatRate: print.vatRate ?? null, vatReason: text(sale.vat_override_reason) || null } : {}),
     company: company(ctx.branding),
     partyName: print.customerName,
     partyVoen: ctx.partyVoen || null,
@@ -139,7 +148,8 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
         quantity: line.quantity,
         price: line.unitPrice,
         discount: item ? calcLineDiscountAmount(item) : 0,
-        vatRate: item && num(item.vat_rate) > 0 ? num(item.vat_rate) : null,
+        // VAT-U3: under VAT_UNIFIED a line without VAT shows 0%.
+        vatRate: item && (num(item.vat_rate) > 0 || (ctx.vatUnified && item.product_id)) ? num(item.vat_rate) : null,
         total: line.lineTotal,
         currency: item ? lineCurrency(item.currency, currency) : null,
       };
@@ -172,6 +182,9 @@ export function purchaseToExportDoc(purchase: PurchaseRecord, ctx: InvoiceExport
     docNo: text(purchase.invoice_number) || "-",
     docDate: day(purchase.doc_date) ?? day(purchase.created_at),
     isOfficial: purchase.is_official === true,
+    ...(ctx.vatUnified
+      ? { vatUnified: true, vatRate: purchase.vat_rate != null ? num(purchase.vat_rate) : null, vatReason: text(purchase.vat_override_reason) || null }
+      : {}),
     company: company(ctx.branding),
     partyName: text(purchase.supplier_name) || text(purchase.supplier_company) || "-",
     partyVoen: ctx.partyVoen || null,
@@ -188,7 +201,13 @@ export function purchaseToExportDoc(purchase: PurchaseRecord, ctx: InvoiceExport
       quantity: num(line.quantity),
       price: num(line.unit_price),
       discount: 0,
-      vatRate: vat > 0 && num(purchase.vat_rate) > 0 ? num(purchase.vat_rate) : null,
+      // VAT-U3: under VAT_UNIFIED each line has its own input VAT rate (purchase_items.vat_rate).
+      vatRate:
+        ctx.vatUnified && line.vat_rate != null
+          ? num(line.vat_rate)
+          : vat > 0 && num(purchase.vat_rate) > 0
+            ? num(purchase.vat_rate)
+            : null,
       total: num(line.total),
       currency: lineCurrency(line.currency, "AZN"),
     })),
@@ -236,6 +255,8 @@ export interface InvoiceExportLabels {
   docNo: string;
   date: string;
   party: Record<InvoiceExportKind, string>;
+  /** VAT-U3: "Why without VAT: {reason}" per document kind. */
+  vatReason: Record<InvoiceExportKind, string>;
   partyVoen: string;
   warehouse: string;
   responsible: Record<InvoiceExportKind, string>;
@@ -246,7 +267,18 @@ export interface InvoiceExportLabels {
   cols: { no: string; product: string; code: string; unit: string; quantity: string; price: string; discount: string; vat: string; total: string; currency: string };
   /** An amount column's header with the invoice currency: "{name}, {currency}" ("Qiymət, AZN"). */
   withCurrency: string;
-  totals: { subtotal: string; discount: string; vat: string; extraCosts: string; grandTotal: string; paid: string; remaining: string };
+  totals: {
+    subtotal: string;
+    discount: string;
+    vat: string;
+    /** VAT-U3: "ƏDV ({rate}%)" and the total without VAT. */
+    vatRate: string;
+    net: string;
+    extraCosts: string;
+    grandTotal: string;
+    paid: string;
+    remaining: string;
+  };
   payments: { title: string; date: string; method: string; amount: string };
   notes: string;
   page: string;
@@ -265,6 +297,7 @@ export function invoiceExportLabels(t: (key: string, params?: Record<string, str
     docNo: k("fields.docNo"),
     date: k("fields.date"),
     party: { sale: k("fields.customer"), purchase: k("fields.supplier") },
+    vatReason: { sale: k("fields.vatReasonSale"), purchase: k("fields.vatReasonPurchase") },
     partyVoen: k("fields.partyVoen"),
     warehouse: k("fields.warehouse"),
     responsible: { sale: k("fields.salesperson"), purchase: k("fields.responsible") },
@@ -289,6 +322,8 @@ export function invoiceExportLabels(t: (key: string, params?: Record<string, str
       subtotal: k("totals.subtotal"),
       discount: k("totals.discount"),
       vat: k("totals.vat"),
+      vatRate: k("totals.vatRate"),
+      net: k("totals.net"),
       extraCosts: k("totals.extraCosts"),
       grandTotal: k("totals.grandTotal"),
       paid: k("totals.paid"),

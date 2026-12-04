@@ -1859,6 +1859,8 @@ export default function UniversalInvoiceForm({
         warehouse_slip_status: null,
         status: documentStatus,
         is_official: isOfficial,
+        // VAT-U3: the print shows "ƏDV (rate%)" and why VAT is lower.
+        ...(unifiedVat ? { vat_rate: unifiedTotals.top_rate, vat_override_reason: vatReduced ? vatReason : null } : {}),
         items: saleItems,
         payments,
       })

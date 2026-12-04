@@ -27,7 +27,8 @@ import type { PurchaseRecord } from "@/types/database.types";
 import { EngineScreen, FormView, invalidateModel, RECORD_PARAM, useFormatter, useViewRecord, ViewScope, type FormAction, type RowActionSpec } from "@/views";
 import { recordPurchasePaymentAction } from "../actions/payments";
 import { fetchPurchaseFormData } from "../lib/fetchPurchases";
-import { PURCHASES_DEFINITION } from "../hooks/usePurchasesDefinition";
+import { usePurchasesDefinition } from "../hooks/usePurchasesDefinition";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 import { purchaseKpis, PURCHASES_VIEW_KEY, type PurchaseListRecord } from "../views/purchases";
 import PurchaseForm from "./PurchaseForm";
 import PurchasePrintTemplate from "./PurchasePrintTemplate";
@@ -78,9 +79,11 @@ function InvoicesTab() {
   const exportOn = useInvoiceTools();
   // DOC_DATE_CHANGE (DATE-1): admins change a posted invoice's date in place.
   const dateChangeOn = useDocDateChangeAllowed();
+  // VAT-U3 (VAT_UNIFIED): no official field; the VAT amount is a default column.
+  const purchasesDefinition = usePurchasesDefinition();
   return (
     <EngineScreen
-      definition={PURCHASES_DEFINITION}
+      definition={purchasesDefinition}
       title={t("purchases.title")}
       header={<Tabs active="invoices" />}
       kpis={(records, fmt, ctx) => purchaseKpis(records, fmt, ctx.now)}
@@ -134,7 +137,9 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
   const { can } = useAuth();
   const { toast } = useToast();
   const branding = useCompanyBranding();
-  const data = useViewRecord(PURCHASES_DEFINITION, id);
+  const data = useViewRecord(usePurchasesDefinition(), id);
+  // VAT-U3 (VAT_UNIFIED): no base / VAT split of the payment (no official invoice).
+  const vatUnified = useVatUnifiedOn();
   const purchase = data.row as unknown as PurchaseRecord | null;
   const [mode, setMode] = useState<"view" | "edit">("view");
   const [paying, setPaying] = useState(false);
@@ -267,7 +272,7 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
           totalAmount={purchase.total_amount}
           paidAmount={purchase.paid_amount}
           remainingAmount={purchase.debt_amount}
-          isOfficial={purchase.is_official === true}
+          isOfficial={!vatUnified && purchase.is_official === true}
           documentSubtotalAmount={Number(purchase.subtotal_amount ?? purchase.total_amount ?? 0)}
           documentVatAmount={Number(purchase.vat_amount ?? 0)}
           documentDate={purchaseDocumentDate(purchase)}
