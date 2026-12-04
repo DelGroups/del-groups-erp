@@ -11,6 +11,7 @@ import {
   type DocumentAdditionalExpense,
 } from "@/lib/forms/documentExpenses";
 import { supabase } from "@/lib/supabase";
+import { clientT } from "@/i18n/client";
 import { DEFAULT_FULL_SHEET_LENGTH_M } from "@/lib/polywood/constants";
 import {
   processMixedDimensionalSaleRpc,
@@ -307,7 +308,7 @@ async function applyDimensionalAndAccessoryDeductions(
       if (!result.ok) {
         return {
           ok: false,
-          error: `${item.product_name}: ${result.error || "Xidmət sətri emal edilmədi"}`,
+          error: `${item.product_name}: ${result.error || clientT("sales.submitErrors.serviceLine")}`,
         };
       }
 
@@ -337,7 +338,7 @@ async function applyDimensionalAndAccessoryDeductions(
     if (!result.ok) {
       return {
         ok: false,
-        error: `${item.product_name}: ${result.error || "Anbar əməliyyatı alınmadı"}`,
+        error: `${item.product_name}: ${result.error || clientT("sales.submitErrors.stockMovement")}`,
       };
     }
 
@@ -377,7 +378,7 @@ async function persistOfficialAndCommissions(
       return {
         success: false,
         saleId,
-        error: persisted.error || "Rəsmi əməliyyat sahələri saxlanmadı",
+        error: persisted.error || clientT("sales.submitErrors.officialFields"),
       };
     }
   }
@@ -391,7 +392,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     .map((item) => normalizeSaleItemProductId(item));
 
   if (validItems.length === 0) {
-    return { success: false, error: "Ən azı bir məhsul tələb olunur" };
+    return { success: false, error: clientT("sales.submitErrors.itemsRequired") };
   }
 
   const productIdError = validateSaleItemsHaveProductIds(validItems);
@@ -408,7 +409,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
   const mode = payload.mode || "post";
 
   if (mode === "amend") {
-    if (!payload.saleId) return { success: false, error: "Satış fakturası seçilməyib" };
+    if (!payload.saleId) return { success: false, error: clientT("sales.submitErrors.noSale") };
     // Newer than the generated Database types.
     const rpc = supabase.rpc as unknown as (
       fn: string,
@@ -429,7 +430,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
         return {
           success: false,
           saleId: payload.saleId,
-          error: `${dimensional.error} (Satış #${docNo} dəyişdirildi, amma anbar əməliyyatı tamamlanmadı)`,
+          error: `${dimensional.error} ${clientT("sales.submitErrors.amendedStockIncomplete", { docNo })}`,
         };
       }
     }
@@ -449,7 +450,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     }
     const saleId = result?.sale_id ? String(result.sale_id) : "";
     if (!saleId) {
-      return { success: false, error: "Satış draft RPC cavab vermədi (sale_id yoxdur)" };
+      return { success: false, error: clientT("sales.submitErrors.draftNoId") };
     }
     const officialError = await persistOfficialAndCommissions(
       payload,
@@ -498,7 +499,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
         return {
           success: false,
           saleId,
-          error: `${dimensional.error} (Satış #${docNo} təsdiqləndi, amma anbar əməliyyatı tamamlanmadı)`,
+          error: `${dimensional.error} ${clientT("sales.submitErrors.postedStockIncomplete", { docNo })}`,
         };
       }
     }
@@ -525,7 +526,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     }
     const draftId = savedResult?.sale_id ? String(savedResult.sale_id) : "";
     if (!draftId) {
-      return { success: false, error: "Satış draft RPC cavab vermədi (sale_id yoxdur)" };
+      return { success: false, error: clientT("sales.submitErrors.draftNoId") };
     }
 
     const { data, error } = await supabase.rpc("post_sales_invoice_draft", {
@@ -548,7 +549,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
         return {
           success: false,
           saleId: draftId,
-          error: `${dimensional.error} (Satış #${docNo} təsdiqləndi, amma anbar əməliyyatı tamamlanmadı)`,
+          error: `${dimensional.error} ${clientT("sales.submitErrors.postedStockIncomplete", { docNo })}`,
         };
       }
     }
@@ -581,7 +582,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
 
   const saleId = result?.sale_id ? String(result.sale_id) : "";
   if (!saleId) {
-    return { success: false, error: "Satış RPC cavab vermədi (sale_id yoxdur)" };
+    return { success: false, error: clientT("sales.submitErrors.noId") };
   }
 
   const docNo = result?.doc_no ? String(result.doc_no) : payload.docNo;
@@ -604,7 +605,7 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
       return {
         success: false,
         saleId,
-        error: `${dimensional.error} (Satış #${docNo} yaradıldı, amma anbar əməliyyatı tamamlanmadı)`,
+        error: `${dimensional.error} ${clientT("sales.submitErrors.createdStockIncomplete", { docNo })}`,
       };
     }
   }

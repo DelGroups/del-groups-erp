@@ -452,7 +452,7 @@ export default function CustomersPage() {
                           <Td className="text-app-muted">
                             {entityTypeLabel(c.entity_type === "legal" ? "legal" : "physical", t)}
                             {c.voen ? (
-                              <div className="text-[11px]">VÖEN: {c.voen}</div>
+                              <div className="text-[11px]">{t("partners.voen")}: {c.voen}</div>
                             ) : null}
                           </Td>
                           <Td className="font-bold">

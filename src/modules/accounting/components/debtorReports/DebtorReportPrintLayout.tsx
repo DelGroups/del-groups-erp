@@ -43,7 +43,7 @@ export default function DebtorReportPrintLayout({ q, data, lines }: { q: DebtorQ
       <div className="mx-auto text-[10px] leading-snug">
         <div className="mb-3 border-b border-slate-300 pb-2">
           <p className="text-[13px] font-bold">{company.legalName}</p>
-          {company.profile.voen ? <p>VÖEN: {company.profile.voen}</p> : null}
+          {company.profile.voen ? <p>{t("partners.voen")}: {company.profile.voen}</p> : null}
         </div>
         <h1 className="mb-1 text-[15px] font-bold">{t("nav.items.debtorReports")}</h1>
         <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-3">

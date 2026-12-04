@@ -351,6 +351,10 @@
       "permission": "can_manage_settings"
     },
     {
+      "prefix": "/settings/chart-of-accounts",
+      "permission": "can_manage_finance"
+    },
+    {
       "prefix": "/settings/date-changes",
       "permission": "can_manage_settings"
     },
@@ -645,21 +649,25 @@
         {
           "key": "view",
           "label": "Satışları görmək",
+          "labelKey": "sales.permissions.view",
           "legacyKey": "can_view_sales"
         },
         {
           "key": "create",
           "label": "Satış fakturası yaratmaq",
+          "labelKey": "sales.permissions.create",
           "legacyKey": "can_create_invoice"
         },
         {
           "key": "edit",
           "label": "Satışları redaktə etmək",
+          "labelKey": "sales.permissions.edit",
           "legacyKey": "can_edit_sales"
         },
         {
           "key": "delete",
           "label": "Satışları silmək",
+          "labelKey": "sales.permissions.delete",
           "legacyKey": "can_delete_sales"
         },
         {
@@ -677,21 +685,25 @@
         {
           "key": "view",
           "label": "Alışları görmək",
+          "labelKey": "purchases.permissions.view",
           "legacyKey": "can_view_purchases"
         },
         {
           "key": "create",
           "label": "Alış fakturası yaratmaq",
+          "labelKey": "purchases.permissions.create",
           "legacyKey": "can_create_purchase"
         },
         {
           "key": "edit",
           "label": "Alışları redaktə etmək",
+          "labelKey": "purchases.permissions.edit",
           "legacyKey": "can_edit_purchases"
         },
         {
           "key": "delete",
           "label": "Alışları silmək",
+          "labelKey": "purchases.permissions.delete",
           "legacyKey": "can_delete_purchases"
         },
         {
@@ -765,41 +777,49 @@
         {
           "key": "manage_warehouses",
           "label": "Anbarları idarə etmək",
+          "labelKey": "inventory.permissions.manageWarehouses",
           "legacyKey": "can_manage_warehouses"
         },
         {
           "key": "manage_transfers",
           "label": "Anbar köçürmələrini idarə etmək",
+          "labelKey": "inventory.permissions.manageTransfers",
           "legacyKey": "can_manage_warehouses"
         },
         {
           "key": "writeoff",
           "label": "Zədələnmə çıxışı",
+          "labelKey": "inventory.permissions.writeoff",
           "legacyKey": "can_writeoff_inventory"
         },
         {
           "key": "unpost",
           "label": "Təsdiqlənmiş sənədi qaralamaya qaytarmaq",
+          "labelKey": "inventory.permissions.unpost",
           "legacyKey": "can_unpost_inventory"
         },
         {
           "key": "post_count",
           "label": "İnventarizasiyanı təsdiqləyib tətbiq etmək",
+          "labelKey": "inventory.permissions.postCount",
           "legacyKey": "can_post_inventory_count"
         },
         {
           "key": "view_slips",
           "label": "Anbar qaimələrini görmək",
+          "labelKey": "inventory.permissions.viewSlips",
           "legacyKey": "can_view_warehouse_slips"
         },
         {
           "key": "approve_slips",
           "label": "Anbar qaimələrini təsdiqləmək",
+          "labelKey": "inventory.permissions.approveSlips",
           "legacyKey": "can_approve_warehouse_slips"
         },
         {
           "key": "send_to_warehouse",
           "label": "Fakturanı anbara göndərmək",
+          "labelKey": "inventory.permissions.sendToWarehouse",
           "legacyKey": "can_send_to_warehouse"
         },
         {
@@ -886,11 +906,13 @@
         {
           "key": "view",
           "label": "Kassa və tranzaksiyaları görmək",
+          "labelKey": "finance.permissions.view",
           "legacyKey": "can_view_finance"
         },
         {
           "key": "manage",
           "label": "Kassa və tranzaksiyaları idarə etmək",
+          "labelKey": "finance.permissions.manage",
           "legacyKey": "can_manage_finance"
         },
         {
@@ -911,11 +933,13 @@
         {
           "key": "create_income",
           "label": "Mədaxil yaratmaq",
+          "labelKey": "finance.permissions.createIncome",
           "legacyKey": "can_manage_finance"
         },
         {
           "key": "view_reports",
           "label": "Maliyyə hesabatlarını görmək",
+          "labelKey": "finance.permissions.viewReports",
           "legacyKey": "can_view_financial_reports"
         }
       ]
@@ -958,6 +982,7 @@
         {
           "key": "view_financial",
           "label": "Maliyyə hesabatlarını görmək",
+          "labelKey": "finance.permissions.viewReports",
           "legacyKey": "can_view_financial_reports"
         }
       ]

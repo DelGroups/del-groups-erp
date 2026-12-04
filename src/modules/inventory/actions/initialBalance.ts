@@ -1,5 +1,6 @@
 "use server";
 
+import { serverT } from "@/i18n/server";
 import { syncPolywoodProductStockFromPieces } from "@/lib/inventory/polywoodStock";
 import { adjustProductStockAtWarehouse } from "@/lib/inventory/warehouseProductStock";
 import { isFullSheetLength } from "@/lib/polywood/constants";
@@ -373,7 +374,7 @@ export async function postInitialBalanceDocumentAction(
         .eq("period_month", Number(docDate.slice(5, 7)))
         .maybeSingle();
       if (period?.status === "closed") {
-        return { success: false, error: `Hesabat dövrü bağlıdır: ${docDate.slice(0, 7)}` };
+        return { success: false, error: (await serverT())("initialBalance.errors.periodClosed", { period: docDate.slice(0, 7) }) };
       }
     }
 
@@ -482,7 +483,7 @@ export async function postInitialBalanceDocumentAction(
         });
         // The FIFO batch is what the journal entry is valued from; never skip it silently.
         if (batchError) {
-          return { success: false, error: `${item.product_name}: FIFO partiyası yaradılmadı (${batchError.message})` };
+          return { success: false, error: (await serverT())("initialBalance.errors.fifoBatch", { product: item.product_name, message: batchError.message }) };
         }
       } else {
         const qty = Number(item.quantity) || 0;
@@ -527,7 +528,7 @@ export async function postInitialBalanceDocumentAction(
         });
         // The FIFO batch is what the journal entry is valued from; never skip it silently.
         if (batchError) {
-          return { success: false, error: `${item.product_name}: FIFO partiyası yaradılmadı (${batchError.message})` };
+          return { success: false, error: (await serverT())("initialBalance.errors.fifoBatch", { product: item.product_name, message: batchError.message }) };
         }
       }
     }
@@ -554,7 +555,7 @@ export async function postInitialBalanceDocumentAction(
     if (journalError) {
       return {
         success: false,
-        error: `${header.document_number} keçirildi, lakin mühasibat yazılışı alınmadı: ${mapRpcError(journalError.message)}`,
+        error: (await serverT())("initialBalance.errors.journalFailed", { doc: header.document_number, message: mapRpcError(journalError.message) }),
       };
     }
 

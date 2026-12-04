@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { clientT } from "@/i18n/client";
 import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 import type { DamagedGoodsItem, Product, WarehouseSlipItem } from "@/types/database.types";
 import { toDamagedGoodsItemsJson } from "@/types/database.types";
@@ -60,14 +61,14 @@ export async function submitDamagedGoodsWriteoff(
   );
 
   if (validItems.length === 0) {
-    return { success: false, error: "Ən azı bir məhsul əlavə edin" };
+    return { success: false, error: clientT("damagedGoods.errors.addProduct") };
   }
 
   for (const item of validItems) {
     if (!item.issue_description.trim()) {
       return {
         success: false,
-        error: `"${item.product_name}" üçün problem təsviri daxil edin`,
+        error: clientT("damagedGoods.errors.describeIssue", { product: item.product_name }),
       };
     }
   }
@@ -78,7 +79,7 @@ export async function submitDamagedGoodsWriteoff(
     p_payload: writeoffRpcPayload(payload, validItems),
   });
   if (saved.error || !saved.id) {
-    return { success: false, error: saved.error || "Silinmə sənədi yaradılmadı" };
+    return { success: false, error: saved.error || clientT("damagedGoods.errors.createFailed") };
   }
 
   const writeoffId = saved.id;
@@ -159,14 +160,14 @@ export async function updateInventoryWriteoff(
   );
 
   if (validItems.length === 0) {
-    return { success: false, error: "Ən azı bir məhsul tələb olunur" };
+    return { success: false, error: clientT("sales.submitErrors.itemsRequired") };
   }
 
   for (const item of validItems) {
     if (!item.issue_description.trim()) {
       return {
         success: false,
-        error: `"${item.product_name}" üçün problem təsviri daxil edin`,
+        error: clientT("damagedGoods.errors.describeIssue", { product: item.product_name }),
       };
     }
   }

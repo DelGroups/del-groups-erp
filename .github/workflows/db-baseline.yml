@@ -402,6 +402,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/coa_roles.sql | tee "$RUNNER_TEMP/coa_roles.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/coa_roles.txt"
 
+      # Chart of accounts settings (COA-4): permissions, sub-accounts, refusals, role moves, audit rows.
+      - name: COA settings checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/coa_settings.sql | tee "$RUNNER_TEMP/coa_settings.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/coa_settings.txt"
+
       # Baku "today" for journals and documents, RPC errors that reach the app, official sale fields (FIX-2).
       - name: Entry date and integrity checks
         run: |
