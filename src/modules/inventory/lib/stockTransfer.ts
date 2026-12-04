@@ -4,6 +4,7 @@
  * lookup needs the service role and runs as a server action (../actions/stockTransfer.ts).
  */
 import { supabase } from "@/lib/supabase";
+import { clientT } from "@/i18n/client";
 import type { Product, Warehouse } from "@/types/database.types";
 import { fetchTransferSourceStock } from "../actions/stockTransfer";
 
@@ -69,7 +70,7 @@ export async function resolveTransferBarcode(
   line?: Omit<StockTransferLineInput, "id" | "quantity"> & { quantity?: number };
 }> {
   const trimmed = barcode.trim();
-  if (!trimmed) return { ok: false, error: "Barkod boşdur" };
+  if (!trimmed) return { ok: false, error: clientT("stockTransfer.errors.emptyBarcode") };
 
   const { data: piece } = await supabase
     .from("polywood_pieces")
@@ -80,14 +81,14 @@ export async function resolveTransferBarcode(
 
   if (piece?.product_id) {
     if (piece.warehouse_id && piece.warehouse_id !== sourceWarehouseId) {
-      return { ok: false, error: "Hissə seçilmiş çıxış anbarında deyil" };
+      return { ok: false, error: clientT("stockTransfer.errors.pieceNotInSource") };
     }
     const { data: product } = await supabase
       .from("products")
       .select("id, code, name, unit, barcode")
       .eq("id", piece.product_id)
       .maybeSingle();
-    if (!product) return { ok: false, error: "Məhsul tapılmadı" };
+    if (!product) return { ok: false, error: clientT("stockTransfer.errors.productNotFound") };
 
     return {
       ok: true,
@@ -111,7 +112,7 @@ export async function resolveTransferBarcode(
     .maybeSingle();
 
   if (!product || product.is_service) {
-    return { ok: false, error: "Məhsul tapılmadı" };
+    return { ok: false, error: clientT("stockTransfer.errors.productNotFound") };
   }
 
   const available = await fetchTransferSourceStock(product.id, sourceWarehouseId);

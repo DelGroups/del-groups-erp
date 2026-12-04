@@ -10,6 +10,7 @@ import { generateProductBarcode } from "@/lib/products/generateBarcode";
 import type { Category, Product } from "@/types/database.types";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
+import { useI18n } from "@/i18n/I18nProvider";
 
 const UNITS = ["Ədəd", "Kq", "Litr", "Metr", "Qutu"];
 
@@ -37,6 +38,7 @@ export default function QuickAddProductModal({
   const [extraInfo, setExtraInfo] = useState("");
   const [saving, setSaving] = useState(false);
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
+  const { t } = useI18n();
 
   useEffect(() => {
     void supabase
@@ -53,7 +55,7 @@ export default function QuickAddProductModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      showError("Məhsul adını daxil edin");
+      showError(t("purchases.quickProduct.nameRequired"));
       return;
     }
 
@@ -76,7 +78,7 @@ export default function QuickAddProductModal({
     setSaving(false);
 
     if (!result.ok || !result.product) {
-      showError("Xəta: " + (result.error || "Məhsul yaradılmadı"));
+      showError(t("common.errorPrefix") + (result.error || t("purchases.quickProduct.createFailed")));
       return;
     }
 
@@ -89,23 +91,23 @@ export default function QuickAddProductModal({
     <div className="fixed inset-0 z-[var(--ds-z-modal-nested)] flex items-center justify-center app-scrim p-4">
       <div className="app-modal max-h-[90vh] w-full max-w-lg overflow-y-auto">
         <div className="flex items-center justify-between border-b border-app px-5 py-4">
-          <h3 className="text-sm font-bold text-app">Yeni məhsul yarat</h3>
+          <h3 className="text-sm font-bold text-app">{t("purchases.quickProduct.title")}</h3>
           <button type="button" onClick={onClose} className="rounded-lg p-1 text-app-muted hover:bg-app-card-hover">
             <X className="h-5 w-5" />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 p-5 text-xs md:grid-cols-2">
           <label className="block font-semibold text-app">
-            Kod
+            {t("common.code")}
             <input
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Avtomatik"
+              placeholder={t("purchases.quickProduct.automatic")}
               className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
             />
           </label>
           <label className="block font-semibold text-app">
-            Məhsul adı *
+            {t("purchases.quickProduct.name")}
             <input
               required
               value={name}
@@ -114,7 +116,7 @@ export default function QuickAddProductModal({
             />
           </label>
           <label className="block font-semibold text-app">
-            Kateqoriya
+            {t("common.category")}
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -132,7 +134,7 @@ export default function QuickAddProductModal({
             </select>
           </label>
           <label className="block font-semibold text-app">
-            Alt kateqoriya
+            {t("purchases.quickProduct.subcategory")}
             <input
               value={subcategory}
               onChange={(e) => setSubcategory(e.target.value)}
@@ -140,7 +142,7 @@ export default function QuickAddProductModal({
             />
           </label>
           <label className="block font-semibold text-app">
-            Ölçü vahidi
+            {t("purchases.quickProduct.unit")}
             <select
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
@@ -155,7 +157,7 @@ export default function QuickAddProductModal({
           </label>
           {barcodeModuleEnabled ? (
             <label className="block font-semibold text-app">
-              Barkod
+              {t("purchases.quickProduct.barcode")}
               <div className="mt-1 flex gap-2">
                 <input
                   value={barcode}
@@ -163,7 +165,7 @@ export default function QuickAddProductModal({
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.preventDefault();
                   }}
-                  placeholder="Avtomatik / skan"
+                  placeholder={t("purchases.quickProduct.barcodePlaceholder")}
                   className="w-full rounded-lg border px-3 py-2 text-sm font-mono"
                 />
                 <button
@@ -177,7 +179,7 @@ export default function QuickAddProductModal({
             </label>
           ) : null}
           <label className="block font-semibold text-app">
-            Alış qiyməti
+            {t("purchases.quickProduct.buyPrice")}
             <input
               type="number"
               step="0.01"
@@ -189,7 +191,7 @@ export default function QuickAddProductModal({
             />
           </label>
           <label className="block font-semibold text-app">
-            Satış qiyməti
+            {t("purchases.quickProduct.sellPrice")}
             <input
               type="number"
               step="0.01"
@@ -201,7 +203,7 @@ export default function QuickAddProductModal({
             />
           </label>
           <label className="block font-semibold text-app md:col-span-2">
-            Əlavə məlumat
+            {t("purchases.quickProduct.extraInfo")}
             <input
               value={extraInfo}
               onChange={(e) => setExtraInfo(e.target.value)}
@@ -214,7 +216,7 @@ export default function QuickAddProductModal({
               onClick={onClose}
               className="rounded-lg border border-app px-4 py-2 font-semibold text-app"
             >
-              Ləğv et
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
@@ -222,7 +224,7 @@ export default function QuickAddProductModal({
               className="flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              {saving ? "Saxlanılır..." : "Yadda saxla"}
+              {saving ? t("common.savingShort") : t("common.saveAction")}
             </button>
           </div>
         </form>
