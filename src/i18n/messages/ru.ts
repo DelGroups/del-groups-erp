@@ -22,6 +22,7 @@ export const ruMessages: Messages = {
 
 
       ownerFunds: "Средства учредителей",
+      vatSettlement: "Расчёты по НДС",
       home: "Главная",
       sales: "Продажи",
       purchases: "Закупки",

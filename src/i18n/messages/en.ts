@@ -22,6 +22,7 @@ export const enMessages: Messages = {
 
 
       ownerFunds: "Owner funds",
+      vatSettlement: "VAT settlement",
       home: "Home",
       sales: "Sales",
       purchases: "Purchases",

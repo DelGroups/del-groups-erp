@@ -20,6 +20,9 @@ import {
 } from "../src/lib/finance/vatSettlement.ts";
 import { isVatGlEnabled } from "../src/lib/features/vatGl.ts";
 import { azMessages, enMessages, ruMessages } from "../src/i18n/messages/index.ts";
+import { SHELL_EXTRA_ITEMS, extraItemsFor, visibleSections, withExtraItems } from "../src/lib/shell/shell.ts";
+import { getRequiredPermission } from "../src/lib/auth/routePermissions.ts";
+import { crumbLabel } from "../src/lib/navigation/breadcrumbs.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const CODES = { vatOutput: "521.01", vatInput: "241.01", deposit: "223.04" };
@@ -107,7 +110,7 @@ test("error codes: every refusal of the migration maps to a translated key", () 
   assert.equal(vatErrorKey("forbidden: can_manage_finance"), null);
 });
 
-test("flag and route: VAT_GL off -> 404, can_manage_finance route rule, not in the menu", () => {
+test("flag and route: VAT_GL off -> 404, can_manage_finance route rule, not a classic module menu item", () => {
   assert.equal(isVatGlEnabled({}), false);
   assert.equal(isVatGlEnabled({ VAT_GL: "true" }), true);
   const page = read("src/app/finance/vat/page.tsx");
@@ -121,6 +124,47 @@ test("flag and route: VAT_GL off -> 404, can_manage_finance route rule, not in t
   assert.match(actions, /isVatGlEnabled\(\)/);
   assert.match(actions, /requirePermissionAction\("can_manage_finance"/);
   assert.doesNotMatch(actions, /createSupabaseAdminClient/);
+});
+
+test("Finance menu link: only while VAT_GL is on, only for can_manage_finance (the page's own guard)", () => {
+  const item = SHELL_EXTRA_ITEMS.find((e) => e.path === "/finance/vat");
+  assert.ok(item, "the /finance/vat link is a Finance extra item");
+  assert.equal(item.section, "finance");
+  assert.equal(item.module, "accounting");
+  assert.equal(item.flag, "vatGl");
+  assert.equal(item.titleKey, "nav.items.vatSettlement");
+  const has = (flags) => extraItemsFor(SHELL_EXTRA_ITEMS, { newCrm: false, ...flags }).some((e) => e.path === "/finance/vat");
+  assert.equal(has({}), false);
+  assert.equal(has({ vatGl: false }), false);
+  assert.equal(has({ vatGl: true }), true);
+
+  // Same rule as the page: /finance/vat needs can_manage_finance, not the /finance can_view_finance.
+  assert.equal(getRequiredPermission("/finance/vat"), "can_manage_finance");
+  const finance = [{ id: "finance", titleKey: "f", items: [{ path: "/finance", titleKey: "nav.items.finance", module: "accounting" }] }];
+  const sections = withExtraItems(finance, extraItemsFor(SHELL_EXTRA_ITEMS, { newCrm: false, vatGl: true }), (e) => ({ path: e.path, titleKey: e.titleKey, module: e.module }));
+  const paths = (perms, over = {}) =>
+    visibleSections(sections, { isEnabled: () => true, isAdmin: false, permissionFor: getRequiredPermission, can: (p) => perms.includes(p), ...over })
+      .flatMap((s) => s.items.map((i) => i.path));
+  assert.deepEqual(paths(["can_view_finance"]), ["/finance"], "view-only users do not see the link");
+  assert.deepEqual(paths(["can_view_finance", "can_manage_finance"]), ["/finance", "/finance/vat"]);
+  assert.deepEqual(paths([], { isAdmin: true }), ["/finance", "/finance/vat"]);
+  assert.deepEqual(paths(["can_manage_finance"], { isEnabled: (m) => m !== "accounting" }), [], "accounting module off");
+
+  // The flag comes from the server env through the layout, like OWNER_FUNDS.
+  const layout = read("src/app/layout.tsx");
+  assert.match(layout, /<VatGlProvider enabled=\{isVatGlEnabled\(\)\}>/);
+  const shell = read("src/components/shell/useShell.ts");
+  assert.match(shell, /const vatGl = useVatGlFlag\(\);/);
+  assert.match(shell, /"\/finance\/vat": Percent/);
+  assert.match(read("src/lib/shell/appMenu.ts"), /"\/finance\/opening-balances", "\/finance\/vat"/);
+  assert.equal(crumbLabel("/finance/vat", "vat", (key) => key), "nav.items.vatSettlement");
+});
+
+test("menu label in az / en / ru", () => {
+  assert.equal(azMessages.nav.items.vatSettlement, "ƏDV hesablaşması");
+  assert.equal(enMessages.nav.items.vatSettlement, "VAT settlement");
+  assert.equal(ruMessages.nav.items.vatSettlement, "Расчёты по НДС");
+  for (const m of [azMessages, enMessages, ruMessages]) assert.equal(m.nav.items.vatSettlement, m.vatSettlement.title);
 });
 
 test("migration: guards, idempotency, audit, grants", () => {

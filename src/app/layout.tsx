@@ -50,7 +50,8 @@ import { CompanyInfoProvider } from "@/hooks/useCompanyProfile";
 import { EnabledModulesProvider } from "@/hooks/useEnabledModules";
 import { getEnabledModules } from "@/lib/modules/server";
 import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
-import { CashTransfersProvider, CoaSettingsProvider, OwnerFundsProvider } from "@/modules/accounting";
+import { CashTransfersProvider, CoaSettingsProvider, OwnerFundsProvider, VatGlProvider } from "@/modules/accounting";
+import { isVatGlEnabled } from "@/lib/features/vatGl";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
 import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
@@ -165,6 +166,8 @@ export default async function RootLayout({
                           <StockTransfersV2Provider enabled={isStockTransfersV2Enabled()}>
                           {/* COA_SETTINGS (COA-4): the chart of accounts settings page. */}
                           <CoaSettingsProvider enabled={isCoaSettingsEnabled()}>
+                          {/* VAT_GL (VAT-1): the VAT settlement link in the Finance menu. */}
+                          <VatGlProvider enabled={isVatGlEnabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -173,6 +176,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </VatGlProvider>
                           </CoaSettingsProvider>
                           </StockTransfersV2Provider>
                           </OwnerFundsProvider>
