@@ -316,6 +316,10 @@ select 'pending', '20261218100000_purchase_immediate_fields: the immediate purch
        case when position('is_official' in coalesce((select prosrc from pg_proc where oid = to_regprocedure('public.process_purchase_receipt_event(jsonb)')), '')) = 0
             then 'missing' else 'present' end
 union all
+select 'pending', '20261219100000_fix4_polywood_fifo: polywood counts and cut sale lines move the FIFO layers and post COGS (FIX-4)',
+       case when position('_sale_polywood_line_cogs' in coalesce((select prosrc from pg_proc where oid = to_regprocedure('public.process_mixed_dimensional_sale(uuid,uuid,text,text,numeric,integer,uuid)')), '')) = 0
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
