@@ -917,6 +917,8 @@ export const PERMISSION_MODULES = [
       { key: "can_delete_sales", label: "Satışları silmək" },
       // Fix F1: change a posted invoice (reversed and posted again). Admins always; nobody else by default.
       { key: "can_edit_posted_sales", label: "Təsdiqlənmiş satış fakturasını dəyişmək" },
+      // VAT-U1: set a sales line's VAT to 0 (with a reason). Admins always; nobody else by default.
+      { key: "can_change_vat", label: "ƏDV-ni dəyişmək (ƏDV-siz satış)" },
     ],
   },
   {

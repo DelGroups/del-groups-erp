@@ -320,6 +320,9 @@ select 'pending', '20261219100000_fix4_polywood_fifo: polywood counts and cut sa
        case when position('_sale_polywood_line_cogs' in coalesce((select prosrc from pg_proc where oid = to_regprocedure('public.process_mixed_dimensional_sale(uuid,uuid,text,text,numeric,integer,uuid)')), '')) = 0
             then 'missing' else 'present' end
 union all
+select 'pending', '20261220100000_vat_unified_sales: sales invoice totals from the lines, VAT inside the price (VAT-U1)',
+       case when to_regprocedure('public._vat_unified_sale_apply(uuid,jsonb)') is null then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

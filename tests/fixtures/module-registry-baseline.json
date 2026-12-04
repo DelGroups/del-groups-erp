@@ -680,6 +680,12 @@
           "label": "Təsdiqlənmiş satış fakturasını dəyişmək",
           "labelKey": "invoice.amend.permissionSales",
           "legacyKey": "can_edit_posted_sales"
+        },
+        {
+          "key": "change_vat",
+          "label": "ƏDV-ni dəyişmək (ƏDV-siz satış)",
+          "labelKey": "invoice.vatUnified.permission",
+          "legacyKey": "can_change_vat"
         }
       ]
     },

@@ -442,6 +442,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/fix4_polywood_fifo.sql | tee "$RUNNER_TEMP/fix4_polywood_fifo.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/fix4_polywood_fifo.txt"
 
+      # VAT-U1: with company_settings.vat_unified_enabled the sales invoice header comes from its lines (VAT in the price).
+      - name: Unified sales VAT checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/vat_unified_sales.sql | tee "$RUNNER_TEMP/vat_unified_sales.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/vat_unified_sales.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.

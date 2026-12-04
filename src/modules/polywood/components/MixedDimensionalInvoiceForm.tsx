@@ -54,11 +54,18 @@ import type { VatMode } from "@/lib/finance/vatEngine";
 import { useTaxPayrollConfig } from "@/hooks/useTaxPayrollConfig";
 import { defaultVatMode, vatRateToNumber } from "@/lib/tax/payrollConfig";
 import { DEFAULT_INVOICE_ROW_COUNT } from "@/lib/forms/invoiceDefaults";
+import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
+import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
+import VatReasonDialog from "@/components/invoices/VatReasonDialog";
+import { calcVatUnifiedTotals, hasReducedVat, vatUnifiedProblem } from "@/lib/finance/vatUnified";
 import ProductCombobox from "@/components/products/ProductCombobox";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
-import { useUiStandard } from "@/design-system/components";
+import { Combobox, useUiStandard } from "@/design-system/components";
+import { comboboxLabels } from "@/i18n/uiStandardLabels";
 import {
   filterLegalCustomers,
+  hasValidVoen,
+  isLegalEntity,
   isLegalEntityWithVoen,
 } from "@/lib/customers/entityType";
 import ResponsiblePersonField from "@/components/documents/ResponsiblePersonField";
@@ -88,6 +95,8 @@ interface GridRow {
   unitPrice: number;
   discountPercent: number;
   vatRate: number;
+  /** VAT-U1 (VAT_UNIFIED): this line is sold without VAT (else the company rate applies). */
+  vatZero?: boolean;
   /** Free-text service name when no catalog service is selected */
   customServiceName: string;
 }
@@ -169,6 +178,11 @@ export default function MixedDimensionalInvoiceForm({
   const { profile } = useAuth();
   const { config: taxConfig, loading: taxConfigLoading } = useTaxPayrollConfig();
   const defaultVatRate = vatRateToNumber(taxConfig.default_vat_rate);
+  // VAT_UNIFIED (VAT-U1): no official/unofficial switch; VAT inside the line prices at the company rate.
+  const vatUnified = useVatUnified(defaultVatRate);
+  const unifiedVat = vatUnified.on;
+  const [vatReason, setVatReason] = useState<string | null>(null);
+  const [vatReasonPrompt, setVatReasonPrompt] = useState<{ apply: () => void } | null>(null);
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -196,7 +210,8 @@ export default function MixedDimensionalInvoiceForm({
   const [rows, setRows] = useState<GridRow[]>(() => createInitialRows());
   const [additionalExpenses, setAdditionalExpenses] = useState<DocumentAdditionalExpense[]>([]);
   const [payments, setPayments] = useState<SalePayment[]>([]);
-  const [isOfficial, setIsOfficial] = useState(false);
+  const [isOfficialChoice, setIsOfficial] = useState(false);
+  const isOfficial = !unifiedVat && isOfficialChoice;
   const [vatMode, setVatMode] = useState<VatMode>("none");
   const [contractId, setContractId] = useState<string | null>(null);
   const [voenVerification, setVoenVerification] = useState("");
@@ -386,7 +401,7 @@ export default function MixedDimensionalInvoiceForm({
                   : product?.unit || t("polywood.unit.qty"),
             unit_price: row.unitPrice,
             discount_percent: row.discountPercent,
-            vat_rate: row.vatRate,
+            vat_rate: unifiedVat ? (row.vatZero ? 0 : vatUnified.rate) : row.vatRate,
             total: rowTotal(row),
             extra_info: "",
             sale_item_type: saleItemType,
@@ -396,7 +411,7 @@ export default function MixedDimensionalInvoiceForm({
           } as SaleItem;
         });
     },
-    [products, warehouses, warehouseId, t]
+    [products, warehouses, warehouseId, t, unifiedVat, vatUnified.rate]
   );
 
   const saleItems = useMemo(() => buildSaleItems(rows), [buildSaleItems, rows]);
@@ -423,9 +438,25 @@ export default function MixedDimensionalInvoiceForm({
     [itemsNetTotal, isOfficial, vatMode, defaultVatRate, additionalExpensesTotal]
   );
 
+  // VAT-U1: net / VAT / total with VAT inside the prices.
+  const unifiedTotals = useMemo(
+    () => calcVatUnifiedTotals(saleItems, { extras: additionalExpensesTotal, inclusive: vatUnified.priceIncludesVat }),
+    [saleItems, additionalExpensesTotal, vatUnified.priceIncludesVat]
+  );
+  const vatReduced = unifiedVat && hasReducedVat(saleItems, vatUnified.rate);
+  const vatAllZero =
+    unifiedVat && saleItems.some((i) => i.product_id) && saleItems.every((i) => !i.product_id || Number(i.vat_rate) === 0);
+
   const displayTotals = useMemo(
     () =>
-      isOfficial
+      unifiedVat
+        ? {
+            ...totals,
+            vat_total: unifiedTotals.vat_total,
+            grand_total: unifiedTotals.total,
+            remaining_balance: unifiedTotals.total - totals.paid_amount,
+          }
+        : isOfficial
         ? {
             ...totals,
             vat_total: officialAmounts.vat_amount,
@@ -433,10 +464,50 @@ export default function MixedDimensionalInvoiceForm({
             remaining_balance: officialAmounts.grand_total - totals.paid_amount,
           }
         : totals,
-    [isOfficial, totals, officialAmounts]
+    [unifiedVat, unifiedTotals, isOfficial, totals, officialAmounts]
   );
 
   const selectedCustomer = customers.find((c) => c.id === customerId);
+  // VAT-U1: a legal-entity buyer always pays VAT.
+  const legalBuyer = unifiedVat && Boolean(selectedCustomer && isLegalEntity(selectedCustomer));
+  // Adjusted while rendering (not in an effect) when the buyer turns legal.
+  const [legalSeen, setLegalSeen] = useState(false);
+  if (legalBuyer !== legalSeen) {
+    setLegalSeen(legalBuyer);
+    if (legalBuyer) {
+      setRows((prev) => (prev.some((r) => r.vatZero) ? prev.map((r) => (r.vatZero ? { ...r, vatZero: false } : r)) : prev));
+      setVatReason(null);
+    }
+  }
+
+  /** VAT-U1: lower VAT needs the permission and a reason (asked once), never for a legal buyer. */
+  const requestVatChange = (apply: () => void) => {
+    if (legalBuyer) {
+      showError(t("invoice.vatUnified.errors.vat_required_legal"));
+      return;
+    }
+    if (!vatUnified.canChangeVat) {
+      showError(t("invoice.vatUnified.errors.vat_change_forbidden"));
+      return;
+    }
+    if (vatReason?.trim()) {
+      apply();
+      return;
+    }
+    setVatReasonPrompt({ apply });
+  };
+  const setRowVatZero = (id: string, zero: boolean) => {
+    if (!zero) {
+      updateRow(id, { vatZero: false });
+      return;
+    }
+    requestVatChange(() => updateRow(id, { vatZero: true }));
+  };
+  const handleRemoveVat = () => requestVatChange(() => setRows((prev) => prev.map((r) => ({ ...r, vatZero: true }))));
+  const handleRestoreVat = () => {
+    setRows((prev) => prev.map((r) => ({ ...r, vatZero: false })));
+    setVatReason(null);
+  };
   const customerOptions = useMemo(
     () => (isOfficial ? filterLegalCustomers(customers) : customers),
     [customers, isOfficial]
@@ -548,7 +619,30 @@ export default function MixedDimensionalInvoiceForm({
       vatRate: defaultVatRate,
       additionalExpensesTotal,
     });
-    const finalGrandTotal = isOfficial ? officialForSubmit.grand_total : totalsForSubmit.grand_total;
+    const unifiedForSubmit = calcVatUnifiedTotals(itemsToSubmit, {
+      extras: additionalExpensesTotal,
+      inclusive: vatUnified.priceIncludesVat,
+    });
+    const finalGrandTotal = unifiedVat
+      ? unifiedForSubmit.total
+      : isOfficial
+        ? officialForSubmit.grand_total
+        : totalsForSubmit.grand_total;
+    const reducedForSubmit = unifiedVat && hasReducedVat(itemsToSubmit, vatUnified.rate);
+
+    if (unifiedVat) {
+      const vatProblem = vatUnifiedProblem({
+        reduced: reducedForSubmit,
+        legalBuyer,
+        canChangeVat: vatUnified.canChangeVat,
+        reason: vatReason,
+      });
+      if (vatProblem) {
+        showError(t(`invoice.vatUnified.errors.${vatProblem}`));
+        if (vatProblem === "vat_reason_required") setVatReasonPrompt({ apply: () => undefined });
+        return;
+      }
+    }
 
     if (isOfficial && !contractId) {
       showError(t("official.contractRequired"));
@@ -605,11 +699,17 @@ export default function MixedDimensionalInvoiceForm({
       warehouse_name: warehouses.find((w) => w.id === warehouseId)?.name || null,
       subtotal: totalsForSubmit.subtotal,
       discount_total: totalsForSubmit.discount_total,
-      vat_total: isOfficial ? officialForSubmit.vat_amount : totalsForSubmit.vat_total,
+      vat_total: unifiedVat
+        ? unifiedForSubmit.vat_total
+        : isOfficial
+          ? officialForSubmit.vat_amount
+          : totalsForSubmit.vat_total,
       total_amount: finalGrandTotal,
       paid_amount: totalsForSubmit.paid_amount,
       remaining_balance: finalGrandTotal - totalsForSubmit.paid_amount,
       notes: notes || null,
+      // VAT-U1: the database recomputes the totals from the lines; the reason travels with the header.
+      ...(unifiedVat ? { vat_override_reason: reducedForSubmit ? vatReason : null } : {}),
     } as SaleInsert;
 
     const result = await submitSale({
@@ -618,7 +718,7 @@ export default function MixedDimensionalInvoiceForm({
       payments,
       docNo,
       additionalExpenses,
-      officialFields,
+      officialFields: unifiedVat ? undefined : officialFields,
     });
     setSaving(false);
 
@@ -770,6 +870,13 @@ export default function MixedDimensionalInvoiceForm({
           </label>
         </div>
 
+        {unifiedVat ? (
+          legalBuyer && selectedCustomer && !hasValidVoen(selectedCustomer) ? (
+            <p className="px-6 text-xs text-[color:var(--ds-warning)]" role="status">
+              {t("invoice.vatUnified.voenMissing")}
+            </p>
+          ) : null
+        ) : (
         <div className="px-6">
           <OfficialTransactionSection
             transactionType="sale"
@@ -786,6 +893,7 @@ export default function MixedDimensionalInvoiceForm({
             onVoenVerificationChange={setVoenVerification}
           />
         </div>
+        )}
 
         <div className="px-6">
           <div className="app-table-wrap">
@@ -797,6 +905,7 @@ export default function MixedDimensionalInvoiceForm({
                   <th className="min-w-[6rem]">{t("polywood.grid.unit")}</th>
                   <th className="min-w-[7rem] text-right">{t("polywood.grid.lengthQty")}</th>
                   <th className="min-w-[8rem] text-right">{t("polywood.grid.unitPrice")}</th>
+                  {unifiedVat ? <th className="min-w-[6rem]">{t("invoice.vatUnified.lineVat")}</th> : null}
                   <th className="min-w-[7rem] text-right">{t("common.total")}</th>
                   <th className="w-12" />
                 </tr>
@@ -927,6 +1036,23 @@ export default function MixedDimensionalInvoiceForm({
                           className="app-table-input min-w-[6rem] text-right font-mono"
                         />
                       </td>
+                      {unifiedVat ? (
+                        <td>
+                          <Combobox
+                            value={row.vatZero ? "0" : "rate"}
+                            clearable={false}
+                            labels={comboboxLabels(t)}
+                            disabled={saving || vatUnified.rate <= 0}
+                            options={[
+                              { value: "rate", label: `${vatUnified.rate}%` },
+                              { value: "0", label: t("invoice.vatUnified.lineNoVat") },
+                            ]}
+                            onChange={(v) => setRowVatZero(row.id, v === "0")}
+                            className="min-w-[6rem]"
+                            aria-label={t("invoice.vatUnified.lineVat")}
+                          />
+                        </td>
+                      ) : null}
                       <td className="text-right font-mono font-semibold tabular-nums text-app">
                         {rowTotal(row).toFixed(2)}
                       </td>
@@ -1056,7 +1182,23 @@ export default function MixedDimensionalInvoiceForm({
 
         <div className="erp-sticky-actions flex flex-wrap items-center justify-between gap-4 border-t border-app bg-app-card px-6 py-4">
           <div className="flex flex-wrap gap-4 text-xs text-app-muted">
-            {isOfficial ? (
+            {unifiedVat ? (
+              <VatUnifiedSummary
+                className="min-w-[16rem]"
+                totals={unifiedTotals}
+                companyRate={vatUnified.rate}
+                priceIncludesVat={vatUnified.priceIncludesVat}
+                reduced={vatReduced}
+                allZero={vatAllZero}
+                legalBuyer={legalBuyer}
+                canChangeVat={vatUnified.canChangeVat}
+                reason={vatReason}
+                locked={saving}
+                onRemoveVat={handleRemoveVat}
+                onRestoreVat={handleRestoreVat}
+                onEditReason={() => setVatReasonPrompt({ apply: () => undefined })}
+              />
+            ) : isOfficial ? (
               <OfficialTotalsBreakdown amounts={officialAmounts} isOfficial={isOfficial} />
             ) : (
               <>
@@ -1091,6 +1233,18 @@ export default function MixedDimensionalInvoiceForm({
         </div>
       </div>
       <ToastMessage message={toastMessage} variant={toastVariant} />
+      {vatReasonPrompt ? (
+        <VatReasonDialog
+          initialReason={vatReason}
+          onCancel={() => setVatReasonPrompt(null)}
+          onConfirm={(reason) => {
+            const apply = vatReasonPrompt.apply;
+            setVatReason(reason);
+            setVatReasonPrompt(null);
+            apply();
+          }}
+        />
+      ) : null}
     </>
   );
 }

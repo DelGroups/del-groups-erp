@@ -64,7 +64,7 @@ export async function persistSaleOfficialFields(
   fields: OfficialDocumentFields
 ): Promise<{ ok: boolean; error?: string }> {
   const { supabase } = await import("@/lib/supabase");
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("sales")
     .update({
       is_official: fields.is_official,
@@ -77,10 +77,17 @@ export async function persistSaleOfficialFields(
       vat_total: fields.vat_amount,
       total_amount: fields.grand_total,
     })
-    .eq("id", saleId);
+    .eq("id", saleId)
+    .select("id");
 
   if (error) {
     return { ok: false, error: error.message };
+  }
+  // VAT-U1: row security hides the row from a user without can_edit_sales; the update then changes
+  // nothing and returns no error. That silently dropped the official flag of 6 invoices: report it.
+  if (!data || data.length === 0) {
+    // No row matched (row security or a deleted document): the caller shows its own message.
+    return { ok: false };
   }
   return { ok: true };
 }
@@ -107,7 +114,7 @@ export async function persistPurchaseOfficialFields(
   fields: OfficialDocumentFields
 ): Promise<{ ok: boolean; error?: string }> {
   const { supabase } = await import("@/lib/supabase");
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("purchases")
     .update({
       is_official: fields.is_official,
@@ -119,10 +126,15 @@ export async function persistPurchaseOfficialFields(
       grand_total: fields.grand_total,
       total_amount: fields.grand_total,
     })
-    .eq("id", purchaseId);
+    .eq("id", purchaseId)
+    .select("id");
 
   if (error) {
     return { ok: false, error: error.message };
+  }
+  if (!data || data.length === 0) {
+    // No row matched (row security or a deleted document): the caller shows its own message.
+    return { ok: false };
   }
   return { ok: true };
 }
