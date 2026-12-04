@@ -52,6 +52,8 @@ import { getEnabledModules } from "@/lib/modules/server";
 import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
 import { CashTransfersProvider, CoaSettingsProvider, OwnerFundsProvider, VatGlProvider } from "@/modules/accounting";
 import { isVatGlEnabled } from "@/lib/features/vatGl";
+import { isVatUnifiedEnabled } from "@/lib/features/vatUnified";
+import { VatUnifiedProvider } from "@/components/invoices/VatUnifiedFlag";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
 import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
@@ -168,6 +170,8 @@ export default async function RootLayout({
                           <CoaSettingsProvider enabled={isCoaSettingsEnabled()}>
                           {/* VAT_GL (VAT-1): the VAT settlement link in the Finance menu. */}
                           <VatGlProvider enabled={isVatGlEnabled()}>
+                          {/* VAT_UNIFIED (VAT-U1): VAT inside the sales line prices, no official/unofficial switch. */}
+                          <VatUnifiedProvider enabled={isVatUnifiedEnabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -176,6 +180,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </VatUnifiedProvider>
                           </VatGlProvider>
                           </CoaSettingsProvider>
                           </StockTransfersV2Provider>

@@ -42,6 +42,10 @@ type RpcErrorRule = {
 };
 
 const RPC_ERROR_RULES: RpcErrorRule[] = [
+  // VAT-U1 refusals of save_sales_invoice_draft (before the generic "forbidden" rule).
+  ...(["vat_required_legal", "vat_change_forbidden", "vat_reason_required", "vat_rate_invalid"] as const).map(
+    (code): RpcErrorRule => ({ match: (raw) => raw.startsWith(`${code}:`) || raw === code, key: `invoice.vatUnified.errors.${code}` })
+  ),
   {
     match: (raw) =>
       /materials_pending|material sətirləri verilməlidir|Bütün material|Bütün BOM materialları|Bütün xammal/i.test(

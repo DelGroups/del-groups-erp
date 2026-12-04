@@ -23,6 +23,11 @@ export interface SalesLinesGridProps {
   locked: boolean;
   saving: boolean;
   isOfficial: boolean;
+  /**
+   * VAT-U1 (VAT_UNIFIED): the line VAT becomes a choice between the company rate and 0 ("without VAT");
+   * the form checks the permission, the reason and the buyer. Left out: read-only, as before.
+   */
+  vatRates?: { company: number; onChange: (row: SaleItem, rate: number) => void };
   /** The line's stock message (out of stock / short): an amber note on the quantity, as before. */
   stockWarning: (row: SaleItem) => string | null;
   /** Search filter of a line's product cell (a Polywood warehouse row: Polywood products only). */
@@ -161,7 +166,24 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       type: "number",
       width: 72,
       // Set from the product and the invoice's VAT mode (resolveLineVatRate in the form).
-      cell: (row) => <LineText muted={!row.vat_rate}>{row.product_id ? formatQuantity(row.vat_rate || 0, locale) : "—"}</LineText>,
+      cell: (row, ctx) => {
+        const vat = props.vatRates;
+        if (vat && row.product_id && vat.company > 0) {
+          return (
+            <LineSelectCell
+              ctx={ctx}
+              value={Number(row.vat_rate) < vat.company ? "0" : String(vat.company)}
+              options={[
+                { value: String(vat.company), label: `${formatQuantity(vat.company, locale)}%` },
+                { value: "0", label: t("invoice.vatUnified.lineNoVat") },
+              ]}
+              disabled={locked}
+              onChange={(next) => vat.onChange(row, Number(next))}
+            />
+          );
+        }
+        return <LineText muted={!row.vat_rate}>{row.product_id ? formatQuantity(row.vat_rate || 0, locale) : "—"}</LineText>;
+      },
     },
     {
       key: "total",

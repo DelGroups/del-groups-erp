@@ -94,8 +94,14 @@ import { useTaxPayrollConfig } from "@/hooks/useTaxPayrollConfig";
 import { defaultVatMode, vatRateToNumber } from "@/lib/tax/payrollConfig";
 import {
   filterLegalCustomers,
+  hasValidVoen,
+  isLegalEntity,
   isLegalEntityWithVoen,
 } from "@/lib/customers/entityType";
+import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
+import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
+import VatReasonDialog from "@/components/invoices/VatReasonDialog";
+import { calcVatUnifiedTotals, hasReducedVat, vatUnifiedProblem } from "@/lib/finance/vatUnified";
 import {
   fetchAvailablePolywoodPieces,
   fetchPolywoodInventorySummary,
@@ -130,7 +136,8 @@ import ProductCombobox from "@/components/products/ProductCombobox";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { useDocumentDateChange } from "@/components/documents/DocumentDateChange";
 import { onlyDateChanged } from "@/lib/documents/dateChange";
-import { useUiStandard } from "@/design-system/components";
+import { Combobox, useUiStandard } from "@/design-system/components";
+import { comboboxLabels } from "@/i18n/uiStandardLabels";
 import { reorderByKeys } from "@/components/line-grid";
 import { SalesLinesGrid } from "./SalesLinesGrid";
 import { DeliveryActButton } from "@/components/deliveryAct/DeliveryActButton";
@@ -307,11 +314,15 @@ const SALES_GRID_COLUMNS: TableColumnSpecs = {
   unit: { width: 110, minWidth: 80, maxWidth: 220 },
   price: { width: 320, minWidth: 316, maxWidth: 520 },
   discount: { width: 150, minWidth: 140, maxWidth: 280 },
+  vat: { width: 96, minWidth: 80, maxWidth: 160 },
   info: { width: 160, minWidth: 100, maxWidth: 900, grow: 1 },
   total: { width: 110, minWidth: 80, maxWidth: 240 },
   actions: { width: 56, minWidth: 50, maxWidth: 100 },
 };
 const SALES_GRID_POLYWOOD_HIDDEN = ["warehouse", "unit"] as const;
+/** VAT-U1: the line VAT column exists only while VAT_UNIFIED is on. */
+const SALES_GRID_NO_VAT = ["vat"] as const;
+const SALES_GRID_POLYWOOD_NO_VAT = [...SALES_GRID_POLYWOOD_HIDDEN, ...SALES_GRID_NO_VAT] as const;
 
 function ItemsSectionWrap({
   isPageLayout,
@@ -416,7 +427,7 @@ export default function UniversalInvoiceForm({
     productName: string;
     defaultWidthM: number;
   } | null>(null);
-  const [isOfficial, setIsOfficial] = useState(false);
+  const [isOfficialChoice, setIsOfficial] = useState(false);
   const [vatMode, setVatMode] = useState<VatMode>("none");
   const [globalDiscountMode, setGlobalDiscountMode] = useState<GlobalDiscountMode>("percent");
   const [globalDiscountValue, setGlobalDiscountValue] = useState(0);
@@ -437,6 +448,17 @@ export default function UniversalInvoiceForm({
   const uiStandard = useUiStandard();
   const { config: taxConfig } = useTaxPayrollConfig();
   const defaultVatRate = vatRateToNumber(taxConfig.default_vat_rate);
+  // VAT_UNIFIED (VAT-U1): no official/unofficial invoice; every line carries the company VAT inside its price,
+  // a user with can_change_vat may set it to 0 with a reason (never for a legal-entity buyer).
+  const vatUnified = useVatUnified(defaultVatRate);
+  const unifiedVat = vatUnified.on;
+  const isOfficial = !unifiedVat && isOfficialChoice;
+  /** Why lines go without VAT (sales.vat_override_reason). */
+  const [vatReason, setVatReason] = useState<string | null>(null);
+  /** The whole invoice was set to "without VAT": new lines start at 0 too. */
+  const [vatAllRemoved, setVatAllRemoved] = useState(false);
+  /** The reason dialog is open; apply runs once a reason is given. */
+  const [vatReasonPrompt, setVatReasonPrompt] = useState<{ apply: () => void } | null>(null);
   const canSaveInvoice = can("can_create_invoice");
   const polywoodOnly = invoiceMode === "polywood";
   // INVOICE_TOOLS (INV-1): "New product" in the items header and in the product selector.
@@ -447,7 +469,9 @@ export default function UniversalInvoiceForm({
     columnProps: gridColumnProps,
   } = useTableResize(SALES_GRID_COLUMNS, {
     storageKey: "sales-invoice-grid-columns-v2",
-    hiddenKeys: polywoodOnly ? SALES_GRID_POLYWOOD_HIDDEN : undefined,
+    hiddenKeys: polywoodOnly
+      ? unifiedVat ? SALES_GRID_POLYWOOD_HIDDEN : SALES_GRID_POLYWOOD_NO_VAT
+      : unifiedVat ? undefined : SALES_GRID_NO_VAT,
   });
 
   const customerOptions = useMemo(
@@ -456,12 +480,31 @@ export default function UniversalInvoiceForm({
   );
 
   useEffect(() => {
-    if (!isOpen) return;
+    // VAT-U1: each line keeps its own VAT; nothing to reset.
+    if (!isOpen || unifiedVat) return;
     const nextRate = isOfficial && vatMode !== "none" ? defaultVatRate : 0;
     setItems((prev) =>
       prev.map((row) => (row.vat_rate === nextRate ? row : { ...row, vat_rate: nextRate }))
     );
-  }, [isOpen, isOfficial, vatMode, defaultVatRate]);
+  }, [isOpen, isOfficial, vatMode, defaultVatRate, unifiedVat]);
+
+  // VAT-U1: a legal-entity buyer always pays VAT: lines below the company rate go back to it.
+  const legalBuyer = unifiedVat && Boolean(selectedCustomer && isLegalEntity(selectedCustomer));
+  // Adjusted while rendering (not in an effect) when the buyer turns legal or the rate arrives.
+  const legalKey = legalBuyer ? `legal:${vatUnified.rate}` : "";
+  const [legalSeen, setLegalSeen] = useState("");
+  if (legalKey !== legalSeen) {
+    setLegalSeen(legalKey);
+    if (legalBuyer && vatUnified.rate > 0) {
+      setItems((prev) =>
+        prev.some((row) => row.product_id && Number(row.vat_rate) < vatUnified.rate)
+          ? prev.map((row) => (row.product_id && Number(row.vat_rate) < vatUnified.rate ? { ...row, vat_rate: vatUnified.rate } : row))
+          : prev
+      );
+      setVatAllRemoved(false);
+      setVatReason(null);
+    }
+  }
 
   useEffect(() => {
     if (!isOfficial || !selectedCustomerId) return;
@@ -585,8 +628,22 @@ export default function UniversalInvoiceForm({
     setDueDate(sale.due_date ? sale.due_date.slice(0, 10) : "");
     setAdditionalExpenses(parseDocumentAdditionalExpenses(sale.additional_expenses));
     if (sale.items.length > 0) {
-      setItems(sale.items);
+      // VAT-U1: an invoice saved before the unified model (official or not) gets the company rate on every
+      // line; one saved under it keeps its lines and its reason.
+      const unifiedBefore = sale.vat_mode === "inclusive" || Boolean(sale.vat_override_reason);
+      setItems(
+        unifiedVat && !unifiedBefore
+          ? sale.items.map((item) => ({ ...item, vat_rate: item.product_id ? vatUnified.rate : 0 }))
+          : sale.items
+      );
       setSelectedRowIds(new Set());
+    }
+    if (unifiedVat) {
+      setVatReason(sale.vat_override_reason ?? null);
+      setVatAllRemoved(
+        Boolean(sale.vat_override_reason) && sale.items.some((i) => i.product_id) &&
+          sale.items.every((i) => !i.product_id || Number(i.vat_rate) === 0)
+      );
     }
     if (sale.payments.length > 0) {
       setPayments(sale.payments);
@@ -902,8 +959,46 @@ export default function UniversalInvoiceForm({
 
   const resolveLineVatRate = (): number => {
     // Products carry no VAT rate of their own (no vat_rate / tax_rate column): the default applies.
+    if (unifiedVat) return vatAllRemoved && !legalBuyer ? 0 : vatUnified.rate;
     if (!isOfficial || vatMode === "none") return 0;
     return defaultVatRate;
+  };
+
+  /** VAT-U1: lower VAT needs the permission and a reason (asked once), never for a legal buyer. */
+  const requestVatChange = (apply: () => void) => {
+    if (legalBuyer) {
+      showToastError(t("invoice.vatUnified.errors.vat_required_legal"));
+      return;
+    }
+    if (!vatUnified.canChangeVat) {
+      showToastError(t("invoice.vatUnified.errors.vat_change_forbidden"));
+      return;
+    }
+    if (vatReason?.trim()) {
+      apply();
+      return;
+    }
+    setVatReasonPrompt({ apply });
+  };
+
+  const handleLineVatChange = (rowId: string, rate: number) => {
+    if (rate >= vatUnified.rate) {
+      handleItemChange(rowId, { vat_rate: vatUnified.rate });
+      return;
+    }
+    requestVatChange(() => handleItemChange(rowId, { vat_rate: rate }));
+  };
+
+  const handleRemoveVat = () =>
+    requestVatChange(() => {
+      setItems((prev) => prev.map((row) => (row.product_id ? { ...row, vat_rate: 0 } : row)));
+      setVatAllRemoved(true);
+    });
+
+  const handleRestoreVat = () => {
+    setItems((prev) => prev.map((row) => (row.product_id ? { ...row, vat_rate: vatUnified.rate } : row)));
+    setVatAllRemoved(false);
+    setVatReason(null);
   };
 
   const handleProductSelect = async (
@@ -1110,7 +1205,7 @@ export default function UniversalInvoiceForm({
         priceTier,
       }),
       discount_percent: 0,
-      vat_rate: 0,
+      vat_rate: resolveLineVatRate(),
       available_stock: availableStock ?? (Number(prod.stock) || 0),
       quantity: nextQuantity,
       polywood_sale_mode: mode,
@@ -1371,7 +1466,35 @@ export default function UniversalInvoiceForm({
     [itemsNetTotal, isOfficial, vatMode, defaultVatRate, deliveryCost, additionalExpensesTotal]
   );
 
+  // VAT-U1: VAT inside the line prices (company default), on each line's share after discounts.
+  const unifiedTotals = useMemo(
+    () =>
+      calcVatUnifiedTotals(
+        items.filter((i) => i.product_id || i.product_name.trim()),
+        {
+          globalDiscount: globalDiscountAmount,
+          extras: deliveryCost + additionalExpensesTotal,
+          inclusive: vatUnified.priceIncludesVat,
+        }
+      ),
+    [items, globalDiscountAmount, deliveryCost, additionalExpensesTotal, vatUnified.priceIncludesVat]
+  );
+  const vatReduced = unifiedVat && hasReducedVat(items, vatUnified.rate);
+  const vatAllZero =
+    unifiedVat && items.some((i) => i.product_id) && items.every((i) => !i.product_id || Number(i.vat_rate) === 0);
+
   const displayTotals = useMemo(() => {
+    if (unifiedVat) {
+      return {
+        ...totals,
+        discount_total: totalDiscountAmount,
+        line_discount_total: lineDiscountTotal,
+        global_discount_total: globalDiscountAmount,
+        vat_total: unifiedTotals.vat_total,
+        grand_total: unifiedTotals.total,
+        remaining_balance: unifiedTotals.total - totals.paid_amount,
+      };
+    }
     const baseGrand = isOfficial
       ? officialAmounts.grand_total
       : totals.subtotal - totalDiscountAmount + totals.delivery_cost + additionalExpensesTotal;
@@ -1386,6 +1509,8 @@ export default function UniversalInvoiceForm({
       remaining_balance: baseGrand - totals.paid_amount,
     };
   }, [
+    unifiedVat,
+    unifiedTotals,
     isOfficial,
     totals,
     officialAmounts,
@@ -1509,6 +1634,7 @@ export default function UniversalInvoiceForm({
   const amendFingerprint = JSON.stringify({
     items, payments, selectedCustomerId, effectiveSellerId, effectiveSellerName, totals, displayTotals, officialAmounts,
     deliveryAddress, deliveryType, notes, additionalExpenses, paymentType, dueDate, isOfficial, vatMode, contractId, voenVerification,
+    vatReason,
   });
   const dateOnlyAmend =
     amending && dateChange.allowed && amendBaseline !== null &&
@@ -1551,6 +1677,20 @@ export default function UniversalInvoiceForm({
     if (mode === "post" && paymentType !== "credit" && paymentAccountIssue) {
       showToastError(preflightMessage(t, paymentAccountIssue));
       return;
+    }
+
+    if (unifiedVat) {
+      const vatProblem = vatUnifiedProblem({
+        reduced: vatReduced,
+        legalBuyer,
+        canChangeVat: vatUnified.canChangeVat,
+        reason: vatReason,
+      });
+      if (vatProblem) {
+        showToastError(t(`invoice.vatUnified.errors.${vatProblem}`));
+        if (vatProblem === "vat_reason_required") setVatReasonPrompt({ apply: () => undefined });
+        return;
+      }
     }
 
     if (isOfficial && !contractId) {
@@ -1629,6 +1769,8 @@ export default function UniversalInvoiceForm({
       delivery_fee: totals.delivery_cost,
       note: notes,
       created_at: new Date().toISOString(),
+      // VAT-U1: the database recomputes the totals from the lines; the reason travels with the header.
+      ...(unifiedVat ? { vat_override_reason: vatReduced ? vatReason : null } : {}),
     };
 
     const projectedReceivable =
@@ -1650,7 +1792,8 @@ export default function UniversalInvoiceForm({
       payments,
       docNo: salesPayload.doc_no ?? "",
       additionalExpenses,
-      officialFields,
+      // VAT-U1: no official fields at all.
+      officialFields: unifiedVat ? undefined : officialFields,
       mode,
       saleId: savedSaleId,
       amendReason: amendReason ?? undefined,
@@ -2080,6 +2223,13 @@ export default function UniversalInvoiceForm({
           </label>
         </InvoiceDetailCard>
 
+        {unifiedVat ? (
+          legalBuyer && selectedCustomer && !hasValidVoen(selectedCustomer) ? (
+            <p className="px-1 text-xs text-[color:var(--ds-warning)]" role="status">
+              {t("invoice.vatUnified.voenMissing")}
+            </p>
+          ) : null
+        ) : (
         <div className="px-0">
           <OfficialTransactionSection
             transactionType="sale"
@@ -2096,6 +2246,7 @@ export default function UniversalInvoiceForm({
             onVoenVerificationChange={setVoenVerification}
           />
         </div>
+        )}
 
         <ItemsSectionWrap isPageLayout={isPageLayout}>
           {isPageLayout ? (
@@ -2197,6 +2348,7 @@ export default function UniversalInvoiceForm({
                 locked={documentLocked}
                 saving={saving}
                 isOfficial={isOfficial}
+                vatRates={unifiedVat ? { company: vatUnified.rate, onChange: (row, rate) => handleLineVatChange(row.id, rate) } : undefined}
                 stockWarning={gridStockWarning}
                 productWhere={gridProductWhere}
                 unitOptions={gridUnitOptions}
@@ -2294,6 +2446,14 @@ export default function UniversalInvoiceForm({
                   >
                     {t("invoice.lineDiscount")}
                   </ResizableTh>
+                  {unifiedVat ? (
+                    <ResizableTh
+                      {...gridColumnProps("vat")}
+                      className={tableColClass}
+                    >
+                      {t("invoice.vatUnified.lineVat")}
+                    </ResizableTh>
+                  ) : null}
                   <ResizableTh
                     {...gridColumnProps("info")}
                   >
@@ -2729,6 +2889,23 @@ export default function UniversalInvoiceForm({
                         </select>
                       </div>
                     </td>
+                    {unifiedVat ? (
+                      <td>
+                        <Combobox
+                          value={Number(row.vat_rate) < vatUnified.rate ? "0" : "rate"}
+                          clearable={false}
+                          labels={comboboxLabels(t)}
+                          disabled={documentLocked || !row.product_id || vatUnified.rate <= 0}
+                          options={[
+                            { value: "rate", label: `${vatUnified.rate}%` },
+                            { value: "0", label: t("invoice.vatUnified.lineNoVat") },
+                          ]}
+                          onChange={(v) => handleLineVatChange(row.id, v === "0" ? 0 : vatUnified.rate)}
+                          className="w-full"
+                          aria-label={t("invoice.vatUnified.lineVat")}
+                        />
+                      </td>
+                    ) : null}
                     <td>
                       <input
                         type="text"
@@ -2905,7 +3082,22 @@ export default function UniversalInvoiceForm({
                     </div>
                   ) : null}
                   <div className="border-t border-[color:var(--gt-border-color)] pt-4">
-                    {isOfficial ? (
+                    {unifiedVat ? (
+                      <VatUnifiedSummary
+                        totals={unifiedTotals}
+                        companyRate={vatUnified.rate}
+                    priceIncludesVat={vatUnified.priceIncludesVat}
+                        reduced={vatReduced}
+                        allZero={vatAllZero}
+                        legalBuyer={legalBuyer}
+                        canChangeVat={vatUnified.canChangeVat}
+                        reason={vatReason}
+                        locked={documentLocked}
+                        onRemoveVat={handleRemoveVat}
+                        onRestoreVat={handleRestoreVat}
+                        onEditReason={() => setVatReasonPrompt({ apply: () => undefined })}
+                      />
+                    ) : isOfficial ? (
                       <OfficialTotalsBreakdown amounts={officialAmounts} isOfficial={isOfficial} />
                     ) : (
                       <div className="flex items-baseline justify-between gap-4">
@@ -3257,7 +3449,23 @@ export default function UniversalInvoiceForm({
                       .join(" · ")}
                   </div>
                 ) : null}
-                {isOfficial ? (
+                {unifiedVat ? (
+                  <VatUnifiedSummary
+                    totals={unifiedTotals}
+                    companyRate={vatUnified.rate}
+                    priceIncludesVat={vatUnified.priceIncludesVat}
+                    reduced={vatReduced}
+                    allZero={vatAllZero}
+                    legalBuyer={legalBuyer}
+                    canChangeVat={vatUnified.canChangeVat}
+                    reason={vatReason}
+                    locked={documentLocked}
+                    onRemoveVat={handleRemoveVat}
+                    onRestoreVat={handleRestoreVat}
+                    onEditReason={() => setVatReasonPrompt({ apply: () => undefined })}
+                    dark
+                  />
+                ) : isOfficial ? (
                   <OfficialTotalsBreakdown
                     amounts={officialAmounts}
                     isOfficial={isOfficial}
@@ -3345,6 +3553,18 @@ export default function UniversalInvoiceForm({
           setAmendDialogOpen(false);
           setAmendReason(reason);
           setAmendBaseline({ fp: amendFingerprint, date: docDate });
+        }}
+      />
+    ) : null}
+    {vatReasonPrompt ? (
+      <VatReasonDialog
+        initialReason={vatReason}
+        onCancel={() => setVatReasonPrompt(null)}
+        onConfirm={(reason) => {
+          const { apply } = vatReasonPrompt;
+          setVatReasonPrompt(null);
+          setVatReason(reason);
+          apply();
         }}
       />
     ) : null}
