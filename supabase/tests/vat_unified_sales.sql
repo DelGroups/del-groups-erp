@@ -99,7 +99,8 @@ begin
 end $$;
 
 -- 2. Setting on (and VAT_GL on, to see the ledger).
-insert into public.company_settings (company_name, vat_unified_enabled, vat_gl_enabled) values ('VATU test', true, true);
+-- Prices with VAT inside, as VAT-U1 shipped (VAT-U5 made "without VAT" the default; vat_invoice_level.sql tests that).
+insert into public.company_settings (company_name, vat_unified_enabled, vat_gl_enabled, sales_price_includes_vat) values ('VATU test', true, true, true);
 
 do $$
 declare v uuid; s jsonb;

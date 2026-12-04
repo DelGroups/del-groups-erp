@@ -178,7 +178,8 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
     { key: "quantity", header: c.quantity, align: "right", pdfWidth: 44 },
     { key: "price", header: inCurrency(c.price), align: "right", pdfWidth: 48 },
     { key: "discount", header: c.discount, align: "right", pdfWidth: 42 },
-    { key: "vat", header: c.vat, align: "right", pdfWidth: 30 },
+    // VAT-U5: under VAT_UNIFIED every line has the invoice rate, shown once in the totals ("ƏDV (18%)").
+    ...(doc.vatUnified === true ? [] : [{ key: "vat" as const, header: c.vat, align: "right" as const, pdfWidth: 30 }]),
     { key: "total", header: inCurrency(c.total), align: "right", strong: true, pdfWidth: 56 },
     ...(withLineCurrency ? [{ key: "currency" as const, header: c.currency, align: "center" as const, pdfWidth: 34, excelOnly: true }] : []),
   ];

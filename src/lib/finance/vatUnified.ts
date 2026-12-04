@@ -119,3 +119,46 @@ export function vatUnifiedProblem(input: {
   if (!input.reason?.trim()) return "vat_reason_required";
   return null;
 }
+
+/**
+ * VAT-U5: one VAT rate per invoice. The rate typed in the totals box, as a number 0–100 with at most two
+ * decimals, or null when the text is not one (the box then keeps its previous rate). Accepts "18", "8,5", "18%".
+ */
+export function parseInvoiceVatRate(text: string | number | null | undefined): number | null {
+  if (text === null || text === undefined) return null;
+  const cleaned = String(text).replace(/%/g, "").replace(",", ".").trim();
+  if (!cleaned || !/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
+  const n = Math.round(Number(cleaned) * 100) / 100;
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
+}
+
+/** VAT-U5: every line takes the invoice rate (the server writes it to each line on save as well). */
+export function withInvoiceVatRate<T extends VatUnifiedLine>(lines: readonly T[], rate: number): T[] {
+  return lines.map((l) => ({ ...l, vat_rate: rate }));
+}
+
+/**
+ * VAT-U5: the invoice rate of a saved invoice. Invoices saved before VAT-U5 may have different line rates:
+ * the header rate (sales.vat_rate / purchases.vat_rate) wins, then the highest product-line rate; a
+ * document with a VAT reason (or a header at 0) and only zero lines is at 0; otherwise null (the company rate).
+ */
+export function savedInvoiceVatRate(input: {
+  headerRate?: number | string | null;
+  lineRates: readonly (number | string | null | undefined)[];
+  reason?: string | null;
+}): number | null {
+  const lines = input.lineRates.filter((r) => r !== null && r !== undefined && r !== "").map(num);
+  const header = input.headerRate === null || input.headerRate === undefined || input.headerRate === "" ? null : num(input.headerRate);
+  if (header !== null && header > 0) return header;
+  const top = lines.reduce((m, r) => Math.max(m, r), 0);
+  if (top > 0) return top;
+  if (lines.length > 0 && (input.reason?.trim() || header === 0)) return 0;
+  return null;
+}
+
+/** VAT-U5: whether prices of a saved invoice include VAT, from its vat_mode; null falls back to the default. */
+export function savedPricesIncludeVat(vatMode: string | null | undefined): boolean | null {
+  if (vatMode === "inclusive") return true;
+  if (vatMode === "exclusive") return false;
+  return null;
+}

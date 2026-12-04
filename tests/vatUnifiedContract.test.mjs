@@ -79,7 +79,8 @@ test("texts exist in az, en and ru, and none says rəsmi", () => {
 test("the forms show the contract field under the flag and the sales draft carries contract_id", () => {
   const sale = read("src/modules/sales/components/InvoiceForm.tsx");
   assert.match(sale, /<InvoiceContractField\s+transactionType="sale"/);
-  assert.match(sale, /\.\.\.\(unifiedVat \? \{ vat_override_reason: vatReduced \? vatReason : null, contract_id: contractId \} : \{\}\)/);
+  // VAT-U5 added the invoice rate and price mode next to it.
+  assert.match(sale, /vat_override_reason: vatReduced \? vatReason : null,\s*contract_id: contractId,\s*\}\s*: \{\}\),/);
   assert.match(sale, /setContractId\(sale\.contract_id \?\? null\)/);
   const purchase = read("src/modules/purchases/components/PurchaseForm.tsx");
   assert.match(purchase, /<InvoiceContractField\s+transactionType="purchase"/);

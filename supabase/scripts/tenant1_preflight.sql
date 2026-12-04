@@ -334,6 +334,11 @@ select 'pending', '20261223100000_vat_unified_contract: a sales invoice keeps it
                            where p.oid = to_regprocedure('public._vat_unified_sale_apply(uuid,jsonb)')), 0) = 0
             then 'missing' else 'present' end
 union all
+select 'pending', '20261224100000_vat_invoice_level: one VAT rate per invoice, prices without VAT by default (VAT-U5)',
+       case when coalesce((select position('v_hrate' in p.prosrc) from pg_proc p
+                           where p.oid = to_regprocedure('public._vat_unified_purchase_apply(uuid,jsonb,jsonb)')), 0) = 0
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

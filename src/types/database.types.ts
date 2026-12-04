@@ -1217,6 +1217,8 @@ export type RollbackMixedDimensionalSaleRpcArgs =
 export type SaleInsert = Database["public"]["Tables"]["sales"]["Insert"] & {
   issued_by?: string | null;
   created_by?: string | null;
+  /** VAT-U5 (VAT_UNIFIED): the line prices include the invoice VAT rate; read by save_sales_invoice_draft. */
+  prices_include_vat?: boolean;
 };
 export type PurchaseInsertType = Database["public"]["Tables"]["purchases"]["Insert"];
 
