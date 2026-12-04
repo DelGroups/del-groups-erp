@@ -294,6 +294,11 @@ select 'pending', '20261213100000_vat_gl_split: VAT split in the ledger, off by 
        case when to_regprocedure('public.vat_gl_enabled()') is null or to_regprocedure('public.vat_gl_history_gap()') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261214100000_coa_settings: chart of accounts settings page, sub-accounts and role moves (COA-4)',
+       case when to_regprocedure('public.coa_settings_chart(date)') is null or to_regprocedure('public.coa_add_subaccount(uuid,jsonb)') is null
+              or to_regprocedure('public.coa_set_role_account(text,uuid,text)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

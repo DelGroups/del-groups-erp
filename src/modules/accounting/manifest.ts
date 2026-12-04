@@ -24,6 +24,8 @@ export default defineModule({
     { path: "/dashboard/reports/reconciliation", label: "nav.items.reconciliationAct", icon: "FileCheck2", section: "reports", order: 40 },
   ],
   routes: [
+    // COA-4: the chart of accounts settings page; a 404 while COA_SETTINGS is off.
+    { prefix: "/settings/chart-of-accounts", permission: "can_manage_finance" },
     { prefix: "/cash-bank", permission: "can_view_finance" },
     { prefix: "/dashboard/payments", permission: "can_view_finance" },
     { prefix: "/finance/opening-balances", permission: "can_manage_settings" },

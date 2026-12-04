@@ -21,7 +21,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 ];
 
 /** Feature switches an item depends on, besides its module. */
-export type SettingsItemFlag = "barcode" | "billing" | "newImports" | "docDateChange" | "lotTracking" | "assistantV2";
+export type SettingsItemFlag = "barcode" | "billing" | "newImports" | "docDateChange" | "lotTracking" | "assistantV2" | "coaSettings";
 
 export interface SettingsItem {
   id: string;
@@ -57,6 +57,8 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   { id: "company", path: SETTINGS_HOME, ...t("company"), icon: "Building2", group: "company", permission: "can_view_settings" },
   { id: "initial-setup", path: "/settings/initial-setup", ...t("initialSetup"), icon: "Landmark", group: "company", permission: "can_manage_settings" },
   { id: "tax-payroll", path: "/settings/tax-payroll", ...t("taxPayroll"), icon: "Scale", group: "company", permission: "can_manage_settings", module: "tax-az" },
+  // COA-4 (COA_SETTINGS): the national chart of accounts, its sub-accounts and GL roles.
+  { id: "chart-of-accounts", path: "/settings/chart-of-accounts", ...t("coaSettings"), icon: "ListTree", group: "company", permission: "can_manage_finance", module: "accounting", flag: "coaSettings" },
   // Users and access
   { id: "users", path: "/users", ...t("users"), icon: "Users", group: "access", permission: "can_manage_users" },
   { id: "roles", path: "/settings/roles", ...t("roles"), icon: "ShieldCheck", group: "access", permission: "can_manage_roles" },
