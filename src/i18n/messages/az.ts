@@ -20,6 +20,7 @@ export const azMessages = {
 
 
       ownerFunds: "Təsisçi vəsaitləri",
+      vatSettlement: "ƏDV hesablaşması",
       home: "Ana səhifə",
       sales: "Satış",
       purchases: "Alış",

@@ -12,5 +12,6 @@
 export { CashTransfersProvider, useCashTransfersFlag } from "./components/cashTransfers/CashTransfersFlag";
 /** OWNER_FUNDS (OWN-1): the flag's provider (root layout) and hook (shell menu). */
 export { OwnerFundsProvider, useOwnerFundsFlag } from "./components/ownerFunds/OwnerFundsFlag";
+export { VatGlProvider, useVatGlFlag } from "./components/vatSettlement/VatGlFlag";
 /** COA_SETTINGS (COA-4): the flag's provider (root layout) and hook (settings menu). */
 export { CoaSettingsProvider, useCoaSettingsFlag } from "./components/coaSettings/CoaSettingsFlag";
