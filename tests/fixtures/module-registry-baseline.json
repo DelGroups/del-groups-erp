@@ -523,6 +523,10 @@
       "permission": "can_manage_settings"
     },
     {
+      "prefix": "/finance/vat",
+      "permission": "can_manage_finance"
+    },
+    {
       "prefix": "/finance",
       "permission": "can_view_finance"
     },

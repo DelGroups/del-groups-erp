@@ -303,6 +303,10 @@ select 'pending', '20261215100000_purchase_layer_fixes: purchase FIFO layer at t
        case when to_regprocedure('public._purchase_layer_unit_cost(numeric,numeric,numeric,numeric)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261216100000_vat_settlement: VAT offset and VAT paid to the budget (VAT-2)',
+       case when to_regclass('public.vat_settlements') is null or to_regprocedure('public.vat_settlement_post(jsonb)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
