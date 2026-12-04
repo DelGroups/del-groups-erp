@@ -23,6 +23,8 @@ interface VatUnifiedSummaryProps {
   onEditReason: () => void;
   dark?: boolean;
   className?: string;
+  /** VAT-U2: a purchase invoice uses the supplier wording (input VAT). */
+  kind?: "sale" | "purchase";
 }
 
 /**
@@ -45,8 +47,10 @@ export default function VatUnifiedSummary({
   onEditReason,
   dark = false,
   className = "",
+  kind = "sale",
 }: VatUnifiedSummaryProps) {
   const { t } = useI18n();
+  const words = kind === "purchase" ? "invoice.vatUnified.purchase" : "invoice.vatUnified";
   const labelClass = dark ? "text-white/80" : "text-[color:var(--gt-text-primary)]";
   const valueClass = dark ? "font-mono tabular-nums text-white" : "font-mono tabular-nums text-[color:var(--gt-text-dark)]";
   const totalClass = dark
@@ -77,11 +81,11 @@ export default function VatUnifiedSummary({
           {totals.total.toFixed(2)} {t("common.currency")}
         </span>
       </div>
-      <p className={noteClass}>{t(priceIncludesVat ? "invoice.vatUnified.included" : "invoice.vatUnified.excluded")}</p>
+      <p className={noteClass}>{t(`${words}.${priceIncludesVat ? "included" : "excluded"}`)}</p>
       {legalBuyer && companyRate > 0 ? <p className={noteClass}>{t("invoice.vatUnified.legalAlways")}</p> : null}
       {reduced && reason ? (
         <p className={noteClass}>
-          {t("invoice.vatUnified.reasonShown", { reason })}{" "}
+          {t(`${words}.reasonShown`, { reason })}{" "}
           {!locked ? (
             <button type="button" className="underline" onClick={onEditReason}>
               {t("invoice.vatUnified.reasonEdit")}

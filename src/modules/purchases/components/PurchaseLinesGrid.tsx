@@ -35,6 +35,7 @@ export function PurchaseLinesGrid({
   onDuplicate,
   onReorder,
   onBarcodeMiss,
+  vatRates,
 }: {
   items: readonly PurchaseLineItem[];
   productList: readonly Product[];
@@ -50,6 +51,8 @@ export function PurchaseLinesGrid({
   onDuplicate: (id: string) => void;
   onReorder: (ids: string[]) => void;
   onBarcodeMiss: (code: string) => void;
+  /** VAT-U2 (VAT_UNIFIED): the per-line input VAT column (company rate or 0). */
+  vatRates?: { company: number; onChange: (row: PurchaseLineItem, rate: number) => void };
 }) {
   const { t, locale } = useI18n();
   // LOT_TRACKING (LOT-2): optional lot fields per line (empty = an automatic lot when posted).
@@ -137,6 +140,31 @@ export function PurchaseLinesGrid({
           <LineText muted>—</LineText>
         ),
     },
+    ...(vatRates
+      ? [
+          {
+            key: "vat_rate",
+            header: t("invoice.vatUnified.lineVat"),
+            type: "code",
+            width: 104,
+            cell: (row, ctx) =>
+              row.product_id && vatRates.company > 0 ? (
+                <LineSelectCell
+                  ctx={ctx}
+                  value={Number(row.vat_rate ?? vatRates.company) < vatRates.company ? "0" : String(vatRates.company)}
+                  options={[
+                    { value: String(vatRates.company), label: `${formatQuantity(vatRates.company, locale)}%` },
+                    { value: "0", label: t("invoice.vatUnified.lineNoVat") },
+                  ]}
+                  disabled={locked}
+                  onChange={(next) => vatRates.onChange(row, Number(next))}
+                />
+              ) : (
+                <LineText muted>—</LineText>
+              ),
+          } satisfies LineColumn<PurchaseLineItem>,
+        ]
+      : []),
     {
       key: "total",
       header: t("forms.lineTotal"),

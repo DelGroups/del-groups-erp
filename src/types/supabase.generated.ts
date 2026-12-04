@@ -1382,6 +1382,7 @@ export type Database = {
           iban: string | null
           id: string
           phone: string | null
+          purchase_price_includes_vat: boolean
           sales_price_includes_vat: boolean
           vat_gl_enabled: boolean
           vat_rate: number | null
@@ -1398,6 +1399,7 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          purchase_price_includes_vat?: boolean
           sales_price_includes_vat?: boolean
           vat_gl_enabled?: boolean
           vat_rate?: number | null
@@ -1414,6 +1416,7 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          purchase_price_includes_vat?: boolean
           sales_price_includes_vat?: boolean
           vat_gl_enabled?: boolean
           vat_rate?: number | null
@@ -7675,6 +7678,7 @@ export type Database = {
           total_price: number
           unit: string | null
           unit_price: number
+          vat_rate: number | null
         }
         Insert: {
           currency?: string
@@ -7692,6 +7696,7 @@ export type Database = {
           total_price: number
           unit?: string | null
           unit_price: number
+          vat_rate?: number | null
         }
         Update: {
           currency?: string
@@ -7709,6 +7714,7 @@ export type Database = {
           total_price?: number
           unit?: string | null
           unit_price?: number
+          vat_rate?: number | null
         }
         Relationships: [
           {
@@ -7859,6 +7865,7 @@ export type Database = {
           updated_at: string | null
           vat_amount: number
           vat_mode: string
+          vat_override_reason: string | null
           vat_rate: number
           warehouse_id: string | null
           warehouse_sent: boolean | null
@@ -7897,6 +7904,7 @@ export type Database = {
           updated_at?: string | null
           vat_amount?: number
           vat_mode?: string
+          vat_override_reason?: string | null
           vat_rate?: number
           warehouse_id?: string | null
           warehouse_sent?: boolean | null
@@ -7935,6 +7943,7 @@ export type Database = {
           updated_at?: string | null
           vat_amount?: number
           vat_mode?: string
+          vat_override_reason?: string | null
           vat_rate?: number
           warehouse_id?: string | null
           warehouse_sent?: boolean | null
@@ -10837,6 +10846,14 @@ export type Database = {
       _vat_settlement_check: { Args: never; Returns: undefined }
       _vat_unified_company_rate: { Args: never; Returns: number }
       _vat_unified_price_includes_vat: { Args: never; Returns: boolean }
+      _vat_unified_purchase_apply: {
+        Args: { p_header: Json; p_items: Json; p_purchase_id: string }
+        Returns: undefined
+      }
+      _vat_unified_purchase_price_includes_vat: {
+        Args: never
+        Returns: boolean
+      }
       _vat_unified_sale_apply: {
         Args: { p_header: Json; p_sale_id: string }
         Returns: undefined

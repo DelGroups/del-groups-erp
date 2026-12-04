@@ -32,6 +32,8 @@ function mapItemRow(row: {
   supplier_batch_no?: string | null;
   mfg_date?: string | null;
   exp_date?: string | null;
+  /** VAT-U2 (20261222100000). */
+  vat_rate?: number | string | null;
 }): PurchaseLineItem {
   return {
     id: row.id || `${row.product_id}-${row.quantity}`,
@@ -43,6 +45,7 @@ function mapItemRow(row: {
     unit_price: Number(row.unit_price) || 0,
     total: Number(row.total_price) || 0,
     lot: lotFromRow(row),
+    vat_rate: row.vat_rate != null ? Number(row.vat_rate) : null,
   };
 }
 
@@ -151,6 +154,7 @@ export async function fetchPurchaseById(id: string): Promise<PurchaseRecord | nu
     vat_rate: purchase.vat_rate != null ? Number(purchase.vat_rate) : null,
     vat_amount: purchase.vat_amount != null ? Number(purchase.vat_amount) : null,
     grand_total: purchase.grand_total != null ? Number(purchase.grand_total) : null,
+    vat_override_reason: (purchase as { vat_override_reason?: string | null }).vat_override_reason ?? null,
     supplier_name: (purchase.suppliers as Supplier | null)?.full_name || undefined,
     supplier_company: (purchase.suppliers as Supplier | null)?.company_name || undefined,
     warehouse_name,

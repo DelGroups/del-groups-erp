@@ -85,6 +85,8 @@ function buildDraftRpcPayload(payload: SubmitPurchasePayload, validItems: Purcha
       exchange_rate: item.exchange_rate || 1,
       // LOT-2: the line's lot fields; none when empty (saved exactly as before).
       ...lotPayloadKeys(item.lot),
+      // VAT-U2 (VAT_UNIFIED): the line's input VAT %; left out with the flag off.
+      ...(item.vat_rate != null ? { vat_rate: item.vat_rate } : {}),
     })),
     payments,
     additional_expenses: documentExpensesToRpcPayload(payload.additionalExpenses || []),
