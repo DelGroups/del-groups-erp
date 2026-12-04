@@ -11445,6 +11445,10 @@ export type Database = {
         Args: { p_payment_method: string }
         Returns: string
       }
+      global_search: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: Json
+      }
       guard_ai_month_cost: { Args: never; Returns: number }
       guard_apply_schedule: { Args: never; Returns: boolean }
       guard_bulk_set_status: {
@@ -12696,6 +12700,7 @@ export type Database = {
       }
       save_purchase_invoice_draft: { Args: { p_payload: Json }; Returns: Json }
       save_sales_invoice_draft: { Args: { p_payload: Json }; Returns: Json }
+      search_key: { Args: { p_text: string }; Returns: string }
       set_account_opening_balance_atomic: {
         Args: { p_account_id: string; p_target_balance: number }
         Returns: Json

@@ -442,6 +442,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/fix4_polywood_fifo.sql | tee "$RUNNER_TEMP/fix4_polywood_fifo.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/fix4_polywood_fifo.txt"
 
+      # SEARCH-1: global_search finds documents by number, partners and products; row level security applies.
+      - name: Global search checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/global_search.sql | tee "$RUNNER_TEMP/global_search.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/global_search.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
