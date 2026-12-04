@@ -1,6 +1,7 @@
 import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { isValidUuid } from "@/lib/auth/validate";
 import type { Product } from "@/types/database.types";
+import { azProductionT, type ProductionT } from "./productionT";
 
 const PRODUCT_LOOKUP_FIELDS =
   "id,code,name,unit,buy_price,stock,inventory_mode,barcode";
@@ -16,13 +17,14 @@ export type ResolveProductionProductInput = {
 
 export async function resolveProductionProduct(
   admin: ProductLookupClient,
-  input: ResolveProductionProductInput
+  input: ResolveProductionProductInput,
+  t: ProductionT = azProductionT
 ): Promise<{ product: Product } | { error: string }> {
   const direct = input.product_id?.trim() || "";
 
   if (direct && !isValidUuid(direct)) {
     return {
-      error: `Məhsul tapılmadı — Invalid UUID | Product ID: ${direct}`,
+      error: t("production.productLookup.invalidUuid", { id: direct }),
     };
   }
 
@@ -33,7 +35,7 @@ export async function resolveProductionProduct(
       .eq("id", direct)
       .maybeSingle();
     if (error) {
-      return { error: `Məhsul sorğusu uğursuz: ${error.message}` };
+      return { error: t("production.productLookup.queryFailed", { message: error.message }) };
     }
     if (data) return { product: data as Product };
   }
@@ -60,6 +62,6 @@ export async function resolveProductionProduct(
   }
 
   return {
-    error: `Məhsul tapılmadı — Product ID: ${direct || "null"} | Name: ${name || "—"} | Code: ${code || "—"}`,
+    error: t("production.productLookup.notFound", { id: direct || "null", name: name || "—", code: code || "—" }),
   };
 }

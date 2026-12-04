@@ -50,7 +50,7 @@ export async function createEmployeeLeaveAction(payload: {
     ]);
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     return { success: true };
@@ -86,7 +86,7 @@ export async function updateEmployeeLeaveStatusAction(
       .eq("id", leaveId);
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     return { success: true };

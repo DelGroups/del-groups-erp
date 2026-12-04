@@ -5,6 +5,7 @@ import { buildProductInsert } from "@/lib/products/api";
 import { upsertProductsWithSchemaFallback } from "@/lib/products/bulkUpsertSchema";
 import { generateProductBarcode } from "@/lib/products/generateBarcode";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import { serverT } from "@/i18n/server";
 import type { ProductInsert } from "@/types/database.types";
 
 export const runtime = "nodejs";
@@ -101,7 +102,11 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = await createSupabaseAdminClient();
-  const { data, error, schemaWarnings } = await upsertProductsWithSchemaFallback(admin, prepared);
+  const { data, error, schemaWarnings } = await upsertProductsWithSchemaFallback(
+    admin,
+    prepared,
+    await serverT()
+  );
 
   if (error) {
     const hint =

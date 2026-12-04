@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { clampString, isValidUuid } from "@/lib/auth/validate";
@@ -124,7 +125,7 @@ export async function fetchStockTransfersAction(): Promise<StockTransferDocResul
     await guard("can_view_products");
     const client = (await createSupabaseServerClient()) as unknown as SupabaseClient;
     const { data, error } = await client.from("stock_transfers").select(HEADER).order("transfer_date", { ascending: false }).order("created_at", { ascending: false }).limit(2000);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const rows = (data ?? []) as unknown as Record<string, unknown>[];
     const who = await names(rows.map((r) => r.created_by));
     return { success: true, data: rows.map((r) => rowFrom(r, who)) };
@@ -139,7 +140,7 @@ export async function fetchStockTransferAction(id: string): Promise<StockTransfe
     if (!isValidUuid(id)) return { success: false, error: "stockTransfers.errors.notFound" };
     const client = (await createSupabaseServerClient()) as unknown as SupabaseClient;
     const { data, error } = await client.from("stock_transfers").select(HEADER).eq("id", id).maybeSingle();
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     if (!data) return { success: false, error: "stockTransfers.errors.notFound" };
     const raw = data as unknown as Record<string, unknown>;
     const who = await names([raw.created_by, raw.cancelled_by]);
@@ -218,7 +219,7 @@ export async function cancelStockTransferAction(id: string, reason: string): Pro
       "cancel_stock_transfer",
       { p_transfer_id: id, p_reason: why, p_user: ctx.user?.id ?? null },
     );
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: true };
   } catch (err) {
     return fail(err, "stockTransfers.errors.failed");

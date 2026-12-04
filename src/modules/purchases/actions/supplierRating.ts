@@ -35,7 +35,7 @@ export async function rateSupplierDeliveryAction(input: {
     });
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     return { success: true };

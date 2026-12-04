@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import {
@@ -173,15 +174,16 @@ export async function exportCustomersSheetAction(): Promise<
 
     if (error) return { success: false, error: error.message };
 
+    const t = await serverT();
     const headers = [
-      "Kod",
-      "Tam Ad",
-      "Ad",
-      "Telefon",
-      "Şirkət",
-      "Ünvan",
-      "VÖEN",
-      "Balans (AZN)",
+      t("backup.export.code"),
+      t("backup.export.fullName"),
+      t("backup.export.name"),
+      t("backup.export.phone"),
+      t("backup.export.company"),
+      t("backup.export.address"),
+      t("backup.export.voen"),
+      t("backup.export.balance"),
     ];
     const rows = (data || []).map((row) => [
       row.code,
@@ -223,15 +225,16 @@ export async function exportProductsSheetAction(): Promise<
 
     if (error) return { success: false, error: error.message };
 
+    const t = await serverT();
     const headers = [
-      "SKU",
-      "Məhsul Adı",
-      "Kateqoriya",
-      "Alış (AZN)",
-      "Satış (AZN)",
-      "Stok",
-      "Min Stok",
-      "Vahid",
+      t("backup.export.sku"),
+      t("backup.export.productName"),
+      t("backup.export.category"),
+      t("backup.export.buyPrice"),
+      t("backup.export.sellPrice"),
+      t("backup.export.stock"),
+      t("backup.export.minStock"),
+      t("backup.export.unit"),
     ];
     const rows = (data || []).map((row) => [
       row.code,
@@ -282,30 +285,31 @@ export async function exportInvoicesSheetAction(): Promise<
     if (salesError) return { success: false, error: salesError.message };
     if (purchasesError) return { success: false, error: purchasesError.message };
 
+    const t = await serverT();
     const headers = [
-      "Növ",
-      "Sənəd №",
-      "Tarix",
-      "Tərəf",
-      "Yekun (AZN)",
-      "Ödənilən (AZN)",
-      "Qalıq/Borc (AZN)",
-      "Status",
+      t("backup.export.type"),
+      t("backup.export.docNo"),
+      t("backup.export.date"),
+      t("backup.export.party"),
+      t("backup.export.total"),
+      t("backup.export.paid"),
+      t("backup.export.balanceDue"),
+      t("backup.export.status"),
     ];
 
     const salesRows = (sales || []).map((row) => [
-      "Satış",
+      t("backup.export.typeSale"),
       row.doc_no,
       row.doc_date,
       row.customer_name,
       row.total_amount,
       row.paid_amount,
       row.remaining_balance,
-      Number(row.remaining_balance) > 0 ? "Borc var" : "Ödənilib",
+      Number(row.remaining_balance) > 0 ? t("backup.export.debtOpen") : t("backup.export.paidStatus"),
     ]);
 
     const purchaseRows = (purchases || []).map((row) => [
-      "Alış",
+      t("backup.export.typePurchase"),
       row.invoice_number,
       row.doc_date,
       "-",
@@ -353,19 +357,20 @@ export async function exportExpensesPayrollSheetAction(): Promise<
     if (expError) return { success: false, error: expError.message };
     if (payError) return { success: false, error: payError.message };
 
+    const t = await serverT();
     const headers = [
-      "Növ",
-      "Kod/Dövr",
-      "Kateqoriya",
-      "Məbləğ (AZN)",
-      "Əlavə",
-      "Status",
-      "Tarix",
-      "Qeyd",
+      t("backup.export.type"),
+      t("backup.export.codePeriod"),
+      t("backup.export.category"),
+      t("backup.export.amount"),
+      t("backup.export.extra"),
+      t("backup.export.status"),
+      t("backup.export.date"),
+      t("backup.export.note"),
     ];
 
     const expenseRows = (expenses || []).map((row) => [
-      "Xərc",
+      t("backup.export.typeExpense"),
       row.code,
       row.category,
       row.amount,
@@ -376,7 +381,7 @@ export async function exportExpensesPayrollSheetAction(): Promise<
     ]);
 
     const payrollRows = (payroll || []).map((row) => [
-      "Əmək haqqı",
+      t("backup.export.typePayroll"),
       row.month_year,
       "-",
       row.amount,

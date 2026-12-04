@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
@@ -134,7 +135,7 @@ export async function quickCreateExpenseCategoryAction(
     await requireDocumentExpenseCategoryAccess();
 
     const trimmed = clampString(name, 200);
-    if (!trimmed) return { success: false, error: "Kateqoriya adı tələb olunur" };
+    if (!trimmed) return { success: false, error: (await serverT())("expenses.categoryNameRequired") };
 
     const admin = await createSupabaseAdminClient();
     const payload: TablesInsert<"financial_categories"> = {
@@ -151,7 +152,7 @@ export async function quickCreateExpenseCategoryAction(
     }
 
     if (insert.error || !insert.data) {
-      return { success: false, error: insert.error?.message || "Kateqoriya yaradılmadı" };
+      return { success: false, error: insert.error?.message || (await serverT())("finance.actionErrors.categoryNotCreated") };
     }
 
     return {
@@ -163,7 +164,7 @@ export async function quickCreateExpenseCategoryAction(
     };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Kateqoriya yaradılmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.categoryNotCreated") };
   }
 }
 
@@ -235,9 +236,9 @@ export async function createFinancialCategoryAction(input: {
     const parentId = input.parentId?.trim() || null;
     const type = input.type || "EXPENSE";
 
-    if (!name) return { success: false, error: "Kateqoriya adı tələb olunur" };
+    if (!name) return { success: false, error: (await serverT())("expenses.categoryNameRequired") };
     if (parentId && !isValidUuid(parentId)) {
-      return { success: false, error: "Etibarlı əsas kateqoriya seçin" };
+      return { success: false, error: (await serverT())("finance.actionErrors.validParentCategory") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -255,13 +256,13 @@ export async function createFinancialCategoryAction(input: {
     }
 
     if (insert.error || !insert.data) {
-      return { success: false, error: insert.error?.message || "Kateqoriya yaradılmadı" };
+      return { success: false, error: insert.error?.message || (await serverT())("finance.actionErrors.categoryNotCreated") };
     }
 
     return { success: true, data: { categoryId: String(insert.data.id) } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Kateqoriya yaradılmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.categoryNotCreated") };
   }
 }
 
@@ -278,10 +279,10 @@ export async function updateFinancialCategoryAction(input: {
     const name = clampString(input.name, 200);
     const parentId = input.parentId?.trim() || null;
 
-    if (!isValidUuid(categoryId)) return { success: false, error: "Etibarlı kateqoriya seçin" };
-    if (!name) return { success: false, error: "Kateqoriya adı tələb olunur" };
+    if (!isValidUuid(categoryId)) return { success: false, error: (await serverT())("finance.actionErrors.validCategory") };
+    if (!name) return { success: false, error: (await serverT())("expenses.categoryNameRequired") };
     if (parentId === categoryId) {
-      return { success: false, error: "Kateqoriya özünün alt kateqoriyası ola bilməz" };
+      return { success: false, error: (await serverT())("finance.actionErrors.categoryOwnParent") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -301,7 +302,7 @@ export async function updateFinancialCategoryAction(input: {
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Kateqoriya yenilənmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.categoryNotUpdated") };
   }
 }
 
@@ -310,7 +311,7 @@ export async function deleteFinancialCategoryAction(
 ): Promise<ActionResult<{ softDeleted: boolean }>> {
   try {
     await requireFinanceOrExpenseManageAction();
-    if (!isValidUuid(categoryId)) return { success: false, error: "Etibarlı kateqoriya seçin" };
+    if (!isValidUuid(categoryId)) return { success: false, error: (await serverT())("finance.actionErrors.validCategory") };
 
     const admin = await createSupabaseAdminClient();
     const { data: category, error: fetchError } = await admin
@@ -320,7 +321,7 @@ export async function deleteFinancialCategoryAction(
       .single();
 
     if (fetchError || !category) {
-      return { success: false, error: fetchError?.message || "Kateqoriya tapılmadı" };
+      return { success: false, error: fetchError?.message || (await serverT())("finance.actionErrors.categoryNotFound") };
     }
 
     const childrenQuery = await admin
@@ -332,7 +333,7 @@ export async function deleteFinancialCategoryAction(
     if ((childrenQuery.count ?? 0) > 0) {
       return {
         success: false,
-        error: "Alt kateqoriyaları olan kateqoriya silinə bilməz. Əvvəlcə alt kateqoriyaları silin və ya deaktiv edin.",
+        error: (await serverT())("finance.actionErrors.categoryHasChildren"),
       };
     }
 
@@ -362,7 +363,7 @@ export async function deleteFinancialCategoryAction(
     return { success: true, data: { softDeleted: false } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Kateqoriya silinmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.categoryNotDeleted") };
   }
 }
 
@@ -423,7 +424,7 @@ export async function fetchAccountLedgerBalancesAction(): Promise<
     }
 
     if (!ledger.success || !ledger.data) {
-      return { success: false, error: (!ledger.success && ledger.error) || "Ledger yüklənmədi" };
+      return { success: false, error: (!ledger.success && ledger.error) || (await serverT())("finance.actionErrors.ledgerNotLoaded") };
     }
 
     const access = resolveEffectiveAccess(profile);
@@ -468,12 +469,12 @@ export async function createExpenseAction(
     const notes = clampString(input.notes ?? "", 500);
     const description = clampString(input.description ?? input.notes ?? "", 500);
 
-    if (!category) return { success: false, error: "Xərc kateqoriyası tələb olunur" };
+    if (!category) return { success: false, error: (await serverT())("production.errors.expenseCategoryRequired") };
     if (!Number.isFinite(amount) || amount <= 0) {
-      return { success: false, error: "Məbləğ sıfırdan böyük olmalıdır" };
+      return { success: false, error: (await serverT())("payments.serverErrors.amountPositive") };
     }
     if (!isValidUuid(accountId)) {
-      return { success: false, error: "Etibarlı hesab seçin" };
+      return { success: false, error: (await serverT())("finance.actionErrors.validAccount") };
     }
 
     const client = await createSupabaseServerClient();
@@ -497,12 +498,12 @@ export async function createExpenseAction(
     // Surface what actually went wrong. There is no fallback: the old one called
     // create_expense_atomic, which does not exist in the database.
     if (manual.error) {
-      return { success: false, error: mapRpcError(manual.error.message) };
+      return { success: false, error: mapRpcError(manual.error.message, await serverT()) };
     }
-    return { success: false, error: "Xərc qeydə alınmadı" };
+    return { success: false, error: (await serverT())("finance.actionErrors.expenseNotRecorded") };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Xərc qeydə alınmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.expenseNotRecorded") };
   }
 }
 
@@ -518,12 +519,12 @@ export async function createAccountAction(
       clampString(input.code ?? "", 50) || `ACC-${Math.floor(100 + Math.random() * 900)}`;
     const balance = Number(input.balance ?? 0);
 
-    if (!name) return { success: false, error: "Hesab adı tələb olunur" };
+    if (!name) return { success: false, error: (await serverT())("finance.actionErrors.accountNameRequired") };
     if (!ACCOUNT_TYPES.has(type)) {
-      return { success: false, error: "Hesab növü Kassa və ya Bank olmalıdır" };
+      return { success: false, error: (await serverT())("finance.actionErrors.accountTypeInvalid") };
     }
     if (!Number.isFinite(balance) || balance < 0) {
-      return { success: false, error: "Balans mənfi ola bilməz" };
+      return { success: false, error: (await serverT())("finance.actionErrors.balanceNegative") };
     }
 
     const client = await createSupabaseServerClient();
@@ -535,13 +536,13 @@ export async function createAccountAction(
     });
 
     if (error || !data) {
-      return { success: false, error: error?.message || "Hesab yaradılmadı" };
+      return { success: false, error: error?.message || (await serverT())("finance.actionErrors.accountNotCreated") };
     }
 
     return { success: true, data: { accountId: data as string } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Hesab yaradılmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.accountNotCreated") };
   }
 }
 
@@ -554,10 +555,10 @@ export async function updateAccountAction(input: UpdateAccountInput): Promise<Ac
     const type = clampString(input.type, 50);
     const code = clampString(input.code ?? "", 50);
 
-    if (!isValidUuid(accountId)) return { success: false, error: "Etibarlı hesab seçin" };
-    if (!name) return { success: false, error: "Hesab adı tələb olunur" };
+    if (!isValidUuid(accountId)) return { success: false, error: (await serverT())("finance.actionErrors.validAccount") };
+    if (!name) return { success: false, error: (await serverT())("finance.actionErrors.accountNameRequired") };
     if (!ACCOUNT_TYPES.has(type)) {
-      return { success: false, error: "Hesab növü Kassa və ya Bank olmalıdır" };
+      return { success: false, error: (await serverT())("finance.actionErrors.accountTypeInvalid") };
     }
 
     const client = await createSupabaseServerClient();
@@ -570,14 +571,14 @@ export async function updateAccountAction(input: UpdateAccountInput): Promise<Ac
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Hesab yenilənmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.accountNotUpdated") };
   }
 }
 
 export async function deleteAccountAction(accountId: string): Promise<ActionResult> {
   try {
     await requirePermissionAction("can_manage_finance");
-    if (!isValidUuid(accountId)) return { success: false, error: "Etibarlı hesab seçin" };
+    if (!isValidUuid(accountId)) return { success: false, error: (await serverT())("finance.actionErrors.validAccount") };
 
     const client = await createSupabaseServerClient();
     const { data: account, error: fetchError } = await client
@@ -587,7 +588,7 @@ export async function deleteAccountAction(accountId: string): Promise<ActionResu
       .single();
 
     if (fetchError || !account) {
-      return { success: false, error: fetchError?.message || "Hesab tapılmadı" };
+      return { success: false, error: fetchError?.message || (await serverT())("vatSettlement.errors.vat_account_not_found") };
     }
 
     const { count } = await client
@@ -596,11 +597,11 @@ export async function deleteAccountAction(accountId: string): Promise<ActionResu
       .eq("account_id", accountId);
 
     if ((count ?? 0) > 0) {
-      return { success: false, error: "Tranzaksiya olan hesab silinə bilməz" };
+      return { success: false, error: (await serverT())("finance.actionErrors.accountHasTransactions") };
     }
 
     if (Number(account.balance) > 0.001) {
-      return { success: false, error: "Balansı olan hesab silinə bilməz" };
+      return { success: false, error: (await serverT())("finance.actionErrors.accountHasBalance") };
     }
 
     const { error } = await client.from("accounts").delete().eq("id", accountId);
@@ -608,7 +609,7 @@ export async function deleteAccountAction(accountId: string): Promise<ActionResu
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Hesab silinmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.accountNotDeleted") };
   }
 }
 
@@ -640,14 +641,14 @@ export async function updateTransactionAction(
     const accountId = input.accountId?.trim() || null;
 
     if (!isValidUuid(transactionId)) {
-      return { success: false, error: "Etibarlı tranzaksiya seçin" };
+      return { success: false, error: (await serverT())("finance.actionErrors.validTransaction") };
     }
-    if (!category) return { success: false, error: "Kateqoriya tələb olunur" };
+    if (!category) return { success: false, error: (await serverT())("finance.actionErrors.categoryRequired") };
     if (!Number.isFinite(amount) || amount <= 0) {
-      return { success: false, error: "Məbləğ sıfırdan böyük olmalıdır" };
+      return { success: false, error: (await serverT())("payments.serverErrors.amountPositive") };
     }
     if (accountId && !isValidUuid(accountId)) {
-      return { success: false, error: "Etibarlı hesab seçin" };
+      return { success: false, error: (await serverT())("finance.actionErrors.validAccount") };
     }
 
     const client = await createSupabaseServerClient();
@@ -658,14 +659,14 @@ export async function updateTransactionAction(
       .single();
 
     if (fetchError || !tx) {
-      return { success: false, error: fetchError?.message || "Tranzaksiya tapılmadı" };
+      return { success: false, error: fetchError?.message || (await serverT())("finance.actionErrors.transactionNotFound") };
     }
 
     const sourceType = String(tx.reference_type || tx.source_type || "").trim();
     if (sourceType && LINKED_TRANSACTION_SOURCES.has(sourceType)) {
       return {
         success: false,
-        error: "Sənədə bağlı tranzaksiya redaktə edilə bilməz",
+        error: (await serverT())("finance.actionErrors.transactionLinkedEdit"),
       };
     }
 
@@ -691,7 +692,7 @@ export async function updateTransactionAction(
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Tranzaksiya yenilənmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.transactionNotUpdated") };
   }
 }
 
@@ -699,7 +700,7 @@ export async function deleteTransactionAction(transactionId: string): Promise<Ac
   try {
     await requireFinanceOrExpenseManageAction();
     if (!isValidUuid(transactionId)) {
-      return { success: false, error: "Etibarlı tranzaksiya seçin" };
+      return { success: false, error: (await serverT())("finance.actionErrors.validTransaction") };
     }
 
     const client = await createSupabaseServerClient();
@@ -710,7 +711,7 @@ export async function deleteTransactionAction(transactionId: string): Promise<Ac
       .single();
 
     if (fetchError || !tx) {
-      return { success: false, error: fetchError?.message || "Tranzaksiya tapılmadı" };
+      return { success: false, error: fetchError?.message || (await serverT())("finance.actionErrors.transactionNotFound") };
     }
 
     const sourceType = String(tx.reference_type || tx.source_type || "").trim();
@@ -718,7 +719,7 @@ export async function deleteTransactionAction(transactionId: string): Promise<Ac
       return {
         success: false,
         error:
-          "Sənədə bağlı tranzaksiya silinə bilməz. Əvvəlcə əsas sənədi silin və ya ləğv edin.",
+          (await serverT())("finance.actionErrors.transactionLinkedDelete"),
       };
     }
 
@@ -731,6 +732,6 @@ export async function deleteTransactionAction(transactionId: string): Promise<Ac
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Tranzaksiya silinmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.transactionNotDeleted") };
   }
 }

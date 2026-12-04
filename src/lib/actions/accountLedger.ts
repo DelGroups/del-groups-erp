@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import {
@@ -22,7 +23,7 @@ export async function reconcileAccountBalancesAction(
     });
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     const payload = (data ?? {}) as {
@@ -43,7 +44,7 @@ export async function reconcileAccountBalancesAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Balans uyğunlaşdırması alınmadı",
+      error: err instanceof Error ? err.message : (await serverT())("finance.ledgerErrors.reconcileFailed"),
     };
   }
 }

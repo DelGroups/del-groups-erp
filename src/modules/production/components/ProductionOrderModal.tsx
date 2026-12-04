@@ -293,7 +293,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
               >
                 {PRODUCTION_CREATION_TYPES.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </option>
                 ))}
               </select>

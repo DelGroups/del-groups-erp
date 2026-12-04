@@ -15,6 +15,7 @@ import {
   type ProductionMaterialInsertPayload,
 } from "./payloads";
 import { missingColumnFromError } from "./safeQuery";
+import { azProductionT, type ProductionT } from "./productionT";
 
 /** Allowed columns on production_materials INSERT (live Supabase schema). */
 export const PRODUCTION_MATERIAL_DB_INSERT_COLUMNS = PRODUCTION_MATERIAL_INSERT_KEYS;
@@ -159,7 +160,8 @@ export type InsertReturningIdClient = {
 /** Insert with column-drop retry when PostgREST schema cache lacks optional columns. */
 export async function insertSanitizedMaterialRow(
   admin: InsertReturningIdClient,
-  item: unknown
+  item: unknown,
+  t: ProductionT = azProductionT
 ): Promise<{ data: { id: string } | null; error: string | null }> {
   let payload = buildStrictMaterialInsertPayload(item);
 
@@ -194,7 +196,7 @@ export async function insertSanitizedMaterialRow(
 
     return {
       data: null,
-      error: formatProductionDbError(error?.message || "Material əlavə edilmədi"),
+      error: formatProductionDbError(error?.message || t("production.errors.materialNotAdded"), t),
     };
   }
 

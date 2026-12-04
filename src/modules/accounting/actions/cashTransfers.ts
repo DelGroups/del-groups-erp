@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { clampString, isValidUuid } from "@/lib/auth/validate";
@@ -146,7 +147,7 @@ export async function createCashTransferAction(input: CreateCashTransferInput): 
         idempotency_key: clampString(input.idempotencyKey, 100) || null,
       },
     } as never);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const res = (data ?? {}) as { transfer_id?: string; transfer_no?: string };
     if (!res.transfer_id) return { success: false, error: "cashTransfers.errors.failed" };
     return { success: true, data: { id: res.transfer_id, transferNo: String(res.transfer_no ?? "") } };
@@ -163,7 +164,7 @@ export async function cancelCashTransferAction(id: string, reason: string): Prom
     if (why.length < 3) return { success: false, error: "cashTransfers.errors.reasonRequired" };
     const client = await createSupabaseServerClient();
     const { error } = await client.rpc("cancel_cash_transfer" as never, { p_transfer_id: id, p_reason: why } as never);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: true };
   } catch (err) {
     return fail(err, "cashTransfers.errors.failed");
@@ -175,7 +176,7 @@ export async function fetchCashTransfersAction(): Promise<CashTransferResult<Cas
     await requireFlag("can_view_finance");
     const client = await createSupabaseServerClient();
     const { data, error } = await client.from("cash_transfers" as never).select(SELECT).order("transfer_date", { ascending: false }).order("created_at", { ascending: false }).limit(2000);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const rows = (data ?? []) as unknown as Record<string, unknown>[];
     const names = await userNames(rows);
     return { success: true, data: rows.map((r) => rowFrom(r, names)) };
@@ -190,7 +191,7 @@ export async function fetchCashTransferAction(id: string): Promise<CashTransferR
     if (!isValidUuid(id)) return { success: false, error: "cashTransfers.errors.notFound" };
     const client = await createSupabaseServerClient();
     const { data, error } = await client.from("cash_transfers" as never).select(SELECT).eq("id", id).maybeSingle();
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     if (!data) return { success: false, error: "cashTransfers.errors.notFound" };
     const raw = data as unknown as Record<string, unknown>;
     const transfer = rowFrom(raw, await userNames([raw]));

@@ -127,7 +127,7 @@ async function requireStatus(countId: string, allowed: InventoryCountStatus[]): 
 
 async function callRpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await (await db()).rpc(fn, args);
-  if (error) throw new Error(mapRpcError(error.message));
+  if (error) throw new Error(mapRpcError(error.message, await serverT()));
   return data as T;
 }
 

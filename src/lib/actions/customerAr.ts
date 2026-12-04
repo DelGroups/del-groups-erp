@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
@@ -63,7 +64,7 @@ export async function setCustomerOpeningBalanceAction(
       p_customer_id: customerId,
       p_opening_balance: Math.max(0, Number(openingBalance) || 0),
     });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: { balance: Number(data) || 0 } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
@@ -99,7 +100,7 @@ export async function checkCustomerArDiscrepanciesAction(): Promise<CustomerArCh
     const { data, error } = await client.rpc("check_customer_ar_discrepancies");
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     const payload = (data ?? {}) as {
@@ -124,7 +125,7 @@ export async function checkCustomerArDiscrepanciesAction(): Promise<CustomerArCh
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Müştəri borc yoxlaması alınmadı",
+      error: err instanceof Error ? err.message : (await serverT())("customers.arErrors.checkFailed"),
     };
   }
 }
@@ -141,7 +142,7 @@ export async function reconcileCustomerArBalancesAction(
     });
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     const payload = (data ?? {}) as {
@@ -160,7 +161,7 @@ export async function reconcileCustomerArBalancesAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Müştəri borc uyğunlaşdırması alınmadı",
+      error: err instanceof Error ? err.message : (await serverT())("customers.arErrors.reconcileFailed"),
     };
   }
 }

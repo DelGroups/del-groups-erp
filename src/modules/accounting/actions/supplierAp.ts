@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import {
@@ -58,7 +59,7 @@ export async function setSupplierOpeningBalanceAction(
       p_supplier_id: supplierId,
       p_opening_balance: Math.max(0, Number(openingBalance) || 0),
     });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: { balance: Number(data) || 0 } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };

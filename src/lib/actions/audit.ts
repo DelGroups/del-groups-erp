@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
@@ -142,7 +143,7 @@ export async function listAuditLogsAction(
 
     return { success: true, data: { rows: mapped, total: count ?? mapped.length } };
   } catch (err) {
-    return catchActionError(err, "Audit jurnalı yüklənmədi");
+    return catchActionError(err, (await serverT())("audit.errors.logNotLoaded"));
   }
 }
 
@@ -162,6 +163,6 @@ export async function logAuditReadEventAction(input?: {
     if (error) return { success: false, error: error.message };
     return { success: true, data: { id: (data as string | null) ?? null } };
   } catch (err) {
-    return catchActionError(err, "Oxunma qeydə alınmadı");
+    return catchActionError(err, (await serverT())("audit.errors.readNotRecorded"));
   }
 }

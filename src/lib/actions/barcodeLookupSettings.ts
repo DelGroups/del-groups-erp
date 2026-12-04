@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { requirePermissionAction } from "@/lib/auth/serverActionAuth";
@@ -25,7 +26,7 @@ export async function getBarcodeLookupApiConfigAction(): Promise<
     if (error) return { success: false, error: error.message };
     return { success: true, data: parseBarcodeLookupApiConfig(data?.value) };
   } catch (err) {
-    return catchActionError(err, "Barkod API ayarları yüklənmədi");
+    return catchActionError(err, (await serverT())("barcodeSettings.lookupErrors.notLoaded"));
   }
 }
 
@@ -50,7 +51,7 @@ export async function saveBarcodeLookupApiConfigAction(
     if (error) return { success: false, error: error.message };
     return { success: true, data: config };
   } catch (err) {
-    return catchActionError(err, "Barkod API ayarları yadda saxlanılmadı");
+    return catchActionError(err, (await serverT())("barcodeSettings.lookupErrors.notSaved"));
   }
 }
 

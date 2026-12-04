@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 /** Payroll runs and salary advances. */
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
@@ -30,7 +31,7 @@ export async function calculateMonthlyPayrollAction(
     });
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     return { success: true, count: Number(data) || 0 };
@@ -67,7 +68,7 @@ export async function payPayrollRunAction(
     });
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     return { success: true };
@@ -118,7 +119,7 @@ export async function payEmployeeAdvanceAction(payload: {
     });
 
     if (error) {
-      return { success: false, error: mapRpcError(error.message) };
+      return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
 
     return { success: true, advanceId: data as string };

@@ -125,7 +125,7 @@ export async function createDealAction(payload: {
       .select("id")
       .single();
 
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: { id: data.id as string } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
@@ -164,7 +164,7 @@ export async function updateDealAction(
 
     const client = await createSupabaseServerClient();
     const { error } = await client.from("deals").update(update).eq("id", dealId);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
@@ -189,7 +189,7 @@ export async function updateDealStageAction(
       .update({ stage: nextStage, updated_at: new Date().toISOString() })
       .eq("id", dealId);
 
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
@@ -240,7 +240,7 @@ export async function saveQuotationAction(payload: {
         .select("id, quote_number")
         .single();
 
-      if (error) return { success: false, error: mapRpcError(error.message) };
+      if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
       await syncDealFromQuotation(client, payload.dealId, status, totals.total, config);
       return {
         success: true,
@@ -273,7 +273,7 @@ export async function saveQuotationAction(payload: {
       .select("id, quote_number")
       .single();
 
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
 
     await syncDealFromQuotation(client, payload.dealId, status, totals.total, config);
 
@@ -305,7 +305,7 @@ export async function convertQuotationToProductionAction(
       .eq("id", quotationId)
       .maybeSingle();
 
-    if (quoteError) return { success: false, error: mapRpcError(quoteError.message) };
+    if (quoteError) return { success: false, error: mapRpcError(quoteError.message, await serverT()) };
     if (!quote) return { success: false, error: (await serverT())("crm.errors.quoteNotFound") };
     if (quote.production_order_id) {
       return { success: false, error: (await serverT())("crm.errors.quoteAlreadySent") };

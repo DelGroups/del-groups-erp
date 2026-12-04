@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient, getServerAuthContext } from "@/lib/supabaseServer";
@@ -111,7 +112,7 @@ export async function createPipelineDealAction(input: PipelineDealInput): Promis
     // The trigger sets the stage code and the team; a stage_id given wins over the default code.
     if (row.stage_id) delete row.stage;
     const { data, error: dbError } = await client.from("deals").insert([row]).select("id").single();
-    if (dbError) return { success: false, error: mapRpcError(dbError.message) };
+    if (dbError) return { success: false, error: mapRpcError(dbError.message, await serverT()) };
     return { success: true, data: { id: String(data.id) } };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");
@@ -127,7 +128,7 @@ export async function updatePipelineDealAction(dealId: string, input: PipelineDe
     if (!Object.keys(patch).length) return { success: true };
     const client = await db();
     const { data, error: dbError } = await client.from("deals").update(patch).eq("id", dealId).select("id");
-    if (dbError) return { success: false, error: mapRpcError(dbError.message) };
+    if (dbError) return { success: false, error: mapRpcError(dbError.message, await serverT()) };
     if (!data?.length) return { success: false, error: "crm.pipeline.errors.deal" };
     return { success: true };
   } catch (err) {
@@ -172,7 +173,7 @@ export async function markLostAction(dealId: string, payload: { reasonId?: strin
       .update({ stage_id: stageId, lost_reason_id: uuidOrNull(payload.reasonId), lost_note: text(payload.note, 2000) })
       .eq("id", dealId)
       .select("id");
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     if (!data?.length) return { success: false, error: "crm.pipeline.errors.deal" };
     return { success: true };
   } catch (err) {
@@ -206,7 +207,7 @@ export async function convertLeadAction(dealId: string, payload: { createCustome
     if (!isValidUuid(dealId)) return { success: false, error: "crm.pipeline.errors.deal" };
     const client = await db();
     const { data: deal, error } = await client.from("deals").select("id, title, client_id, contact_name, company_name, phone").eq("id", dealId).maybeSingle();
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     if (!deal) return { success: false, error: "crm.pipeline.errors.deal" };
 
     let customerId: string | null = uuidOrNull(payload.clientId) ?? ((deal.client_id as string) || null);
@@ -228,11 +229,11 @@ export async function convertLeadAction(dealId: string, payload: { createCustome
         ])
         .select("id")
         .single();
-      if (customerError) return { success: false, error: mapRpcError(customerError.message) };
+      if (customerError) return { success: false, error: mapRpcError(customerError.message, await serverT()) };
       customerId = String(created.id);
     }
     const { error: updateError } = await client.from("deals").update({ type: "opportunity", client_id: customerId }).eq("id", dealId);
-    if (updateError) return { success: false, error: mapRpcError(updateError.message) };
+    if (updateError) return { success: false, error: mapRpcError(updateError.message, await serverT()) };
     return { success: true, data: { customerId } };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");
@@ -251,7 +252,7 @@ export async function linkQuotationSaleAction(quotationId: string, saleId: strin
       .eq("id", quotationId)
       .select("deal_id")
       .single();
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const stageId = await outcomeStageId(client, String(quote.deal_id), true);
     if (stageId) await client.from("deals").update({ stage_id: stageId }).eq("id", quote.deal_id);
     return { success: true };
@@ -280,19 +281,19 @@ export async function saveTeamAction(input: { id?: string | null; name: string; 
     let id = input.id && isValidUuid(input.id) ? input.id : null;
     if (id) {
       const { error } = await client.from("crm_teams").update(row).eq("id", id);
-      if (error) return { success: false, error: mapRpcError(error.message) };
+      if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     } else {
       const { data, error } = await client.from("crm_teams").insert([row]).select("id").single();
-      if (error) return { success: false, error: mapRpcError(error.message) };
+      if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
       id = String(data.id);
     }
     if (input.memberIds) {
       const members = [...new Set(input.memberIds.filter((m) => isValidUuid(m)))];
       const { error: delError } = await client.from("crm_team_members").delete().eq("team_id", id);
-      if (delError) return { success: false, error: mapRpcError(delError.message) };
+      if (delError) return { success: false, error: mapRpcError(delError.message, await serverT()) };
       if (members.length) {
         const { error } = await client.from("crm_team_members").insert(members.map((user_id) => ({ team_id: id, user_id })));
-        if (error) return { success: false, error: mapRpcError(error.message) };
+        if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
       }
     }
     return { success: true, data: { id } };
@@ -309,7 +310,7 @@ export async function deleteTeamAction(id: string): Promise<ActionResult> {
     const { count } = await client.from("crm_teams").select("id", { count: "exact", head: true }).eq("active", true).neq("id", id);
     if (!count) return { success: false, error: "crm.pipeline.errors.lastTeam" };
     const { error } = await client.from("crm_teams").delete().eq("id", id);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");
@@ -334,7 +335,7 @@ export async function saveStageAction(input: { id?: string | null; teamId?: stri
     if (input.sequence !== undefined) row.sequence = Math.round(Number(input.sequence) || 0);
     if (input.id && isValidUuid(input.id)) {
       const { error } = await client.from("crm_stages").update(row).eq("id", input.id);
-      if (error) return { success: false, error: mapRpcError(error.message) };
+      if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
       return { success: true, data: { id: input.id } };
     }
     const { data: codes } = await client.from("crm_stages").select("code");
@@ -345,7 +346,7 @@ export async function saveStageAction(input: { id?: string | null; teamId?: stri
       row.sequence = (Number(last?.sequence) || 0) + 10;
     }
     const { data, error } = await client.from("crm_stages").insert([row]).select("id").single();
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: { id: String(data.id) } };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");
@@ -360,7 +361,7 @@ export async function reorderStagesAction(ids: string[]): Promise<ActionResult> 
     const client = await db();
     for (const [i, id] of valid.entries()) {
       const { error } = await client.from("crm_stages").update({ sequence: (i + 1) * 10 }).eq("id", id);
-      if (error) return { success: false, error: mapRpcError(error.message) };
+      if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     }
     return { success: true };
   } catch (err) {
@@ -374,7 +375,7 @@ export async function deleteStageAction(id: string): Promise<ActionResult> {
     if (!isValidUuid(id)) return { success: false, error: "crm.pipeline.errors.stage" };
     const client = await db();
     const { error } = await client.from("crm_stages").delete().eq("id", id);
-    if (error) return { success: false, error: /open, a won and a lost/.test(error.message) ? "crm.pipeline.errors.lastStage" : mapRpcError(error.message) };
+    if (error) return { success: false, error: /open, a won and a lost/.test(error.message) ? "crm.pipeline.errors.lastStage" : mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");
@@ -390,12 +391,12 @@ export async function saveLostReasonAction(input: { id?: string | null; name: st
     if (name) row.name = name;
     if (input.id && isValidUuid(input.id)) {
       const { error } = await client.from("crm_lost_reasons").update(row).eq("id", input.id);
-      if (error) return { success: false, error: mapRpcError(error.message) };
+      if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
       return { success: true, data: { id: input.id } };
     }
     if (!name) return { success: false, error: "crm.pipeline.errors.name" };
     const { data, error } = await client.from("crm_lost_reasons").insert([row]).select("id").single();
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: { id: String(data.id) } };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");
@@ -418,7 +419,7 @@ export async function saveTargetAction(input: { teamId: string; userId?: string 
     const { error } = existing
       ? await client.from("crm_targets").update({ amount: Math.round(amount * 100) / 100 }).eq("id", existing.id)
       : await client.from("crm_targets").insert([{ team_id: input.teamId, user_id: userId, month, amount: Math.round(amount * 100) / 100 }]);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");
@@ -431,7 +432,7 @@ export async function deleteTargetAction(id: string): Promise<ActionResult> {
     if (!isValidUuid(id)) return { success: false, error: "crm.pipeline.errors.target" };
     const client = await db();
     const { error } = await client.from("crm_targets").delete().eq("id", id);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     return fail(err, "crm.pipeline.errors.save");

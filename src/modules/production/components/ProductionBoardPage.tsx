@@ -192,7 +192,7 @@ export default function ProductionBoardPage() {
   }, [orders]);
   const dashboardMargin =
     dashboard.revenue > 0 ? (dashboard.profit / dashboard.revenue) * 100 : 0;
-  const typeLabel = (order: ProductionOrder) => productionModelLabel(order.production_model);
+  const typeLabel = (order: ProductionOrder) => productionModelLabel(order.production_model, t);
 
   return (
     <PageLayout>

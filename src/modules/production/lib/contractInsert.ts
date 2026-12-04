@@ -1,4 +1,5 @@
 import { formatProductionDbError, productionSchemaColumnFromError } from "./payloads";
+import { azProductionT, type ProductionT } from "./productionT";
 import { remainingBalanceFromOrder, type ProductionOrder } from "./types";
 import { isMissingTableError, missingColumnFromError } from "./safeQuery";
 
@@ -424,7 +425,8 @@ type FromClient = { from: (table: string) => any };
 
 export async function selectProductionContractRow(
   admin: FromClient,
-  orderId: string
+  orderId: string,
+  t: ProductionT = azProductionT
 ): Promise<{ data: Record<string, unknown> | null; error: string | null }> {
   const dropped = new Set<string>();
   let columns = contractSelectColumns(dropped);
@@ -446,13 +448,13 @@ export async function selectProductionContractRow(
 
     const missing = missingColumnFromError(error);
     if (!missing || !isProductionContractSelectColumn(missing) || dropped.has(missing)) {
-      return { data: null, error: formatProductionDbError(error?.message) };
+      return { data: null, error: formatProductionDbError(error?.message, t) };
     }
 
     dropped.add(missing);
     columns = contractSelectColumns(dropped);
     if (!columns) {
-      return { data: null, error: formatProductionDbError(error?.message) };
+      return { data: null, error: formatProductionDbError(error?.message, t) };
     }
   }
 
@@ -551,7 +553,8 @@ function foldContractFieldIntoPayload(
 /** Insert or update — never sends raw form/order objects; only strict DB columns. */
 export async function persistSanitizedContractRow(
   admin: FromClient,
-  options: { existingId?: string | null; source: Record<string, unknown> }
+  options: { existingId?: string | null; source: Record<string, unknown> },
+  t: ProductionT = azProductionT
 ): Promise<{ data: { id: string } | null; error: string | null; droppedColumns: string[] }> {
   const dropped = new Set<string>();
   let payload = rebuildContractPayload(options.source, dropped);
@@ -573,7 +576,7 @@ export async function persistSanitizedContractRow(
     }
 
     if (isMissingTableError(error, "production_contracts")) {
-      return { data: null, error: formatProductionDbError(error?.message), droppedColumns: [...dropped] };
+      return { data: null, error: formatProductionDbError(error?.message, t), droppedColumns: [...dropped] };
     }
 
     const blocked = productionSchemaColumnFromError(error) || missingColumnFromError(error);
@@ -585,7 +588,7 @@ export async function persistSanitizedContractRow(
 
     return {
       data: null,
-      error: formatProductionDbError(error?.message || "Müqavilə saxlanılmadı"),
+      error: formatProductionDbError(error?.message || t("production.dbErrors.contractNotSaved"), t),
       droppedColumns: [...dropped],
     };
   }
@@ -667,7 +670,8 @@ export function mergeContractDetailFormState(
 
 export async function upsertSanitizedContractRow(
   admin: FromClient,
-  options: { source: Record<string, unknown>; onConflict?: string }
+  options: { source: Record<string, unknown>; onConflict?: string },
+  t: ProductionT = azProductionT
 ): Promise<{ data: { id: string } | null; error: string | null; droppedColumns: string[] }> {
   const dropped = new Set<string>();
   let payload = rebuildContractPayload(options.source, dropped);
@@ -687,7 +691,7 @@ export async function upsertSanitizedContractRow(
     }
 
     if (isMissingTableError(error, "production_contracts")) {
-      return { data: null, error: formatProductionDbError(error?.message), droppedColumns: [...dropped] };
+      return { data: null, error: formatProductionDbError(error?.message, t), droppedColumns: [...dropped] };
     }
 
     const blocked = productionSchemaColumnFromError(error) || missingColumnFromError(error);
@@ -699,7 +703,7 @@ export async function upsertSanitizedContractRow(
 
     return {
       data: null,
-      error: formatProductionDbError(error?.message || "Müqavilə saxlanılmadı"),
+      error: formatProductionDbError(error?.message || t("production.dbErrors.contractNotSaved"), t),
       droppedColumns: [...dropped],
     };
   }

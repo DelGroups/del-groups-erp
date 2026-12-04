@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 import { storageFullMessage } from "@/lib/limits/client";
+import { clientT } from "@/i18n/client";
 export const PRODUCT_IMAGE_BUCKET = "product-images";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -20,15 +21,15 @@ export async function uploadProductImage(
   file: File
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   if (file.size <= 0) {
-    return { ok: false, error: "Şəkil seçin" };
+    return { ok: false, error: clientT("products.imageErrors.select") };
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    return { ok: false, error: "Şəkil 5 MB-dan kiçik olmalıdır" };
+    return { ok: false, error: clientT("products.imageErrors.tooLarge") };
   }
 
   const mime = (file.type || "").toLowerCase();
   if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-    return { ok: false, error: "Yalnız PNG, JPG və ya WEBP qəbul olunur" };
+    return { ok: false, error: clientT("products.imageErrors.badType") };
   }
 
   const ext = extensionForMime(mime);

@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { getServerAuthContext, createSupabaseServerClient } from "@/lib/supabaseServer";
 import { isValidUuid } from "@/lib/auth/validate";
@@ -144,6 +145,6 @@ export async function saveLotPrintOnInvoice(value: boolean): Promise<{ success: 
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? mapRpcError(err.message) : "Failed" };
+    return { success: false, error: err instanceof Error ? mapRpcError(err.message, await serverT()) : "Failed" };
   }
 }

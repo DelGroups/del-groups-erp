@@ -389,7 +389,7 @@ export async function saveExpenseAction(
       },
     });
 
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const result = (data || {}) as Record<string, unknown>;
     return {
       success: true,
@@ -410,7 +410,7 @@ export async function postExpenseAction(expenseId: string): Promise<ActionResult
     if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
     const client = await createSupabaseServerClient();
     const { error } = await client.rpc("post_expense_atomic", { p_expense_id: expenseId });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     return actionError(err, (await serverT())("expenses.errors.notPosted"));
@@ -426,7 +426,7 @@ export async function cancelExpenseAction(expenseId: string, reason?: string): P
       p_expense_id: expenseId,
       p_reason: clampString(reason ?? "", 300) || undefined,
     });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     return actionError(err, (await serverT())("expenses.errors.notCancelled"));
@@ -444,7 +444,7 @@ async function runExpenseRpc(
     await requireAnyExpensePermission(permission);
     const client = await createSupabaseServerClient();
     const { error } = await call(client);
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     return actionError(err, fallback);

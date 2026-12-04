@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import {
   ActionAuthError,
@@ -22,7 +23,7 @@ export async function fetchTrialBalanceAction(
   try {
     await requirePermissionAction("can_view_financial_reports");
     if (!startDate || !endDate) {
-      return { success: false, error: "Tarix aralığı tələb olunur" };
+      return { success: false, error: (await serverT())("glReports.errors.dateRange") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -37,7 +38,7 @@ export async function fetchTrialBalanceAction(
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return {
       success: false,
-      error: err instanceof Error ? err.message : "OSV hesabatı yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("glReports.errors.osvNotLoaded"),
     };
   }
 }
@@ -49,9 +50,9 @@ export async function fetchPartnerReconciliationAction(
 ): Promise<ReportActionResult<PartnerReconciliationReport>> {
   try {
     await requirePermissionAction("can_view_financial_reports");
-    if (!partnerId) return { success: false, error: "Tərəfdaş seçilməlidir" };
+    if (!partnerId) return { success: false, error: (await serverT())("payments.partnerRequired") };
     if (!startDate || !endDate) {
-      return { success: false, error: "Tarix aralığı tələb olunur" };
+      return { success: false, error: (await serverT())("glReports.errors.dateRange") };
     }
 
     // PARTNER_LEDGERS (LED-3): the act reads the partner ledger (invoice payments, opening
@@ -81,7 +82,7 @@ export async function fetchPartnerReconciliationAction(
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Üzləşmə aktı yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("glReports.errors.reconciliationNotLoaded"),
     };
   }
 }
@@ -94,7 +95,7 @@ export async function fetchInventoryTurnoverAction(
   try {
     await requirePermissionAction("can_view_reports");
     if (!startDate || !endDate) {
-      return { success: false, error: "Tarix aralığı tələb olunur" };
+      return { success: false, error: (await serverT())("glReports.errors.dateRange") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -110,7 +111,7 @@ export async function fetchInventoryTurnoverAction(
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Anbar dövriyyə hesabatı yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("glReports.errors.turnoverNotLoaded"),
     };
   }
 }

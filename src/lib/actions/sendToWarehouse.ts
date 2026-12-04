@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
@@ -60,17 +61,17 @@ export async function sendSaleToWarehouseAction(
   try {
     const { user, profile } = await requirePermissionAction("can_send_to_warehouse");
     if (!isValidUuid(saleId)) {
-      return { success: false, error: "Etibarsız sənəd identifikatoru" };
+      return { success: false, error: (await serverT())("sendToWarehouse.errors.invalidDocumentId") };
     }
 
     const parsedDue = new Date(deliveryDueAt);
     if (Number.isNaN(parsedDue.getTime())) {
-      return { success: false, error: "Təhvil tarixi və saatı düzgün deyil" };
+      return { success: false, error: (await serverT())("sendToWarehouse.errors.invalidDeliveryTime") };
     }
 
     const loaded = await loadSaleForWarehouse(saleId);
     if (!loaded) {
-      return { success: false, error: "Satış fakturası tapılmadı" };
+      return { success: false, error: (await serverT())("sendToWarehouse.errors.saleNotFound") };
     }
 
     const { sale, items } = loaded;
@@ -78,7 +79,7 @@ export async function sendSaleToWarehouseAction(
 
     if (warehouseSent && !forceResend) {
       if (!isAdminRole(profile?.role)) {
-        return { success: false, error: "Bu faktura artıq anbara göndərilib" };
+        return { success: false, error: (await serverT())("sendToWarehouse.errors.alreadySent") };
       }
       return { success: false, error: "RESEND_CONFIRM_REQUIRED" };
     }
@@ -116,7 +117,7 @@ export async function sendSaleToWarehouseAction(
     });
 
     if (!result.success || !result.slip) {
-      return { success: false, error: result.error || "Göndərmə uğursuz oldu" };
+      return { success: false, error: result.error || (await serverT())("sendToWarehouse.errors.sendFailed") };
     }
 
     return { success: true, slip: result.slip, autoApproved: autoApprove };
@@ -126,7 +127,7 @@ export async function sendSaleToWarehouseAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Göndərmə uğursuz oldu",
+      error: err instanceof Error ? err.message : (await serverT())("sendToWarehouse.errors.sendFailed"),
     };
   }
 }
@@ -139,17 +140,17 @@ export async function sendPurchaseToWarehouseAction(
   try {
     const { user, profile } = await requirePermissionAction("can_send_to_warehouse");
     if (!isValidUuid(purchaseId)) {
-      return { success: false, error: "Etibarsız sənəd identifikatoru" };
+      return { success: false, error: (await serverT())("sendToWarehouse.errors.invalidDocumentId") };
     }
 
     const parsedDue = new Date(deliveryDueAt);
     if (Number.isNaN(parsedDue.getTime())) {
-      return { success: false, error: "Təhvil tarixi və saatı düzgün deyil" };
+      return { success: false, error: (await serverT())("sendToWarehouse.errors.invalidDeliveryTime") };
     }
 
     const loaded = await loadPurchaseForWarehouse(purchaseId);
     if (!loaded) {
-      return { success: false, error: "Alış fakturası tapılmadı" };
+      return { success: false, error: (await serverT())("sendToWarehouse.errors.purchaseNotFound") };
     }
 
     const { purchase, items, warehouseName } = loaded;
@@ -157,7 +158,7 @@ export async function sendPurchaseToWarehouseAction(
 
     if (warehouseSent && !forceResend) {
       if (!isAdminRole(profile?.role)) {
-        return { success: false, error: "Bu faktura artıq anbara göndərilib" };
+        return { success: false, error: (await serverT())("sendToWarehouse.errors.alreadySent") };
       }
       return { success: false, error: "RESEND_CONFIRM_REQUIRED" };
     }
@@ -194,7 +195,7 @@ export async function sendPurchaseToWarehouseAction(
     });
 
     if (!result.success || !result.slip) {
-      return { success: false, error: result.error || "Göndərmə uğursuz oldu" };
+      return { success: false, error: result.error || (await serverT())("sendToWarehouse.errors.sendFailed") };
     }
 
     return { success: true, slip: result.slip, autoApproved: autoApprove };
@@ -204,7 +205,7 @@ export async function sendPurchaseToWarehouseAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Göndərmə uğursuz oldu",
+      error: err instanceof Error ? err.message : (await serverT())("sendToWarehouse.errors.sendFailed"),
     };
   }
 }
