@@ -10850,7 +10850,10 @@ export type Database = {
         Args: { p_header: Json; p_items: Json; p_purchase_id: string }
         Returns: undefined
       }
-      _vat_unified_purchase_price_includes_vat: { Args: never; Returns: boolean }
+      _vat_unified_purchase_price_includes_vat: {
+        Args: never
+        Returns: boolean
+      }
       _vat_unified_sale_apply: {
         Args: { p_header: Json; p_sale_id: string }
         Returns: undefined
