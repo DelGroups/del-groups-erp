@@ -94,10 +94,11 @@ test("migration: off by default, the off path keeps the COA-2 body, helpers clos
   assert.match(sql, /v_new := NOT EXISTS \(SELECT 1 FROM public\.journal_entries WHERE idempotency_key = v_key\);/);
 });
 
+// TEST-1: gl_partner_tags.sql no longer re-applies migrations (the suite leaves the schema as built).
 test("suite: VAT-1 checks run in CI and are re-applied after COA-2", () => {
   const ci = read(".github/workflows/db-baseline.yml");
   assert.match(ci, /supabase\/tests\/vat_gl\.sql/);
-  for (const p of ["supabase/tests/gl_partner_tags.sql", "supabase/tests/coa_roles.sql", "supabase/tests/vat_gl.sql"]) {
+  for (const p of ["supabase/tests/coa_roles.sql", "supabase/tests/vat_gl.sql"]) {
     assert.match(read(p), /\ir \.\.\/migrations\/20261213100000_vat_gl_split\.sql/, p);
   }
   assert.match(read("supabase/scripts/tenant1_preflight.sql"), /20261213100000_vat_gl_split/);
