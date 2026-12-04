@@ -6,7 +6,7 @@ import {
   type DocumentAdditionalExpense,
 } from "@/lib/forms/documentExpenses";
 import type { OfficialDocumentFields } from "@/lib/finance/officialTransaction";
-import { persistPurchaseOfficialFields } from "@/lib/finance/officialTransaction";
+import { persistPurchaseOfficialFields, purchaseOfficialHeaderFields } from "@/lib/finance/officialTransaction";
 import { supabase } from "@/lib/supabase";
 import { clientT } from "@/i18n/client";
 import type { PurchaseInsert, PurchaseLineItem } from "@/types/database.types";
@@ -107,6 +107,8 @@ function buildCreatePurchasePayload(payload: SubmitPurchasePayload, validItems: 
       debt_amount: payload.header.debt_amount,
       status: payload.header.status ?? null,
       notes: payload.header.notes ?? null,
+      // FIX-3: stored by the RPC in the same INSERT as the posting (no second write after it).
+      ...(payload.officialFields ? purchaseOfficialHeaderFields(payload.officialFields) : {}),
     },
     items: validItems.map((item) => ({
       product_id: item.product_id,
@@ -308,9 +310,7 @@ export async function submitPurchaseImmediate(
     return { success: false, error: clientT("purchases.submitErrors.noId") };
   }
 
-  const officialError = await persistOfficialFields(payload, purchaseId);
-  if (officialError) return officialError;
-
+  // FIX-3: the official fields were stored by process_purchase_receipt_event itself (header above).
   await fulfillProductionPurchaseRequestsByPurchaseId(purchaseId);
 
   return {
