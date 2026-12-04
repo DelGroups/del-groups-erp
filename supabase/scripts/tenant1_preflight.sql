@@ -290,6 +290,10 @@ select 'pending', '20261212100000_founder_1c_model: founder operations the 1C wa
               or to_regprocedure('public._post_owner_transaction_1c(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261213100000_vat_gl_split: VAT split in the ledger, off by default (VAT-1)',
+       case when to_regprocedure('public.vat_gl_enabled()') is null or to_regprocedure('public.vat_gl_history_gap()') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261217100000_entry_date_integrity: Baku "today" for journals, real RPC errors, official sale fields saved with the draft (FIX-2)',
        case when (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.create_journal_entry(jsonb)')) !~ 'document_today'
               or (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.reverse_journal_entry(uuid,text,date)')) ~ 'RAISE EXCEPTION ''entry_not_found'
