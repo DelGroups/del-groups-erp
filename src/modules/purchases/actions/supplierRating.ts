@@ -1,5 +1,6 @@
 "use server";
 
+import { serverT } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import {
   ActionAuthError,
@@ -17,13 +18,13 @@ export async function rateSupplierDeliveryAction(input: {
     await requirePermissionAction("can_create_purchase");
 
     if (!isValidUuid(input.purchaseId)) {
-      return { success: false, error: "Etibarlı alış fakturası seçin" };
+      return { success: false, error: (await serverT())("purchases.ratingErrors.invalidPurchase") };
     }
 
     const quality = Math.round(Number(input.qualityScore));
     const speed = Math.round(Number(input.deliverySpeedScore));
     if (quality < 1 || quality > 5 || speed < 1 || speed > 5) {
-      return { success: false, error: "Qiymət 1-5 ulduz arasında olmalıdır" };
+      return { success: false, error: (await serverT())("purchases.ratingErrors.scoreRange") };
     }
 
     const client = await createSupabaseServerClient();
@@ -44,7 +45,7 @@ export async function rateSupplierDeliveryAction(input: {
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Qiymətləndirmə saxlanılmadı",
+      error: err instanceof Error ? err.message : (await serverT())("purchases.ratingErrors.saveFailed"),
     };
   }
 }

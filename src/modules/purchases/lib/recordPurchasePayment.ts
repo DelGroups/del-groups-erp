@@ -4,6 +4,7 @@ import {
 } from "@/lib/finance/erpEvents";
 import { assertPaymentAccountId } from "@/lib/forms/paymentValidation";
 import { supabase } from "@/lib/supabase";
+import { serverT } from "@/i18n/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TreasuryPaymentSplit } from "@/lib/finance/officialTransaction";
 import { processInvoicePaymentLines } from "@/lib/payments/invoicePaymentLines";
@@ -79,7 +80,7 @@ async function processOnePurchasePayment(
     console.error("PAYMENT_SUBMIT_ERROR: missing transaction_id", { data, result });
     return {
       success: false,
-      error: "Ödəniş kassa/bank hesabına köçürülmədi (transaction_id yoxdur)",
+      error: (await serverT())("payments.serverErrors.noTransaction"),
     };
   }
 
@@ -92,7 +93,7 @@ export async function recordPurchasePaymentWithClient(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     if (input.amount <= 0) {
-      return { success: false, error: "Məbləğ sıfırdan böyük olmalıdır" };
+      return { success: false, error: (await serverT())("payments.serverErrors.amountPositive") };
     }
     if (input.amount > input.currentDebt + 0.001) {
       return { success: false, error: `Qalan borc: ${input.currentDebt.toFixed(2)} AZN` };
@@ -102,7 +103,7 @@ export async function recordPurchasePaymentWithClient(
     if (splits.length > 0) {
       const splitTotal = splits.reduce((sum, s) => sum + s.amount, 0);
       if (Math.abs(splitTotal - input.amount) > 0.02) {
-        return { success: false, error: "Əsas və ƏDV məbləğlərinin cəmi ödənişə uyğun gəlmir" };
+        return { success: false, error: (await serverT())("payments.serverErrors.splitMismatch") };
       }
 
       // IMP-5: several accounts are one payment and one journal entry; a database without
@@ -143,7 +144,7 @@ export async function recordPurchasePaymentWithClient(
     console.error("PAYMENT_SUBMIT_ERROR:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Ödəniş qeydə alınmadı",
+      error: error instanceof Error ? error.message : (await serverT())("paymentDialog.failed"),
     };
   }
 }

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { useI18n } from "@/i18n/I18nProvider";
 
 export interface InventoryAuditVoucherPrintItem {
   product_code: string;
@@ -34,33 +35,34 @@ interface InventoryAuditVoucherPrintTemplateProps {
 export default function InventoryAuditVoucherPrintTemplate({
   data,
 }: InventoryAuditVoucherPrintTemplateProps) {
+  const { t } = useI18n();
   const totalVariance = data.items.reduce((sum, item) => sum + Number(item.variance_qty || 0), 0);
 
   return (
     <div className="mx-auto w-[210mm] bg-white p-8 text-black">
       <header className="mb-5 border-b-2 border-slate-800 pb-3">
         <h1 className="text-xl font-bold">{PRODUCT_NAME}</h1>
-        <p className="text-sm text-slate-600">Inventory Adjustment Voucher / سند انبارگردانی</p>
+        <p className="text-sm text-slate-600">{t("print.docs.auditVoucher.title")}</p>
       </header>
 
       <div className="mb-5 grid grid-cols-2 gap-4 rounded-md border bg-slate-50 p-3 text-sm">
         <p>
-          <strong>Sənəd №:</strong> {data.voucher_number}
+          <strong>{t("print.docNo")}:</strong> {data.voucher_number}
         </p>
         <p>
-          <strong>Audit tipi:</strong> {data.audit_type}
+          <strong>{t("print.docs.auditVoucher.auditType")}:</strong> {data.audit_type}
         </p>
         <p>
-          <strong>Anbar:</strong> {data.warehouse_name}
+          <strong>{t("print.docs.warehouse")}:</strong> {data.warehouse_name}
         </p>
         <p>
-          <strong>Audit tarixi:</strong> {data.audit_date}
+          <strong>{t("print.docs.auditVoucher.auditDate")}:</strong> {data.audit_date}
         </p>
         <p>
-          <strong>Yoxlayan:</strong> {data.auditor_name}
+          <strong>{t("print.docs.auditVoucher.auditor")}:</strong> {data.auditor_name}
         </p>
         <p>
-          <strong>Tətbiq vaxtı:</strong> {data.applied_at}
+          <strong>{t("print.docs.auditVoucher.appliedAt")}:</strong> {data.applied_at}
         </p>
       </div>
 
@@ -68,14 +70,14 @@ export default function InventoryAuditVoucherPrintTemplate({
         <thead>
           <tr className="bg-slate-100">
             <th className="border p-2 text-left">#</th>
-            <th className="border p-2 text-left">Kod</th>
-            <th className="border p-2 text-left">Məhsul</th>
+            <th className="border p-2 text-left">{t("print.docs.code")}</th>
+            <th className="border p-2 text-left">{t("print.product")}</th>
             {data.audit_type === "polywood" ? (
-              <th className="border p-2 text-left">Vərəq/Kəsim</th>
+              <th className="border p-2 text-left">{t("print.docs.auditVoucher.sheetCut")}</th>
             ) : null}
-            <th className="border p-2 text-right">Sistem</th>
-            <th className="border p-2 text-right">Faktiki</th>
-            <th className="border p-2 text-right">Fərq</th>
+            <th className="border p-2 text-right">{t("print.docs.auditVoucher.system")}</th>
+            <th className="border p-2 text-right">{t("print.docs.auditVoucher.actual")}</th>
+            <th className="border p-2 text-right">{t("print.docs.auditVoucher.variance")}</th>
           </tr>
         </thead>
         <tbody>
@@ -86,10 +88,10 @@ export default function InventoryAuditVoucherPrintTemplate({
               <td className="border p-2">{item.product_name}</td>
               {data.audit_type === "polywood" ? (
                 <td className="border p-2 text-xs">
-                  Sist: {item.system_full_sheet_count || 0}×{item.full_sheet_length_m || 4}m |{" "}
+                  {t("print.docs.auditVoucher.systemShort")}: {item.system_full_sheet_count || 0}×{item.full_sheet_length_m || 4}m |{" "}
                   {(item.system_cut_pieces || []).join(", ") || "-"}
                   <br />
-                  Fakt: {item.actual_full_sheet_count || 0}×{item.full_sheet_length_m || 4}m |{" "}
+                  {t("print.docs.auditVoucher.actualShort")}: {item.actual_full_sheet_count || 0}×{item.full_sheet_length_m || 4}m |{" "}
                   {(item.actual_cut_pieces || []).join(", ") || "-"}
                 </td>
               ) : null}
@@ -108,13 +110,13 @@ export default function InventoryAuditVoucherPrintTemplate({
       </table>
 
       <div className="mt-4 text-right text-sm font-bold">
-        Cəmi fərq: {totalVariance.toFixed(2)}
+        {t("print.docs.auditVoucher.totalVariance", { qty: totalVariance.toFixed(2) })}
       </div>
 
       <div className="mt-14 grid grid-cols-3 gap-8 text-sm">
-        <div className="border-t pt-2 text-center">Anbar müdiri</div>
-        <div className="border-t pt-2 text-center">Yoxlayan / müfəttiş</div>
-        <div className="border-t pt-2 text-center">Təsdiq (Admin)</div>
+        <div className="border-t pt-2 text-center">{t("print.docs.auditVoucher.warehouseManager")}</div>
+        <div className="border-t pt-2 text-center">{t("print.docs.auditVoucher.inspector")}</div>
+        <div className="border-t pt-2 text-center">{t("print.docs.auditVoucher.adminApproval")}</div>
       </div>
     </div>
   );

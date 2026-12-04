@@ -1,5 +1,6 @@
 "use server";
 
+import { serverT } from "@/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import {
   recordSalePaymentWithClient,
@@ -16,7 +17,7 @@ export async function recordSalePaymentAction(
     console.error("PAYMENT_SUBMIT_ERROR:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Ödəniş qeydə alınmadı",
+      error: error instanceof Error ? error.message : (await serverT())("paymentDialog.failed"),
     };
   }
 }

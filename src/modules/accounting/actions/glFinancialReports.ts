@@ -1,5 +1,6 @@
 "use server";
 
+import { serverT } from "@/i18n/server";
 import {
   ActionAuthError,
   requirePermissionAction,
@@ -31,7 +32,7 @@ export async function fetchGlFinancialReportsAction(
     await requirePermissionAction("can_view_financial_reports");
 
     if (!query.startDate || !query.endDate) {
-      return { success: false, error: "Tarix aralığı tələb olunur" };
+      return { success: false, error: (await serverT())("glReports.errors.dateRange") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -72,7 +73,7 @@ export async function fetchGlFinancialReportsAction(
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Maliyyə hesabatı yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("glReports.errors.load"),
     };
   }
 }
@@ -113,7 +114,7 @@ export async function fetchGlReportFilterOptionsAction(): Promise<{
       success: false,
       accounts: [],
       partners: [],
-      error: err instanceof Error ? err.message : "Filter seçimləri yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("glReports.errors.filters"),
     };
   }
 }

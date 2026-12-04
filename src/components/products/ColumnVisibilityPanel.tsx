@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Columns3, Check } from "lucide-react";
 import type { ProductColumnKey } from "@/types/database.types";
 import { PRODUCT_COLUMNS } from "@/lib/products/columns";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface ColumnVisibilityPanelProps {
   visibility: Record<ProductColumnKey, boolean>;
@@ -14,6 +15,7 @@ export default function ColumnVisibilityPanel({
   visibility,
   onChange,
 }: ColumnVisibilityPanelProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -39,13 +41,13 @@ export default function ColumnVisibilityPanel({
         className="btn-ghost text-xs"
       >
         <Columns3 className="h-4 w-4 text-app-accent" />
-        Sütunlar ({visibleCount}/{PRODUCT_COLUMNS.length})
+        {t("products.columnPanel.button", { visible: visibleCount, total: PRODUCT_COLUMNS.length })}
       </button>
 
       {open && (
         <div className="app-dropdown-panel absolute right-0 z-30 mt-2 w-64 p-3">
           <p className="mb-2 text-[11px] font-bold uppercase text-app-muted">
-            Görünən sütunlar
+            {t("products.columnPanel.title")}
           </p>
           <div className="max-h-64 space-y-1 overflow-y-auto">
             {PRODUCT_COLUMNS.map((col) => {
@@ -61,7 +63,7 @@ export default function ColumnVisibilityPanel({
                     onChange={() => toggle(col.key)}
                     className="rounded border-app text-app-accent focus:ring-[color:var(--app-accent-ring)]"
                   />
-                  <span className="flex-1 text-app">{col.label}</span>
+                  <span className="flex-1 text-app">{t(`products.columnLabels.${col.key}`)}</span>
                   {checked && <Check className="h-3.5 w-3.5 text-emerald-600" />}
                 </label>
               );

@@ -8,11 +8,11 @@ export default defineModule({
   depends: ["core"],
   permissions: ["can_view_finance", "can_manage_finance", "can_view_financial_reports"],
   matrix: [
-    { group: "finance", key: "view", label: "Kassa və tranzaksiyaları görmək", legacyKey: "can_view_finance", order: 10 },
-    { group: "finance", key: "manage", label: "Kassa və tranzaksiyaları idarə etmək", legacyKey: "can_manage_finance", order: 20 },
-    { group: "finance", key: "create_income", label: "Mədaxil yaratmaq", legacyKey: "can_manage_finance", order: 60 },
-    { group: "finance", key: "view_reports", label: "Maliyyə hesabatlarını görmək", legacyKey: "can_view_financial_reports", order: 70 },
-    { group: "reports", key: "view_financial", label: "Maliyyə hesabatlarını görmək", legacyKey: "can_view_financial_reports", order: 20 },
+    { group: "finance", key: "view", label: "Kassa və tranzaksiyaları görmək", labelKey: "finance.permissions.view", legacyKey: "can_view_finance", order: 10 },
+    { group: "finance", key: "manage", label: "Kassa və tranzaksiyaları idarə etmək", labelKey: "finance.permissions.manage", legacyKey: "can_manage_finance", order: 20 },
+    { group: "finance", key: "create_income", label: "Mədaxil yaratmaq", labelKey: "finance.permissions.createIncome", legacyKey: "can_manage_finance", order: 60 },
+    { group: "finance", key: "view_reports", label: "Maliyyə hesabatlarını görmək", labelKey: "finance.permissions.viewReports", legacyKey: "can_view_financial_reports", order: 70 },
+    { group: "reports", key: "view_financial", label: "Maliyyə hesabatlarını görmək", labelKey: "finance.permissions.viewReports", legacyKey: "can_view_financial_reports", order: 20 },
   ],
   menus: [
     { path: "/cash-bank", label: "nav.items.cashBank", icon: "Wallet", section: "finance", order: 10 },
