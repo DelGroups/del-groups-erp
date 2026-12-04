@@ -303,6 +303,10 @@ select 'pending', '20261215100000_purchase_layer_fixes: purchase FIFO layer at t
        case when to_regprocedure('public._purchase_layer_unit_cost(numeric,numeric,numeric,numeric)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261216100000_vat_settlement: VAT offset and VAT paid to the budget (VAT-2)',
+       case when to_regclass('public.vat_settlements') is null or to_regprocedure('public.vat_settlement_post(jsonb)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261217100000_entry_date_integrity: Baku "today" for journals, real RPC errors, official sale fields saved with the draft (FIX-2)',
        case when (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.create_journal_entry(jsonb)')) !~ 'document_today'
               or (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.reverse_journal_entry(uuid,text,date)')) ~ 'RAISE EXCEPTION ''entry_not_found'

@@ -31,6 +31,8 @@ export default defineModule({
     { prefix: "/finance/opening-balances", permission: "can_manage_settings" },
     // Accounting Guard (GUARD-3): admins; the page is a 404 while ACCOUNTING_GUARD is off.
     { prefix: "/finance/guard", permission: "can_manage_settings" },
+    // VAT settlement (VAT-2): finance managers; the page is a 404 while VAT_GL is off.
+    { prefix: "/finance/vat", permission: "can_manage_finance" },
     { prefix: "/finance", permission: "can_view_finance" },
     { prefix: "/reports/financial", permission: "can_view_financial_reports" },
     { prefix: "/dashboard/reports/financial", permission: "can_view_financial_reports" },
