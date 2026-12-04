@@ -83,6 +83,19 @@ export const enMessages: Messages = {
     collapseMenu: "Collapse menu",
     expandMenu: "Expand menu",
   },
+  globalSearch: {
+    searching: "Searching…",
+    groups: {
+      sale: "Sales invoices",
+      purchase: "Purchase invoices",
+      import: "Imports",
+      inventory_count: "Inventory counts",
+      stock_transfer: "Stock transfers",
+      cash_transfer: "Cash transfers",
+      partner: "Customers and suppliers",
+      product: "Products",
+    },
+  },
   shell: {
     systemStatusOperational: "System status: Operational",
     searchPlaceholder: "Search customers, products, invoices...",

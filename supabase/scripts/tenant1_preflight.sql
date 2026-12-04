@@ -323,6 +323,9 @@ union all
 select 'pending', '20261220100000_vat_unified_sales: sales invoice totals from the lines, VAT inside the price (VAT-U1)',
        case when to_regprocedure('public._vat_unified_sale_apply(uuid,jsonb)') is null then 'missing' else 'present' end
 union all
+select 'pending', '20261221100000_global_search: documents, partners and products in the command palette (SEARCH-1)',
+       case when to_regprocedure('public.global_search(text,integer)') is null then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

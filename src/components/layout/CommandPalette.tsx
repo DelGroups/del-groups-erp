@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CommandDialog,
@@ -18,6 +18,7 @@ import { getNavItemPermission } from "@/lib/auth/routePermissions";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
 import { useI18n } from "@/i18n/I18nProvider";
 import { FilePlus, Receipt, UserPlus } from "lucide-react";
+import { GLOBAL_SEARCH_ICONS, useGlobalSearch } from "@/components/search/GlobalSearch";
 
 const QUICK_ACTIONS = [
   { key: "createInvoice", path: "/sales/new", icon: FilePlus },
@@ -31,6 +32,9 @@ export default function CommandPalette() {
   const { can, isAdmin } = useAuth();
   const open = useShellStore((s) => s.commandPaletteOpen);
   const setOpen = useShellStore((s) => s.setCommandPaletteOpen);
+  // SEARCH-1: documents by number, partners and products from the database (GLOBAL_SEARCH).
+  const [query, setQuery] = useState("");
+  const search = useGlobalSearch(open ? query : "");
 
   const { isEnabled } = useEnabledModules();
   const visibleSections = useMemo(() => {
@@ -64,9 +68,29 @@ export default function CommandPalette() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder={t("shell.searchPlaceholder")} />
+      <CommandInput placeholder={t("shell.searchPlaceholder")} value={query} onValueChange={setQuery} />
       <CommandList>
-        <CommandEmpty>{t("shell.noResults")}</CommandEmpty>
+        <CommandEmpty>{search.searching ? t("globalSearch.searching") : t("shell.noResults")}</CommandEmpty>
+
+        {search.groups.map((group) => {
+          const Icon = GLOBAL_SEARCH_ICONS[group.kind];
+          return (
+            <CommandGroup key={`search:${group.kind}`} heading={group.heading}>
+              {group.items.map((item) => (
+                <CommandItem
+                  key={`${group.kind}:${item.hit.id}`}
+                  // The database matched the text (folded, no dashes); the query keeps the item visible.
+                  value={`${query} ${item.label} ${item.hit.id}`}
+                  onSelect={() => navigate(item.href)}
+                >
+                  <Icon className="h-4 w-4 text-app-muted" />
+                  <span>{item.label}</span>
+                  {item.detail ? <span className="ml-auto truncate text-xs text-app-muted">{item.detail}</span> : null}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          );
+        })}
 
         <CommandGroup heading={t("shell.quickActions")}>
           {QUICK_ACTIONS.map((action) => {

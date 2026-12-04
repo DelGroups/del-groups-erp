@@ -83,6 +83,19 @@ export const ruMessages: Messages = {
     collapseMenu: "Свернуть меню",
     expandMenu: "Развернуть меню",
   },
+  globalSearch: {
+    searching: "Поиск…",
+    groups: {
+      sale: "Счета продаж",
+      purchase: "Счета закупок",
+      import: "Импорт",
+      inventory_count: "Инвентаризации",
+      stock_transfer: "Перемещения между складами",
+      cash_transfer: "Денежные переводы",
+      partner: "Клиенты и поставщики",
+      product: "Товары",
+    },
+  },
   shell: {
     systemStatusOperational: "Статус системы: Работает",
     searchPlaceholder: "Поиск клиентов, товаров, счетов...",

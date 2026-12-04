@@ -81,6 +81,19 @@ export const azMessages = {
     collapseMenu: "Menyunu yığ",
     expandMenu: "Menyunu genişlət",
   },
+  globalSearch: {
+    searching: "Axtarılır…",
+    groups: {
+      sale: "Satış fakturaları",
+      purchase: "Alış fakturaları",
+      import: "İdxal",
+      inventory_count: "İnventarizasiya",
+      stock_transfer: "Anbarlararası köçürmələr",
+      cash_transfer: "Pul köçürmələri",
+      partner: "Müştərilər və təchizatçılar",
+      product: "Məhsullar",
+    },
+  },
   shell: {
     systemStatusOperational: "Sistem statusu: Aktiv",
     searchPlaceholder: "Axtarış — müştəri, məhsul, faktura...",
