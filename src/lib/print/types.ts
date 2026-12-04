@@ -50,6 +50,10 @@ export interface InvoicePrintData {
   vatRate?: number | null;
   /** Why the invoice carries less VAT than the company rate (sales.vat_override_reason). */
   vatReason?: string | null;
+  /** VAT-U4: the linked contract (sales.contract_id); the print looks its number up when contractRef is not given. */
+  contractId?: string | null;
+  /** VAT-U4: the contract as printed ("MQ-2026-001 · 04.12.2026"); null: none. */
+  contractRef?: string | null;
 }
 
 export interface CompanyBranding {

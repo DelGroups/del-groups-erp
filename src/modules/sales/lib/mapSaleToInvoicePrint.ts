@@ -108,5 +108,6 @@ export function mapSaleToInvoicePrint(
     isOfficial: sale.is_official === true,
     vatRate: sale.vat_rate != null ? Number(sale.vat_rate) || 0 : null,
     vatReason: sale.vat_override_reason ?? null,
+    contractId: sale.contract_id ?? null,
   };
 }

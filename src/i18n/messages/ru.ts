@@ -3572,6 +3572,7 @@ export const ruMessages: Messages = {
     },
   },
   print: {
+    contract: "Договор",
     lotNumbers: "Партия: {lots}",
     salesInvoice: "Счёт продажи",
     invoiceTitle: "СЧЁТ ПРОДАЖИ",
@@ -3955,6 +3956,17 @@ export const ruMessages: Messages = {
     vatOff: "НДС 0%",
     vatOn: "НДС {rate}%",
     // VAT-U1 (VAT_UNIFIED): VAT inside the line prices, no official/unofficial invoice.
+    contract: {
+      label: "Договор",
+      placeholder: "Выберите договор (необязательно)",
+      noneYet: "У этой стороны нет активных договоров",
+      companiesOnly: "Договор заключается только с юрлицом с VÖEN",
+      new: "Новый договор",
+      selectPartyFirst: {
+        sale: "Сначала выберите клиента",
+        purchase: "Сначала выберите поставщика",
+      },
+    },
     vatUnified: {
       net: "Сумма без НДС",
       vat: "НДС ({rate}%)",
@@ -8643,6 +8655,7 @@ export const ruMessages: Messages = {
         notes: "Примечание",
         vatReasonSale: "Причина продажи без НДС: {reason}",
         vatReasonPurchase: "Причина покупки без НДС: {reason}",
+        contract: "Договор",
       },
       cols: {
         no: "№",
@@ -8774,7 +8787,7 @@ export const ruMessages: Messages = {
     contractLinkedHint: "Из договора, привязанного к счёту; для этого акта можно изменить.",
     contractTypeHint: "К счёту не привязан договор: введите его номер и дату для печати. Ничего не сохраняется.",
     warnings: {
-      no_contract_company: "У этого счёта нет договора: введите номер и дату договора выше, иначе акт печатается без строки договора.",
+      no_contract_company: "У этого счёта нет договора: выберите его в поле «Договор» счёта или введите номер и дату договора выше, иначе акт печатается без строки договора.",
       no_contract: "У этого официального счёта нет договора: введите номер и дату договора выше, иначе акт печатается без строки договора.",
       no_seller_director: "Имя нашего директора не заполнено (Настройки → Компания): печатается пустая строка для подписи от руки.",
       no_buyer_director: "Директор клиента не заполнен (карточка клиента): печатается пустая строка для подписи от руки.",

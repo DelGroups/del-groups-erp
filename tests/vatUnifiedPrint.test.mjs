@@ -133,7 +133,8 @@ test("delivery act: under VAT_UNIFIED any company customer gets the company temp
 
 test("the print and the screens follow the flag (no official choice when it is on)", () => {
   const hook = read("src/hooks/useInvoicePrint.ts");
-  assert.match(hook, /if \(vatUnified\) \{\s+setPrintPayload\(\{ data: \{ \.\.\.data, vatUnified: true \}, mode: "official" \}\);/);
+  // VAT-U4 may look the contract up first; the print is still the unified one, with no question.
+  assert.match(hook, /if \(vatUnified\) \{[\s\S]*?setPrintPayload\(\{ data: \{ \.\.\.data, vatUnified: true \}, mode: "official" \}\);\s+return;\s+\}\s+if \(data\.isOfficial\)/);
   const exportHook = read("src/components/invoices/useInvoiceExport.tsx");
   assert.match(exportHook, /!doc\.isOfficial && !doc\.vatUnified/);
   for (const page of ["src/modules/sales/components/SalesPage.tsx", "src/modules/purchases/components/PurchasesPage.tsx"]) {

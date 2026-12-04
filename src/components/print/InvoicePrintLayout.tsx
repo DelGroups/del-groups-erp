@@ -432,6 +432,9 @@ export default function InvoicePrintLayout({ data, mode, branding }: InvoicePrin
             <InfoField label={t("print.docNo")} value={data.docNo} />
             <InfoField label={t("common.date")} value={data.docDate} />
             <InfoField label={t("sales.warehouse")} value={data.warehouseName} />
+            {data.vatUnified && data.contractRef ? (
+              <InfoField label={t("print.contract")} value={data.contractRef} />
+            ) : null}
           </InfoCard>
         </div>
 

@@ -60,6 +60,8 @@ export interface InvoiceExportDoc {
   vatRate?: number | null;
   /** Why the invoice carries less VAT than the company rate (vat_override_reason). */
   vatReason?: string | null;
+  /** VAT-U4: the linked contract ("MQ-2026-001 · 04.12.2026"), shown with the party under VAT_UNIFIED. */
+  contract?: string | null;
   company: Pick<CompanyBranding, "companyName" | "voen" | "address" | "phone" | "logoUrl">;
   partyName: string;
   partyVoen: string | null;
@@ -114,6 +116,8 @@ export interface InvoiceExportContext {
   people?: { createdBy?: string | null; issuedBy?: string | null };
   /** VAT-U3: VAT_UNIFIED is on (the hook passes it). */
   vatUnified?: boolean;
+  /** VAT-U4: the linked contract as shown (looked up by the caller); null or left out: none. */
+  contractRef?: string | null;
 }
 
 /** A sales invoice, on the print mapping plus the fields the print leaves out. */
@@ -128,7 +132,7 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
     docNo: print.docNo,
     docDate: day(sale.doc_date),
     isOfficial: print.isOfficial === true,
-    ...(ctx.vatUnified ? { vatUnified: true, vatRate: print.vatRate ?? null, vatReason: text(sale.vat_override_reason) || null } : {}),
+    ...(ctx.vatUnified ? { vatUnified: true, vatRate: print.vatRate ?? null, vatReason: text(sale.vat_override_reason) || null, contract: ctx.contractRef ?? null } : {}),
     company: company(ctx.branding),
     partyName: print.customerName,
     partyVoen: ctx.partyVoen || null,
@@ -183,7 +187,7 @@ export function purchaseToExportDoc(purchase: PurchaseRecord, ctx: InvoiceExport
     docDate: day(purchase.doc_date) ?? day(purchase.created_at),
     isOfficial: purchase.is_official === true,
     ...(ctx.vatUnified
-      ? { vatUnified: true, vatRate: purchase.vat_rate != null ? num(purchase.vat_rate) : null, vatReason: text(purchase.vat_override_reason) || null }
+      ? { vatUnified: true, vatRate: purchase.vat_rate != null ? num(purchase.vat_rate) : null, vatReason: text(purchase.vat_override_reason) || null, contract: ctx.contractRef ?? null }
       : {}),
     company: company(ctx.branding),
     partyName: text(purchase.supplier_name) || text(purchase.supplier_company) || "-",
@@ -257,6 +261,7 @@ export interface InvoiceExportLabels {
   party: Record<InvoiceExportKind, string>;
   /** VAT-U3: "Why without VAT: {reason}" per document kind. */
   vatReason: Record<InvoiceExportKind, string>;
+  contract: string;
   partyVoen: string;
   warehouse: string;
   responsible: Record<InvoiceExportKind, string>;
@@ -298,6 +303,7 @@ export function invoiceExportLabels(t: (key: string, params?: Record<string, str
     date: k("fields.date"),
     party: { sale: k("fields.customer"), purchase: k("fields.supplier") },
     vatReason: { sale: k("fields.vatReasonSale"), purchase: k("fields.vatReasonPurchase") },
+    contract: k("fields.contract"),
     partyVoen: k("fields.partyVoen"),
     warehouse: k("fields.warehouse"),
     responsible: { sale: k("fields.salesperson"), purchase: k("fields.responsible") },

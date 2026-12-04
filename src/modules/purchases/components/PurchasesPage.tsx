@@ -64,6 +64,7 @@ import { exportPurchaseEQaime } from "@/lib/tax/eQaimeDocuments";
 import { ListGrid } from "@/components/lists/ListGrid";
 import FindSuspiciousButton from "@/components/guard/FindSuspiciousButton";
 import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
+import { withContractRef } from "../lib/purchaseContract";
 
 /** Column choice key of this list (prompt 24c). */
 const PURCHASES_LIST_KEY = "purchases.invoices";
@@ -241,7 +242,7 @@ export default function PurchasesPage() {
 
   const openPrint = async (row: PurchaseRecord) => {
     const full = await fetchPurchaseById(row.id);
-    if (full) setPrintPurchase(full);
+    if (full) setPrintPurchase(await withContractRef(full, vatUnified));
   };
 
   const openPayment = async (row: PurchaseRecord) => {

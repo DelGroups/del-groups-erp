@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, CreditCard, FileText, Plus, Trash2, User, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { supabase } from "@/lib/supabase";
@@ -73,6 +73,7 @@ import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import { fetchProductByBarcode, findProductByBarcodeInList } from "@/lib/products/barcode";
 import OfficialTransactionSection from "@/components/finance/OfficialTransactionSection";
+import InvoiceContractField from "@/components/finance/InvoiceContractField";
 import OfficialTotalsBreakdown from "@/components/finance/OfficialTotalsBreakdown";
 import OfficialPaymentSplitBanner from "@/components/finance/OfficialPaymentSplitBanner";
 import { buildOfficialPaymentAccountPatch, formatTreasuryAccountLabel } from "@/lib/finance/officialPaymentAutoFill";
@@ -239,6 +240,8 @@ export default function PurchaseForm({
     (initialPurchase?.vat_mode as VatMode) || "none"
   );
   const [contractId, setContractId] = useState<string | null>(initialPurchase?.contract_id || null);
+  // VAT-U4: the plain contract field (no official section); header contract_id carries it as before.
+  const handleContractChange = useCallback((id: string | null) => setContractId(id), []);
   const [voenVerification, setVoenVerification] = useState("");
   const [ratingTarget, setRatingTarget] = useState<{
     purchaseId: string;
@@ -1193,13 +1196,22 @@ export default function PurchaseForm({
         </div>
 
         {unifiedVat ? (
-          <div className="app-table-wrap p-3" data-testid="purchase-vat-mode">
+          <div className="app-table-wrap grid grid-cols-1 gap-3 p-3 md:grid-cols-2" data-testid="purchase-vat-mode">
             <Switch
               checked={!pricesIncludeVat}
               onCheckedChange={(next) => setPricesExcludeVat(next)}
               label={t("invoice.vatUnified.purchase.pricesExcludeVat")}
               description={t("invoice.vatUnified.purchase.pricesExcludeVatHint")}
               disabled={documentLocked || saving}
+            />
+            <InvoiceContractField
+              transactionType="purchase"
+              party={selectedSupplier ? { id: selectedSupplier.id, entity_type: selectedSupplier.entity_type, voen: selectedSupplier.voen } : null}
+              partyName={selectedSupplier?.company_name || selectedSupplier?.full_name || undefined}
+              value={contractId}
+              onChange={handleContractChange}
+              disabled={documentLocked || saving}
+              labelClassName="block text-xs font-semibold text-app"
             />
           </div>
         ) : (

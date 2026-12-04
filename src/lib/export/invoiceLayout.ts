@@ -162,6 +162,8 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
     { key: "createdBy", label: labels.createdBy, value: text(doc.createdBy) },
     ...(doc.exchangeRate !== 1 ? [{ key: "rate", label: labels.rate, value: number(doc.exchangeRate, "rate") }] : []),
     { key: "status", label: labels.statusLabel, value: text(labels.status[doc.status]) },
+    // VAT-U4: the contract the invoice is linked to (no official section any more); last, so the pairs stay.
+    ...(doc.vatUnified && doc.contract?.trim() ? [{ key: "contract", label: labels.contract, value: text(doc.contract) }] : []),
   ];
 
   const withLineCurrency = doc.lines.some((l) => l.currency);

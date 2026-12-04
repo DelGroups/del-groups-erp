@@ -78,6 +78,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { fetchProductByBarcode, findProductByBarcodeInList } from "@/lib/products/barcode";
 import { POLYWOOD_INVENTORY_MODE, POLYWOOD_WAREHOUSE_TYPE } from "@/lib/polywood/constants";
 import OfficialTransactionSection from "@/components/finance/OfficialTransactionSection";
+import InvoiceContractField from "@/components/finance/InvoiceContractField";
+import { contractRefText } from "@/lib/finance/contractRef";
 import OfficialTotalsBreakdown from "@/components/finance/OfficialTotalsBreakdown";
 import OfficialPaymentSplitBanner from "@/components/finance/OfficialPaymentSplitBanner";
 import { buildOfficialPaymentAccountPatch, formatTreasuryAccountLabel } from "@/lib/finance/officialPaymentAutoFill";
@@ -432,6 +434,12 @@ export default function UniversalInvoiceForm({
   const [globalDiscountMode, setGlobalDiscountMode] = useState<GlobalDiscountMode>("percent");
   const [globalDiscountValue, setGlobalDiscountValue] = useState(0);
   const [contractId, setContractId] = useState<string | null>(null);
+  // VAT-U4: the picked contract as printed; null until one is picked here (the print then looks it up).
+  const [contractRef, setContractRef] = useState<string | null>(null);
+  const handleContractChange = useCallback((id: string | null, contract: { contract_number?: string | null; contract_date?: string | null } | null) => {
+    setContractId(id);
+    setContractRef(contract ? contractRefText(contract) : null);
+  }, []);
   const [voenVerification, setVoenVerification] = useState("");
   const { message: toastMessage, variant: toastVariant, showError: showToastError, showSuccess: showToastSuccess } = useToast();
   const invoicePrint = useInvoicePrintSystem();
@@ -639,6 +647,9 @@ export default function UniversalInvoiceForm({
       setSelectedRowIds(new Set());
     }
     if (unifiedVat) {
+      // VAT-U4: the invoice's contract (plain field, no official section).
+      setContractId(sale.contract_id ?? null);
+      setContractRef(null);
       setVatReason(sale.vat_override_reason ?? null);
       setVatAllRemoved(
         Boolean(sale.vat_override_reason) && sale.items.some((i) => i.product_id) &&
@@ -1770,7 +1781,8 @@ export default function UniversalInvoiceForm({
       note: notes,
       created_at: new Date().toISOString(),
       // VAT-U1: the database recomputes the totals from the lines; the reason travels with the header.
-      ...(unifiedVat ? { vat_override_reason: vatReduced ? vatReason : null } : {}),
+      // VAT-U4: the contract travels with the draft; '' / null clears it (the database checks it is this customer's).
+      ...(unifiedVat ? { vat_override_reason: vatReduced ? vatReason : null, contract_id: contractId } : {}),
     };
 
     const projectedReceivable =
@@ -1835,8 +1847,8 @@ export default function UniversalInvoiceForm({
 
   const handlePrint = () => {
     const saleItems = items.filter((i) => i.product_id || i.product_name.trim());
-    invoicePrint.requestPrint(
-      mapSaleToInvoicePrint({
+    invoicePrint.requestPrint({
+      ...mapSaleToInvoicePrint({
         id: savedSaleId || "draft",
         doc_no: docNo,
         doc_date: docDate,
@@ -1860,11 +1872,13 @@ export default function UniversalInvoiceForm({
         status: documentStatus,
         is_official: isOfficial,
         // VAT-U3: the print shows "ƏDV (rate%)" and why VAT is lower.
-        ...(unifiedVat ? { vat_rate: unifiedTotals.top_rate, vat_override_reason: vatReduced ? vatReason : null } : {}),
+        ...(unifiedVat ? { vat_rate: unifiedTotals.top_rate, vat_override_reason: vatReduced ? vatReason : null, contract_id: contractId } : {}),
         items: saleItems,
         payments,
-      })
-    );
+      }),
+      // VAT-U4: the contract picked here prints as is; a loaded one is looked up by the print.
+      ...(unifiedVat && contractId && contractRef ? { contractRef } : {}),
+    });
   };
 
   if (!isOpen) return null;
@@ -2223,6 +2237,19 @@ export default function UniversalInvoiceForm({
               className={INVOICE_INPUT}
             />
           </label>
+          {unifiedVat ? (
+            <div className="min-w-0 md:col-span-2">
+              <InvoiceContractField
+                transactionType="sale"
+                party={selectedCustomer ? { id: selectedCustomer.id, entity_type: selectedCustomer.entity_type, voen: selectedCustomer.voen } : null}
+                partyName={selectedCustomer ? customerLabel(selectedCustomer, t) : undefined}
+                value={contractId}
+                onChange={handleContractChange}
+                disabled={documentLocked}
+                labelClassName={INVOICE_LABEL}
+              />
+            </div>
+          ) : null}
         </InvoiceDetailCard>
 
         {unifiedVat ? (

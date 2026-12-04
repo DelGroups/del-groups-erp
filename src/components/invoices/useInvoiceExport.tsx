@@ -12,6 +12,14 @@ import type { SaleRecord } from "@/modules/sales";
 import type { PurchaseRecord } from "@/types/database.types";
 import { useInvoiceTools } from "./InvoiceToolsFlag";
 import { useVatUnifiedOn } from "./VatUnifiedFlag";
+import { contractRefText } from "@/lib/finance/contractRef";
+import { fetchContractById } from "@/modules/contracts";
+
+/** VAT-U4: the linked contract as the file shows it, only under VAT_UNIFIED. */
+async function contractRefOf(contractId: string | null | undefined, vatUnified: boolean): Promise<string | null> {
+  if (!vatUnified || !contractId) return null;
+  return contractRefText(await fetchContractById(contractId));
+}
 
 type Source<T> = T | (() => Promise<T | null>);
 
@@ -70,25 +78,27 @@ export function useInvoiceExport() {
   const exportSale = (source: Source<SaleRecord>, format: InvoiceExportFormat) =>
     start(async () => {
       const sale = await resolve(source);
-      const [m, voen, full, people] = await Promise.all([
+      const [m, voen, full, people, contractRef] = await Promise.all([
         exporter(),
         fetchPartyVoen("customers", sale.customer_id),
         resolveBranding(branding),
         fetchDocumentPeople({ createdBy: sale.created_by, issuedBy: sale.issued_by }),
+        contractRefOf(sale.contract_id, vatUnified),
       ]);
-      return m.saleToExportDoc(sale, { branding: full, partyVoen: voen, people, vatUnified });
+      return m.saleToExportDoc(sale, { branding: full, partyVoen: voen, people, vatUnified, contractRef });
     }, format);
 
   const exportPurchase = (source: Source<PurchaseRecord>, format: InvoiceExportFormat) =>
     start(async () => {
       const purchase = await resolve(source);
-      const [m, voen, full, people] = await Promise.all([
+      const [m, voen, full, people, contractRef] = await Promise.all([
         exporter(),
         fetchPartyVoen("suppliers", purchase.supplier_id),
         resolveBranding(branding),
         fetchDocumentPeople({ createdBy: purchase.created_by }),
+        contractRefOf(purchase.contract_id, vatUnified),
       ]);
-      return m.purchaseToExportDoc(purchase, { branding: full, partyVoen: voen, people, vatUnified });
+      return m.purchaseToExportDoc(purchase, { branding: full, partyVoen: voen, people, vatUnified, contractRef });
     }, format);
 
   const dialog = (
