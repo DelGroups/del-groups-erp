@@ -93,12 +93,17 @@ import { reorderByKeys } from "@/components/line-grid";
 import { PurchaseLinesGrid } from "./PurchaseLinesGrid";
 import { useAssistantWatch, useSavedDocumentWatch } from "@/components/assistant/useAssistantWatch";
 import { draftFromForm, formLinePatch } from "@/lib/assistant/watch/formDraft";
-import { Combobox, Switch, useUiStandard } from "@/design-system/components";
-import { comboboxLabels } from "@/i18n/uiStandardLabels";
+import { useUiStandard } from "@/design-system/components";
 import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
-import { calcVatUnifiedTotals, hasReducedVat, vatUnifiedProblem } from "@/lib/finance/vatUnified";
+import {
+  calcVatUnifiedTotals,
+  hasReducedVat,
+  savedInvoiceVatRate,
+  savedPricesIncludeVat,
+  vatUnifiedProblem,
+} from "@/lib/finance/vatUnified";
 import {
   filterLegalSuppliers,
   isLegalEntityWithVoen,
@@ -270,12 +275,25 @@ export default function PurchaseForm({
   const isOfficial = !unifiedVat && isOfficialChoice;
   const [vatReason, setVatReason] = useState<string | null>(initialPurchase?.vat_override_reason ?? null);
   const [vatReasonPrompt, setVatReasonPrompt] = useState<{ apply: () => void } | null>(null);
-  /** The per-invoice "prices are entered without VAT" choice; null = the company default. */
-  const [pricesExcludeVatChoice, setPricesExcludeVat] = useState<boolean | null>(
-    initialPurchase ? initialPurchase.vat_mode === "exclusive" : null
+  // VAT-U5: one input VAT rate per invoice (null = the company rate) and "prices include VAT" (null = the
+  // company default). A saved invoice keeps its rate (header, else its highest line) and its price mode.
+  const savedUnified =
+    initialPurchase != null &&
+    (initialPurchase.vat_mode === "inclusive" || initialPurchase.vat_mode === "exclusive" || Boolean(initialPurchase.vat_override_reason));
+  const [invoiceVatChoice, setInvoiceVatChoice] = useState<number | null>(() =>
+    savedUnified && initialPurchase
+      ? savedInvoiceVatRate({
+          headerRate: initialPurchase.vat_rate,
+          lineRates: initialPurchase.items.filter((i) => i.product_id).map((i) => i.vat_rate),
+          reason: initialPurchase.vat_override_reason,
+        })
+      : null
   );
-  const pricesIncludeVat =
-    pricesExcludeVatChoice === null ? vatUnified.purchasePriceIncludesVat : !pricesExcludeVatChoice;
+  const [pricesIncludeChoice, setPricesIncludeChoice] = useState<boolean | null>(
+    savedUnified ? savedPricesIncludeVat(initialPurchase?.vat_mode) : null
+  );
+  const invoiceVatRate = invoiceVatChoice ?? vatUnified.rate;
+  const pricesIncludeVat = pricesIncludeChoice ?? vatUnified.purchasePriceIncludesVat;
   const {
     containerRef: gridContainerRef,
     tableProps: gridTableProps,
@@ -409,8 +427,7 @@ export default function PurchaseForm({
       }),
     [itemsSubtotal, isOfficial, vatMode, defaultVatRate, additionalExpensesTotal]
   );
-  // VAT-U2: a line's input VAT is the company rate unless it was set to 0 (a reason is needed).
-  const lineVatRate = (row: PurchaseLineItem) => (Number(row.vat_rate) === 0 && row.vat_rate != null ? 0 : vatUnified.rate);
+  // VAT-U5: every line carries the invoice's input VAT rate.
   const unifiedLines = useMemo(
     () =>
       items
@@ -421,9 +438,9 @@ export default function PurchaseForm({
           unit_price: row.unit_price,
           currency: row.currency,
           exchange_rate: row.exchange_rate,
-          vat_rate: row.vat_rate != null && Number(row.vat_rate) === 0 ? 0 : vatUnified.rate,
+          vat_rate: invoiceVatRate,
         })),
-    [items, vatUnified.rate]
+    [items, invoiceVatRate]
   );
   const unifiedTotals = useMemo(
     () =>
@@ -435,7 +452,6 @@ export default function PurchaseForm({
     [unifiedLines, additionalExpensesTotal, pricesIncludeVat]
   );
   const vatReduced = unifiedVat && hasReducedVat(unifiedLines, vatUnified.rate);
-  const vatAllZero = unifiedVat && unifiedLines.length > 0 && unifiedLines.every((l) => l.vat_rate === 0);
   const grandTotal = useMemo(
     () =>
       unifiedVat
@@ -527,18 +543,14 @@ export default function PurchaseForm({
     }
     setVatReasonPrompt({ apply });
   };
-  const setLineVatRate = (row: PurchaseLineItem, rate: number) => {
+  /** VAT-U5: the rate typed in the totals box applies to every line; below the company rate needs a reason. */
+  const handleInvoiceVatRateChange = (rate: number) => {
     if (rate >= vatUnified.rate) {
-      updateItem(row.id, { vat_rate: vatUnified.rate });
+      setInvoiceVatChoice(rate === vatUnified.rate ? null : rate);
+      setVatReason(null);
       return;
     }
-    requestVatChange(() => updateItem(row.id, { vat_rate: 0 }));
-  };
-  const handleRemoveVat = () =>
-    requestVatChange(() => setItems((prev) => prev.map((row) => ({ ...row, vat_rate: 0 }))));
-  const handleRestoreVat = () => {
-    setItems((prev) => prev.map((row) => ({ ...row, vat_rate: vatUnified.rate })));
-    setVatReason(null);
+    requestVatChange(() => setInvoiceVatChoice(rate));
   };
 
   const updateItem = (id: string, patch: Partial<PurchaseLineItem>) => {
@@ -878,7 +890,7 @@ export default function PurchaseForm({
         ? {
             vat_mode: unifiedTotals.vat_total > 0 ? (pricesIncludeVat ? "inclusive" : "exclusive") : "none",
             subtotal_amount: unifiedTotals.net_total - additionalExpensesTotal,
-            vat_rate: unifiedTotals.top_rate,
+            vat_rate: invoiceVatRate,
             vat_amount: unifiedTotals.vat_total,
             grand_total: unifiedTotals.total,
             prices_include_vat: pricesIncludeVat,
@@ -887,7 +899,7 @@ export default function PurchaseForm({
         : {}),
     };
     const itemsForSave = unifiedVat
-      ? items.map((row) => (row.product_id ? { ...row, vat_rate: lineVatRate(row) } : row))
+      ? items.map((row) => (row.product_id ? { ...row, vat_rate: invoiceVatRate } : row))
       : items;
 
     const payload = {
@@ -1197,13 +1209,6 @@ export default function PurchaseForm({
 
         {unifiedVat ? (
           <div className="app-table-wrap grid grid-cols-1 gap-3 p-3 md:grid-cols-2" data-testid="purchase-vat-mode">
-            <Switch
-              checked={!pricesIncludeVat}
-              onCheckedChange={(next) => setPricesExcludeVat(next)}
-              label={t("invoice.vatUnified.purchase.pricesExcludeVat")}
-              description={t("invoice.vatUnified.purchase.pricesExcludeVatHint")}
-              disabled={documentLocked || saving}
-            />
             <InvoiceContractField
               transactionType="purchase"
               party={selectedSupplier ? { id: selectedSupplier.id, entity_type: selectedSupplier.entity_type, voen: selectedSupplier.voen } : null}
@@ -1298,7 +1303,6 @@ export default function PurchaseForm({
                 onDuplicate={duplicateRow}
                 onReorder={reorderRows}
                 onBarcodeMiss={(barcode) => showToastError(t("invoice.barcodeNotFound", { barcode }))}
-                vatRates={unifiedVat ? { company: vatUnified.rate, onChange: setLineVatRate } : undefined}
               />
             </div>
           ) : (
@@ -1482,21 +1486,6 @@ export default function PurchaseForm({
                           title={t("invoice.exchangeRate")}
                         />
                       ) : null}
-                      {unifiedVat && row.product_id && vatUnified.rate > 0 ? (
-                        <Combobox
-                          value={lineVatRate(row) === 0 ? "0" : "rate"}
-                          clearable={false}
-                          labels={comboboxLabels(t)}
-                          disabled={documentLocked || saving}
-                          options={[
-                            { value: "rate", label: `${t("invoice.vatUnified.lineVat")} ${vatUnified.rate}%` },
-                            { value: "0", label: t("invoice.vatUnified.lineNoVat") },
-                          ]}
-                          onChange={(v) => setLineVatRate(row, v === "0" ? 0 : vatUnified.rate)}
-                          className="mt-1"
-                          aria-label={t("invoice.vatUnified.lineVat")}
-                        />
-                      ) : null}
                       {(() => {
                         const product = productList.find((item) => item.id === row.product_id);
                         if (!product || !isMetricProduct(product) || !row.unit_price) return null;
@@ -1553,15 +1542,14 @@ export default function PurchaseForm({
                     kind="purchase"
                     totals={unifiedTotals}
                     companyRate={vatUnified.rate}
+                    rate={invoiceVatRate}
+                    onRateChange={handleInvoiceVatRateChange}
                     priceIncludesVat={pricesIncludeVat}
+                    onPriceIncludesVatChange={setPricesIncludeChoice}
                     reduced={vatReduced}
-                    allZero={vatAllZero}
                     legalBuyer={false}
-                    canChangeVat={vatUnified.canChangeVat}
                     reason={vatReason}
                     locked={documentLocked || saving}
-                    onRemoveVat={handleRemoveVat}
-                    onRestoreVat={handleRestoreVat}
                     onEditReason={() => setVatReasonPrompt({ apply: () => undefined })}
                   />
                 ) : isOfficial ? (
@@ -1733,15 +1721,14 @@ export default function PurchaseForm({
                     kind="purchase"
                     totals={unifiedTotals}
                     companyRate={vatUnified.rate}
+                    rate={invoiceVatRate}
+                    onRateChange={handleInvoiceVatRateChange}
                     priceIncludesVat={pricesIncludeVat}
+                    onPriceIncludesVatChange={setPricesIncludeChoice}
                     reduced={vatReduced}
-                    allZero={vatAllZero}
                     legalBuyer={false}
-                    canChangeVat={vatUnified.canChangeVat}
                     reason={vatReason}
                     locked={documentLocked || saving}
-                    onRemoveVat={handleRemoveVat}
-                    onRestoreVat={handleRestoreVat}
                     onEditReason={() => setVatReasonPrompt({ apply: () => undefined })}
                   />
                 ) : isOfficial ? (

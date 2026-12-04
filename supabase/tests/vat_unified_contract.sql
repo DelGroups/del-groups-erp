@@ -58,7 +58,7 @@ create or replace function pg_temp.k(p uuid) returns text language sql as $$
   from public.sales s where s.id = p
 $$;
 
-insert into public.company_settings (company_name, vat_unified_enabled) values ('VATK test', true);
+insert into public.company_settings (company_name, vat_unified_enabled, sales_price_includes_vat) values ('VATK test', true, true);
 
 do $$
 declare v uuid;
