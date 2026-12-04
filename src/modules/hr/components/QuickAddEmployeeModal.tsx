@@ -6,6 +6,7 @@ import type { Employee } from "@/types/database.types";
 import { createEmployeeAction } from "../actions/hr";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface QuickAddEmployeeModalProps {
   title?: string;
@@ -22,12 +23,13 @@ export default function QuickAddEmployeeModal({
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState("Usta");
   const [saving, setSaving] = useState(false);
+  const { t } = useI18n();
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      showError("Usta adını daxil edin");
+      showError(t("hr.quickAdd.nameRequired"));
       return;
     }
 
@@ -53,7 +55,7 @@ export default function QuickAddEmployeeModal({
     setSaving(false);
 
     if (!result.success) {
-      showError("Xəta: " + (result.error || "Usta yaradılmadı"));
+      showError(t("common.errorPrefix") + (result.error || t("hr.quickAdd.notCreated")));
       return;
     }
 
@@ -94,7 +96,7 @@ export default function QuickAddEmployeeModal({
           </div>
           <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
             <label className="block font-semibold text-app">
-              Ad / Soyad *
+              {t("partners.quickAdd.fullName")}
               <input
                 required
                 value={fullName}
@@ -103,7 +105,7 @@ export default function QuickAddEmployeeModal({
               />
             </label>
             <label className="block font-semibold text-app">
-              Rol
+              {t("employees.role")}
               <input
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
@@ -111,7 +113,7 @@ export default function QuickAddEmployeeModal({
               />
             </label>
             <label className="block font-semibold text-app">
-              Telefon
+              {t("common.phone")}
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -119,10 +121,10 @@ export default function QuickAddEmployeeModal({
               />
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="btn-secondary">Ləğv et</button>
+              <button type="button" onClick={onClose} className="btn-secondary">{t("common.cancel")}</button>
               <button type="submit" disabled={saving} className="btn-primary">
                 <Save className="h-4 w-4" />
-                {saving ? "Yaradılır..." : "Saxla"}
+                {saving ? t("customers.quickAdd.creating") : t("common.save")}
               </button>
             </div>
           </form>

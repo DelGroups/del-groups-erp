@@ -2,7 +2,7 @@
 
 import { getServerAuthContext, createSupabaseServerClient } from "@/lib/supabaseServer";
 import { isValidUuid } from "@/lib/auth/validate";
-import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, mapRpcError, requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { isAdminRole } from "@/types/database.types";
 import { isLotTrackingEnabled } from "@/lib/features/lotTracking";
@@ -128,7 +128,7 @@ export async function saveLotPrintOnInvoice(value: boolean): Promise<{ success: 
   try {
     if (!isLotTrackingEnabled()) return { success: false, error: "lot_tracking_off" };
     const ctx = await requirePermissionAction("can_manage_settings");
-    if (!isAdminRole(ctx.profile?.role)) throw new ActionAuthError("İcazəniz yoxdur");
+    if (!isAdminRole(ctx.profile?.role)) throw await actionAuthError("forbidden");
     const admin = (await createSupabaseAdminClient()) as unknown as {
       from: (t: string) => {
         select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => PromiseLike<{ data: { value?: Record<string, unknown> } | null }> } };

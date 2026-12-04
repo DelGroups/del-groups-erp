@@ -1,4 +1,16 @@
+import { azMessages, enMessages, ruMessages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
+import { ACTION_AUTH_MESSAGE_KEYS } from "@/lib/auth/actionAuthCodes";
+
 export type TFunction = (key: string, params?: Record<string, string | number>) => string;
+
+/**
+ * The shared "forbidden" auth error (code `forbidden`, src/lib/auth/actionAuthCodes.ts) as it reaches the
+ * client: its text in any language, since the server writes it in the request user's language.
+ */
+const FORBIDDEN_TEXTS = new Set(
+  [azMessages, enMessages, ruMessages].map((messages) => translate(messages, ACTION_AUTH_MESSAGE_KEYS.forbidden))
+);
 
 type RpcErrorRule = {
   match: (raw: string) => boolean;
@@ -46,7 +58,7 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
     key: "rpcErrors.invalidTotalPrice",
   },
   {
-    match: (raw) => /forbidden|İcazəniz yoxdur/i.test(raw),
+    match: (raw) => /forbidden|İcazəniz yoxdur/i.test(raw) || FORBIDDEN_TEXTS.has(raw),
     key: "rpcErrors.forbidden",
   },
   {

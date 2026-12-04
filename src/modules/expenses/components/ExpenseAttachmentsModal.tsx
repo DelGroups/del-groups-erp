@@ -70,7 +70,7 @@ export default function ExpenseAttachmentsModal({
 
   const uploadOne = async (file: File): Promise<string | null> => {
     const type = normalizeAttachmentMime(file.type);
-    const invalid = validateExpenseAttachment({ type, size: file.size });
+    const invalid = validateExpenseAttachment({ type, size: file.size }, t);
     if (invalid) return `${file.name}: ${invalid}`;
 
     const ticket = await createExpenseAttachmentUploadAction(expense.id, {

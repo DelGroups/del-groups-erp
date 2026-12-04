@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseServerClient, getServerAuthContext } from "@/lib/supabaseServer";
 import {
@@ -100,11 +101,11 @@ export async function createDealAction(payload: {
   try {
     const { user } = await requirePermissionAction("can_manage_crm", { module: "crm" });
     const title = clampString(payload.title || "", 240);
-    if (!title) return { success: false, error: "Sövdələşmə adı tələb olunur" };
+    if (!title) return { success: false, error: (await serverT())("crm.errors.dealNameRequired") };
 
     const clientId = payload.clientId?.trim() || null;
     if (clientId && !isValidUuid(clientId)) {
-      return { success: false, error: "Etibarlı müştəri seçin" };
+      return { success: false, error: (await serverT())("crm.errors.validCustomer") };
     }
 
     const client = await createSupabaseServerClient();
@@ -128,7 +129,7 @@ export async function createDealAction(payload: {
     return { success: true, data: { id: data.id as string } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Sövdələşmə yaradılmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("crm.pipeline.createFailed") };
   }
 }
 
@@ -143,17 +144,17 @@ export async function updateDealAction(
 ): Promise<ActionResult> {
   try {
     await requirePermissionAction("can_manage_crm", { module: "crm" });
-    if (!isValidUuid(dealId)) return { success: false, error: "Etibarlı sövdələşmə seçin" };
+    if (!isValidUuid(dealId)) return { success: false, error: (await serverT())("crm.errors.validDeal") };
 
     const update: TablesUpdate<"deals"> = {};
     if (patch.title !== undefined) {
       const title = clampString(patch.title || "", 240);
-      if (!title) return { success: false, error: "Sövdələşmə adı tələb olunur" };
+      if (!title) return { success: false, error: (await serverT())("crm.errors.dealNameRequired") };
       update.title = title;
     }
     if (patch.clientId !== undefined) {
       const clientId = patch.clientId?.trim() || null;
-      if (clientId && !isValidUuid(clientId)) return { success: false, error: "Etibarlı müştəri seçin" };
+      if (clientId && !isValidUuid(clientId)) return { success: false, error: (await serverT())("crm.errors.validCustomer") };
       update.client_id = clientId;
     }
     if (patch.expectedValue !== undefined) update.expected_value = Math.max(0, Number(patch.expectedValue) || 0);
@@ -167,7 +168,7 @@ export async function updateDealAction(
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Sövdələşmə yenilənmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("crm.errors.dealNotUpdated") };
   }
 }
 
@@ -177,11 +178,11 @@ export async function updateDealStageAction(
 ): Promise<ActionResult> {
   try {
     await requirePermissionAction("can_manage_crm", { module: "crm" });
-    if (!isValidUuid(dealId)) return { success: false, error: "Etibarlı sövdələşmə seçin" };
+    if (!isValidUuid(dealId)) return { success: false, error: (await serverT())("crm.errors.validDeal") };
     const client = await createSupabaseServerClient();
     const config = await loadCrmConfig(client);
     const nextStage = String(stage || "").trim().toUpperCase();
-    if (!isKnownStageId(config, nextStage)) return { success: false, error: "Etibarsız mərhələ" };
+    if (!isKnownStageId(config, nextStage)) return { success: false, error: (await serverT())("crm.errors.invalidStage") };
 
     const { error } = await client
       .from("deals")
@@ -192,7 +193,7 @@ export async function updateDealStageAction(
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Mərhələ yenilənmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("crm.errors.stageNotUpdated") };
   }
 }
 
@@ -208,10 +209,10 @@ export async function saveQuotationAction(payload: {
 }): Promise<ActionResult<{ id: string; quoteNumber: string }>> {
   try {
     const { user } = await requirePermissionAction("can_manage_crm", { module: "crm" });
-    if (!isValidUuid(payload.dealId)) return { success: false, error: "Etibarlı sövdələşmə seçin" };
+    if (!isValidUuid(payload.dealId)) return { success: false, error: (await serverT())("crm.errors.validDeal") };
 
     const items = normalizeItems(payload.items);
-    if (!items.length) return { success: false, error: "Ən azı bir sətir əlavə edin" };
+    if (!items.length) return { success: false, error: (await serverT())("consignments.linesRequired") };
 
     const totals = calcQuotationTotals(items, Number(payload.discount) || 0, Number(payload.taxRate) || 0);
     const status = asQuoteStatus(payload.status || "DRAFT") || "DRAFT";
@@ -221,7 +222,7 @@ export async function saveQuotationAction(payload: {
 
     if (payload.quotationId) {
       if (!isValidUuid(payload.quotationId)) {
-        return { success: false, error: "Etibarlı təklif seçin" };
+        return { success: false, error: (await serverT())("crm.errors.validQuote") };
       }
       const { data, error } = await client
         .from("quotations")
@@ -282,7 +283,7 @@ export async function saveQuotationAction(payload: {
     };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Təklif saxlanılmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("crm.engine.quoteFailed") };
   }
 }
 
@@ -293,9 +294,9 @@ export async function convertQuotationToProductionAction(
     await requirePermissionAction("can_manage_crm", { module: "crm" });
     const { profile } = await getServerAuthContext();
     if (!userHasPermission(profile, "can_manage_production")) {
-      return { success: false, error: "İstehsalata göndərmək üçün istehsalat icazəsi lazımdır" };
+      return { success: false, error: (await serverT())("crm.errors.productionPermissionRequired") };
     }
-    if (!isValidUuid(quotationId)) return { success: false, error: "Etibarlı təklif seçin" };
+    if (!isValidUuid(quotationId)) return { success: false, error: (await serverT())("crm.errors.validQuote") };
 
     const client = await createSupabaseServerClient();
     const { data: quote, error: quoteError } = await client
@@ -305,14 +306,14 @@ export async function convertQuotationToProductionAction(
       .maybeSingle();
 
     if (quoteError) return { success: false, error: mapRpcError(quoteError.message) };
-    if (!quote) return { success: false, error: "Təklif tapılmadı" };
+    if (!quote) return { success: false, error: (await serverT())("crm.errors.quoteNotFound") };
     if (quote.production_order_id) {
-      return { success: false, error: "Bu təklif artıq istehsalata göndərilib" };
+      return { success: false, error: (await serverT())("crm.errors.quoteAlreadySent") };
     }
 
     const status = String(quote.status || "");
     if (!["WON", "ACCEPTED"].includes(status)) {
-      return { success: false, error: "Yalnız qazanılmış təkliflər istehsalata göndərilə bilər" };
+      return { success: false, error: (await serverT())("crm.errors.onlyWonQuotes") };
     }
 
     const deal = (quote.deals || {}) as Record<string, unknown>;
@@ -345,7 +346,7 @@ export async function convertQuotationToProductionAction(
     });
 
     if (!created.success || !created.data) {
-      return { success: false, error: (!created.success && created.error) || "İstehsalat sənədi yaradılmadı" };
+      return { success: false, error: (!created.success && created.error) || (await serverT())("crm.errors.productionNotCreated") };
     }
 
     const orderId = created.data.id;
@@ -369,7 +370,7 @@ export async function convertQuotationToProductionAction(
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return {
       success: false,
-      error: err instanceof Error ? err.message : "İstehsalata göndərilmədi",
+      error: err instanceof Error ? err.message : (await serverT())("crm.engine.convertFailed"),
     };
   }
 }

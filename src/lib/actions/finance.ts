@@ -2,12 +2,7 @@
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
-import {
-  ActionAuthError,
-  mapRpcError,
-  requirePermissionAction,
-  type ActionAuthContext,
-} from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, mapRpcError, requirePermissionAction, type ActionAuthContext, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { userHasLegacyPermission, filterAccountsByScope, resolveEffectiveAccess } from "@/lib/auth/permissionMatrix";
 import { getServerAuthContext } from "@/lib/supabaseServer";
 import { clampString, isValidUuid } from "@/lib/auth/validate";
@@ -49,9 +44,9 @@ const ACCOUNT_TYPES = new Set(["Kassa", "Bank"]);
 
 async function requireFinanceOrExpenseManageAction(): Promise<ActionAuthContext> {
   const { user, profile } = await getServerAuthContext();
-  if (!user) throw new ActionAuthError("Giriş tələb olunur");
+  if (!user) throw await actionAuthError("auth_required");
   if (profile?.is_active === false) {
-    throw new ActionAuthError("Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın.");
+    throw await actionAuthError("account_inactive");
   }
   if (
     userHasLegacyPermission(profile, "can_manage_finance") ||
@@ -60,14 +55,14 @@ async function requireFinanceOrExpenseManageAction(): Promise<ActionAuthContext>
     await assertModulesEnabled("accounting");
     return { user, profile };
   }
-  throw new ActionAuthError("İcazəniz yoxdur");
+  throw await actionAuthError("forbidden");
 }
 
 async function requireDocumentExpenseCategoryAccess(): Promise<ActionAuthContext> {
   const { user, profile } = await getServerAuthContext();
-  if (!user) throw new ActionAuthError("Giriş tələb olunur");
+  if (!user) throw await actionAuthError("auth_required");
   if (profile?.is_active === false) {
-    throw new ActionAuthError("Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın.");
+    throw await actionAuthError("account_inactive");
   }
   if (
     userHasLegacyPermission(profile, "can_create_invoice") ||
@@ -77,7 +72,7 @@ async function requireDocumentExpenseCategoryAccess(): Promise<ActionAuthContext
   ) {
     return { user, profile };
   }
-  throw new ActionAuthError("İcazəniz yoxdur");
+  throw await actionAuthError("forbidden");
 }
 
 async function reconcileAccounts(

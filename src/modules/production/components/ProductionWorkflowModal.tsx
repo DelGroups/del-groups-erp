@@ -30,11 +30,12 @@ interface Props {
   onCompleted: (order: ProductionOrder) => void;
 }
 
+/** i18n keys of the phase subtitles. */
 const PHASE_TITLES: Record<ProductionStatus, string> = {
-  Draft: "Qaralama — layihə məlumatları",
-  "In-Progress": "İstehsalda — material və xərclər",
-  Ready: "Çatdırılma və quraşdırma",
-  Delivered: "Təhvil verildi — maliyyə yekunu",
+  Draft: "production.workflowModal.phase.draft",
+  "In-Progress": "production.workflowModal.phase.inProgress",
+  Ready: "production.workflowModal.phase.ready",
+  Delivered: "production.workflowModal.phase.delivered",
 };
 
 export default function ProductionWorkflowModal({
@@ -120,7 +121,7 @@ export default function ProductionWorkflowModal({
     });
     setSaving(false);
     if (!result.success || !result.data) {
-      setError(actionErrorOf(result) || "Saxlanmadı");
+      setError(actionErrorOf(result) || t("inventoryCount.saveFailed"));
       return;
     }
     onCompleted(result.data);
@@ -145,7 +146,7 @@ export default function ProductionWorkflowModal({
     });
     setSaving(false);
     if (!result.success || !result.data) {
-      setError(actionErrorOf(result) || "Logistika saxlanmadı");
+      setError(actionErrorOf(result) || t("production.workflowModal.logisticsNotSaved"));
       return;
     }
     onCompleted(result.data);
@@ -153,7 +154,7 @@ export default function ProductionWorkflowModal({
 
   const savePayment = async () => {
     if (!paymentAccountId || paymentAmount <= 0) {
-      setError("Hesab və məbləğ tələb olunur");
+      setError(t("production.workflowModal.accountAndAmountRequired"));
       return;
     }
     setSaving(true);
@@ -164,7 +165,7 @@ export default function ProductionWorkflowModal({
     });
     setSaving(false);
     if (!result.success || !result.data) {
-      setError(actionErrorOf(result) || "Ödəniş qeydə alınmadı");
+      setError(actionErrorOf(result) || t("modals.payment.paymentFailed"));
       return;
     }
     onCompleted(result.data);
@@ -178,7 +179,7 @@ export default function ProductionWorkflowModal({
         <div className="flex items-center justify-between border-b border-app px-4 py-3">
           <div>
             <h3 className="font-bold text-app">{order.order_no}</h3>
-            <p className="text-xs text-app-muted">{PHASE_TITLES[phase]}</p>
+            <p className="text-xs text-app-muted">{t(PHASE_TITLES[phase])}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded p-1 hover:bg-app-card-hover">
             <X className="h-5 w-5" />
@@ -191,7 +192,7 @@ export default function ProductionWorkflowModal({
           {phase === "Draft" ? (
             <div className="space-y-3">
               <label className="block text-sm">
-                <span className="text-app-muted">Layihə adı</span>
+                <span className="text-app-muted">{t("production.orderModal.projectName")}</span>
                 <input
                   className="input-field mt-1 w-full"
                   value={projectName}
@@ -199,7 +200,7 @@ export default function ProductionWorkflowModal({
                 />
               </label>
               <label className="block text-sm">
-                <span className="text-app-muted">Müştəri</span>
+                <span className="text-app-muted">{t("sales.customer")}</span>
                 {uiStandard ? (
                   <div className="mt-1">
                     <EntityLookup
@@ -227,7 +228,7 @@ export default function ProductionWorkflowModal({
                 )}
               </label>
               <label className="block text-sm">
-                <span className="text-app-muted">Layihə qiyməti</span>
+                <span className="text-app-muted">{t("production.engine.projectPrice")}</span>
                 <input
                   type="number"
                   className="input-field mt-1 w-full"
@@ -237,7 +238,7 @@ export default function ProductionWorkflowModal({
                 />
               </label>
               <label className="block text-sm">
-                <span className="text-app-muted">Qeydlər</span>
+                <span className="text-app-muted">{t("common.notes")}</span>
                 <textarea
                   className="input-field mt-1 w-full"
                   rows={4}
@@ -265,19 +266,19 @@ export default function ProductionWorkflowModal({
           {phase === "Ready" ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm">
-                <span className="text-app-muted">Çatdırılma tarixi</span>
+                <span className="text-app-muted">{t("production.workflowModal.deliveryDate")}</span>
                 <input type="date" className="input-field mt-1 w-full" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
               </label>
               <label className="text-sm">
-                <span className="text-app-muted">Göndərmə tarixi</span>
+                <span className="text-app-muted">{t("production.workflowModal.shipDate")}</span>
                 <input type="date" className="input-field mt-1 w-full" value={shippingDate} onChange={(e) => setShippingDate(e.target.value)} />
               </label>
               <label className="text-sm">
-                <span className="text-app-muted">Quraşdırma tarixi</span>
+                <span className="text-app-muted">{t("production.workflowModal.installDate")}</span>
                 <input type="date" className="input-field mt-1 w-full" value={installStartDate} onChange={(e) => setInstallStartDate(e.target.value)} />
               </label>
               <label className="text-sm">
-                <span className="text-app-muted">Məsul usta</span>
+                <span className="text-app-muted">{t("production.workflowModal.foreman")}</span>
                 {uiStandard ? (
                   <div className="mt-1">
                     <EntityLookup entity="employee" value={installerId} aria-label={t("lookup.entities.employee")} onChange={(id) => setInstallerId(id ?? "")} />
@@ -292,7 +293,7 @@ export default function ProductionWorkflowModal({
                 )}
               </label>
               <label className="text-sm">
-                <span className="text-app-muted">Çatdırılma xərci</span>
+                <span className="text-app-muted">{t("production.workflowModal.deliveryCost")}</span>
                 <input
                   type="number"
                   className="input-field mt-1 w-full"
@@ -302,7 +303,7 @@ export default function ProductionWorkflowModal({
                 />
               </label>
               <label className="text-sm">
-                <span className="text-app-muted">Quraşdırma xərci</span>
+                <span className="text-app-muted">{t("production.workflowModal.installCost")}</span>
                 <input
                   type="number"
                   className="input-field mt-1 w-full"
@@ -313,30 +314,30 @@ export default function ProductionWorkflowModal({
               </label>
               <label className="flex items-center gap-2 text-sm sm:col-span-2">
                 <input type="checkbox" checked={shippingPaidByCustomer} onChange={(e) => setShippingPaidByCustomer(e.target.checked)} />
-                Çatdırılma müştəri ödəyir (əks halda şirkət ödəyir)
+                {t("production.workflowModal.customerPaysDelivery")}
               </label>
               <label className="flex items-center gap-2 text-sm sm:col-span-2">
                 <input type="checkbox" checked={installationPaidByCustomer} onChange={(e) => setInstallationPaidByCustomer(e.target.checked)} />
-                Quraşdırma müştəri ödəyir (əks halda şirkət ödəyir)
+                {t("production.workflowModal.customerPaysInstall")}
               </label>
               <label className="text-sm sm:col-span-2">
-                <span className="text-app-muted">Quraşdırma ünvanı</span>
+                <span className="text-app-muted">{t("production.workflowModal.installAddress")}</span>
                 <input className="input-field mt-1 w-full" value={installAddress} onChange={(e) => setInstallAddress(e.target.value)} />
               </label>
               <label className="text-sm">
-                <span className="text-app-muted">Mərtəbə</span>
+                <span className="text-app-muted">{t("production.workflowModal.floor")}</span>
                 <input className="input-field mt-1 w-full" value={installFloor} onChange={(e) => setInstallFloor(e.target.value)} />
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={hasElevator} onChange={(e) => setHasElevator(e.target.checked)} />
-                Yük lifti var
+                {t("production.workflowModal.freightLift")}
               </label>
               <label className="text-sm sm:col-span-2">
-                <span className="text-app-muted">Quraşdırma çətinliyi / qeydlər</span>
+                <span className="text-app-muted">{t("production.workflowModal.installNotes")}</span>
                 <textarea className="input-field mt-1 w-full" rows={3} value={installNotes} onChange={(e) => setInstallNotes(e.target.value)} />
               </label>
               <button type="button" className="btn-primary sm:col-span-2" disabled={saving} onClick={() => void saveLogistics()}>
-                Logistika məlumatlarını saxla
+                {t("production.workflowModal.saveLogistics")}
               </button>
             </div>
           ) : null}
@@ -344,10 +345,10 @@ export default function ProductionWorkflowModal({
           {phase === "Delivered" ? (
             <div className="space-y-4">
               <div className="rounded-lg border border-app bg-app-card-hover p-3 text-sm">
-                <p>Ümumi maya: <strong>{costing.totalCost.toFixed(2)} AZN</strong></p>
-                <p>Layihə qiyməti: <strong>{costing.revenue.toFixed(2)} AZN</strong></p>
-                <p>Ödənilən: <strong>{order.advance_payment.toFixed(2)} AZN</strong></p>
-                <p>Qalıq: <strong className="text-rose-400">{remaining.toFixed(2)} AZN</strong></p>
+                <p>{t("production.workflowModal.totalCost")} <strong>{costing.totalCost.toFixed(2)} AZN</strong></p>
+                <p>{t("production.workflowModal.projectPrice")} <strong>{costing.revenue.toFixed(2)} AZN</strong></p>
+                <p>{t("production.workflowModal.paid")} <strong>{order.advance_payment.toFixed(2)} AZN</strong></p>
+                <p>{t("production.workflowModal.remaining")} <strong className="text-rose-400">{remaining.toFixed(2)} AZN</strong></p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {uiStandard ? (
@@ -363,13 +364,13 @@ export default function ProductionWorkflowModal({
                 <input
                   type="number"
                   className="input-field"
-                  placeholder="Məbləğ"
+                  placeholder={t("common.amount")}
                   value={numberToFieldValue(paymentAmount)}
                   onChange={(e) => setPaymentAmount(parseFieldNumber(e.target.value, 0))}
                 />
               </div>
               <button type="button" className="btn-primary" disabled={saving} onClick={() => void savePayment()}>
-                Müştəri ödənişi qeyd et
+                {t("production.workflowModal.recordPayment")}
               </button>
             </div>
           ) : null}

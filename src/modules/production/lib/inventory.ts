@@ -1,3 +1,4 @@
+import { serverT } from "@/i18n/server";
 import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { DEFAULT_FULL_SHEET_LENGTH_M, POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
 import { planPolywoodSaleCut } from "@/lib/polywood/cutting";
@@ -21,7 +22,7 @@ export async function incrementStandardStock(
   quantity: number
 ): Promise<{ ok: boolean; error?: string }> {
   const product = await fetchProductById(admin, productId);
-  if (!product) return { ok: false, error: "Məhsul tapılmadı" };
+  if (!product) return { ok: false, error: (await serverT())("stockTransfer.errors.productNotFound") };
   const { error } = await admin
     .from("products")
     .update({ stock: (Number(product.stock) || 0) + quantity })
@@ -141,7 +142,7 @@ export async function allocatePolywoodForProduction(
           : input.quantity,
     };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Polywood kəsimi alınmadı" };
+    return { ok: false, error: err instanceof Error ? err.message : (await serverT())("production.errors.polywoodCutFailed") };
   }
 }
 
@@ -162,14 +163,14 @@ export async function allocateProductionMaterialPolywood(
   cutDetails?: PolywoodCutResult;
 }> {
   const product = await fetchProductById(admin, input.productId);
-  if (!product) return { ok: false, error: "Məhsul tapılmadı" };
+  if (!product) return { ok: false, error: (await serverT())("stockTransfer.errors.productNotFound") };
 
   if (product.inventory_mode !== POLYWOOD_INVENTORY_MODE) {
     return { ok: false, error: "Polywood material deyil" };
   }
 
   if (!input.warehouseId) {
-    return { ok: false, error: "Polywood üçün anbar seçin" };
+    return { ok: false, error: (await serverT())("production.errors.polywoodWarehouseRequired") };
   }
 
   const mode = input.polywoodMode || "linear_m";
@@ -183,7 +184,7 @@ export async function allocateProductionMaterialPolywood(
   });
 
   if (!cut.ok) {
-    return { ok: false, error: cut.error || "Polywood kəsimi alınmadı" };
+    return { ok: false, error: cut.error || (await serverT())("production.errors.polywoodCutFailed") };
   }
 
   return {

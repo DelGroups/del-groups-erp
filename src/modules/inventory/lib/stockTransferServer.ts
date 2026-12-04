@@ -3,6 +3,9 @@ import { recordStockMovement } from "@/lib/inventory/stockMovements";
 import { adjustProductStockAtWarehouse } from "@/lib/inventory/warehouseProductStock";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { generateStockTransferDocumentNumber } from "@/types/database.types";
+import { getMessages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
+import type { Locale } from "@/i18n/types";
 import {
   STOCK_TRANSFER_IN_REF,
   STOCK_TRANSFER_OUT_REF,
@@ -16,28 +19,31 @@ type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLi
 /**
  * Writes a transfer. `atomic` (LOT_TRACKING on): post_stock_transfer does it in one transaction
  * with the chosen lots; before that SQL runs, or with `atomic` off, the old path below.
+ * `locale` is the request user's language for the error texts (Azerbaijani when not given; I18N-2).
  */
 export async function submitStockTransfer(
   payload: SubmitStockTransferPayload,
-  options: { atomic?: boolean; databaseNumber?: boolean } = {}
+  options: { atomic?: boolean; databaseNumber?: boolean; locale?: Locale } = {}
 ): Promise<SubmitStockTransferResult> {
+  const messages = getMessages(options.locale ?? "az");
+  const t = (key: string, params?: Record<string, string | number>) => translate(messages, key, params);
   if (!payload.from_warehouse_id || !payload.to_warehouse_id) {
-    return { success: false, error: "Anbarları seçin" };
+    return { success: false, error: t("stockTransfer.selectWarehouses") };
   }
   if (payload.from_warehouse_id === payload.to_warehouse_id) {
-    return { success: false, error: "Çıxış və giriş anbarı eyni ola bilməz" };
+    return { success: false, error: t("stockTransfer.sameWarehouseError") };
   }
 
   const lines = payload.items.filter((row) => row.product_id && row.quantity > 0);
   if (lines.length === 0) {
-    return { success: false, error: "Ən azı bir sətir əlavə edin" };
+    return { success: false, error: t("consignments.linesRequired") };
   }
 
   for (const line of lines) {
     if (line.quantity > line.available_stock) {
       return {
         success: false,
-        error: `${line.product_name}: transfer miqdarı mövcud qalıqdan çoxdur`,
+        error: t("stockTransfer.serverErrors.overStock", { name: line.product_name }),
       };
     }
   }
@@ -52,7 +58,7 @@ export async function submitStockTransfer(
     const { data, error } = await rpc.rpc("post_stock_transfer", { p_payload: transferRpcPayload(payload, lines, ref, payload.idempotency_key ?? null) });
     if (!error) {
       const id = transferIdFromRpc(data);
-      if (!id) return { success: false, error: "Transfer sənədi yaradılmadı" };
+      if (!id) return { success: false, error: t("stockTransfer.serverErrors.notCreated") };
       return { success: true, transferId: id, print: await transferPrint(admin, payload, lines, transferNumberFromRpc(data) ?? referenceNumber) };
     }
     if (!isMissingRpc(error)) return { success: false, error: error.message };
@@ -75,7 +81,7 @@ export async function submitStockTransfer(
     .single();
 
   if (headerError || !header?.id) {
-    return { success: false, error: headerError?.message || "Transfer sənədi yaradılmadı" };
+    return { success: false, error: headerError?.message || t("stockTransfer.serverErrors.notCreated") };
   }
 
   const transferId = header.id as string;
@@ -151,7 +157,7 @@ export async function submitStockTransfer(
     await admin.from("stock_transfers").delete().eq("id", transferId);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Transfer tamamlanmadı",
+      error: error instanceof Error ? error.message : t("stockTransfer.serverErrors.notCompleted"),
     };
   }
 

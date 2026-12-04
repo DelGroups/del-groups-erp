@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import {
@@ -219,14 +220,14 @@ export async function deletePolywoodInventoryAction(input: {
 
     const rows = (pieces || []) as PolywoodPiece[];
     if (rows.length === 0) {
-      return { success: false, error: "Silinəcək polywood hissəsi tapılmadı" };
+      return { success: false, error: (await serverT())("polywood.errors.pieceNotFound") };
     }
 
     const blocked = rows.filter((piece) => piece.status !== "available");
     if (blocked.length > 0) {
       return {
         success: false,
-        error: "Satılmış və ya istehlak edilmiş hissələr silinə bilməz",
+        error: (await serverT())("polywood.errors.usedPiecesLocked"),
       };
     }
 

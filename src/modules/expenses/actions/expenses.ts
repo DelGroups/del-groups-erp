@@ -1,12 +1,9 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient, getServerAuthContext } from "@/lib/supabaseServer";
-import {
-  ActionAuthError,
-  mapRpcError,
-  type ActionAuthContext,
-} from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, mapRpcError, type ActionAuthContext, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { filterAccountsByScope, resolveEffectiveAccess } from "@/lib/auth/permissionMatrix";
 import { userHasPermission } from "@/lib/auth/routePermissions";
 import { clampString, isValidUuid } from "@/lib/auth/validate";
@@ -62,15 +59,15 @@ async function requireAnyExpensePermission(
   ...permissions: PermissionKey[]
 ): Promise<ActionAuthContext> {
   const { user, profile } = await getServerAuthContext();
-  if (!user) throw new ActionAuthError("Giriş tələb olunur");
+  if (!user) throw await actionAuthError("auth_required");
   if (profile?.is_active === false) {
-    throw new ActionAuthError("Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın.");
+    throw await actionAuthError("account_inactive");
   }
   if (permissions.some((permission) => userHasPermission(profile, permission))) {
     await assertModulesEnabled("expenses");
     return { user, profile };
   }
-  throw new ActionAuthError("İcazəniz yoxdur");
+  throw await actionAuthError("forbidden");
 }
 
 function toNumber(value: unknown): number {
@@ -168,7 +165,7 @@ export async function fetchExpenseFormOptionsAction(): Promise<ActionResult<Expe
       },
     };
   } catch (err) {
-    return actionError(err, "Seçimlər yüklənmədi");
+    return actionError(err, (await serverT())("expenses.errors.optionsNotLoaded"));
   }
 }
 
@@ -330,7 +327,7 @@ export async function fetchExpensesAction(
 
     return { success: true, data: { rows: mapped, summary: summarizeExpenses(mapped), truncated } };
   } catch (err) {
-    return actionError(err, "Xərclər yüklənmədi");
+    return actionError(err, (await serverT())("expenses.errors.listNotLoaded"));
   }
 }
 
@@ -341,26 +338,26 @@ export async function saveExpenseAction(
     await requireAnyExpensePermission("can_manage_expenses");
 
     const expenseDate = String(input.expenseDate || "").trim();
-    if (!ISO_DATE.test(expenseDate)) return { success: false, error: "Xərc tarixi düzgün deyil" };
-    if (!isValidUuid(input.categoryId)) return { success: false, error: "Xərc kateqoriyası seçilməlidir" };
+    if (!ISO_DATE.test(expenseDate)) return { success: false, error: (await serverT())("expenses.errors.invalidDate") };
+    if (!isValidUuid(input.categoryId)) return { success: false, error: (await serverT())("expenses.errors.categoryRequired") };
     const paymentMode = input.paymentMode === "employee" ? "employee" : "company";
     if (paymentMode === "employee" && !isValidUuid(input.employeeId ?? "")) {
-      return { success: false, error: "Xərci ödəyən işçini seçin" };
+      return { success: false, error: (await serverT())("expenses.doc.errEmployee") };
     }
     if (input.post && !isValidUuid(input.accountId)) {
-      return { success: false, error: "Kassa/bank hesabı seçilməlidir" };
+      return { success: false, error: (await serverT())("payments.accountRequired") };
     }
     const net = Number(input.netAmount);
     if (!Number.isFinite(net) || net <= 0) {
-      return { success: false, error: "Məbləğ sıfırdan böyük olmalıdır" };
+      return { success: false, error: (await serverT())("payments.serverErrors.amountPositive") };
     }
     const vatRate = Number(input.vatRate ?? 0);
     if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) {
-      return { success: false, error: "ƏDV dərəcəsi 0–100 arasında olmalıdır" };
+      return { success: false, error: (await serverT())("expenses.errors.vatRateRange") };
     }
     const vatAmount = input.vatAmount == null ? null : Number(input.vatAmount);
     if (vatAmount != null && (!Number.isFinite(vatAmount) || vatAmount < 0)) {
-      return { success: false, error: "ƏDV məbləği mənfi ola bilməz" };
+      return { success: false, error: (await serverT())("expenses.errors.vatAmountNegative") };
     }
 
     const optionalUuid = (value?: string) => (value && isValidUuid(value) ? value : null);
@@ -403,27 +400,27 @@ export async function saveExpenseAction(
       },
     };
   } catch (err) {
-    return actionError(err, "Xərc yadda saxlanmadı");
+    return actionError(err, (await serverT())("expenses.errors.notSaved"));
   }
 }
 
 export async function postExpenseAction(expenseId: string): Promise<ActionResult> {
   try {
     await requireAnyExpensePermission("can_manage_expenses");
-    if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
+    if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
     const client = await createSupabaseServerClient();
     const { error } = await client.rpc("post_expense_atomic", { p_expense_id: expenseId });
     if (error) return { success: false, error: mapRpcError(error.message) };
     return { success: true };
   } catch (err) {
-    return actionError(err, "Xərc təsdiqlənmədi");
+    return actionError(err, (await serverT())("expenses.errors.notPosted"));
   }
 }
 
 export async function cancelExpenseAction(expenseId: string, reason?: string): Promise<ActionResult> {
   try {
     await requireAnyExpensePermission("can_manage_expenses");
-    if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
+    if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
     const client = await createSupabaseServerClient();
     const { error } = await client.rpc("cancel_expense_atomic", {
       p_expense_id: expenseId,
@@ -432,7 +429,7 @@ export async function cancelExpenseAction(expenseId: string, reason?: string): P
     if (error) return { success: false, error: mapRpcError(error.message) };
     return { success: true };
   } catch (err) {
-    return actionError(err, "Xərc ləğv edilmədi");
+    return actionError(err, (await serverT())("expenses.errors.notCancelled"));
   }
 }
 
@@ -455,25 +452,25 @@ async function runExpenseRpc(
 }
 
 export async function submitExpenseAction(expenseId: string): Promise<ActionResult> {
-  if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
+  if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
   return runExpenseRpc(
     "can_manage_expenses",
     (client) => client.rpc("submit_expense_atomic", { p_expense_id: expenseId }),
-    "Xərc təsdiqə göndərilmədi"
+    (await serverT())("expenses.errors.notSubmitted")
   );
 }
 
 export async function approveExpenseAction(expenseId: string): Promise<ActionResult> {
-  if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
+  if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
   return runExpenseRpc(
     "can_manage_finance",
     (client) => client.rpc("approve_expense_atomic", { p_expense_id: expenseId }),
-    "Xərc təsdiqlənmədi"
+    (await serverT())("expenses.errors.notPosted")
   );
 }
 
 export async function rejectExpenseAction(expenseId: string, reason?: string): Promise<ActionResult> {
-  if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
+  if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
   return runExpenseRpc(
     "can_manage_finance",
     (client) =>
@@ -481,7 +478,7 @@ export async function rejectExpenseAction(expenseId: string, reason?: string): P
         p_expense_id: expenseId,
         p_reason: clampString(reason ?? "", 300) || undefined,
       }),
-    "Xərc geri qaytarılmadı"
+    (await serverT())("expenses.errors.notRejected")
   );
 }
 
@@ -490,9 +487,9 @@ export async function reimburseExpenseAction(
   accountId: string,
   payDate: string
 ): Promise<ActionResult> {
-  if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
-  if (!isValidUuid(accountId)) return { success: false, error: "Kassa/bank hesabı seçilməlidir" };
-  if (!ISO_DATE.test(payDate)) return { success: false, error: "Ödəniş tarixi düzgün deyil" };
+  if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
+  if (!isValidUuid(accountId)) return { success: false, error: (await serverT())("payments.accountRequired") };
+  if (!ISO_DATE.test(payDate)) return { success: false, error: (await serverT())("expenses.errors.invalidPaymentDate") };
   return runExpenseRpc(
     "can_manage_finance",
     (client) =>
@@ -501,7 +498,7 @@ export async function reimburseExpenseAction(
         p_account_id: accountId,
         p_pay_date: payDate,
       }),
-    "Kompensasiya ödənilmədi"
+    (await serverT())("expenses.errors.notReimbursed")
   );
 }
 
@@ -524,7 +521,7 @@ export async function listExpenseAttachmentsAction(
 ): Promise<ActionResult<ExpenseAttachment[]>> {
   try {
     await requireAnyExpensePermission("can_view_expenses", "can_manage_expenses");
-    if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
+    if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
     const admin = await createSupabaseAdminClient();
     const { data, error } = await admin
       .from("expense_attachments" as never)
@@ -555,7 +552,7 @@ export async function listExpenseAttachmentsAction(
       })),
     };
   } catch (err) {
-    return actionError(err, "Sənədlər yüklənmədi");
+    return actionError(err, (await serverT())("expenses.errors.docsNotLoaded"));
   }
 }
 
@@ -565,14 +562,14 @@ export async function createExpenseAttachmentUploadAction(
 ): Promise<ActionResult<{ path: string; token: string }>> {
   try {
     await requireAnyExpensePermission("can_manage_expenses");
-    if (!isValidUuid(expenseId)) return { success: false, error: "Xərc sənədi tapılmadı" };
-    const invalid = validateExpenseAttachment(file);
+    if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
+    const invalid = validateExpenseAttachment(file, await serverT());
     if (invalid) return { success: false, error: invalid };
 
     const admin = await createSupabaseAdminClient();
     const status = await loadExpenseStatus(admin, expenseId);
-    if (!status) return { success: false, error: "Xərc sənədi tapılmadı" };
-    if (status === "cancelled") return { success: false, error: "Ləğv edilmiş xərcə fayl əlavə etmək olmaz" };
+    if (!status) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
+    if (status === "cancelled") return { success: false, error: (await serverT())("expenses.errors.cancelledNoFile") };
 
     // Signed upload URLs bypass the storage policy, so the plan's storage is checked here.
     const full = await storageFullError();
@@ -581,10 +578,10 @@ export async function createExpenseAttachmentUploadAction(
     const ext = EXPENSE_ATTACHMENT_TYPES[normalizeAttachmentMime(file.type)];
     const path = `${expenseId}/${crypto.randomUUID()}.${ext}`;
     const { data, error } = await admin.storage.from(ATTACHMENT_BUCKET).createSignedUploadUrl(path);
-    if (error || !data) return { success: false, error: error?.message || "Yükləmə hazırlanmadı" };
+    if (error || !data) return { success: false, error: error?.message || (await serverT())("expenses.errors.uploadNotPrepared") };
     return { success: true, data: { path: data.path, token: data.token } };
   } catch (err) {
-    return actionError(err, "Yükləmə hazırlanmadı");
+    return actionError(err, (await serverT())("expenses.errors.uploadNotPrepared"));
   }
 }
 
@@ -596,16 +593,16 @@ export async function confirmExpenseAttachmentAction(
   try {
     const { user } = await requireAnyExpensePermission("can_manage_expenses");
     if (!isValidUuid(expenseId) || !isExpenseAttachmentPath(expenseId, path)) {
-      return { success: false, error: "Fayl tapılmadı" };
+      return { success: false, error: (await serverT())("expenses.errors.fileNotFound") };
     }
     const admin = await createSupabaseAdminClient();
     const bucket = admin.storage.from(ATTACHMENT_BUCKET);
     const info = await bucket.info(path);
-    if (info.error || !info.data) return { success: false, error: "Fayl yüklənməyib" };
+    if (info.error || !info.data) return { success: false, error: (await serverT())("expenses.errors.fileNotUploaded") };
 
     const size = Number(info.data.size ?? 0);
     const mime = normalizeAttachmentMime(String(info.data.contentType || ""));
-    const invalid = validateExpenseAttachment({ type: mime, size });
+    const invalid = validateExpenseAttachment({ type: mime, size }, await serverT());
     if (invalid) {
       await bucket.remove([path]);
       return { success: false, error: invalid };
@@ -625,18 +622,18 @@ export async function confirmExpenseAttachmentAction(
       .single();
     if (error || !data) {
       await bucket.remove([path]);
-      return { success: false, error: error?.message || "Fayl yadda saxlanmadı" };
+      return { success: false, error: error?.message || (await serverT())("expenses.errors.fileNotSaved") };
     }
     return { success: true, data: { id: String((data as Record<string, unknown>).id) } };
   } catch (err) {
-    return actionError(err, "Fayl yadda saxlanmadı");
+    return actionError(err, (await serverT())("expenses.errors.fileNotSaved"));
   }
 }
 
 export async function deleteExpenseAttachmentAction(attachmentId: string): Promise<ActionResult> {
   try {
     const { profile } = await requireAnyExpensePermission("can_manage_expenses");
-    if (!isValidUuid(attachmentId)) return { success: false, error: "Fayl tapılmadı" };
+    if (!isValidUuid(attachmentId)) return { success: false, error: (await serverT())("expenses.errors.fileNotFound") };
     const admin = await createSupabaseAdminClient();
     const { data, error } = await admin
       .from("expense_attachments" as never)
@@ -644,14 +641,14 @@ export async function deleteExpenseAttachmentAction(attachmentId: string): Promi
       .eq("id", attachmentId)
       .maybeSingle();
     if (error) return { success: false, error: error.message };
-    if (!data) return { success: false, error: "Fayl tapılmadı" };
+    if (!data) return { success: false, error: (await serverT())("expenses.errors.fileNotFound") };
     const row = data as Record<string, unknown>;
 
     // Receipts of a booked document are audit evidence: only finance removes them.
     const status = await loadExpenseStatus(admin, String(row.expense_id));
     const open = status === "draft" || status === "submitted";
     if (!open && !userHasPermission(profile, "can_manage_finance")) {
-      return { success: false, error: "Təsdiqlənmiş xərcin sənədini yalnız maliyyə silə bilər" };
+      return { success: false, error: (await serverT())("expenses.errors.postedFileFinanceOnly") };
     }
 
     const removed = await admin.storage.from(ATTACHMENT_BUCKET).remove([String(row.storage_path)]);
@@ -663,6 +660,6 @@ export async function deleteExpenseAttachmentAction(attachmentId: string): Promi
     if (deleteError) return { success: false, error: deleteError.message };
     return { success: true };
   } catch (err) {
-    return actionError(err, "Fayl silinmədi");
+    return actionError(err, (await serverT())("expenses.errors.fileNotDeleted"));
   }
 }

@@ -1,7 +1,8 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
-import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, mapRpcError, requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { isValidUuid } from "@/lib/auth/validate";
 import { isLotTrackingEnabled } from "@/lib/features/lotTracking";
 import { userHasPermission } from "@/lib/auth/routePermissions";
@@ -182,11 +183,18 @@ async function selectProductionContractForOrder(
   return data ? mapContract(data) : null;
 }
 
+/** "Material çıxışı: …" error; the prefix is added once. */
+async function materialIssueError(error: string | null | undefined): Promise<string> {
+  const t = await serverT();
+  if (error?.startsWith(t("production.errors.materialIssuePrefix"))) return error;
+  return t("production.errors.materialIssue", { error: error || t("production.errors.genericError") });
+}
+
 async function requireProductionIssuePermission() {
   const { user, profile } = await getServerAuthContext();
-  if (!user) throw new ActionAuthError("Giriş tələb olunur");
+  if (!user) throw await actionAuthError("auth_required");
   if (profile?.is_active === false) {
-    throw new ActionAuthError("Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın.");
+    throw await actionAuthError("account_inactive");
   }
   if (
     userHasPermission(profile, "can_manage_production") ||
@@ -196,7 +204,7 @@ async function requireProductionIssuePermission() {
     await assertModulesEnabled("production");
     return { user, profile };
   }
-  throw new ActionAuthError("İcazəniz yoxdur");
+  throw await actionAuthError("forbidden");
 }
 
 function actorName(profile: { full_name?: string | null; email?: string | null } | null | undefined): string | null {
@@ -488,7 +496,7 @@ async function insertMaterialRow(
   const { data: inserted, error: insertError } = await insertSanitizedMaterialRow(admin, item);
 
   if (insertError || !inserted) {
-    return { error: formatProductionDbError(insertError || "Material əlavə edilmədi"), material: null };
+    return { error: formatProductionDbError(insertError || (await serverT())("production.errors.materialNotAdded")), material: null };
   }
 
   const materialId = String(inserted.id);
@@ -1113,7 +1121,7 @@ export async function getProductionOrderAction(
     await requirePermissionAction("can_view_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadOrderBundle(admin, id);
-    if (!order) return { success: false, error: "İstehsalat sənədi tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.orderNotFound") };
     return { success: true, data: order };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
@@ -1197,10 +1205,10 @@ export async function createProductionOrderAction(
     const resolvedWorkflow = legacy.custom_workflow;
 
     const projectName = input.project_name.trim();
-    if (!projectName) return { success: false, error: "Layihə adı tələb olunur" };
+    if (!projectName) return { success: false, error: (await serverT())("production.errors.projectNameRequired") };
 
     if (resolvedType === "Custom" && !resolvedWorkflow) {
-      return { success: false, error: "Fərdi istehsalat üçün iş axını seçin" };
+      return { success: false, error: (await serverT())("production.errors.selectWorkflow") };
     }
 
     let finishedName: string | null = null;
@@ -1208,13 +1216,13 @@ export async function createProductionOrderAction(
     const customProductId = input.custom_product_id || input.finished_product_id || null;
 
     if (resolvedType === "Series") {
-      if (!input.finished_product_id) return { success: false, error: "Hazır məhsul seçin" };
+      if (!input.finished_product_id) return { success: false, error: (await serverT())("production.errors.selectFinishedProduct") };
       const { data: product } = await admin
         .from("products")
         .select("id, name, sell_price")
         .eq("id", input.finished_product_id)
         .maybeSingle();
-      if (!product) return { success: false, error: "Hazır məhsul tapılmadı" };
+      if (!product) return { success: false, error: (await serverT())("production.errors.finishedProductNotFound") };
       finishedName = product.name as string;
       finishedSellPrice = num(product.sell_price);
 
@@ -1224,7 +1232,7 @@ export async function createProductionOrderAction(
         .eq("finished_product_id", input.finished_product_id)
         .maybeSingle();
       if (!bom && !input.materials?.length) {
-        return { success: false, error: "Bu məhsul üçün BOM seçin və ya materialları əl ilə əlavə edin" };
+        return { success: false, error: (await serverT())("production.errors.selectBomOrMaterials") };
       }
     }
     if (resolvedType === "Custom" && customProductId) {
@@ -1246,7 +1254,7 @@ export async function createProductionOrderAction(
     const advanceAccountId =
       advance > 0 ? input.advance_account_id?.trim() || null : null;
     if (advance > 0 && !advanceAccountId) {
-      return { success: false, error: "Avans üçün kassa/bank hesabı seçilməlidir" };
+      return { success: false, error: (await serverT())("production.errors.advanceAccountRequired") };
     }
 
     const subcontractorFeePercent =
@@ -1312,7 +1320,7 @@ export async function createProductionOrderAction(
     );
 
     if (inserted.error || !inserted.data) {
-      return { success: false, error: inserted.error || "Sənəd yaradılmadı" };
+      return { success: false, error: inserted.error || (await serverT())("production.errors.documentNotCreated") };
     }
     const orderRow = inserted.data;
 
@@ -1407,7 +1415,7 @@ export async function createProductionOrderAction(
       }
 
       if (materialInputs.length !== input.materials.length) {
-        return failCreatedOrder("Material siyahısında etibarsız məhsul və ya miqdar var");
+        return failCreatedOrder((await serverT())("production.errors.invalidMaterialLines"));
       }
       const materialsError = await insertMaterialRows(admin, materialInputs);
       if (materialsError) return failCreatedOrder(materialsError);
@@ -1431,7 +1439,7 @@ export async function createProductionOrderAction(
         });
       }
       if (rows.length !== input.outsourcing.length) {
-        return failCreatedOrder("Xarici xidmət siyahısında etibarsız sətir var");
+        return failCreatedOrder((await serverT())("production.errors.invalidOutsourcingLines"));
       }
       const outsourcingResult = await insertOutsourcingRows(admin, rows);
       if (outsourcingResult.error) return failCreatedOrder(outsourcingResult.error);
@@ -1454,7 +1462,7 @@ export async function createProductionOrderAction(
       const amount = num(item.amount);
       const category = String(item.category || "").trim();
       if (!description || amount <= 0 || !category) {
-        return failCreatedOrder("Yan xərc siyahısında etibarsız sətir var");
+        return failCreatedOrder((await serverT())("production.errors.invalidSideCostLines"));
       }
 
       const expenseNotes = buildProductionExpenseNotes(description, null, item.notes);
@@ -1491,14 +1499,14 @@ export async function createProductionOrderAction(
     }
 
     const reservationResult = await syncProductionReservations(admin, orderId);
-    if (!reservationResult.ok) return failCreatedOrder(reservationResult.error || "Material rezervasiyası yaradılmadı");
+    if (!reservationResult.ok) return failCreatedOrder(reservationResult.error || (await serverT())("production.errors.reservationNotCreated"));
 
     const bundled = await loadOrderBundle(admin, orderId);
     if (bundled && advance > 0 && advanceAccountId) {
       const adv = await syncProductionAdvancePayment(admin, bundled, {
         accountId: advanceAccountId,
       });
-      if (!adv.ok) return failCreatedOrder(adv.error || "Avans ödənişi qeydə alınmadı");
+      if (!adv.ok) return failCreatedOrder(adv.error || (await serverT())("production.errors.advancePaymentNotRecorded"));
     }
 
     const order = await loadOrderBundle(admin, orderId);
@@ -1521,10 +1529,10 @@ async function syncProductionAdvancePayment(
 
   const accountId = (options?.accountId ?? order.advance_account_id)?.trim();
   if (!accountId) {
-    return { ok: false, error: "Avans üçün kassa/bank hesabı seçilməlidir" };
+    return { ok: false, error: (await serverT())("production.errors.advanceAccountRequired") };
   }
   if (!order.customer_id) {
-    return { ok: false, error: "Avans üçün müştəri seçilməlidir" };
+    return { ok: false, error: (await serverT())("production.errors.advanceCustomerRequired") };
   }
 
   const posted = await recordProductionAdvancePayment(admin, {
@@ -1558,7 +1566,7 @@ export async function updateProductionOrderAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const current = await loadOrderBundle(admin, id);
-    if (!current) return { success: false, error: "Sənəd tapılmadı" };
+    if (!current) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
 
     const totalPrice =
       patch.total_project_price !== undefined ? num(patch.total_project_price) : current.total_project_price;
@@ -1572,7 +1580,7 @@ export async function updateProductionOrderAction(
         : current.advance_account_id;
 
     if (advance > 0 && !advanceAccountId) {
-      return { success: false, error: "Avans üçün kassa/bank hesabı seçilməlidir" };
+      return { success: false, error: (await serverT())("production.errors.advanceAccountRequired") };
     }
 
     const { error } = await mutateOmittingMissingColumns(
@@ -1618,7 +1626,7 @@ export async function updateProductionOrderAction(
         accountId: advanceAccountId,
         amount: advance,
       });
-      if (!adv.ok) return { success: false, error: adv.error || "Avans qeydə alınmadı" };
+      if (!adv.ok) return { success: false, error: adv.error || (await serverT())("production.errors.advanceNotRecorded") };
     }
 
     const order = await loadOrderBundle(admin, id);
@@ -1715,9 +1723,7 @@ async function issueMaterialRow(
   if (!issued.ok) {
     return {
       ok: false,
-      error: issued.error?.startsWith("Material çıxışı:")
-        ? issued.error
-        : `Material çıxışı: ${issued.error || "xəta"}`,
+      error: await materialIssueError(issued.error),
     };
   }
 
@@ -1826,7 +1832,7 @@ async function allocateOrderMaterials(
       if (!polywood.ok) {
         return {
           ok: false,
-          error: `Material çıxışı: ${material.product_name || material.product_code}: ${polywood.error}`,
+          error: (await serverT())("production.errors.materialIssueFor", { name: String(material.product_name || material.product_code), error: String(polywood.error) }),
         };
       }
       await updateMaterialOmittingMissingColumns(admin, material.id, {
@@ -1855,9 +1861,7 @@ async function allocateOrderMaterials(
   if (!issued.ok) {
     return {
       ok: false,
-      error: issued.error?.startsWith("Material çıxışı:")
-        ? issued.error
-        : `Material çıxışı: ${issued.error || "xəta"}`,
+      error: await materialIssueError(issued.error),
     };
   }
 
@@ -1879,18 +1883,18 @@ export async function updateProductionStatusAction(
     if (deliverOptions?.header && nextStatus === "Delivered") {
       const saved = await updateProductionOrderAction(id, deliverOptions.header);
       if (!saved.success) {
-        return { success: false, error: saved.error || "Sifariş məlumatları saxlanılmadı" };
+        return { success: false, error: saved.error || (await serverT())("production.errors.orderDataNotSaved") };
       }
     }
 
     const order = await loadOrderBundle(admin, id);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
 
     const currentStatus = toProductionStatusDbKey(order.status);
     const next = toProductionStatusDbKey(nextStatus);
     const allowedNext = PRODUCTION_STATUS_NEXT[currentStatus];
     if (!allowedNext || allowedNext !== next) {
-      return { success: false, error: "Status keçidi icazəli deyil" };
+      return { success: false, error: (await serverT())("production.errors.statusTransitionNotAllowed") };
     }
 
     if (next === "In-Progress") {
@@ -1899,7 +1903,7 @@ export async function updateProductionStatusAction(
       );
       if (hasPendingMaterials) {
         const alloc = await allocateOrderMaterials(admin, order);
-        if (!alloc.ok) return { success: false, error: alloc.error || "Material çıxışı alınmadı" };
+        if (!alloc.ok) return { success: false, error: alloc.error || (await serverT())("production.errors.materialIssueFailed") };
       }
 
       const refreshed = await loadOrderBundle(admin, id);
@@ -1917,16 +1921,16 @@ export async function updateProductionStatusAction(
       if (pendingMaterials.length) {
         return {
           success: false,
-          error: "Bütün BOM materialları verilməlidir (İstehsalda statusu)",
+          error: (await serverT())("production.errors.allBomMaterialsRequired"),
         };
       }
       if (!order.finished_goods_posted) {
         if (!order.finished_product_id) {
-          return { success: false, error: "Hazır məhsul təyin edilməyib" };
+          return { success: false, error: (await serverT())("production.errors.finishedProductNotSet") };
         }
         const ready = await runProductionReadyEvent(admin, id);
         if (!ready.ok) {
-          return { success: false, error: ready.error || "Hazır məhsul anbara yazılmadı" };
+          return { success: false, error: ready.error || (await serverT())("production.errors.finishedProductNotStocked") };
         }
         const updatedReady = await loadOrderBundle(admin, id);
         return { success: true, data: updatedReady || undefined };
@@ -1941,7 +1945,7 @@ export async function updateProductionStatusAction(
         order
       );
       if (!delivery.ok) {
-        return { success: false, error: delivery.error || "Təhvil inteqrasiyası alınmadı" };
+        return { success: false, error: delivery.error || (await serverT())("production.errors.deliverySyncFailed") };
       }
       const updated = await loadOrderBundle(admin, id);
       return { success: true, data: updated || undefined };
@@ -1975,9 +1979,9 @@ export async function syncProductionDeliveryAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadOrderBundle(admin, id);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     if (normalizeProductionType(order.type) !== "Custom") {
-      return { success: false, error: "Yalnız fərdi (Custom) sifarişlər üçün təhvil inteqrasiyası aktivdir" };
+      return { success: false, error: (await serverT())("production.errors.deliveryCustomOnly") };
     }
 
     if (order.status === "Delivered" && !order.sale_id) {
@@ -1994,7 +1998,7 @@ export async function syncProductionDeliveryAction(
       status: order.status === "Delivered" && !order.sale_id ? "Ready" : order.status,
     });
     if (!delivery.ok) {
-      return { success: false, error: delivery.error || "Təhvil inteqrasiyası alınmadı" };
+      return { success: false, error: delivery.error || (await serverT())("production.errors.deliverySyncFailed") };
     }
 
     const updated = await loadOrderBundle(admin, id);
@@ -2015,12 +2019,12 @@ export async function addProductionMaterialAction(
     const { user, profile } = await requireProductionIssuePermission();
     const admin = await createSupabaseAdminClient();
     const order = await loadProductionOrderHeader(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
-    if (order.status === "Delivered") return { success: false, error: "Təhvil verilmiş sənədə material əlavə edilə bilməz" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
+    if (order.status === "Delivered") return { success: false, error: (await serverT())("production.errors.deliveredNoMaterialAdd") };
 
     const safeInput = sanitizeAddProductionMaterialInput(input);
     const addQty = num(safeInput.quantity);
-    if (addQty <= 0) return { success: false, error: "Miqdar sıfırdan böyük olmalıdır" };
+    if (addQty <= 0) return { success: false, error: (await serverT())("production.errors.quantityPositive") };
 
     const resolved = await resolveProductionProduct(admin, {
       product_id: safeInput.product_id,
@@ -2086,11 +2090,11 @@ export async function addProductionMaterialAction(
         line_cost: totalQty * unitCost,
       });
       if (!updated.ok) {
-        return { success: false, error: updated.error || "Material yenilənmədi" };
+        return { success: false, error: updated.error || (await serverT())("production.errors.materialNotUpdated") };
       }
       const refreshed = await selectMaterialRowById(admin, existingMaterial.id);
       if (!refreshed) {
-        return { success: false, error: "Material tapılmadı" };
+        return { success: false, error: (await serverT())("production.errors.materialNotFound") };
       }
       material = refreshed;
     } else {
@@ -2118,7 +2122,7 @@ export async function addProductionMaterialAction(
         const debug = `Product ID: ${p.id} | Warehouse: ${safeInput.warehouse_id || "null"} | Qty: ${addQty}`;
         return {
           success: false,
-          error: `${formatProductionDbError(insertedMaterial.error || "Material əlavə edilmədi")} — ${debug}`,
+          error: `${formatProductionDbError(insertedMaterial.error || (await serverT())("production.errors.materialNotAdded"))} — ${debug}`,
         };
       }
       material = insertedMaterial.material;
@@ -2134,7 +2138,7 @@ export async function addProductionMaterialAction(
       if (!existingMaterial) {
         await admin.from("production_materials").delete().eq("id", material.id);
       }
-      return { success: false, error: reservationResult.error || "Material rezervasiyası yaradılmadı" };
+      return { success: false, error: reservationResult.error || (await serverT())("production.errors.reservationNotCreated") };
     }
 
     if (issueNow && issueQty > 0) {
@@ -2151,7 +2155,7 @@ export async function addProductionMaterialAction(
             line_cost: existingMaterial.line_cost,
           });
         }
-        return { success: false, error: alloc.error || "Material çıxışı alınmadı" };
+        return { success: false, error: alloc.error || (await serverT())("production.errors.materialIssueFailed") };
       }
       if (deficitQty === 0) {
         await updateProductionOrders(admin, { materials_allocated: true }).eq("id", orderId);
@@ -2192,9 +2196,9 @@ export async function issueProductionStageAction(
     await requireProductionIssuePermission();
     const admin = await createSupabaseAdminClient();
     const order = await loadProductionOrderHeader(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     if (order.status === "Delivered") {
-      return { success: false, error: "Təhvil verilmiş sənədə material verilə bilməz" };
+      return { success: false, error: (await serverT())("production.errors.deliveredNoMaterialIssue") };
     }
 
     const stage = Math.max(1, Math.round(stageNo));
@@ -2203,11 +2207,11 @@ export async function issueProductionStageAction(
       stageNo: stage,
       issued: false,
     });
-    if (!pending.length) return { success: false, error: "Bu mərhələdə verilməmiş material yoxdur" };
+    if (!pending.length) return { success: false, error: (await serverT())("production.errors.noPendingStageMaterials") };
 
     for (const material of pending) {
       const result = await issueMaterialRow(admin, material);
-      if (!result.ok) return { success: false, error: result.error || "Material çıxışı alınmadı" };
+      if (!result.ok) return { success: false, error: result.error || (await serverT())("production.errors.materialIssueFailed") };
     }
 
     await updateProductionOrders(admin, { materials_allocated: true }).eq("id", orderId);
@@ -2236,15 +2240,15 @@ export async function issueProductionMaterialAction(
     await requireProductionIssuePermission();
     const admin = await createSupabaseAdminClient();
     const order = await loadProductionOrderHeader(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     const material = await selectMaterialRowById(admin, materialId);
-    if (!material) return { success: false, error: "Material tapılmadı" };
+    if (!material) return { success: false, error: (await serverT())("production.errors.materialNotFound") };
     if (material.issued) {
       return { success: true, data: orderCollectionDelta(order, { materials: [material] }) };
     }
 
     const result = await issueMaterialRow(admin, material);
-    if (!result.ok) return { success: false, error: result.error || "Material çıxışı alınmadı" };
+    if (!result.ok) return { success: false, error: result.error || (await serverT())("production.errors.materialIssueFailed") };
     await updateProductionOrders(admin, { materials_allocated: true }).eq("id", orderId);
     const issuedMaterial = await selectMaterialRowById(admin, materialId);
     return {
@@ -2269,7 +2273,7 @@ export async function removeProductionMaterialAction(
     const admin = await createSupabaseAdminClient();
     const material = await selectMaterialRowById(admin, materialId);
     if (!material || material.production_order_id !== orderId) {
-      return { success: false, error: "Material tapılmadı" };
+      return { success: false, error: (await serverT())("production.errors.materialNotFound") };
     }
 
     if (material.issued && material.product_id) {
@@ -2278,7 +2282,7 @@ export async function removeProductionMaterialAction(
         if (!restored.ok) {
           return {
             success: false,
-            error: `${material.product_name}: stok geri qaytarılmadı (${restored.error})`,
+            error: (await serverT())("production.errors.stockNotRestored", { name: material.product_name, error: String(restored.error) }),
           };
         }
       }
@@ -2319,13 +2323,13 @@ export async function addProductionOutsourcingAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadProductionOrderHeader(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
-    if (order.type !== "Custom") return { success: false, error: "Xarici kəsim yalnız fərdi layihələrdədir" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
+    if (order.type !== "Custom") return { success: false, error: (await serverT())("production.errors.outsourcingCustomOnly") };
 
     const sqm = num(input.sqm_quantity);
     const price = num(input.price_per_sqm);
-    if (!input.material_description.trim()) return { success: false, error: "Material təsviri tələb olunur" };
-    if (sqm <= 0 || price < 0) return { success: false, error: "KV/m² və qiymət düzgün deyil" };
+    if (!input.material_description.trim()) return { success: false, error: (await serverT())("production.errors.materialDescriptionRequired") };
+    if (sqm <= 0 || price < 0) return { success: false, error: (await serverT())("production.errors.invalidAreaOrPrice") };
 
     const inserted = await insertOutsourcingRows(admin, [
       {
@@ -2423,7 +2427,7 @@ async function postFinanceSideExpense(
       error:
         inserted.error ||
         error?.message ||
-        "Atomik istehsalat xərci yaradılmadı. production-migration.sql skriptini yenidən işə salın.",
+        (await serverT())("production.errors.atomicExpenseMissing"),
     };
   }
   return { ok: true, expenseId: String(data) };
@@ -2473,7 +2477,7 @@ async function postProductionExpenseCashTransaction(
   if (posted.error || !posted.data) {
     return {
       ok: false,
-      error: mapRpcError(posted.error?.message || "Kassa əməliyyatı qeydə alınmadı"),
+      error: mapRpcError(posted.error?.message || (await serverT())("production.errors.cashOperationNotRecorded")),
     };
   }
 
@@ -2501,22 +2505,22 @@ export async function addProductionExpenseAction(
     const admin = await createSupabaseAdminClient();
     const client = await createSupabaseServerClient();
     const order = await loadProductionOrderHeader(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     if (order.status === "Delivered") {
-      return { success: false, error: "Təhvil verilmiş sənədə xərc əlavə edilə bilməz" };
+      return { success: false, error: (await serverT())("production.errors.deliveredNoExpense") };
     }
 
     const description = input.description.trim();
     const amount = num(input.amount);
-    if (!description) return { success: false, error: "Xərc təsviri tələb olunur" };
-    if (amount <= 0) return { success: false, error: "Məbləğ sıfırdan böyük olmalıdır" };
+    if (!description) return { success: false, error: (await serverT())("production.errors.expenseDescriptionRequired") };
+    if (amount <= 0) return { success: false, error: (await serverT())("production.errors.amountPositive") };
 
     const categoryId = isValidUuid(input.category_id || input.category || "")
       ? String(input.category_id || input.category)
       : null;
     const categoryName = String(input.category_name || input.category || "").trim();
     if (!categoryName && !categoryId) {
-      return { success: false, error: "Xərc kateqoriyası tələb olunur" };
+      return { success: false, error: (await serverT())("production.errors.expenseCategoryRequired") };
     }
 
     const resolvedCategoryName = categoryName || categoryId || "Digər";
@@ -2567,7 +2571,7 @@ export async function addProductionExpenseAction(
         await admin.from("transactions").delete().eq("id", financeTransactionId);
         await client.rpc("reconcile_account_balance_atomic", { p_account_id: accountId ?? undefined });
       }
-      return { success: false, error: inserted.error || "Xərc əlavə edilmədi" };
+      return { success: false, error: inserted.error || (await serverT())("production.errors.expenseNotAdded") };
     }
 
     if (financeTransactionId) {
@@ -2609,7 +2613,7 @@ export async function removeProductionExpenseAction(
       .eq("id", expenseId)
       .eq("production_order_id", orderId)
       .maybeSingle();
-    if (!expense) return { success: false, error: "Xərc tapılmadı" };
+    if (!expense) return { success: false, error: (await serverT())("production.errors.expenseNotFound") };
 
     const financeTransactionId =
       (expense as { finance_transaction_id?: string | null }).finance_transaction_id || null;
@@ -2664,11 +2668,11 @@ export async function assignProductionContractorAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadOrderBundle(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     if (order.type !== "Custom" || order.custom_workflow !== "subcontractor") {
-      return { success: false, error: "Podratçı yalnız faizlə müqavilə iş axınında təyin olunur" };
+      return { success: false, error: (await serverT())("production.errors.contractorPercentOnly") };
     }
-    if (!input.contractor_name.trim()) return { success: false, error: "Podratçı adı tələb olunur" };
+    if (!input.contractor_name.trim()) return { success: false, error: (await serverT())("production.errors.contractorNameRequired") };
 
     await admin.from("production_contractors").delete().eq("production_order_id", orderId);
     const fee = (order.total_project_price * DEFAULT_CONTRACTOR_COMMISSION) / 100;
@@ -2697,9 +2701,9 @@ export async function saveProductionContractAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadOrderBundle(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     if (order.type !== "Custom") {
-      return { success: false, error: "Seriya istehsalı pərakəndə satış fakturası ilə satılır" };
+      return { success: false, error: (await serverT())("production.errors.seriesSoldByRetailInvoice") };
     }
 
     const contractNo = resolveContractNumber(order) || createDocNo("PC");
@@ -2764,7 +2768,7 @@ export async function saveProductionContractAction(
 
     if (num(base.advance_payment) > 0 && !base.advance_transaction_id) {
       const adv = await syncProductionAdvancePayment(admin, base);
-      if (!adv.ok) return { success: false, error: adv.error || "Avans qeydə alınmadı" };
+      if (!adv.ok) return { success: false, error: adv.error || (await serverT())("production.errors.advanceNotRecorded") };
     }
 
     const afterAdvance = await loadOrderBundle(admin, orderId);
@@ -2812,9 +2816,9 @@ export async function saveProductionBomAction(
   try {
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
-    if (!input.finished_product_id) return { success: false, error: "Hazır məhsul seçin" };
-    if (!input.name.trim()) return { success: false, error: "BOM adı tələb olunur" };
-    if (!input.items.length) return { success: false, error: "Ən azı bir xammal əlavə edin" };
+    if (!input.finished_product_id) return { success: false, error: (await serverT())("production.errors.selectFinishedProduct") };
+    if (!input.name.trim()) return { success: false, error: (await serverT())("production.errors.bomNameRequired") };
+    if (!input.items.length) return { success: false, error: (await serverT())("production.errors.addRawMaterial") };
 
     const { data: existing } = await admin
       .from("production_boms")
@@ -2846,7 +2850,7 @@ export async function saveProductionBomAction(
         ])
         .select("id")
         .single();
-      if (error || !data) return { success: false, error: error?.message || "BOM yaradılmadı" };
+      if (error || !data) return { success: false, error: error?.message || (await serverT())("production.errors.bomNotCreated") };
       bomId = data.id as string;
     }
 
@@ -3140,7 +3144,7 @@ export async function fetchWarehouseProductsForProductionAction(
       .maybeSingle();
 
     if (warehouseError) return { success: false, error: warehouseError.message };
-    if (!warehouse) return { success: false, error: "Anbar tapılmadı" };
+    if (!warehouse) return { success: false, error: (await serverT())("production.errors.warehouseNotFound") };
 
     const isPolywoodWarehouse =
       (warehouse as { warehouse_type?: string | null }).warehouse_type === POLYWOOD_WAREHOUSE_TYPE;
@@ -3171,7 +3175,7 @@ export async function createPurchaseRequestAction(
     const { user } = await requireProductionIssuePermission();
     const admin = await createSupabaseAdminClient();
     const qty = num(input.quantity);
-    if (qty <= 0) return { success: false, error: "Miqdar sıfırdan böyük olmalıdır" };
+    if (qty <= 0) return { success: false, error: (await serverT())("production.errors.quantityPositive") };
 
     const resolved = await resolveProductionProduct(admin, {
       product_id: input.product_id,
@@ -3204,7 +3208,7 @@ export async function createPurchaseRequestAction(
       if (workflow.deficit <= 0) {
         return {
           success: false,
-          error: `Anbarda kifayət qədər stok var (mövcud: ${workflow.currentStock}, tələb: ${qty})`,
+          error: (await serverT())("production.errors.enoughStock", { available: workflow.currentStock, requested: qty }),
         };
       }
       requestQty = workflow.deficit;
@@ -3244,15 +3248,15 @@ export async function cancelPurchaseRequestAction(
 
     if (error) return { success: false, error: error.message };
     if (!request || String(request.production_order_id) !== orderId) {
-      return { success: false, error: "Satınalma tələbi tapılmadı" };
+      return { success: false, error: (await serverT())("production.errors.purchaseRequestNotFound") };
     }
 
     const status = String(request.status || "");
     if (status === "cancelled") {
-      return { success: false, error: "Satınalma tələbi artıq ləğv edilib" };
+      return { success: false, error: (await serverT())("production.errors.purchaseRequestCancelled") };
     }
     if (status === "received" || status === "fulfilled") {
-      return { success: false, error: "Yerinə yetirilmiş satınalma tələbi ləğv edilə bilməz" };
+      return { success: false, error: (await serverT())("production.errors.purchaseRequestDone") };
     }
 
     const { error: updateError } = await admin
@@ -3325,7 +3329,7 @@ export async function updateProductionLogisticsAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadOrderBundle(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
 
     const shippingCost = input.shipping_cost !== undefined ? num(input.shipping_cost) : order.shipping_cost || 0;
     const installationCost =
@@ -3423,12 +3427,12 @@ export async function recordProductionCustomerPaymentAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadOrderBundle(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     if (!input.accountId?.trim()) {
-      return { success: false, error: "Ödəniş hesabı seçilməlidir" };
+      return { success: false, error: (await serverT())("production.errors.paymentAccountRequired") };
     }
     if (num(input.amount) <= 0) {
-      return { success: false, error: "Ödəniş məbləği sıfırdan böyük olmalıdır" };
+      return { success: false, error: (await serverT())("production.errors.paymentAmountPositive") };
     }
 
     const posted = await recordProductionAdvancePayment(admin, {
@@ -3460,11 +3464,11 @@ export async function deleteProductionOrderAction(
     await requirePermissionAction("can_manage_production");
     const admin = await createSupabaseAdminClient();
     const order = await loadOrderBundle(admin, orderId);
-    if (!order) return { success: false, error: "Sənəd tapılmadı" };
+    if (!order) return { success: false, error: (await serverT())("production.errors.documentNotFound") };
     if (order.status === "Delivered" && order.sale_id) {
       return {
         success: false,
-        error: "Təhvil verilmiş və satış fakturası bağlı olan layihə silinə bilməz",
+        error: (await serverT())("production.errors.deliveredInvoicedNoDelete"),
       };
     }
 
@@ -3475,7 +3479,7 @@ export async function deleteProductionOrderAction(
       if (!restored.ok) {
         return {
           success: false,
-          error: `${material.product_name}: stok geri qaytarılmadı (${restored.error})`,
+          error: (await serverT())("production.errors.stockNotRestored", { name: material.product_name, error: String(restored.error) }),
         };
       }
     }

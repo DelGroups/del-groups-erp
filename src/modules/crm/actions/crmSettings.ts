@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { requirePermissionAction } from "@/lib/auth/serverActionAuth";
@@ -28,7 +29,7 @@ export async function getCrmConfigAction(): Promise<ActionResult<CrmConfig>> {
     if (error) return { success: false, error: error.message };
     return { success: true, data: parseCrmConfig(data?.value) };
   } catch (err) {
-    return catchActionError(err, "CRM ayarları yüklənmədi");
+    return catchActionError(err, (await serverT())("crmSettings.errors.notLoaded"));
   }
 }
 
@@ -41,7 +42,7 @@ export async function saveCrmConfigAction(input: CrmConfig): Promise<ActionResul
       terms_and_conditions: clampString(input.terms_and_conditions || "", 8000),
     });
     if (config.stages.length < 2) {
-      return { success: false, error: "Ən azı iki pipeline mərhələsi lazımdır" };
+      return { success: false, error: (await serverT())("crmSettings.errors.twoStages") };
     }
     const admin = await createSupabaseAdminClient();
     const { error } = await admin.from("system_settings").upsert(
@@ -55,7 +56,7 @@ export async function saveCrmConfigAction(input: CrmConfig): Promise<ActionResul
     if (error) return { success: false, error: error.message };
     return { success: true, data: config };
   } catch (err) {
-    return catchActionError(err, "CRM ayarları yadda saxlanılmadı");
+    return catchActionError(err, (await serverT())("crmSettings.errors.notSaved"));
   }
 }
 
@@ -64,14 +65,14 @@ export async function uploadCrmSealAction(formData: FormData): Promise<ActionRes
     await requirePermissionAction("can_manage_settings", { module: "crm" });
     const file = formData.get("file");
     if (!(file instanceof File) || file.size <= 0) {
-      return { success: false, error: "Şəkil seçin" };
+      return { success: false, error: (await serverT())("settings.companyErrors.chooseImage") };
     }
     if (file.size > MAX_SEAL_BYTES) {
-      return { success: false, error: "Şəkil 5 MB-dan kiçik olmalıdır" };
+      return { success: false, error: (await serverT())("settings.companyErrors.imageTooLarge") };
     }
     const mime = (file.type || "").toLowerCase();
     if (!ALLOWED_SEAL_TYPES.has(mime)) {
-      return { success: false, error: "Yalnız PNG, JPG və ya WEBP qəbul olunur" };
+      return { success: false, error: (await serverT())("settings.companyErrors.imageType") };
     }
     const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
     const path = `seals/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -87,6 +88,6 @@ export async function uploadCrmSealAction(formData: FormData): Promise<ActionRes
     const { data } = admin.storage.from(SEAL_BUCKET).getPublicUrl(path);
     return { success: true, data: { url: data.publicUrl } };
   } catch (err) {
-    return catchActionError(err, "Möhür yüklənmədi");
+    return catchActionError(err, (await serverT())("crmSettings.errors.sealNotUploaded"));
   }
 }

@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { ActionAuthError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
@@ -226,7 +227,7 @@ export async function saveConsignmentPartnerAction(input: {
     await requirePermissionAction("can_manage_consignments", { module: "consignment" });
     const admin = await createSupabaseAdminClient();
     const name = input.name.trim();
-    if (!name) return { success: false, error: "Tərəfdaş adı tələb olunur" };
+    if (!name) return { success: false, error: (await serverT())("consignments.errors.partnerNameRequired") };
 
     if (input.id) {
       const { data, error } = await admin
@@ -244,7 +245,7 @@ export async function saveConsignmentPartnerAction(input: {
         .eq("id", input.id)
         .select("*")
         .single();
-      if (error || !data) return { success: false, error: error?.message || "Yenilənmədi" };
+      if (error || !data) return { success: false, error: error?.message || (await serverT())("consignments.errors.notUpdated") };
       return { success: true, data: mapPartner(data as Record<string, unknown>) };
     }
 
@@ -265,7 +266,7 @@ export async function saveConsignmentPartnerAction(input: {
       ])
       .select("*")
       .single();
-    if (error || !data) return { success: false, error: error?.message || "Yaradılmadı" };
+    if (error || !data) return { success: false, error: error?.message || (await serverT())("consignments.errors.notCreated") };
     return { success: true, data: mapPartner(data as Record<string, unknown>) };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
@@ -348,9 +349,9 @@ export async function createConsignmentDispatchAtomicAction(input: {
     const { user } = await requirePermissionAction("can_manage_consignments", { module: "consignment" });
     const admin = await createSupabaseAdminClient();
     const items = input.items.filter((item) => item.product_id && item.quantity > 0);
-    if (!input.partner_id) return { success: false, error: "Tərəfdaş seçin" };
-    if (!input.warehouse_id) return { success: false, error: "Anbar seçin" };
-    if (!items.length) return { success: false, error: "Ən azı bir məhsul əlavə edin" };
+    if (!input.partner_id) return { success: false, error: (await serverT())("partners.selectPartner") };
+    if (!input.warehouse_id) return { success: false, error: (await serverT())("inventory.filters.warehouse") };
+    if (!items.length) return { success: false, error: (await serverT())("damagedGoods.errors.addProduct") };
 
     const { data, error } = await admin.rpc("create_consignment_dispatch_atomic", {
       p_payload: toJson({
@@ -418,8 +419,8 @@ export async function createConsignmentReturnAction(input: {
     const { user } = await requirePermissionAction("can_manage_consignments", { module: "consignment" });
     const admin = await createSupabaseAdminClient();
     const wanted = input.items.filter((item) => item.product_id && item.quantity > 0);
-    if (!wanted.length) return { success: false, error: "Qaytarılacaq məhsul seçin" };
-    if (!input.warehouse_id) return { success: false, error: "Anbar seçin" };
+    if (!wanted.length) return { success: false, error: (await serverT())("consignments.errors.selectReturnProduct") };
+    if (!input.warehouse_id) return { success: false, error: (await serverT())("inventory.filters.warehouse") };
 
     const snapshot: ConsignmentDispatchItem[] = [];
     for (const item of wanted) {
@@ -429,7 +430,7 @@ export async function createConsignmentReturnAction(input: {
         .eq("partner_id", input.partner_id)
         .eq("product_id", item.product_id)
         .maybeSingle();
-      if (!inv) return { success: false, error: "Tərəfdaş stokunda bu məhsul yoxdur" };
+      if (!inv) return { success: false, error: (await serverT())("consignments.errors.notInPartnerStock") };
       const row = inv as Record<string, unknown>;
       const remaining = remainingAfterMovement(
         num(row.delivered_qty),
@@ -439,7 +440,7 @@ export async function createConsignmentReturnAction(input: {
       if (item.quantity - remaining > 1e-9) {
         return {
           success: false,
-          error: `${str(row.product_name)}: qalıq ${remaining} ədəddir`,
+          error: (await serverT())("consignments.errors.remainingQty", { name: str(row.product_name), remaining }),
         };
       }
       snapshot.push({
@@ -492,7 +493,7 @@ export async function createConsignmentReturnAction(input: {
       ])
       .select("*")
       .single();
-    if (error || !ret) return { success: false, error: error?.message || "Qaytarma yazılmadı" };
+    if (error || !ret) return { success: false, error: error?.message || (await serverT())("consignments.errors.returnNotRecorded") };
 
     const { data: partner } = await admin
       .from("consignment_partners")
@@ -567,14 +568,14 @@ export async function settleConsignmentPartnerAtomicAction(input: {
   try {
     const { user } = await requirePermissionAction("can_manage_consignments", { module: "consignment" });
     const admin = await createSupabaseAdminClient();
-    if (!input.partner_id) return { success: false, error: "Tərəfdaş seçin" };
+    if (!input.partner_id) return { success: false, error: (await serverT())("partners.selectPartner") };
     if (!/^\d{4}-\d{2}$/.test(input.report_period)) {
-      return { success: false, error: "Dövr YYYY-MM formatında olmalıdır" };
+      return { success: false, error: (await serverT())("consignments.errors.periodFormat") };
     }
     const lines = input.lines.filter(
       (line) => line.product_id && (line.quantity_sold > 0 || line.quantity_returned > 0)
     );
-    if (!lines.length) return { success: false, error: "Satılan və ya qaytarılan məhsul daxil edin" };
+    if (!lines.length) return { success: false, error: (await serverT())("consignments.errors.enterSoldOrReturned") };
 
     const { data, error } = await admin.rpc("settle_consignment_partner_atomic", {
       p_payload: {
@@ -636,8 +637,8 @@ export async function resolveConsignmentBarcodeAction(
   try {
     await requirePermissionAction("can_view_consignments", { module: "consignment" });
     const trimmed = barcode.trim();
-    if (!trimmed) return { success: false, error: "Barkod boşdur" };
-    if (!warehouseId) return { success: false, error: "Əvvəlcə anbar seçin" };
+    if (!trimmed) return { success: false, error: (await serverT())("stockTransfer.errors.emptyBarcode") };
+    if (!warehouseId) return { success: false, error: (await serverT())("inventory.scan.selectWarehouse") };
 
     const admin = await createSupabaseAdminClient();
     const { data: product } = await admin
@@ -647,7 +648,7 @@ export async function resolveConsignmentBarcodeAction(
       .maybeSingle();
     const p = (product || {}) as Record<string, unknown>;
     if (!product || p.is_service) {
-      return { success: false, error: "Məhsul tapılmadı" };
+      return { success: false, error: (await serverT())("stockTransfer.errors.productNotFound") };
     }
 
     const available = await getProductStockAtWarehouse(admin, str(p.id), warehouseId);
@@ -687,7 +688,7 @@ export async function resolveConsignmentProductBarcodeAction(
   try {
     await requirePermissionAction("can_view_consignments", { module: "consignment" });
     const trimmed = barcode.trim();
-    if (!trimmed) return { success: false, error: "Barkod boşdur" };
+    if (!trimmed) return { success: false, error: (await serverT())("stockTransfer.errors.emptyBarcode") };
 
     const admin = await createSupabaseAdminClient();
     const { data: product } = await admin
@@ -697,7 +698,7 @@ export async function resolveConsignmentProductBarcodeAction(
       .maybeSingle();
     const p = (product || {}) as Record<string, unknown>;
     if (!product || p.is_service) {
-      return { success: false, error: "Məhsul tapılmadı" };
+      return { success: false, error: (await serverT())("stockTransfer.errors.productNotFound") };
     }
 
     return {
@@ -728,8 +729,8 @@ export async function setConsignmentInitialBalanceAtomicAction(input: {
     const { user } = await requirePermissionAction("can_manage_consignments", { module: "consignment" });
     const admin = await createSupabaseAdminClient();
     const items = input.items.filter((item) => item.product_id && item.quantity > 0);
-    if (!input.partner_id) return { success: false, error: "Tərəfdaş seçin" };
-    if (!items.length) return { success: false, error: "Ən azı bir məhsul əlavə edin" };
+    if (!input.partner_id) return { success: false, error: (await serverT())("partners.selectPartner") };
+    if (!items.length) return { success: false, error: (await serverT())("damagedGoods.errors.addProduct") };
 
     const { data, error } = await admin.rpc("set_consignment_initial_balance_atomic", {
       p_payload: toJson({
