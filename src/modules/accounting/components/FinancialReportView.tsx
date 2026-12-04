@@ -29,19 +29,19 @@ export default function FinancialReportView({ data, loading }: FinancialReportVi
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="rounded-xl alert-success rounded-xl p-4">
-          <p className="text-[10px] font-bold uppercase text-emerald-700">Ümumi mədaxil</p>
+          <p className="text-[10px] font-bold uppercase text-emerald-700">{t("finance.reportView.totalIncome")}</p>
           <p className="mt-1 font-mono text-xl font-bold text-emerald-700">
             {loading ? "..." : `${summary.totalIncome.toFixed(2)} AZN`}
           </p>
         </div>
         <div className="rounded-xl alert-danger rounded-xl p-4">
-          <p className="text-[10px] font-bold uppercase text-rose-700">Ümumi məxaric</p>
+          <p className="text-[10px] font-bold uppercase text-rose-700">{t("finance.reportView.totalExpense")}</p>
           <p className="mt-1 font-mono text-xl font-bold text-rose-700">
             {loading ? "..." : `${summary.totalExpense.toFixed(2)} AZN`}
           </p>
         </div>
         <div className="rounded-xl border border-app app-toolbar p-4">
-          <p className="text-[10px] font-bold uppercase opacity-70">Net axın</p>
+          <p className="text-[10px] font-bold uppercase opacity-70">{t("finance.reportView.netFlow")}</p>
           <p className="mt-1 font-mono text-xl font-bold">
             {loading ? "..." : `${summary.netFlow.toFixed(2)} AZN`}
           </p>
@@ -106,15 +106,15 @@ export default function FinancialReportView({ data, loading }: FinancialReportVi
       {!standard && summary.byCategory.length > 0 && (
         <div className="app-table-wrap">
           <div className="border-b border-app px-5 py-4">
-            <h3 className="text-sm font-bold text-app">Kateqoriya üzrə yekun</h3>
+            <h3 className="text-sm font-bold text-app">{k("byCategory")}</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-app-card-hover font-bold uppercase text-app-muted">
                 <tr>
-                  <th className="px-4 py-3">Növ</th>
-                  <th className="px-4 py-3">Kateqoriya</th>
-                  <th className="px-4 py-3 text-right">Cəmi</th>
+                  <th className="px-4 py-3">{k("type")}</th>
+                  <th className="px-4 py-3">{k("category")}</th>
+                  <th className="px-4 py-3 text-right">{k("total")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -157,25 +157,25 @@ export default function FinancialReportView({ data, loading }: FinancialReportVi
 
       {standard ? null : <div className="app-table-wrap">
         <div className="border-b border-app px-5 py-4">
-          <h3 className="text-sm font-bold text-app">Maliyyə jurnalı</h3>
-          <p className="text-[11px] text-app-muted">Bütün mədaxil və məxaric əməliyyatları</p>
+          <h3 className="text-sm font-bold text-app">{k("ledger")}</h3>
+          <p className="text-[11px] text-app-muted">{k("ledgerHint")}</p>
         </div>
 
         {ledger.length === 0 ? (
           <div className="px-5 py-12 text-center text-xs text-app-muted">
-            Seçilmiş dövr üzrə əməliyyat tapılmadı.
+            {k("empty")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-app-card-hover font-bold uppercase text-app-muted">
                 <tr>
-                  <th className="px-4 py-3">Tarix</th>
-                  <th className="px-4 py-3">Növ</th>
-                  <th className="px-4 py-3">Kateqoriya</th>
-                  <th className="px-4 py-3">Hesab</th>
-                  <th className="px-4 py-3">Qeyd</th>
-                  <th className="px-4 py-3 text-right">Məbləğ</th>
+                  <th className="px-4 py-3">{k("date")}</th>
+                  <th className="px-4 py-3">{k("type")}</th>
+                  <th className="px-4 py-3">{k("category")}</th>
+                  <th className="px-4 py-3">{k("account")}</th>
+                  <th className="px-4 py-3">{k("notes")}</th>
+                  <th className="px-4 py-3 text-right">{k("amount")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-app">
@@ -213,7 +213,7 @@ export default function FinancialReportView({ data, loading }: FinancialReportVi
               <tfoot className="border-t-2 border-app bg-app-card-hover font-bold">
                 <tr>
                   <td className="px-4 py-3" colSpan={5}>
-                    YEKUN (Mədaxil − Məxaric)
+                    {t("finance.reportView.netTotalUpper")}
                   </td>
                   <td
                     className={`px-4 py-3 text-right font-mono tabular-nums ${

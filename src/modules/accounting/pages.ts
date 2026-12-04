@@ -26,3 +26,5 @@ export { default as CashTransfersPage } from "./components/cashTransfers/CashTra
 export { default as CashTransferDetailPage } from "./components/cashTransfers/CashTransferDetailPage";
 /** UI lab (?frame=debtors): the debtor report with sample data. */
 export { default as DebtorReportsLab } from "./components/debtorReports/DebtorReportsLab";
+/** COA_SETTINGS (COA-4): the chart of accounts settings page. */
+export { default as CoaSettingsPage } from "./components/coaSettings/CoaSettingsPage";

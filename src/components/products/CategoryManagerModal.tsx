@@ -6,6 +6,7 @@ import type { Category } from "@/types/database.types";
 import { createCategory, deleteCategory, updateCategory } from "@/lib/products/api";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface CategoryManagerModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export default function CategoryManagerModal({
   });
   const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({});
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
+  const { t } = useI18n();
 
   useEffect(() => {
     setList(categories);
@@ -49,7 +51,7 @@ export default function CategoryManagerModal({
     setSaving(false);
 
     if (!result.ok) {
-      showError("Xəta: " + result.error);
+      showError(t("common.errorPrefix") + result.error);
       return;
     }
 
@@ -65,10 +67,10 @@ export default function CategoryManagerModal({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Bu kateqoriyanı silməyə əminsiniz?")) return;
+    if (!confirm(t("products.categoryManager.deleteConfirm"))) return;
     const result = await deleteCategory(id);
     if (!result.ok) {
-      showError("Xəta: " + result.error);
+      showError(t("common.errorPrefix") + result.error);
       return;
     }
     setList((prev) => prev.filter((cat) => cat.id !== id && cat.parent_id !== id));
@@ -89,7 +91,7 @@ export default function CategoryManagerModal({
   const handleSaveEdit = async () => {
     if (!editing.id || !editing.name.trim()) return;
     if (editing.id === editing.parent_id) {
-      showError("Kateqoriya özünə parent ola bilməz.");
+      showError(t("products.categoryManager.selfParent"));
       return;
     }
     const result = await updateCategory(editing.id, {
@@ -97,7 +99,7 @@ export default function CategoryManagerModal({
       parent_id: editing.parent_id || null,
     });
     if (!result.ok || !result.category) {
-      showError("Xəta: " + result.error);
+      showError(t("common.errorPrefix") + result.error);
       return;
     }
     setList((prev) => prev.map((cat) => (cat.id === editing.id ? result.category! : cat)));
@@ -139,7 +141,7 @@ export default function CategoryManagerModal({
         <div className="app-modal-header">
           <h3 className="flex items-center gap-2 text-sm font-bold text-app">
             <Layers className="h-4 w-4 text-app-accent" />
-            Kateqoriyaların idarəsi
+            {t("products.categoryManager.title")}
           </h3>
           <button type="button" onClick={onClose} className="text-app-muted hover:text-app-muted">
             <X className="h-5 w-5" />
@@ -152,13 +154,13 @@ export default function CategoryManagerModal({
             className="space-y-3 rounded-xl border border-app bg-app-card-hover p-4"
           >
             <h4 className="text-xs font-bold uppercase text-app">
-              Yeni kateqoriya / alt kateqoriya
+              {t("products.categoryManager.newHeading")}
             </h4>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <input
                 type="text"
                 required
-                placeholder="Kateqoriya adı *"
+                placeholder={t("products.categoryManager.namePlaceholder")}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="app-input text-xs"
@@ -168,7 +170,7 @@ export default function CategoryManagerModal({
                 onChange={(e) => setForm({ ...form, parent_id: e.target.value })}
                 className="app-input text-xs"
               >
-                <option value="">Ana kateqoriya (yoxdur)</option>
+                <option value="">{t("products.categoryManager.noParent")}</option>
                 {parentOptions.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -183,7 +185,7 @@ export default function CategoryManagerModal({
                 className="flex items-center gap-1 rounded-lg bg-[image:var(--app-gradient)] px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Yadda saxla
+                {t("common.saveAction")}
               </button>
             </div>
           </form>
@@ -191,11 +193,11 @@ export default function CategoryManagerModal({
           <div className="space-y-2">
             <h4 className="flex items-center gap-1 text-xs font-bold uppercase text-app">
               <FolderPlus className="h-3.5 w-3.5" />
-              Mövcud kateqoriyalar
+              {t("products.categoryManager.existing")}
             </h4>
             <div className="max-h-64 overflow-y-auto rounded-lg border">
               {list.length === 0 ? (
-                <div className="p-4 text-center text-xs text-app-muted">Kateqoriya yoxdur</div>
+                <div className="p-4 text-center text-xs text-app-muted">{t("products.categoryManager.empty")}</div>
               ) : (
                 topLevelCategories.map((parent) => {
                   const children = childrenMap.get(parent.id) || [];
@@ -221,7 +223,7 @@ export default function CategoryManagerModal({
                             type="button"
                             onClick={() => handleStartEdit(parent)}
                             className="p-1 text-app-muted hover:text-blue-600"
-                            title="Düzəliş et"
+                            title={t("common.edit")}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -229,7 +231,7 @@ export default function CategoryManagerModal({
                             type="button"
                             onClick={() => handleDelete(parent.id)}
                             className="p-1 text-rose-500 hover:text-rose-700"
-                            title="Sil"
+                            title={t("common.delete")}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -248,7 +250,7 @@ export default function CategoryManagerModal({
                                   type="button"
                                   onClick={() => handleStartEdit(child)}
                                   className="p-1 text-app-muted hover:text-blue-600"
-                                  title="Düzəliş et"
+                                  title={t("common.edit")}
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
@@ -256,7 +258,7 @@ export default function CategoryManagerModal({
                                   type="button"
                                   onClick={() => handleDelete(child.id)}
                                   className="p-1 text-rose-500 hover:text-rose-700"
-                                  title="Sil"
+                                  title={t("common.delete")}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -274,7 +276,7 @@ export default function CategoryManagerModal({
 
           {editing.id ? (
             <div className="space-y-3 rounded-xl border border-app bg-app-card-hover p-4">
-              <h4 className="text-xs font-bold uppercase text-app">Kateqoriya düzəlişi</h4>
+              <h4 className="text-xs font-bold uppercase text-app">{t("products.categoryManager.editHeading")}</h4>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <input
                   type="text"
@@ -287,7 +289,7 @@ export default function CategoryManagerModal({
                   onChange={(e) => setEditing((prev) => ({ ...prev, parent_id: e.target.value }))}
                   className="app-input text-xs"
                 >
-                  <option value="">Ana kateqoriya (yoxdur)</option>
+                  <option value="">{t("products.categoryManager.noParent")}</option>
                   {parentOptions
                     .filter((cat) => cat.id !== editing.id)
                     .map((cat) => (
@@ -303,14 +305,14 @@ export default function CategoryManagerModal({
                   onClick={() => setEditing({ id: "", name: "", parent_id: "" })}
                   className="rounded-lg border border-app px-3 py-1.5 text-xs font-semibold text-app"
                 >
-                  Ləğv et
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveEdit}
                   className="rounded-lg bg-[image:var(--app-gradient)] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110"
                 >
-                  Yadda saxla
+                  {t("common.saveAction")}
                 </button>
               </div>
             </div>

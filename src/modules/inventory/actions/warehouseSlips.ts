@@ -1,5 +1,6 @@
 "use server";
 
+import { serverT } from "@/i18n/server";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import {
   ActionAuthError,
@@ -53,7 +54,7 @@ export async function fetchWarehouseSlipsAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Qaimələr yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("warehouseSlips.errors.load"),
     };
   }
 }
@@ -66,7 +67,7 @@ async function updateSlipStatus(
     const { user } = await requirePermissionAction("can_approve_warehouse_slips");
 
     if (!isValidUuid(slipId)) {
-      return { success: false, error: "Etibarsız qaimə identifikatoru" };
+      return { success: false, error: (await serverT())("warehouseSlips.errors.invalidId") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -88,7 +89,7 @@ async function updateSlipStatus(
       return { success: false, error: error.message };
     }
     if (!data) {
-      return { success: false, error: "Qaimə tapılmadı və ya artıq işlənib" };
+      return { success: false, error: (await serverT())("warehouseSlips.errors.notPending") };
     }
 
     const slip = mapRow(data as Record<string, unknown>);
@@ -114,7 +115,7 @@ async function updateSlipStatus(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Əməliyyat uğursuz oldu",
+      error: err instanceof Error ? err.message : (await serverT())("warehouseSlips.errors.failed"),
     };
   }
 }

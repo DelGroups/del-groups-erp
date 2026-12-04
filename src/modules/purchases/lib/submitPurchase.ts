@@ -8,6 +8,7 @@ import {
 import type { OfficialDocumentFields } from "@/lib/finance/officialTransaction";
 import { persistPurchaseOfficialFields } from "@/lib/finance/officialTransaction";
 import { supabase } from "@/lib/supabase";
+import { clientT } from "@/i18n/client";
 import type { PurchaseInsert, PurchaseLineItem } from "@/types/database.types";
 import { fulfillProductionPurchaseRequestsByPurchaseId } from "./fulfillProductionRequests";
 import type { PurchasePaymentRow } from "@/lib/purchases/helpers";
@@ -153,7 +154,7 @@ async function persistOfficialFields(
     return {
       success: false,
       purchaseId,
-      error: persisted.error || "Rəsmi əməliyyat sahələri saxlanmadı",
+      error: persisted.error || clientT("sales.submitErrors.officialFields"),
     };
   }
   return null;
@@ -164,7 +165,7 @@ export async function submitPurchase(
 ): Promise<SubmitPurchaseResult> {
   const validItems = payload.items.filter((i) => i.product_id && i.quantity > 0);
   if (validItems.length === 0) {
-    return { success: false, error: "Ən azı bir məhsul tələb olunur" };
+    return { success: false, error: clientT("sales.submitErrors.itemsRequired") };
   }
 
   const mode = payload.mode || "post";
@@ -186,7 +187,7 @@ export async function submitPurchase(
     }
     const purchaseId = result?.purchase_id ? String(result.purchase_id) : "";
     if (!purchaseId) {
-      return { success: false, error: "Alış draft RPC cavab vermədi (purchase_id yoxdur)" };
+      return { success: false, error: clientT("purchases.submitErrors.draftNoId") };
     }
     const officialError = await persistOfficialFields(payload, purchaseId);
     if (officialError) return officialError;
@@ -245,7 +246,7 @@ export async function submitPurchase(
   }
   const draftId = savedResult?.purchase_id ? String(savedResult.purchase_id) : "";
   if (!draftId) {
-    return { success: false, error: "Alış draft RPC cavab vermədi (purchase_id yoxdur)" };
+    return { success: false, error: clientT("purchases.submitErrors.draftNoId") };
   }
 
   const { data, error } = await supabase.rpc("post_purchase_invoice_draft", {
@@ -281,7 +282,7 @@ export async function submitPurchaseImmediate(
 ): Promise<SubmitPurchaseResult> {
   const validItems = payload.items.filter((i) => i.product_id && i.quantity > 0);
   if (validItems.length === 0) {
-    return { success: false, error: "Ən azı bir məhsul tələb olunur" };
+    return { success: false, error: clientT("sales.submitErrors.itemsRequired") };
   }
 
   const paymentCheck = validateCashPaymentsRequireAccount(payload.payments || []);
@@ -304,7 +305,7 @@ export async function submitPurchaseImmediate(
 
   const purchaseId = result?.purchase_id ? String(result.purchase_id) : "";
   if (!purchaseId) {
-    return { success: false, error: "Alış RPC cavab vermədi (purchase_id yoxdur)" };
+    return { success: false, error: clientT("purchases.submitErrors.noId") };
   }
 
   const officialError = await persistOfficialFields(payload, purchaseId);
@@ -335,12 +336,12 @@ export async function amendPurchase(
 ): Promise<SubmitPurchaseResult> {
   const validItems = payload.items.filter((i) => i.product_id && i.quantity > 0);
   if (validItems.length === 0) {
-    return { success: false, error: "Ən azı bir məhsul tələb olunur" };
+    return { success: false, error: clientT("sales.submitErrors.itemsRequired") };
   }
   // Metric receipts create Polywood pieces outside the database transaction; posting them again
   // would duplicate the pieces, so such a purchase is cancelled and created again instead.
   if (validItems.some((item) => item.metric_receive_mode)) {
-    return { success: false, error: "Metrik (Polywood) sətirli alış bu yolla dəyişdirilmir — ləğv edib yenidən yaradın" };
+    return { success: false, error: clientT("purchases.submitErrors.metricAmend") };
   }
   const draftPayload = buildDraftRpcPayload({ ...payload, purchaseId }, validItems);
   // Newer than the generated Database types.

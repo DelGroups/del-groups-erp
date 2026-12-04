@@ -6,6 +6,7 @@ import { createSupplier } from "@/lib/suppliers/api";
 import type { Supplier } from "@/types/database.types";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface QuickAddSupplierModalProps {
   onClose: () => void;
@@ -18,6 +19,7 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
+  const { t } = useI18n();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +32,7 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
     setSaving(false);
 
     if (!result.ok || !result.supplier) {
-      showError("Xəta: " + (result.error || "Təchizatçı yaradılmadı"));
+      showError(t("common.errorPrefix") + (result.error || t("purchases.quickSupplier.createFailed")));
       return;
     }
 
@@ -43,14 +45,14 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
     <div className="fixed inset-0 z-[var(--ds-z-modal-nested)] flex items-center justify-center app-scrim p-4">
       <div className="app-modal w-full max-w-md">
         <div className="flex items-center justify-between border-b border-app px-5 py-4">
-          <h3 className="text-sm font-bold text-app">Təchizatçı əlavə et</h3>
+          <h3 className="text-sm font-bold text-app">{t("purchases.quickSupplier.title")}</h3>
           <button type="button" onClick={onClose} className="rounded-lg p-1 text-app-muted hover:bg-app-card-hover">
             <X className="h-5 w-5" />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
           <label className="block font-semibold text-app">
-            Ad / Soyad *
+            {t("partners.quickAdd.fullName")}
             <input
               required
               value={fullName}
@@ -59,7 +61,7 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
             />
           </label>
           <label className="block font-semibold text-app">
-            Şirkət adı
+            {t("partners.quickAdd.companyName")}
             <input
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
@@ -67,7 +69,7 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
             />
           </label>
           <label className="block font-semibold text-app">
-            Telefon
+            {t("common.phone")}
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -80,7 +82,7 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
               onClick={onClose}
               className="rounded-lg border border-app px-4 py-2 font-semibold text-app"
             >
-              Ləğv et
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
@@ -88,7 +90,7 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
               className="flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              {saving ? "Saxlanılır..." : "Yadda saxla"}
+              {saving ? t("common.savingShort") : t("common.saveAction")}
             </button>
           </div>
         </form>

@@ -4,6 +4,7 @@ import React from "react";
 import type { Product } from "@/types/database.types";
 import BarcodeDisplay from "@/components/products/BarcodeDisplay";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface ProductBarcodePrintTemplateProps {
   products: Product[];
@@ -14,6 +15,7 @@ export default function ProductBarcodePrintTemplate({
   products,
   companyName: companyNameProp,
 }: ProductBarcodePrintTemplateProps) {
+  const { t } = useI18n();
   const fallbackCompanyName = useCompanyProfile().displayName;
   const companyName = companyNameProp || fallbackCompanyName;
   const withBarcodes = products.filter((p) => (p.barcode || "").trim());
@@ -22,14 +24,14 @@ export default function ProductBarcodePrintTemplate({
     <div className="bg-white p-6 font-sans text-black">
       <div className="mb-6 border-b-2 border-slate-800 pb-3">
         <h1 className="text-lg font-bold">{companyName}</h1>
-        <p className="text-sm text-gray-500">Məhsul barkod etiketləri</p>
+        <p className="text-sm text-gray-500">{t("products.barcodePrint.title")}</p>
         <p className="text-xs text-gray-500">
-          {new Date().toISOString().slice(0, 10)} · {withBarcodes.length} etiket
+          {new Date().toISOString().slice(0, 10)} · {t("products.barcodePrint.labels", { count: withBarcodes.length })}
         </p>
       </div>
 
       {withBarcodes.length === 0 ? (
-        <p className="text-sm text-gray-500">Barkodu olan məhsul tapılmadı.</p>
+        <p className="text-sm text-gray-500">{t("products.barcodePrint.empty")}</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {withBarcodes.map((product) => (
