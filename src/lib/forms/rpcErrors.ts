@@ -66,13 +66,23 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
   },
 ];
 
+/**
+ * Database errors read "code: text" (RAISE EXCEPTION USING MESSAGE = 'overpaid: Ödənilən məbləğ ...'): the code is for
+ * the mapping rules, the text for the user. Splits them; a message without a code gives code null.
+ */
+export function splitRpcErrorCode(raw: string): { code: string | null; text: string } {
+  const m = /^([a-z][a-z0-9_]*): ([\s\S]+)$/.exec(raw);
+  return m ? { code: m[1], text: m[2] } : { code: null, text: raw };
+}
+
 /** Map Postgres / RPC error strings to localized user-facing messages. */
 export function formatRpcError(rawError: string | null | undefined, t: TFunction): string {
   const raw = rawError?.trim() || "";
   if (!raw) return t("common.error");
+  const { text } = splitRpcErrorCode(raw);
 
-  if (raw.startsWith("Təhvil")) {
-    return raw;
+  if (text.startsWith("Təhvil")) {
+    return text;
   }
 
   for (const rule of RPC_ERROR_RULES) {
@@ -87,5 +97,5 @@ export function formatRpcError(rawError: string | null | undefined, t: TFunction
     if (translated !== key) return translated;
   }
 
-  return raw;
+  return text;
 }

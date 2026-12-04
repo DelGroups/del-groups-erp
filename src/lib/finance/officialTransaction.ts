@@ -40,6 +40,25 @@ export function buildOfficialDocumentFields(
   };
 }
 
+/**
+ * The official fields as sales header keys, for save_sales_invoice_draft: the draft carries them, so the invoice is
+ * posted with them in one step (FIX-2). vat_total and total_amount follow them, as persistSaleOfficialFields did.
+ */
+export function saleOfficialHeaderFields(fields: OfficialDocumentFields) {
+  return {
+    is_official: fields.is_official,
+    contract_id: fields.contract_id,
+    vat_mode: fields.vat_mode,
+    subtotal_amount: fields.subtotal_amount,
+    vat_rate: fields.vat_rate,
+    vat_amount: fields.vat_amount,
+    grand_total: fields.grand_total,
+    vat_total: fields.vat_amount,
+    total_amount: fields.grand_total,
+  };
+}
+
+/** Writes the official fields after the fact. Only the legacy immediate path still needs it. */
 export async function persistSaleOfficialFields(
   saleId: string,
   fields: OfficialDocumentFields

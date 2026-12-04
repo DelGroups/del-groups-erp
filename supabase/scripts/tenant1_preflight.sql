@@ -307,6 +307,11 @@ select 'pending', '20261216100000_vat_settlement: VAT offset and VAT paid to the
        case when to_regclass('public.vat_settlements') is null or to_regprocedure('public.vat_settlement_post(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261217100000_entry_date_integrity: Baku "today" for journals, real RPC errors, official sale fields saved with the draft (FIX-2)',
+       case when (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.create_journal_entry(jsonb)')) !~ 'document_today'
+              or (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.reverse_journal_entry(uuid,text,date)')) ~ 'RAISE EXCEPTION ''entry_not_found'
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261218100000_purchase_immediate_fields: the immediate purchase stores its official / VAT fields, Baku today, real RPC errors (FIX-3)',
        case when position('is_official' in coalesce((select prosrc from pg_proc where oid = to_regprocedure('public.process_purchase_receipt_event(jsonb)')), '')) = 0
             then 'missing' else 'present' end
