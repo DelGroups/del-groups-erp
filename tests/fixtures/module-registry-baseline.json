@@ -636,6 +636,7 @@
         {
           "key": "view",
           "label": "Ana səhifəni görmək",
+          "labelKey": "corePermissions.dashboard.view",
           "legacyKey": "can_view_dashboard"
         },
         {
@@ -749,11 +750,13 @@
         {
           "key": "view",
           "label": "Əmanət sənədlərini görmək",
+          "labelKey": "consignments.permissions.view",
           "legacyKey": "can_view_consignments"
         },
         {
           "key": "manage",
           "label": "Əmanət sənədlərini idarə etmək",
+          "labelKey": "consignments.permissions.manage",
           "legacyKey": "can_manage_consignments"
         }
       ]
@@ -766,16 +769,19 @@
         {
           "key": "view",
           "label": "Məhsulları görmək",
+          "labelKey": "corePermissions.inventory.view",
           "legacyKey": "can_view_products"
         },
         {
           "key": "manage",
           "label": "Məhsulları idarə etmək",
+          "labelKey": "corePermissions.inventory.manage",
           "legacyKey": "can_manage_products"
         },
         {
           "key": "add_stock",
           "label": "Stok əlavə etmək",
+          "labelKey": "corePermissions.inventory.addStock",
           "legacyKey": "can_manage_products"
         },
         {
@@ -847,21 +853,25 @@
         {
           "key": "view",
           "label": "İstehsalatı görmək",
+          "labelKey": "production.permissions.view",
           "legacyKey": "can_view_production"
         },
         {
           "key": "manage",
           "label": "İstehsalatın idarə edilməsi (CRUD)",
+          "labelKey": "production.permissions.manage",
           "legacyKey": "can_manage_production"
         },
         {
           "key": "view_financials",
           "label": "Maliyyə məlumatlarını görmək (büdcə, mənfəət)",
+          "labelKey": "production.permissions.viewFinancials",
           "legacyKey": "can_view_production_financials"
         },
         {
           "key": "approve_purchase",
           "label": "Satın alma tələbi təsdiqləmək",
+          "labelKey": "production.permissions.approvePurchase",
           "legacyKey": "can_approve_purchase_requests"
         }
       ]
@@ -873,31 +883,37 @@
         {
           "key": "view_customers",
           "label": "Müştəriləri görmək",
+          "labelKey": "corePermissions.crm.viewCustomers",
           "legacyKey": "can_view_customers"
         },
         {
           "key": "manage_customers",
           "label": "Müştəriləri idarə etmək",
+          "labelKey": "corePermissions.crm.manageCustomers",
           "legacyKey": "can_manage_customers"
         },
         {
           "key": "view_pipeline",
           "label": "CRM boru xəttini görmək",
+          "labelKey": "crm.permissions.viewPipeline",
           "legacyKey": "can_view_crm"
         },
         {
           "key": "manage_pipeline",
           "label": "CRM boru xəttini idarə etmək",
+          "labelKey": "crm.permissions.managePipeline",
           "legacyKey": "can_manage_crm"
         },
         {
           "key": "view_suppliers",
           "label": "Təchizatçıları görmək",
+          "labelKey": "corePermissions.crm.viewSuppliers",
           "legacyKey": "can_view_suppliers"
         },
         {
           "key": "manage_suppliers",
           "label": "Təchizatçıları idarə etmək",
+          "labelKey": "corePermissions.crm.manageSuppliers",
           "legacyKey": "can_manage_suppliers"
         }
       ]
@@ -922,16 +938,19 @@
         {
           "key": "view_expenses",
           "label": "Xərcləri görmək",
+          "labelKey": "expenses.permissions.viewExpenses",
           "legacyKey": "can_view_expenses"
         },
         {
           "key": "manage_expenses",
           "label": "Xərcləri idarə etmək",
+          "labelKey": "expenses.permissions.manageExpenses",
           "legacyKey": "can_manage_expenses"
         },
         {
           "key": "create_expense",
           "label": "Xərc yaratmaq",
+          "labelKey": "expenses.permissions.createExpense",
           "legacyKey": "can_manage_expenses"
         },
         {
@@ -955,11 +974,13 @@
         {
           "key": "view",
           "label": "İşçiləri görmək",
+          "labelKey": "hr.permissions.view",
           "legacyKey": "can_view_hr"
         },
         {
           "key": "manage",
           "label": "İşçilər və maaş idarəetməsi",
+          "labelKey": "hr.permissions.manage",
           "legacyKey": "can_manage_hr"
         },
         {
@@ -981,6 +1002,7 @@
         {
           "key": "view",
           "label": "Satış hesabatlarını görmək",
+          "labelKey": "corePermissions.reports.view",
           "legacyKey": "can_view_reports"
         },
         {
@@ -998,21 +1020,25 @@
         {
           "key": "view_settings",
           "label": "Tənzimləmələri görmək",
+          "labelKey": "corePermissions.administration.viewSettings",
           "legacyKey": "can_view_settings"
         },
         {
           "key": "manage_settings",
           "label": "Tənzimləmələri dəyişmək",
+          "labelKey": "corePermissions.administration.manageSettings",
           "legacyKey": "can_manage_settings"
         },
         {
           "key": "manage_users",
           "label": "İstifadəçiləri idarə etmək",
+          "labelKey": "corePermissions.administration.manageUsers",
           "legacyKey": "can_manage_users"
         },
         {
           "key": "manage_roles",
           "label": "Rol və icazələri idarə etmək",
+          "labelKey": "corePermissions.administration.manageRoles",
           "legacyKey": "can_manage_roles"
         }
       ]

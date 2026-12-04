@@ -1,7 +1,7 @@
 "use server";
 
 import { serverT } from "@/i18n/server";
-import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, mapRpcError, requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { isAdminRole } from "@/types/database.types";
 import type {
@@ -611,7 +611,7 @@ export async function unpostInventoryCountAction(
 ): Promise<InventoryCountActionResult<{ document_number: string }>> {
   try {
     const { user, profile } = await requirePermissionAction("can_writeoff_inventory");
-    if (!isAdminRole(profile?.role)) throw new ActionAuthError("İcazəniz yoxdur");
+    if (!isAdminRole(profile?.role)) throw await actionAuthError("forbidden");
     if (!reason.trim()) return { success: false, error: "inventoryCount.unpostReasonRequired" };
     const data = await callRpc<{ document_number: string }>("inventory_count_unpost", {
       p_count_id: countId,

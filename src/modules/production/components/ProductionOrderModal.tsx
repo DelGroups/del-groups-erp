@@ -127,21 +127,21 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
 
   const buildPayload = (): CreateProductionOrderInput | { error: string } => {
     const name = projectName.trim();
-    if (!name) return { error: "Layihə adı tələb olunur" };
-    if (!customerId) return { error: "Müştəri seçilməlidir" };
+    if (!name) return { error: t("production.errors.projectNameRequired") };
+    if (!customerId) return { error: t("production.orderModal.customerRequired") };
 
     const price = typeof totalPrice === "number" ? totalPrice : Number(totalPrice);
     if (!Number.isFinite(price) || price <= 0) {
-      return { error: "Layihə qiyməti sıfırdan böyük olmalıdır" };
+      return { error: t("production.orderModal.priceRequired") };
     }
     if (requiresAdvanceAccount && !advanceAccountId.trim()) {
-      return { error: "İlkin ödəniş üçün kassa/bank hesabı seçilməlidir" };
+      return { error: t("production.orderModal.advanceAccountRequired") };
     }
     if (productionType === "bom_series" && !bomId) {
-      return { error: "BOM / Resept seçilməlidir" };
+      return { error: t("production.orderModal.bomRequired") };
     }
     if (productionType === "contractor_outsource" && !subcontractorId) {
-      return { error: "Podratçı şirkət / usta seçilməlidir" };
+      return { error: t("production.orderModal.contractorRequired") };
     }
 
     const customer = lookups?.customers.find((row) => row.id === customerId);
@@ -204,7 +204,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
     try {
       const result = await createProductionOrderAction(payload);
       if (!result.success || !result.data) {
-        setError(actionErrorOf(result) || "Sənəd yaradılmadı");
+        setError(actionErrorOf(result) || t("production.errors.documentNotCreated"));
         return;
       }
       reset();
@@ -215,7 +215,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
           ? err.message
           : typeof err === "object" && err && "message" in err
             ? String((err as { message?: unknown }).message)
-            : "Naməlum xəta baş verdi";
+            : t("production.orderModal.unknownError");
       setError(message);
     } finally {
       setSaving(false);
@@ -231,8 +231,8 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
               <Factory className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="text-lg font-bold text-app">Yeni istehsalat sifarişi</h3>
-              <p className="text-sm text-app-muted">Qaralama — əsas layihə parametrləri</p>
+              <h3 className="text-lg font-bold text-app">{t("production.orderModal.title")}</h3>
+              <p className="text-sm text-app-muted">{t("production.orderModal.subtitle")}</p>
             </div>
           </div>
           <button type="button" onClick={handleClose} className="rounded p-1 hover:bg-app-card-hover">
@@ -245,18 +245,18 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm">
-              <FieldLabel required>Layihə adı</FieldLabel>
+              <FieldLabel required>{t("production.orderModal.projectName")}</FieldLabel>
               <input
                 className="input-field w-full"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                placeholder="Məs: Mətbəx mebel dəsti"
+                placeholder={t("production.orderModal.projectNamePlaceholder")}
                 autoFocus
               />
             </label>
 
             <label className="block text-sm">
-              <FieldLabel required>Müştəri</FieldLabel>
+              <FieldLabel required>{t("sales.customer")}</FieldLabel>
               {uiStandard ? (
                 <EntityLookup
                   entity="customer"
@@ -274,7 +274,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
               >
-                <option value="">Seçin...</option>
+                <option value="">{t("production.orderModal.selectPlaceholder")}</option>
                 {(lookups?.customers || []).map((customer) => (
                   <option key={customer.id} value={customer.id}>
                     {customerLabel(customer)}
@@ -285,7 +285,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             </label>
 
             <label className="block text-sm sm:col-span-2">
-              <FieldLabel required>İstehsalat növü</FieldLabel>
+              <FieldLabel required>{t("production.orderModal.productionType")}</FieldLabel>
               <select
                 className="input-field w-full"
                 value={productionType}
@@ -301,13 +301,13 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
 
             {productionType === "bom_series" ? (
               <label className="block text-sm sm:col-span-2">
-                <FieldLabel required>BOM / Resept seçin</FieldLabel>
+                <FieldLabel required>{t("production.orderModal.selectBom")}</FieldLabel>
                 <select
                   className="input-field w-full"
                   value={bomId}
                   onChange={(e) => setBomId(e.target.value)}
                 >
-                  <option value="">Resept seçin...</option>
+                  <option value="">{t("production.orderModal.selectRecipe")}</option>
                   {(lookups?.boms || []).map((bom) => (
                     <option key={bom.id} value={bom.id}>
                       {bom.name} ({bom.items.length} material)
@@ -319,7 +319,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
 
             {productionType === "contractor_outsource" ? (
               <label className="block text-sm sm:col-span-2">
-                <FieldLabel required>Podratçı şirkət / Usta</FieldLabel>
+                <FieldLabel required>{t("production.orderModal.contractor")}</FieldLabel>
                 {uiStandard ? (
                   <EntityLookup
                     entity="supplier"
@@ -337,7 +337,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                   value={subcontractorId}
                   onChange={(e) => setSubcontractorId(e.target.value)}
                 >
-                  <option value="">Podratçı seçin...</option>
+                  <option value="">{t("production.orderModal.selectContractor")}</option>
                   {(lookups?.suppliers || []).map((supplier) => (
                     <option key={supplier.id} value={supplier.id}>
                       {supplierLabel(supplier)}
@@ -349,7 +349,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             ) : null}
 
             <label className="block text-sm">
-              <FieldLabel>Məhsul anbarı</FieldLabel>
+              <FieldLabel>{t("production.orderModal.productWarehouse")}</FieldLabel>
               {uiStandard ? (
                 <EntityLookup
                   entity="warehouse"
@@ -369,7 +369,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                 value={warehouseId}
                 onChange={(e) => setWarehouseId(e.target.value)}
               >
-                <option value="">Seçin...</option>
+                <option value="">{t("production.orderModal.selectPlaceholder")}</option>
                 {destinationWarehouses.map((warehouse) => (
                   <option key={warehouse.id} value={warehouse.id}>
                     {warehouse.name}
@@ -380,7 +380,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             </label>
 
             <label className="block text-sm">
-              <FieldLabel required>Layihə qiyməti (AZN)</FieldLabel>
+              <FieldLabel required>{t("production.orderModal.projectPrice")}</FieldLabel>
               <div className="relative">
                 <input
                   type="number"
@@ -400,7 +400,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             </label>
 
             <label className="block text-sm sm:col-span-2">
-              <FieldLabel>Gözlənilən təhvil tarixi</FieldLabel>
+              <FieldLabel>{t("production.expectedDelivery")}</FieldLabel>
               <input
                 type="date"
                 className="input-field w-full"
@@ -411,11 +411,11 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
 
             <div className="sm:col-span-2 rounded-xl border border-app bg-app-card-hover/40 p-4">
               <p className="mb-3 text-xs font-bold uppercase tracking-wide text-app-muted">
-                İlkin ödəniş
+                {t("production.orderModal.advance")}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
-                  <FieldLabel>İlkin ödəniş (AZN)</FieldLabel>
+                  <FieldLabel>{t("production.orderModal.advanceAmount")}</FieldLabel>
                   <div className="relative">
                     <input
                       type="number"
@@ -437,7 +437,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                 </label>
 
                 <label className="block text-sm">
-                  <FieldLabel required={requiresAdvanceAccount}>Ödəniş kassası / Bank</FieldLabel>
+                  <FieldLabel required={requiresAdvanceAccount}>{t("production.orderModal.paymentAccount")}</FieldLabel>
                   {uiStandard ? (
                     <EntityLookup
                       entity="account"
@@ -455,7 +455,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                     disabled={!requiresAdvanceAccount}
                   >
                     <option value="">
-                      {requiresAdvanceAccount ? "Hesab seçin..." : "İlkin ödəniş tələb olunmur"}
+                      {requiresAdvanceAccount ? t("production.orderModal.selectAccount") : t("production.orderModal.noAdvanceNeeded")}
                     </option>
                     {treasuryAccounts.map((account) => (
                       <option key={account.id} value={account.id}>
@@ -469,13 +469,13 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             </div>
 
             <label className="block text-sm sm:col-span-2">
-              <FieldLabel>Qeydlər / Spesifikasiya</FieldLabel>
+              <FieldLabel>{t("production.orderModal.notes")}</FieldLabel>
               <textarea
                 className="input-field w-full"
                 rows={4}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Texniki tələblər, ölçülər, materiallar haqqında qeydlər..."
+                placeholder={t("production.orderModal.notesPlaceholder")}
               />
             </label>
           </div>
@@ -483,10 +483,10 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
 
         <div className="flex justify-end gap-2 border-t border-app px-5 py-4">
           <button type="button" className="btn-secondary" disabled={saving} onClick={handleClose}>
-            Ləğv et
+            {t("common.cancel")}
           </button>
           <button type="button" className="btn-primary" disabled={saving} onClick={() => void handleSave()}>
-            {saving ? "Yaradılır..." : "Sifarişi Yarat"}
+            {saving ? t("customers.quickAdd.creating") : t("production.orderModal.create")}
           </button>
         </div>
       </div>

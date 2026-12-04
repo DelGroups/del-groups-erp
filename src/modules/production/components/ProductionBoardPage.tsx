@@ -222,7 +222,7 @@ export default function ProductionBoardPage() {
               </button>
               <button
                 type="button"
-                aria-label="Siyahı"
+                aria-label={t("views.viewTypes.list")}
                 className={`px-3 py-2 ${view === "list" ? "bg-app-accent text-white" : "text-app"}`}
                 onClick={() => setView("list")}
               >

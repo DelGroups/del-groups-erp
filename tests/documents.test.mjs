@@ -122,7 +122,7 @@ test("the documents module is registered and new UI only; system folders check e
   assert.match(action, /expenses: \{ module: "expenses", permissions: \["can_view_expenses", "can_manage_expenses"\] \}/);
   assert.match(action, /contracts: \{ module: "contracts", permissions: \["can_view_sales"\] \}/);
   assert.match(action, /products: \{ module: "core", permissions: \["can_view_products"\] \}/);
-  assert.match(action, /if \(!rule\.permissions\.some\(\(p\) => userHasPermission\(profile, p\)\)\) throw new ActionAuthError/);
+  assert.match(action, /if \(!rule\.permissions\.some\(\(p\) => userHasPermission\(profile, p\)\)\) throw await actionAuthError\("forbidden"\)/);
   assert.match(read("control-panel/supabase/migrations/20261024120000_documents_module.sql"), /\('documents', 'Documents', '\{core\}', false\)/);
 });
 

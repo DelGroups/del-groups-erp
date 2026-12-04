@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import {
   ActionAuthError,
@@ -30,10 +31,10 @@ export async function createEmployeeDepartmentAction(input: {
   try {
     await requirePermissionAction("can_manage_hr");
     const name = input.name.trim();
-    if (!name) return { success: false, error: "Şöbə adı boş ola bilməz" };
+    if (!name) return { success: false, error: (await serverT())("hr.errors.departmentNameRequired") };
 
     const code = normalizeCode(input.code || slugifyDepartmentCode(name));
-    if (!code) return { success: false, error: "Şöbə kodu düzgün deyil" };
+    if (!code) return { success: false, error: (await serverT())("hr.errors.invalidDepartmentCode") };
 
     const admin = await createSupabaseAdminClient();
     const { data, error } = await admin
@@ -51,7 +52,7 @@ export async function createEmployeeDepartmentAction(input: {
 
     if (error) {
       if (error.message.includes("employee_departments_code_unique")) {
-        return { success: false, error: "Bu şöbə kodu artıq mövcuddur" };
+        return { success: false, error: (await serverT())("hr.errors.departmentCodeExists") };
       }
       return { success: false, error: error.message };
     }
@@ -68,7 +69,7 @@ export async function createEmployeeDepartmentAction(input: {
     };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Şöbə yaradılmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("hr.errors.departmentNotCreated") };
   }
 }
 
@@ -87,14 +88,14 @@ export async function updateEmployeeDepartmentAction(
       .maybeSingle();
 
     if (loadError) return { success: false, error: loadError.message };
-    if (!existing) return { success: false, error: "Şöbə tapılmadı" };
+    if (!existing) return { success: false, error: (await serverT())("hr.errors.departmentNotFound") };
 
     const oldCode = existing.code as string;
     const patch: TablesUpdate<"employee_departments"> = { updated_at: new Date().toISOString() };
 
     if (input.name != null) {
       const name = input.name.trim();
-      if (!name) return { success: false, error: "Şöbə adı boş ola bilməz" };
+      if (!name) return { success: false, error: (await serverT())("hr.errors.departmentNameRequired") };
       patch.name = name;
     }
     if (input.sort_order != null) patch.sort_order = Number(input.sort_order) || 0;
@@ -103,7 +104,7 @@ export async function updateEmployeeDepartmentAction(
     let newCode: string | null = null;
     if (input.code != null) {
       newCode = normalizeCode(input.code);
-      if (!newCode) return { success: false, error: "Şöbə kodu düzgün deyil" };
+      if (!newCode) return { success: false, error: (await serverT())("hr.errors.invalidDepartmentCode") };
       patch.code = newCode;
     }
 
@@ -116,7 +117,7 @@ export async function updateEmployeeDepartmentAction(
 
     if (error) {
       if (error.message.includes("employee_departments_code_unique")) {
-        return { success: false, error: "Bu şöbə kodu artıq mövcuddur" };
+        return { success: false, error: (await serverT())("hr.errors.departmentCodeExists") };
       }
       return { success: false, error: error.message };
     }
@@ -141,7 +142,7 @@ export async function updateEmployeeDepartmentAction(
     };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Şöbə yenilənmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("hr.errors.departmentNotUpdated") };
   }
 }
 
@@ -159,7 +160,7 @@ export async function deleteEmployeeDepartmentAction(
       .maybeSingle();
 
     if (loadError) return { success: false, error: loadError.message };
-    if (!row?.code) return { success: false, error: "Şöbə tapılmadı" };
+    if (!row?.code) return { success: false, error: (await serverT())("hr.errors.departmentNotFound") };
 
     const code = row.code as string;
     const { count, error: countError } = await admin
@@ -171,7 +172,7 @@ export async function deleteEmployeeDepartmentAction(
     if ((count ?? 0) > 0) {
       return {
         success: false,
-        error: "Bu şöbədə işçi var — əvvəlcə işçiləri başqa şöbəyə köçürün",
+        error: (await serverT())("hr.errors.departmentHasEmployees"),
       };
     }
 
@@ -180,6 +181,6 @@ export async function deleteEmployeeDepartmentAction(
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Şöbə silinmədi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("hr.errors.departmentNotDeleted") };
   }
 }

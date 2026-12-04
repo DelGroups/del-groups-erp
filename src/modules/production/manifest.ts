@@ -12,12 +12,13 @@ export default defineModule({
     "can_approve_purchase_requests",
   ],
   matrix: [
-    { group: "production", key: "view", label: "İstehsalatı görmək", legacyKey: "can_view_production", order: 10 },
-    { group: "production", key: "manage", label: "İstehsalatın idarə edilməsi (CRUD)", legacyKey: "can_manage_production", order: 20 },
+    { group: "production", key: "view", label: "İstehsalatı görmək", labelKey: "production.permissions.view", legacyKey: "can_view_production", order: 10 },
+    { group: "production", key: "manage", label: "İstehsalatın idarə edilməsi (CRUD)", labelKey: "production.permissions.manage", legacyKey: "can_manage_production", order: 20 },
     {
       group: "production",
       key: "view_financials",
       label: "Maliyyə məlumatlarını görmək (büdcə, mənfəət)",
+      labelKey: "production.permissions.viewFinancials",
       legacyKey: "can_view_production_financials",
       order: 30,
     },
@@ -25,6 +26,7 @@ export default defineModule({
       group: "production",
       key: "approve_purchase",
       label: "Satın alma tələbi təsdiqləmək",
+      labelKey: "production.permissions.approvePurchase",
       legacyKey: "can_approve_purchase_requests",
       order: 40,
     },

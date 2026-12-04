@@ -5,12 +5,26 @@ import { userHasPermission } from "@/lib/auth/routePermissions";
 import { assertModulesEnabled } from "@/lib/modules/server";
 import { moduleForPermission } from "@/modules/enabled";
 import type { ModuleId } from "@/modules/types";
+import { serverT } from "@/i18n/server";
+import { ACTION_AUTH_MESSAGE_KEYS, type ActionAuthCode } from "@/lib/auth/actionAuthCodes";
+
+export type { ActionAuthCode } from "@/lib/auth/actionAuthCodes";
 
 export class ActionAuthError extends Error {
-  constructor(message: string) {
+  /** Set for the shared auth checks; the message is then the code's text in the user's language. */
+  readonly code?: ActionAuthCode;
+
+  constructor(message: string, code?: ActionAuthCode) {
     super(message);
     this.name = "ActionAuthError";
+    this.code = code;
   }
+}
+
+/** The shared auth error for `code`, with its text in the request user's language (I18N-2). */
+export async function actionAuthError(code: ActionAuthCode): Promise<ActionAuthError> {
+  const t = await serverT();
+  return new ActionAuthError(t(ACTION_AUTH_MESSAGE_KEYS[code]), code);
 }
 
 export type ActionAuthContext = {
@@ -30,17 +44,17 @@ export async function requirePermissionAction(
   const { user, profile } = await getServerAuthContext();
 
   if (!user) {
-    throw new ActionAuthError("Giriş tələb olunur");
+    throw await actionAuthError("auth_required");
   }
 
   if (profile?.is_active === false) {
-    throw new ActionAuthError("Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın.");
+    throw await actionAuthError("account_inactive");
   }
 
   const allowed = userHasPermission(profile, permission);
 
   if (!allowed) {
-    throw new ActionAuthError("İcazəniz yoxdur");
+    throw await actionAuthError("forbidden");
   }
 
   await assertModulesEnabled(moduleForPermission(permission), options?.module);

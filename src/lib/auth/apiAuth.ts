@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerAuthContext } from "@/lib/supabaseServer";
 import { requireModuleApi } from "@/lib/modules/server";
 import { moduleForPermission } from "@/modules/enabled";
+import { serverT } from "@/i18n/server";
+import { ACTION_AUTH_MESSAGE_KEYS, type ActionAuthCode } from "@/lib/auth/actionAuthCodes";
 import {
   ADMIN_ROLE_NAME,
   hasPermission,
@@ -27,19 +29,24 @@ export type ApiAuthFailure = {
   profile?: UserProfile | null;
 };
 
+/** The shared auth error text in the request user's language (az unchanged). */
+async function apiAuthMessage(code: ActionAuthCode): Promise<string> {
+  return (await serverT())(ACTION_AUTH_MESSAGE_KEYS[code]);
+}
+
 export async function requireAuthenticatedApi(): Promise<ApiAuthSuccess | ApiAuthFailure> {
   const { client, user, profile } = await getServerAuthContext();
 
   if (!user) {
     return {
-      error: NextResponse.json({ error: "Giriş tələb olunur" }, { status: 401 }),
+      error: NextResponse.json({ error: await apiAuthMessage("auth_required"), code: "auth_required" }, { status: 401 }),
     };
   }
 
   if (profile?.is_active === false) {
     return {
       error: NextResponse.json(
-        { error: "Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın." },
+        { error: await apiAuthMessage("account_inactive"), code: "account_inactive" },
         { status: 403 }
       ),
       client,
@@ -64,7 +71,7 @@ export async function requirePermissionApi(
   if (!allowed) {
     return {
       ...auth,
-      error: NextResponse.json({ error: "İcazəniz yoxdur" }, { status: 403 }),
+      error: NextResponse.json({ error: await apiAuthMessage("forbidden"), code: "forbidden" }, { status: 403 }),
     };
   }
 

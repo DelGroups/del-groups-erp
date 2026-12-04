@@ -1,6 +1,6 @@
 "use server";
 
-import { requirePermissionAction, ActionAuthError } from "@/lib/auth/serverActionAuth";
+import { requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { catchActionError, type ActionResult } from "@/lib/supabase/actionResult";
 import { isAdminRole } from "@/types/database.types";
 import { getTenantModuleRows } from "@/lib/modules/server";
@@ -28,7 +28,7 @@ export interface ModuleOverview {
 export async function getModuleOverviewAction(): Promise<ActionResult<ModuleOverview>> {
   try {
     const { profile } = await requirePermissionAction("can_manage_settings");
-    if (!isAdminRole(profile?.role)) throw new ActionAuthError("İcazəniz yoxdur");
+    if (!isAdminRole(profile?.role)) throw await actionAuthError("forbidden");
 
     const rows = await getTenantModuleRows();
     const states = moduleStates(rows);

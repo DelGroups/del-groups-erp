@@ -11,7 +11,7 @@
  */
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { getServerAuthContext } from "@/lib/supabaseServer";
-import { ActionAuthError } from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { userHasPermission } from "@/lib/auth/routePermissions";
 import { assertModulesEnabled } from "@/lib/modules/server";
 import type { ActionResult } from "@/lib/supabase/actionResult";
@@ -29,10 +29,10 @@ const LINK_SECONDS = 600;
 
 async function requireFolder(folder: SystemFolder): Promise<void> {
   const { user, profile } = await getServerAuthContext();
-  if (!user) throw new ActionAuthError("Giriş tələb olunur");
-  if (profile?.is_active === false) throw new ActionAuthError("Hesabınız deaktiv edilib. Administratorla əlaqə saxlayın.");
+  if (!user) throw await actionAuthError("auth_required");
+  if (profile?.is_active === false) throw await actionAuthError("account_inactive");
   const rule = RULES[folder];
-  if (!rule.permissions.some((p) => userHasPermission(profile, p))) throw new ActionAuthError("İcazəniz yoxdur");
+  if (!rule.permissions.some((p) => userHasPermission(profile, p))) throw await actionAuthError("forbidden");
   if (rule.module !== "core") await assertModulesEnabled(rule.module);
 }
 

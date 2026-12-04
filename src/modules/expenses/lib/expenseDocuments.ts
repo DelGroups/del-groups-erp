@@ -1,4 +1,6 @@
 import { dateFormat } from "@/lib/dates/localeDate";
+import { azMessages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
 /**
  * Expense documents (public.expenses): shared types and pure helpers.
  * Safe to import from client components.
@@ -242,13 +244,19 @@ export function normalizeAttachmentMime(mime: string): string {
   return value === "image/jpg" ? "image/jpeg" : value;
 }
 
-/** Checks type and size before an upload; returns an error message or null. */
-export function validateExpenseAttachment(file: { type: string; size: number }): string | null {
+/**
+ * Checks type and size before an upload; returns an error message or null. `t` gives the text in the
+ * user's language (Azerbaijani when it is not passed).
+ */
+export function validateExpenseAttachment(
+  file: { type: string; size: number },
+  t: (key: string) => string = (key) => translate(azMessages, key)
+): string | null {
   if (!EXPENSE_ATTACHMENT_TYPES[normalizeAttachmentMime(file.type)]) {
-    return "Yalnız PDF, JPG, PNG, WEBP və ya HEIC fayl əlavə etmək olar";
+    return t("expenses.attachments.typeNotAllowed");
   }
-  if (!Number.isFinite(file.size) || file.size <= 0) return "Fayl boşdur";
-  if (file.size > EXPENSE_ATTACHMENT_MAX_BYTES) return "Fayl 10 MB-dan böyük ola bilməz";
+  if (!Number.isFinite(file.size) || file.size <= 0) return t("expenses.attachments.empty");
+  if (file.size > EXPENSE_ATTACHMENT_MAX_BYTES) return t("expenses.attachments.tooLarge");
   return null;
 }
 

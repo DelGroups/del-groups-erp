@@ -106,7 +106,7 @@ export default function PolywoodImportPanel({ onImported, initialProductId }: Po
     <div className="space-y-4">
       {initialProductId ? (
         <p className="rounded-lg border border-app bg-app-card-hover px-3 py-2 text-sm text-app-muted">
-          Seçilmiş məhsul üçün idxal: <span className="font-mono text-app">{initialProductId}</span>
+          {t("polywood.importPanel.forProduct")} <span className="font-mono text-app">{initialProductId}</span>
         </p>
       ) : null}
       <div className="app-card p-4">

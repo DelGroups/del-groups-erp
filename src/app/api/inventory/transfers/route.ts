@@ -4,6 +4,7 @@ import { requirePermissionApi } from "@/lib/auth/apiAuth";
 import { resolveEffectiveAccess } from "@/lib/auth/permissionMatrix";
 import { submitStockTransfer, transferPath, type SubmitStockTransferPayload } from "@/modules/inventory";
 import { requireModuleApi } from "@/lib/modules/server";
+import { serverLocale } from "@/i18n/server";
 import { isLotTrackingEnabled } from "@/lib/features/lotTracking";
 import { isStockTransfersV2Enabled, warehousesInScope } from "@/lib/features/stockTransfersV2";
 
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
       created_by: auth.user?.id ?? null,
       idempotency_key: v2 && typeof body.idempotency_key === "string" ? body.idempotency_key.slice(0, 100) : null,
     },
-    { atomic: transferPath(isLotTrackingEnabled(), v2) === "rpc", databaseNumber: v2 }
+    { atomic: transferPath(isLotTrackingEnabled(), v2) === "rpc", databaseNumber: v2, locale: await serverLocale() }
   );
 
   if (!result.success) {

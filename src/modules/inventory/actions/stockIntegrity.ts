@@ -1,6 +1,6 @@
 "use server";
 
-import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, mapRpcError, requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { isValidUuid } from "@/lib/auth/validate";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { isAdminRole } from "@/types/database.types";
@@ -14,7 +14,7 @@ type RpcClient = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseL
 /** Settings > Stock integrity is for admins only (the RPCs check it again). */
 async function requireAdmin() {
   const ctx = await requirePermissionAction("can_manage_settings");
-  if (!isAdminRole(ctx.profile?.role)) throw new ActionAuthError("İcazəniz yoxdur");
+  if (!isAdminRole(ctx.profile?.role)) throw await actionAuthError("forbidden");
   return ctx;
 }
 

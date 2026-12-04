@@ -1,7 +1,4 @@
-import {
-  ActionAuthError,
-  requirePermissionAction,
-} from "@/lib/auth/serverActionAuth";
+import { ActionAuthError, requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import type { PermissionKey } from "@/types/database.types";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 
@@ -21,7 +18,7 @@ async function requireAnyPermission(...permissions: PermissionKey[]): Promise<vo
       }
     }
   }
-  throw lastError ?? new ActionAuthError("İcazəniz yoxdur");
+  throw lastError ?? (await actionAuthError("forbidden"));
 }
 
 /**
