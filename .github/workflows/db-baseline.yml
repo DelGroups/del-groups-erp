@@ -424,6 +424,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/purchase_layer_fixes.sql | tee "$RUNNER_TEMP/purchase_layer_fixes.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/purchase_layer_fixes.txt"
 
+      # Baku "today" for journals and documents, RPC errors that reach the app, official sale fields (FIX-2).
+      - name: Entry date and integrity checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/entry_date_integrity.sql | tee "$RUNNER_TEMP/entry_date_integrity.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/entry_date_integrity.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
