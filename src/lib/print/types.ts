@@ -41,6 +41,15 @@ export interface InvoicePrintData {
   notes?: string | null;
   variant?: "standard" | "polywood" | "consignment";
   isOfficial?: boolean;
+  /**
+   * VAT-U3 (VAT_UNIFIED): one invoice print with the company block and net / VAT / total, no
+   * official/unofficial choice. Set by useInvoicePrint when the flag is on.
+   */
+  vatUnified?: boolean;
+  /** The invoice's top VAT rate (sales.vat_rate), shown as "ƏDV (18%)". */
+  vatRate?: number | null;
+  /** Why the invoice carries less VAT than the company rate (sales.vat_override_reason). */
+  vatReason?: string | null;
 }
 
 export interface CompanyBranding {

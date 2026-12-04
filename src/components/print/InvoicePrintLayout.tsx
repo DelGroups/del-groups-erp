@@ -271,7 +271,16 @@ function InfoField({ label, value, valueColor = INK }: { label: string; value: s
 
 export default function InvoicePrintLayout({ data, mode, branding }: InvoicePrintLayoutProps) {
   const { t } = useI18n();
-  const isOfficial = data.isOfficial === true || mode === "official";
+  const isOfficial = data.isOfficial === true || mode === "official" || data.vatUnified === true;
+  // VAT-U3 (VAT_UNIFIED): net / VAT (rate) / total; a consignment report carries no VAT.
+  const unified = data.vatUnified === true;
+  const showVatRow = isOfficial && !(unified && data.variant === "consignment");
+  const vatLabel =
+    unified
+      ? Number(data.vatRate) > 0 && data.vatTotal > 0
+        ? t("print.totals.vatRate", { rate: Number(data.vatRate) })
+        : t("print.totals.vatPlain")
+      : t("print.totals.vat");
   const companyName = branding.companyName;
   const title = t("print.invoiceTitle");
 
@@ -498,9 +507,9 @@ export default function InvoicePrintLayout({ data, mode, branding }: InvoicePrin
                 {formatMoney(data.subtotal, data.currency)}
               </span>
             </div>
-            {isOfficial ? (
+            {showVatRow && !unified ? (
               <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${BORDER}`, fontSize: "10px" }}>
-                <span style={{ color: SLATE }}>{t("print.totals.vat")}</span>
+                <span style={{ color: SLATE }}>{vatLabel}</span>
                 <span style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", color: INK }}>
                   {formatMoney(data.vatTotal, data.currency)}
                 </span>
@@ -521,6 +530,22 @@ export default function InvoicePrintLayout({ data, mode, branding }: InvoicePrin
                   {formatMoney(data.additionalExpenses, data.currency)}
                 </span>
               </div>
+            ) : null}
+            {showVatRow && unified ? (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${BORDER}`, fontSize: "10px" }}>
+                  <span style={{ color: SLATE }}>{t("print.totals.net")}</span>
+                  <span style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", color: INK }}>
+                    {formatMoney(data.grandTotal - data.vatTotal, data.currency)}
+                  </span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${BORDER}`, fontSize: "10px" }}>
+                  <span style={{ color: SLATE }}>{vatLabel}</span>
+                  <span style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", color: INK }}>
+                    {formatMoney(data.vatTotal, data.currency)}
+                  </span>
+                </div>
+              </>
             ) : null}
             <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0 5px", fontSize: "12px", fontWeight: 900 }}>
               <span style={{ color: INK }}>{t("print.totals.grandTotal")}</span>
@@ -543,6 +568,11 @@ export default function InvoicePrintLayout({ data, mode, branding }: InvoicePrin
           </div>
         </div>
 
+        {showVatRow && unified && data.vatReason ? (
+          <p style={{ margin: "0 0 8px", fontSize: "10px", color: SLATE }} data-testid="print-vat-reason">
+            {t("print.totals.vatReason", { reason: data.vatReason })}
+          </p>
+        ) : null}
         {data.notes ? (
           <p style={{ margin: "0 0 12px", fontSize: "10px", color: SLATE }}>
             <strong style={{ color: INK }}>{t("common.notes")}:</strong> {data.notes}

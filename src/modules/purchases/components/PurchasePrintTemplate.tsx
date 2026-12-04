@@ -4,6 +4,7 @@ import React from "react";
 import type { PurchaseRecord } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 
 interface PurchasePrintTemplateProps {
   purchase: PurchaseRecord;
@@ -17,6 +18,10 @@ export default function PurchasePrintTemplate({
   const fallbackCompanyName = useCompanyProfile().displayName;
   const companyName = companyNameProp || fallbackCompanyName;
   const { t } = useI18n();
+  // VAT-U3 (VAT_UNIFIED): net / input VAT / total, and why VAT is lower when it is.
+  const vatUnified = useVatUnifiedOn();
+  const vat = Number(purchase.vat_amount) || 0;
+  const vatRate = Number(purchase.vat_rate) || 0;
 
   return (
     <div className="mx-auto w-[210mm] bg-white p-8 font-sans text-black">
@@ -70,10 +75,26 @@ export default function PurchasePrintTemplate({
         </tbody>
       </table>
       <div className="space-y-1 text-right text-sm font-bold">
+        {vatUnified ? (
+          <>
+            <p>
+              {t("print.totals.net")}: {(purchase.total_amount - vat).toFixed(2)} {t("common.currency")}
+            </p>
+            <p>
+              {vat > 0 && vatRate > 0 ? t("print.totals.vatRate", { rate: vatRate }) : t("print.totals.vatPlain")}:{" "}
+              {vat.toFixed(2)} {t("common.currency")}
+            </p>
+          </>
+        ) : null}
         <p>{t("print.total")}: {purchase.total_amount.toFixed(2)} {t("common.currency")}</p>
         <p>{t("print.paid")}: {purchase.paid_amount.toFixed(2)} {t("common.currency")}</p>
         <p>{t("print.remainingDebt")}: {purchase.debt_amount.toFixed(2)} {t("common.currency")}</p>
       </div>
+      {vatUnified && purchase.vat_override_reason ? (
+        <p className="mt-3 text-sm" data-testid="purchase-print-vat-reason">
+          {t("invoice.vatUnified.purchase.reasonShown", { reason: purchase.vat_override_reason })}
+        </p>
+      ) : null}
     </div>
   );
 }

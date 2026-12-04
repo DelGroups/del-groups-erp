@@ -63,6 +63,7 @@ import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { exportPurchaseEQaime } from "@/lib/tax/eQaimeDocuments";
 import { ListGrid } from "@/components/lists/ListGrid";
 import FindSuspiciousButton from "@/components/guard/FindSuspiciousButton";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 
 /** Column choice key of this list (prompt 24c). */
 const PURCHASES_LIST_KEY = "purchases.invoices";
@@ -88,6 +89,8 @@ export default function PurchasesPage() {
   const branding = useCompanyBranding();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" in the row menu.
   const invoiceExport = useInvoiceExport();
+  // VAT-U3 (VAT_UNIFIED): no official column, no base / VAT split of the remaining debt; VAT is a default column.
+  const vatUnified = useVatUnifiedOn();
   const canDeletePurchases = can("can_delete_purchases");
   const canEditPurchases = can("can_edit_purchases");
   // Fix F1: a posted purchase is changed by admins only (can_edit_posted_purchases; the database checks it).
@@ -127,7 +130,7 @@ export default function PurchasesPage() {
     (row: PurchaseRecord) =>
       computeInvoiceDebtBreakdown(
         {
-          isOfficial: row.is_official,
+          isOfficial: !vatUnified && row.is_official,
           subtotalAmount: row.subtotal_amount,
           vatAmount: row.vat_amount,
           grandTotal: row.grand_total ?? row.total_amount,
@@ -137,7 +140,7 @@ export default function PurchasesPage() {
         },
         vatAccountIds
       ),
-    [vatAccountIds]
+    [vatAccountIds, vatUnified]
   );
 
   // Columns of the list (prompt 24c). Purchases have no salesperson: "Responsible" instead.
@@ -181,12 +184,14 @@ export default function PurchasesPage() {
       { key: "responsible", labelKey: "listColumns.responsible", defaultVisible: true, standard: true, cell: (r) => dash(r.responsible_name) },
       { key: "created_by", labelKey: "listColumns.createdBy", defaultVisible: true, standard: true, cell: (r) => dash(r.created_by_name) },
       { key: "warehouse", labelKey: "purchases.warehouse", defaultVisible: false, cell: (r) => dash(r.warehouse_name) },
-      { key: "vat", labelKey: "sales.engine.fields.vat", defaultVisible: false, numeric: true, exportValue: (r) => r.vat_amount ?? 0, cell: (r) => `${Number(r.vat_amount ?? 0).toFixed(2)} ${t("common.currency")}` },
+      { key: "vat", labelKey: "sales.engine.fields.vat", defaultVisible: vatUnified, numeric: true, exportValue: (r) => r.vat_amount ?? 0, cell: (r) => `${Number(r.vat_amount ?? 0).toFixed(2)} ${t("common.currency")}` },
       { key: "due_date", labelKey: "sales.engine.fields.dueDate", defaultVisible: false, exportType: "date", exportValue: (r) => r.due_date, cell: (r) => dash(r.due_date) },
-      { key: "official", labelKey: "sales.engine.fields.official", defaultVisible: false, cell: (r) => (r.is_official ? t("views.yes") : t("views.no")) },
+      ...(vatUnified
+        ? []
+        : [{ key: "official", labelKey: "sales.engine.fields.official", defaultVisible: false, cell: (r: PurchaseRecord) => (r.is_official ? t("views.yes") : t("views.no")) }]),
       { key: "notes", labelKey: "sales.engine.fields.note", defaultVisible: false, tdClassName: "max-w-[16rem] truncate", cell: (r) => dash(r.notes) },
     ],
-    [t, formatDateTime, debtOf]
+    [t, formatDateTime, debtOf, vatUnified]
   );
   const columns = useTableColumns(PURCHASES_LIST_KEY, columnDefs);
 
@@ -522,7 +527,7 @@ export default function PurchasesPage() {
           totalAmount={paymentPurchase.total_amount}
           paidAmount={paymentPurchase.paid_amount}
           remainingAmount={paymentPurchase.debt_amount}
-          isOfficial={paymentPurchase.is_official === true}
+          isOfficial={!vatUnified && paymentPurchase.is_official === true}
           documentSubtotalAmount={Number(
             paymentPurchase.subtotal_amount ?? paymentPurchase.total_amount ?? 0
           )}

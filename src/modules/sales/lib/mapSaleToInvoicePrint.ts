@@ -106,5 +106,7 @@ export function mapSaleToInvoicePrint(
     notes: sale.note,
     variant: options?.variant ?? detectVariant(items),
     isOfficial: sale.is_official === true,
+    vatRate: sale.vat_rate != null ? Number(sale.vat_rate) || 0 : null,
+    vatReason: sale.vat_override_reason ?? null,
   };
 }

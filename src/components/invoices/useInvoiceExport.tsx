@@ -11,6 +11,7 @@ import type { PrintMode } from "@/lib/print/types";
 import type { SaleRecord } from "@/modules/sales";
 import type { PurchaseRecord } from "@/types/database.types";
 import { useInvoiceTools } from "./InvoiceToolsFlag";
+import { useVatUnifiedOn } from "./VatUnifiedFlag";
 
 type Source<T> = T | (() => Promise<T | null>);
 
@@ -31,6 +32,8 @@ export function useInvoiceExport() {
   const branding = useCompanyBranding();
   const { t, intlTag } = useI18n();
   const [askLayout, setAskLayout] = useState<InvoiceExportDoc | null>(null);
+  // VAT-U3 (VAT_UNIFIED): one layout (company block, net / VAT / total); no official/unofficial question.
+  const vatUnified = useVatUnifiedOn();
 
   // The mapping, the Excel library, pdfmake and the font load only on click (one async chunk).
   const exporter = () => import("@/lib/export/invoiceExportDownload");
@@ -55,7 +58,7 @@ export function useInvoiceExport() {
       return;
     }
     toast.dismiss(waiting);
-    if (format === "pdf" && doc.kind === "sale" && !doc.isOfficial) {
+    if (format === "pdf" && doc.kind === "sale" && !doc.isOfficial && !doc.vatUnified) {
       setAskLayout(doc);
       return;
     }
@@ -73,7 +76,7 @@ export function useInvoiceExport() {
         resolveBranding(branding),
         fetchDocumentPeople({ createdBy: sale.created_by, issuedBy: sale.issued_by }),
       ]);
-      return m.saleToExportDoc(sale, { branding: full, partyVoen: voen, people });
+      return m.saleToExportDoc(sale, { branding: full, partyVoen: voen, people, vatUnified });
     }, format);
 
   const exportPurchase = (source: Source<PurchaseRecord>, format: InvoiceExportFormat) =>
@@ -85,7 +88,7 @@ export function useInvoiceExport() {
         resolveBranding(branding),
         fetchDocumentPeople({ createdBy: purchase.created_by }),
       ]);
-      return m.purchaseToExportDoc(purchase, { branding: full, partyVoen: voen, people });
+      return m.purchaseToExportDoc(purchase, { branding: full, partyVoen: voen, people, vatUnified });
     }, format);
 
   const dialog = (

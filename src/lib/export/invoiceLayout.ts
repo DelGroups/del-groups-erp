@@ -7,8 +7,8 @@ import type { PrintMode } from "@/lib/print/types";
 import type { InvoiceExportDoc, InvoiceExportKind, InvoiceExportLabels } from "./invoiceExport";
 
 /** Does a file (PDF or Excel) show the company block and the VAT line (the official print does)? */
-export function showsCompany(doc: Pick<InvoiceExportDoc, "kind" | "isOfficial">, mode: PrintMode): boolean {
-  return doc.kind === "purchase" || doc.isOfficial || mode === "official";
+export function showsCompany(doc: Pick<InvoiceExportDoc, "kind" | "isOfficial" | "vatUnified">, mode: PrintMode): boolean {
+  return doc.kind === "purchase" || doc.isOfficial || doc.vatUnified === true || mode === "official";
 }
 /** The INV-2 name of showsCompany. */
 export const pdfShowsCompany = showsCompany;
@@ -49,7 +49,7 @@ export interface LayoutColumn {
 }
 
 export interface LayoutTotal {
-  key: "subtotal" | "discount" | "vat" | "extraCosts" | "grandTotal" | "paid" | "remaining";
+  key: "subtotal" | "discount" | "vat" | "net" | "extraCosts" | "grandTotal" | "paid" | "remaining";
   label: string;
   value: Extract<LayoutValue, { type: "number" }>;
   /** grand: the "Yekun" line (bold, top border); strong: bold amount only. */
@@ -199,11 +199,26 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
   const sum = (n: number) => number(n, "money", doc.currency);
   const totals: LayoutTotal[] = [{ key: "subtotal", label: tl.subtotal, value: sum(doc.totals.subtotal), emphasis: "normal" }];
   if (doc.totals.discount > 0) totals.push({ key: "discount", label: tl.discount, value: { ...sum(doc.totals.discount), text: `-${sum(doc.totals.discount).text}` }, emphasis: "normal", negative: true });
-  if (showCompany) totals.push({ key: "vat", label: tl.vat, value: sum(doc.totals.vat), emphasis: "normal" });
+  const unified = doc.vatUnified === true;
+  if (showCompany && !unified) totals.push({ key: "vat", label: tl.vat, value: sum(doc.totals.vat), emphasis: "normal" });
   if (doc.totals.extraCosts > 0) totals.push({ key: "extraCosts", label: tl.extraCosts, value: sum(doc.totals.extraCosts), emphasis: "normal" });
+  if (unified) {
+    // VAT-U3 (VAT_UNIFIED): the total without VAT, the VAT at the invoice's rate, then the total.
+    const rate = Number(doc.vatRate) || 0;
+    const vatLabel = rate > 0 && doc.totals.vat > 0 ? tl.vatRate.replace("{rate}", formatters.percent(rate).replace("%", "")) : tl.vat;
+    totals.push({ key: "net", label: tl.net, value: sum(doc.totals.grandTotal - doc.totals.vat), emphasis: "normal" });
+    totals.push({ key: "vat", label: vatLabel, value: sum(doc.totals.vat), emphasis: "normal" });
+  }
   totals.push({ key: "grandTotal", label: tl.grandTotal, value: sum(doc.totals.grandTotal), emphasis: "grand" });
   totals.push({ key: "paid", label: tl.paid, value: sum(doc.totals.paid), emphasis: "normal" });
   totals.push({ key: "remaining", label: tl.remaining, value: sum(doc.totals.remaining), emphasis: "strong" });
+
+  // VAT-U3: the reason for less VAT goes with the notes (one block in both files).
+  const reasonLine = unified && doc.vatReason ? labels.vatReason[doc.kind].replace("{reason}", doc.vatReason) : "";
+  const notesField = (): LayoutField | null => {
+    const parts = [doc.notes ?? "", reasonLine].filter((p) => p.trim());
+    return parts.length ? { key: "notes", label: labels.notes, value: text(parts.join("\n")) } : null;
+  };
 
   const payments = doc.payments.length
     ? {
@@ -226,7 +241,7 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
     totals,
     currency: doc.currency,
     payments,
-    notes: doc.notes ? { key: "notes", label: labels.notes, value: text(doc.notes) } : null,
+    notes: notesField(),
     pageLabel: labels.page,
     documentTitle: `${labels.title[doc.kind]} ${doc.docNo}`,
   };

@@ -69,6 +69,7 @@ import { ScopedDeliveryActDialog } from "@/components/deliveryAct/DeliveryActDia
 import { useDeliveryActEnabled } from "@/components/deliveryAct/DeliveryActFlag";
 import { exportXlsx, xlsxFileName, type XlsxColumn } from "@/lib/export/exportXlsx";
 import { docStatusLabelKey, paymentTypeLabelKey, warehouseStateLabelKey } from "@/lib/lists/documentLabels";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 
 type SalesStatusFilter = "all" | SalesDocumentStatus;
 
@@ -103,6 +104,8 @@ export default function SalesPage() {
   const [actSaleId, setActSaleId] = useState<string | null>(null);
   const [voiding, setVoiding] = useState(false);
   const invoicePrint = useInvoicePrintSystem();
+  // VAT-U3 (VAT_UNIFIED): no official column, no base / VAT split of the remaining debt; VAT is a default column.
+  const vatUnified = useVatUnifiedOn();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" in the row menu.
   const invoiceExport = useInvoiceExport();
   // DOC_DATE_CHANGE (DATE-1): admins change a posted invoice's date in place.
@@ -215,7 +218,7 @@ export default function SalesPage() {
     (sale: SaleRecord) =>
       computeInvoiceDebtBreakdown(
         {
-          isOfficial: sale.is_official,
+          isOfficial: !vatUnified && sale.is_official,
           subtotalAmount: sale.subtotal_amount,
           vatAmount: sale.vat_amount ?? sale.vat_total,
           grandTotal: sale.grand_total ?? sale.total_amount,
@@ -229,7 +232,7 @@ export default function SalesPage() {
         },
         vatAccountIds
       ),
-    [vatAccountIds]
+    [vatAccountIds, vatUnified]
   );
 
   // UI_STANDARD (UI-2): the list renders through DataGrid (ListGrid) instead of the table below.
@@ -280,14 +283,16 @@ export default function SalesPage() {
       // Salesperson: the issuer's name, else the stored seller name (as mapSaleToInvoicePrint).
       { key: "salesperson", labelKey: "listColumns.salesperson", defaultVisible: true, standard: true, thClassName: "min-w-[8rem]", cell: (s) => dash(s.issued_by_name || s.seller_name) },
       { key: "created_by", labelKey: "listColumns.createdBy", defaultVisible: true, standard: true, thClassName: "min-w-[8rem]", cell: (s) => dash(s.created_by_name) },
-      { key: "vat", labelKey: "sales.engine.fields.vat", defaultVisible: false, numeric: true, exportValue: (s) => Number(s.vat_amount ?? s.vat_total ?? 0), cell: (s) => formatSaleAmount(s.vat_amount ?? s.vat_total, t("common.currency")) },
+      { key: "vat", labelKey: "sales.engine.fields.vat", defaultVisible: vatUnified, numeric: true, exportValue: (s) => Number(s.vat_amount ?? s.vat_total ?? 0), cell: (s) => formatSaleAmount(s.vat_amount ?? s.vat_total, t("common.currency")) },
       { key: "due_date", labelKey: "sales.engine.fields.dueDate", defaultVisible: false, exportType: "date", exportValue: (s) => s.due_date, cell: (s) => (standard ? formatGridDate(s.due_date) : dash(s.due_date)) },
       { key: "payment_type", labelKey: "sales.engine.fields.paymentType", defaultVisible: false, cell: (s) => { const key = paymentTypeLabelKey(s.payment_type); return key ? t(key) : dash(s.payment_type); } },
       { key: "currency", labelKey: "sales.engine.fields.currency", defaultVisible: false, cell: (s) => dash(s.currency) },
-      { key: "official", labelKey: "sales.engine.fields.official", defaultVisible: false, cell: (s) => (s.is_official ? t("views.yes") : t("views.no")) },
+      ...(vatUnified
+        ? []
+        : [{ key: "official", labelKey: "sales.engine.fields.official", defaultVisible: false, cell: (s: SaleRecord) => (s.is_official ? t("views.yes") : t("views.no")) }]),
       { key: "note", labelKey: "sales.engine.fields.note", defaultVisible: false, tdClassName: "max-w-[16rem] truncate", cell: (s) => dash(s.note) },
     ],
-    [t, formatDateTime, debtOf, standard]
+    [t, formatDateTime, debtOf, standard, vatUnified]
   );
   const columns = useTableColumns(SALES_LIST_KEY, columnDefs);
 
@@ -576,7 +581,7 @@ export default function SalesPage() {
           totalAmount={Number(paymentSale.total_amount || 0)}
           paidAmount={Number(paymentSale.paid_amount || 0)}
           remainingAmount={getSaleRemaining(paymentSale)}
-          isOfficial={paymentSale.is_official === true}
+          isOfficial={!vatUnified && paymentSale.is_official === true}
           documentSubtotalAmount={Number(paymentSale.subtotal_amount ?? paymentSale.subtotal ?? 0)}
           documentVatAmount={Number(paymentSale.vat_amount ?? paymentSale.vat_total ?? 0)}
           documentDate={paymentSale.doc_date}
