@@ -307,8 +307,8 @@ export default function ProductionOrderDetailPage() {
   );
   const deliverPreflight = useMemo(() => {
     if (!order || order.type !== "Custom") return { ok: true as const };
-    return validateCustomDeliveryPreflight(order, deliverForm);
-  }, [deliverForm, order]);
+    return validateCustomDeliveryPreflight(order, deliverForm, t);
+  }, [deliverForm, order, t]);
   const finishedProductId = order?.finished_product_id;
   const finishedProduct = useMemo(
     () => (finishedProductId ? productsById.get(finishedProductId) || null : null),
@@ -316,8 +316,8 @@ export default function ProductionOrderDetailPage() {
   );
   const seriesDeliverPreflight = useMemo(() => {
     if (!order || order.type !== "Series") return { ok: true as const };
-    return validateSeriesDeliveryPreflight(order, finishedProduct?.sell_price);
-  }, [finishedProduct?.sell_price, order]);
+    return validateSeriesDeliveryPreflight(order, finishedProduct?.sell_price, t);
+  }, [finishedProduct?.sell_price, order, t]);
   const deliverReady =
     order?.type === "Custom" &&
     orderFlags.nextStatus === "Delivered" &&
@@ -361,7 +361,7 @@ export default function ProductionOrderDetailPage() {
       setSaving(false);
       if (!result.success) {
         if (snapshot) setOrder(snapshot);
-        const format = options?.formatError || formatProductionDbError;
+        const format = options?.formatError || ((raw?: string | null) => formatProductionDbError(raw, t));
         const message = format(result.error);
         setActionError(message);
         if (options?.toastOnError) showToastError(message);
@@ -375,7 +375,7 @@ export default function ProductionOrderDetailPage() {
         });
       }
     },
-    [applyOrder, showToastError]
+    [applyOrder, showToastError, t]
   );
 
   const handleSaveHeader = () =>
@@ -403,7 +403,7 @@ export default function ProductionOrderDetailPage() {
       formatError:
         status === "In-Progress"
           ? (raw) => raw?.trim() || t("production.materialIssueFailed")
-          : formatProductionDbError,
+          : (raw) => formatProductionDbError(raw, t),
     });
   };
 
@@ -644,7 +644,7 @@ export default function ProductionOrderDetailPage() {
       notes,
     });
     if (!headerSaved.success) {
-      setActionError(formatProductionDbError(headerSaved.error));
+      setActionError(formatProductionDbError(headerSaved.error, t));
       return;
     }
     if (headerSaved.data) applyOrder(headerSaved.data, { syncHeader: true });
@@ -665,11 +665,11 @@ export default function ProductionOrderDetailPage() {
         saveError &&
         !/production_contracts|schema cache|Could not find the '[^']+' column/i.test(saveError)
       ) {
-        setActionError(formatProductionDbError(saveError));
+        setActionError(formatProductionDbError(saveError, t));
       }
       return;
     }
-    setActionError(formatProductionDbError(actionErrorOf(result)));
+    setActionError(formatProductionDbError(actionErrorOf(result), t));
   };
 
   if (loading) {
@@ -698,7 +698,7 @@ export default function ProductionOrderDetailPage() {
       <DocumentPageHeader
         icon={<Factory className="h-6 w-6 text-app-accent" />}
         title={`${order.order_no} · ${order.project_name}`}
-        description={productionModelLabel(order.production_model)}
+        description={productionModelLabel(order.production_model, t)}
         backLink={{ href: "/production", label: t("production.boardTitle") }}
       />
 

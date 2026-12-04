@@ -1,6 +1,6 @@
 // I18N-1: user-visible text of the migrated modules (sales, purchases, finance/accounting, inventory/warehouse,
 // partners, products) goes through src/i18n. I18N-2 adds production, expenses, CRM, consignment, HR, imports,
-// polywood and core. The guard fails when NEW hardcoded Azerbaijani text appears in those folders; the
+// polywood and core; I18N-3 adds src/lib/actions, src/lib/products and src/lib/deliveryAct. The guard fails when NEW hardcoded Azerbaijani text appears in those folders; the
 // allowlist keeps the strings that are data, not UI text.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -46,6 +46,10 @@ const SCOPE = [
   "src/modules/imports",
   "src/modules/polywood",
   "src/modules/core",
+  // I18N-3
+  "src/lib/actions",
+  "src/lib/products",
+  "src/lib/deliveryAct",
 ];
 
 /** Dev-only UI labs: their sample rows are fixtures, not UI text. */
@@ -59,22 +63,11 @@ const FIXTURE_FILES = new Set([
   // Default contract / consignment terms: Azerbaijani document text saved with the document.
   "src/modules/production/lib/constants.ts",
   "src/modules/consignment/lib/types.ts",
-]);
-
-/**
- * Not migrated yet (I18N-3): shared production libraries whose messages feed src/lib/forms/rpcErrors.ts
- * patterns (the "Təhvil" pass-through, materials_pending, ...) or are imported by both client and server
- * code, so they need an error-code pass of their own. Listed here, so the guard skips them on purpose.
- */
-const PENDING_FILES = new Set([
-  "src/modules/production/lib/delivery.ts",
-  "src/modules/production/lib/models.ts",
-  "src/modules/production/lib/payloads.ts",
-  "src/modules/production/lib/contractInsert.ts",
-  "src/modules/production/lib/resolveProductId.ts",
-  "src/modules/production/lib/materialInsert.ts",
-  "src/modules/production/lib/expenseSupport.ts",
-  "src/modules/polywood/lib/categoryResolver.ts",
+  // The delivery act (Təhvil-təslim aktı) is an Azerbaijani legal document: its sentences are built with
+  // Azerbaijani case suffixes (yearSuffix, "-nin", "-yə"), and the act is printed in Azerbaijani whatever the
+  // user's language. The dialog's own text is in src/i18n.
+  "src/lib/deliveryAct/act.ts",
+  "src/lib/deliveryAct/docx.ts",
 ]);
 
 const UNITS = ["Ədəd", "Vərəq", "Şət"];
@@ -127,6 +120,24 @@ const ALLOW = {
   "src/modules/polywood/actions/polywood.ts": ["Polywood hissəsi silindi"],
   "src/modules/polywood/lib/import.ts": ["məhsul kodu", "məhsul adı", "kateqoriya adı", "alt kateqoriya adı", "alış qiyməti", "satış qiyməti", "tam vərəq uzunluğu (m)", "vərəq uzunluğu", "hissə uzunluqları", "tam vərəq", "Vərəq", "Ədəd", "ölçü vahidi"],
   "src/modules/core/manifest.ts": ["müştəri", "təchizatçı"],
+  // I18N-3. Fallback expense categories and the contractor fallback are stored names; "Layihə: " and
+  // "İş həcmi: " are folded into the saved contract text; CSV headers are the import template's columns.
+  "src/modules/production/lib/contractInsert.ts": ["Layihə: ", "İş həcmi: "],
+  "src/modules/production/lib/expenseSupport.ts": ["Nəqliyyat", "Çatdırılma", "Quraşdırma", "Alət / Material", "Digər", "Podratçı", "alət / material", "Podratçı: "],
+  "src/lib/actions/finance.ts": ["İcarə", "İnternet", "Təmir", "Maaş", "Digər"],
+  "src/lib/actions/initialSetup.ts": ["Ədəd"],
+  "src/lib/actions/productBom.ts": ["Ümumi", "Ədəd"],
+  "src/lib/actions/sendToWarehouse.ts": ["Ədəd"],
+  "src/lib/actions/serviceProducts.ts": ["Kəsim Xidməti", "Kənar Bantlama Xidməti", "Xidmət", "is_service.eq.true,category.eq.Services,category.eq.Xidmət"],
+  "src/lib/products/api.ts": ["Ümumi", "Ədəd", "Xidmət"],
+  "src/lib/products/bulkImport.ts": ["Məhsul kodu", "Məhsul adı", "Alış qiyməti (Şət/Ədəd)", "Alış qiyməti (Metr/m²)", "Satış qiyməti (Şət/Ədəd)", "Satış qiyməti (Metr/m²)", "Ölçü vahidi", "Ümumi", "Ədəd"],
+  "src/lib/products/bulkImportUnits.ts": ["ədəd", "şit", "şət", "vərəq", "Ədəd"],
+  "src/lib/products/categoryHint.ts": ["Ümumi"],
+  "src/lib/products/deleteProductService.ts": ["Satış sətri", "Alış sətri"],
+  "src/lib/products/modularRoles.ts": ["üz", "təkər", "tekər", "Ədəd"],
+  "src/lib/products/productOptionLabel.ts": ["Ədəd"],
+  "src/lib/products/productPriceUnits.ts": ["Ədəd"],
+  "src/lib/products/serviceCategory.ts": ["xidmət"],
 };
 
 const AZ = /[əƏıİöÖüÜğĞçÇşŞ]/;
@@ -197,7 +208,7 @@ const files = SCOPE.filter((dir) => existsSync(new URL(dir, ROOT))).flatMap((dir
 test("the migrated folders have no new hardcoded Azerbaijani UI text", () => {
   const problems = [];
   for (const file of files) {
-    if (FIXTURE_FILES.has(file) || PENDING_FILES.has(file)) continue;
+    if (FIXTURE_FILES.has(file)) continue;
     const allowed = new Set(ALLOW[file] ?? []);
     for (const hit of azStrings(file)) {
       if (!allowed.has(hit.text)) problems.push(`${file}:${hit.line} ${JSON.stringify(hit.text)}`);
@@ -213,16 +224,15 @@ test("the allowlist has no stale entries", () => {
     for (const s of strings) assert.ok(present.has(s), `${file}: ${JSON.stringify(s)} is no longer there; remove it from ALLOW`);
   }
   for (const file of FIXTURE_FILES) assert.ok(files.includes(file), `${file} is not in the scanned folders`);
-  // A pending file that has no Azerbaijani text left is done: remove it from PENDING_FILES.
-  for (const file of PENDING_FILES) assert.ok(azStrings(file).length > 0, `${file} has no hardcoded text left; remove it from PENDING_FILES`);
 });
 
 test("Azerbaijani text is unchanged: every moved string has its original az value; en and ru exist", () => {
   const originals = {
     ...JSON.parse(read("tests/fixtures/i18n1-az-originals.json")),
     ...JSON.parse(read("tests/fixtures/i18n2-az-originals.json")),
+    ...JSON.parse(read("tests/fixtures/i18n3-az-originals.json")),
   };
-  assert.ok(Object.keys(originals).length > 400);
+  assert.ok(Object.keys(originals).length > 600);
   for (const [key, az] of Object.entries(originals)) {
     assert.equal(translate(azMessages, key), az, `az ${key}`);
     for (const [lang, messages] of [["en", enMessages], ["ru", ruMessages]]) {
@@ -292,4 +302,43 @@ test("I18N-2: the server transfer library takes the request locale", () => {
   assert.match(lib, /locale\?: Locale/);
   assert.doesNotMatch(lib, /next\/headers|@\/i18n\/server/);
   assert.match(read("src/app/api/inventory/transfers/route.ts"), /locale: await serverLocale\(\)/);
+});
+
+test("I18N-3: mapRpcError keeps its Azerbaijani texts and takes the user's translator", () => {
+  const auth = read("src/lib/auth/serverActionAuth.ts");
+  assert.match(auth, /export function mapRpcError\(message: string, t: \(key: string\) => string = azT\)/);
+  const keys = [...auth.matchAll(/\[\[[^\]]+\], "([\w.]+)"\]/g)].map((m) => m[1]);
+  assert.deepEqual(
+    keys.map((key) => translate(azMessages, key)),
+    [
+      "İcazəniz yoxdur",
+      "Hesab balansı kifayət etmir",
+      "Hesab tapılmadı",
+      "İşçi tapılmadı",
+      "Seçilmiş komissiyalar etibarsızdır və ya artıq ödənilib",
+      "Net maaş məbləği sıfırdan böyük olmalıdır",
+      "Məbləğ düzgün deyil",
+      "Qiymət 1-5 ulduz arasında olmalıdır",
+    ]
+  );
+});
+
+test("I18N-3: delivery preflight messages follow the user's language and rpcErrors still maps them", async () => {
+  const { validateCustomDeliveryPreflight, formatDeliveryActionError } = await import("../src/modules/production/lib/delivery.ts");
+  const order = (extra) => ({ id: "o1", type: "Custom", customer_id: "c1", total_project_price: 100, materials: [{ issued: true }], ...extra });
+  const form = { totalProjectPrice: 100, advancePayment: 0, advanceAccountId: null };
+  // Without a translator: the old Azerbaijani text.
+  assert.deepEqual(validateCustomDeliveryPreflight(order({ customer_id: null }), form), { ok: false, error: "Təhvil üçün müştəri seçilməlidir" });
+  for (const messages of [azMessages, enMessages, ruMessages]) {
+    const t = (key, params) => translate(messages, key, params);
+    const noCustomer = validateCustomDeliveryPreflight(order({ customer_id: null }), form, t);
+    assert.equal(noCustomer.error, t("production.deliveryErrors.customerRequired"));
+    // A "Təhvil ..." message passes through rpcErrors unchanged, in every language.
+    assert.equal(formatDeliveryActionError(noCustomer.error, t), t("production.deliveryErrors.prefix", { message: noCustomer.error }));
+    const pending = validateCustomDeliveryPreflight(order({ materials: [{ issued: false }] }), form, t);
+    assert.equal(formatDeliveryActionError(pending.error, t), t("production.deliveryErrors.prefix", { message: t("rpcErrors.materialsPending") }));
+    // An already prefixed message (any language) is shown as it is.
+    const prefixed = translate(azMessages, "production.deliveryErrors.prefix", { message: "x" });
+    assert.equal(formatDeliveryActionError(prefixed, t), prefixed);
+  }
 });

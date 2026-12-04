@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
@@ -34,7 +35,7 @@ export async function getTaxPayrollConfigAction(): Promise<ActionResult<TaxPayro
     }
     return { success: true, data: config };
   } catch (err) {
-    return catchActionError(err, "Vergi ayarları yüklənmədi");
+    return catchActionError(err, (await serverT())("taxPayrollSettings.errors.notLoaded"));
   }
 }
 
@@ -77,6 +78,6 @@ export async function saveTaxPayrollConfigAction(
 
     return { success: true, data: config };
   } catch (err) {
-    return catchActionError(err, "Vergi ayarları yadda saxlanılmadı");
+    return catchActionError(err, (await serverT())("taxPayrollSettings.errors.notSaved"));
   }
 }

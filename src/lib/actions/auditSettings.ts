@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { requirePermissionAction } from "@/lib/auth/serverActionAuth";
@@ -45,7 +46,7 @@ export async function getAuditConfigAction(): Promise<ActionResult<AuditConfig>>
     if (error) return { success: false, error: error.message };
     return { success: true, data: parseAuditConfig(data?.value) };
   } catch (err) {
-    return catchActionError(err, "Audit ayarları yüklənmədi");
+    return catchActionError(err, (await serverT())("auditSettings.errors.notLoaded"));
   }
 }
 
@@ -68,7 +69,7 @@ export async function saveAuditConfigAction(
     await purgeExpiredAuditLogs(admin, config);
     return { success: true, data: config };
   } catch (err) {
-    return catchActionError(err, "Audit ayarları yadda saxlanılmadı");
+    return catchActionError(err, (await serverT())("auditSettings.errors.notSaved"));
   }
 }
 
@@ -88,6 +89,6 @@ export async function listAuditAlertsAction(
     if (error) return { success: false, error: error.message };
     return { success: true, data: (data ?? []) as AuditAlertRow[] };
   } catch (err) {
-    return catchActionError(err, "Audit xəbərdarlıqları yüklənmədi");
+    return catchActionError(err, (await serverT())("auditSettings.errors.alertsNotLoaded"));
   }
 }

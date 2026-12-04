@@ -555,7 +555,7 @@ export async function postInitialBalanceDocumentAction(
     if (journalError) {
       return {
         success: false,
-        error: (await serverT())("initialBalance.errors.journalFailed", { doc: header.document_number, message: mapRpcError(journalError.message) }),
+        error: (await serverT())("initialBalance.errors.journalFailed", { doc: header.document_number, message: mapRpcError(journalError.message, await serverT()) }),
       };
     }
 
@@ -655,7 +655,7 @@ export async function unpostInitialBalanceDocumentAction(
       p_actor: user.id,
     });
 
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const result = (data || {}) as { document_number?: string };
     return { success: true, data: { document_number: result.document_number || "" } };
   } catch (err) {

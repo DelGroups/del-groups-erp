@@ -178,7 +178,7 @@ async function selectProductionContractForOrder(
   admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
   orderId: string
 ): Promise<ProductionContract | null> {
-  const { data, error } = await selectProductionContractRow(admin, orderId);
+  const { data, error } = await selectProductionContractRow(admin, orderId, await serverT());
   if (error && !isProductionContractsTableError({ message: error })) return null;
   return data ? mapContract(data) : null;
 }
@@ -493,10 +493,10 @@ async function insertMaterialRow(
     notes: input.notes ?? null,
   });
   const safePayload = sanitizeMaterialPayload(item);
-  const { data: inserted, error: insertError } = await insertSanitizedMaterialRow(admin, item);
+  const { data: inserted, error: insertError } = await insertSanitizedMaterialRow(admin, item, await serverT());
 
   if (insertError || !inserted) {
-    return { error: formatProductionDbError(insertError || (await serverT())("production.errors.materialNotAdded")), material: null };
+    return { error: formatProductionDbError(insertError || (await serverT())("production.errors.materialNotAdded"), await serverT()), material: null };
   }
 
   const materialId = String(inserted.id);
@@ -1494,7 +1494,7 @@ export async function createProductionOrderAction(
         account_name: item.account_name,
         notes: expenseNotes,
         created_by: user.id,
-      });
+      }, await serverT());
       if (inserted.error) return failCreatedOrder(inserted.error);
     }
 
@@ -1942,7 +1942,8 @@ export async function updateProductionStatusAction(
         admin,
         id,
         deliverOptions?.advanceAccountId ?? order.advance_account_id ?? null,
-        order
+        order,
+        await serverT()
       );
       if (!delivery.ok) {
         return { success: false, error: delivery.error || (await serverT())("production.errors.deliverySyncFailed") };
@@ -1996,7 +1997,7 @@ export async function syncProductionDeliveryAction(
     const delivery = await completeProductionDelivery(admin, id, effectiveAccountId, {
       ...order,
       status: order.status === "Delivered" && !order.sale_id ? "Ready" : order.status,
-    });
+    }, await serverT());
     if (!delivery.ok) {
       return { success: false, error: delivery.error || (await serverT())("production.errors.deliverySyncFailed") };
     }
@@ -2031,7 +2032,7 @@ export async function addProductionMaterialAction(
       product_name: safeInput.product_name,
       product_code: safeInput.product_code,
       warehouse_id: safeInput.warehouse_id,
-    });
+    }, await serverT());
     if ("error" in resolved) {
       return { success: false, error: resolved.error };
     }
@@ -2122,7 +2123,7 @@ export async function addProductionMaterialAction(
         const debug = `Product ID: ${p.id} | Warehouse: ${safeInput.warehouse_id || "null"} | Qty: ${addQty}`;
         return {
           success: false,
-          error: `${formatProductionDbError(insertedMaterial.error || (await serverT())("production.errors.materialNotAdded"))} — ${debug}`,
+          error: `${formatProductionDbError(insertedMaterial.error || (await serverT())("production.errors.materialNotAdded"), await serverT())} — ${debug}`,
         };
       }
       material = insertedMaterial.material;
@@ -2418,7 +2419,7 @@ async function postFinanceSideExpense(
       account_name: input.accountName,
       notes,
       created_by_name: input.actorName,
-    });
+    }, await serverT());
     if (inserted.data) {
       return { ok: true, expenseId: inserted.data.id };
     }
@@ -2477,7 +2478,7 @@ async function postProductionExpenseCashTransaction(
   if (posted.error || !posted.data) {
     return {
       ok: false,
-      error: mapRpcError(posted.error?.message || (await serverT())("production.errors.cashOperationNotRecorded")),
+      error: mapRpcError(posted.error?.message || (await serverT())("production.errors.cashOperationNotRecorded"), await serverT()),
     };
   }
 
@@ -2564,7 +2565,7 @@ export async function addProductionExpenseAction(
       finance_expense_id: financeTransactionId,
       created_by: user.id,
       created_by_name: actorName(profile),
-    });
+    }, await serverT());
 
     if (inserted.error || !inserted.data) {
       if (financeTransactionId) {
@@ -2723,7 +2724,7 @@ export async function saveProductionContractAction(
     const written = await persistSanitizedContractRow(admin, {
       existingId: order.contract?.id || null,
       source: contractSource,
-    });
+    }, await serverT());
 
     const payload = buildContractPayloadFromOrder(order, orderId, {
       contractNo,
@@ -2759,7 +2760,7 @@ export async function saveProductionContractAction(
           ),
         };
       }
-      return { success: false, error: formatProductionDbError(written.error) };
+      return { success: false, error: formatProductionDbError(written.error, await serverT()) };
     }
 
     const persistedContract = await selectProductionContractForOrder(admin, orderId);
@@ -3182,7 +3183,7 @@ export async function createPurchaseRequestAction(
       product_name: input.product_name,
       product_code: input.product_code,
       warehouse_id: input.warehouse_id,
-    });
+    }, await serverT());
     if ("error" in resolved) {
       return { success: false, error: resolved.error };
     }

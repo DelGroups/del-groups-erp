@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { mapRpcError } from "@/lib/auth/serverActionAuth";
 import { isValidUuid } from "@/lib/auth/validate";
@@ -35,7 +36,7 @@ export async function scanProductNamesAction(): Promise<GuardActionResult<Produc
     await requireGuardAdmin();
     const db = await guardDb();
     const { data: runId, error } = await db.rpc("guard_scan", { p_scope: ["products"], p_trigger: "button" });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     if (typeof runId !== "string" || !isValidUuid(runId)) return { success: false, error: "Failed" };
 
     const [run, found] = await Promise.all([
@@ -48,7 +49,7 @@ export async function scanProductNamesAction(): Promise<GuardActionResult<Produc
         .order("first_seen_at", { ascending: false })
         .limit(NAME_FINDINGS_LIMIT),
     ]);
-    if (found.error) return { success: false, error: mapRpcError(found.error.message) };
+    if (found.error) return { success: false, error: mapRpcError(found.error.message, await serverT()) };
     const rows = Array.isArray(found.data) ? (found.data as Record<string, unknown>[]) : [];
     const runRow = (run.data ?? {}) as { status?: string; rule_errors?: Record<string, unknown> | null };
     return {
@@ -78,7 +79,7 @@ export async function markNotDuplicateAction(findingId: string, reason: string):
     if (!note) return { success: false, error: "accountingGuard.names.reasonRequired" };
     const db = await guardDb();
     const { error } = await db.rpc("guard_set_finding_status", { p_id: findingId, p_status: "false_positive", p_note: note });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: { id: findingId } };
   } catch (err) {
     return guardFail(err);

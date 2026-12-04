@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { catchActionError, type ActionResult } from "@/lib/supabase/actionResult";
@@ -45,6 +46,6 @@ export async function getModuleOverviewAction(): Promise<ActionResult<ModuleOver
     }));
     return { success: true, data: { tableExists: rows !== null, modules } };
   } catch (err) {
-    return catchActionError(err, "Modullar yüklənmədi") as ActionResult<ModuleOverview>;
+    return catchActionError(err, (await serverT())("modules.errors.notLoaded")) as ActionResult<ModuleOverview>;
   }
 }

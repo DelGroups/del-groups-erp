@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import {
   ActionAuthError,
@@ -45,7 +46,7 @@ export async function saveProductBomAction(
       }));
 
     if (payload.length === 0) {
-      return { success: false, error: "Komplekt üçün ən azı bir komponent tələb olunur" };
+      return { success: false, error: (await serverT())("products.bom.required") };
     }
 
     const { error: insertError } = await admin.from("product_bom").insert(payload);
@@ -56,7 +57,7 @@ export async function saveProductBomAction(
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return {
       success: false,
-      error: err instanceof Error ? err.message : "BOM saxlanmadı",
+      error: err instanceof Error ? err.message : (await serverT())("products.bomErrors.notSaved"),
     };
   }
 }
@@ -78,7 +79,7 @@ export async function fetchProductAvailableStockAction(
     return {
       success: false,
       stock: 0,
-      error: err instanceof Error ? err.message : "Stok yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("products.bomErrors.stockNotLoaded"),
     };
   }
 }
@@ -100,7 +101,7 @@ export async function fetchCompositeAvailableStockAction(
     return {
       success: false,
       stock: 0,
-      error: err instanceof Error ? err.message : "Komplekt stoku yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("products.bomErrors.kitStockNotLoaded"),
     };
   }
 }
@@ -147,7 +148,7 @@ export async function fetchProductStocksBatchAction(
     return {
       success: false,
       stocks: {},
-      error: err instanceof Error ? err.message : "Stok yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("products.bomErrors.stockNotLoaded"),
     };
   }
 }
@@ -185,7 +186,7 @@ export async function fetchCompositeBomIndexAction(): Promise<{
     return {
       success: false,
       index: [],
-      error: err instanceof Error ? err.message : "BOM indeksi yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("products.bomErrors.indexNotLoaded"),
     };
   }
 }
@@ -230,10 +231,10 @@ export async function resolveConfiguratorKitAction(
     await requirePermissionAction("can_create_invoice");
 
     if (!seatId || !baseId) {
-      return { success: false, error: "Oturacaq və ayaq seçilməlidir" };
+      return { success: false, error: (await serverT())("products.bomErrors.seatLegRequired") };
     }
     if (seatId === baseId) {
-      return { success: false, error: "Oturacaq və ayaq eyni məhsul ola bilməz" };
+      return { success: false, error: (await serverT())("products.bomErrors.seatLegSame") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -247,7 +248,7 @@ export async function resolveConfiguratorKitAction(
     if (seatError) return { success: false, error: seatError.message };
     if (baseError) return { success: false, error: baseError.message };
     if (!seat || !base) {
-      return { success: false, error: "Komponent məhsullar tapılmadı" };
+      return { success: false, error: (await serverT())("products.bomErrors.componentsNotFound") };
     }
 
     const { data: bomRows, error: bomError } = await admin
@@ -266,7 +267,7 @@ export async function resolveConfiguratorKitAction(
         .maybeSingle();
 
       if (productError) return { success: false, error: productError.message };
-      if (!product) return { success: false, error: "Komplekt məhsul tapılmadı" };
+      if (!product) return { success: false, error: (await serverT())("products.bomErrors.kitNotFound") };
 
       const { data: stockData, error: stockError } = await admin.rpc(
         "get_composite_available_stock",
@@ -288,7 +289,7 @@ export async function resolveConfiguratorKitAction(
     const name = `${seatName} ${baseName}`.trim();
     // products.code is NOT NULL: without a code the insert used to fail with a raw database error.
     const code = compositeProductCode(String(seat.code || ""), String(base.code || ""));
-    if (!code) return { success: false, error: "Komponent məhsulların kodu yoxdur" };
+    if (!code) return { success: false, error: (await serverT())("products.bomErrors.componentsNoCode") };
     const sellPrice =
       (Number(seat.sell_price) || 0) + (Number(base.sell_price) || 0);
     const buyPrice = (Number(seat.buy_price) || 0) + (Number(base.buy_price) || 0);
@@ -312,7 +313,7 @@ export async function resolveConfiguratorKitAction(
       .single();
 
     if (insertError || !newProduct) {
-      return { success: false, error: insertError?.message || "Komplekt yaradılmadı" };
+      return { success: false, error: insertError?.message || (await serverT())("products.bomErrors.kitNotCreated") };
     }
 
     const { error: bomInsertError } = await admin.from("product_bom").insert([
@@ -352,7 +353,7 @@ export async function resolveConfiguratorKitAction(
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Komplekt hazırlanmadı",
+      error: err instanceof Error ? err.message : (await serverT())("invoice.productSelector.kitResolveFailed"),
     };
   }
 }
@@ -387,7 +388,7 @@ export async function fetchProductBomAction(parentProductId: string) {
     return {
       success: false,
       rows: [],
-      error: err instanceof Error ? err.message : "BOM yüklənmədi",
+      error: err instanceof Error ? err.message : (await serverT())("products.bomErrors.notLoaded"),
     };
   }
 }

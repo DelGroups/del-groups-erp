@@ -97,7 +97,8 @@ test("a seat + base kit gets a code, or a clear refusal instead of a NOT NULL er
   assert.equal(compositeProductCode("", "B2"), "B2");
   assert.equal(compositeProductCode("  ", ""), "", "no code: the action refuses before the insert");
   const source = read("src/lib/actions/productBom.ts");
-  assert.match(source, /if \(!code\) return \{ success: false, error: "Komponent məhsulların kodu yoxdur" \}/);
+  // I18N-3: the refusal is products.bomErrors.componentsNoCode ("Komponent məhsulların kodu yoxdur" in az).
+  assert.match(source, /if \(!code\) return \{ success: false, error: \(await serverT\(\)\)\("products\.bomErrors\.componentsNoCode"\) \}/);
 });
 
 test("toJson sends what JSON.stringify would send", () => {

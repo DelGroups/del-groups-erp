@@ -11,6 +11,7 @@ import {
   type BulkImportStockMode,
 } from "@/lib/products/bulkImportUnits";
 import type { ProductInsert } from "@/types/database.types";
+import { clientT } from "@/i18n/client";
 
 /** Canonical column order — `Məhsul kodu` must remain index 0 for template + validation. */
 export const BULK_IMPORT_SKU_HEADER = "Məhsul kodu";
@@ -77,7 +78,7 @@ function normalizeHeader(value: string): string {
 
 function validateCsvHeaderRow(fields: string[] | undefined): string | null {
   if (!fields?.length) {
-    return "CSV başlıqları tapılmadı";
+    return clientT("products.bulkImportErrors.headersMissing");
   }
 
   const normalized = fields.map((field) => normalizeHeader(field));
@@ -85,13 +86,13 @@ function validateCsvHeaderRow(fields: string[] | undefined): string | null {
   const nameIndex = normalized.indexOf(normalizeHeader(BULK_IMPORT_NAME_HEADER));
 
   if (skuIndex === -1) {
-    return `CSV şablonunda «${BULK_IMPORT_SKU_HEADER}» sütunu tapılmadı`;
+    return clientT("products.bulkImportErrors.columnMissing", { column: BULK_IMPORT_SKU_HEADER });
   }
   if (skuIndex !== 0) {
-    return `«${BULK_IMPORT_SKU_HEADER}» ilk sütun olmalıdır`;
+    return clientT("products.bulkImportErrors.skuFirst", { column: BULK_IMPORT_SKU_HEADER });
   }
   if (nameIndex === -1) {
-    return `CSV şablonunda «${BULK_IMPORT_NAME_HEADER}» sütunu tapılmadı`;
+    return clientT("products.bulkImportErrors.columnMissing", { column: BULK_IMPORT_NAME_HEADER });
   }
 
   return null;
@@ -117,7 +118,7 @@ function parsePrice(value: string, label: string, errors: string[]): number | nu
   if (!value.trim()) return 0;
   const parsed = parseDecimal(value);
   if (!Number.isFinite(parsed) || parsed < 0) {
-    errors.push(`${label} düzgün rəqəm deyil`);
+    errors.push(clientT("products.bulkImportErrors.invalidNumber", { column: label }));
     return null;
   }
   return parsed;
@@ -131,7 +132,7 @@ function parseOptionalDimension(
   if (!value.trim()) return null;
   const parsed = parseDecimal(value);
   if (!Number.isFinite(parsed) || parsed <= 0) {
-    errors.push(`${label} düzgün rəqəm deyil`);
+    errors.push(clientT("products.bulkImportErrors.invalidNumber", { column: label }));
     return null;
   }
   return parsed;
@@ -191,10 +192,10 @@ export function validateBulkImportRow(
   const code = row.code.trim();
   const name = row.name.trim();
 
-  if (!code) errors.push(`${BULK_IMPORT_SKU_HEADER} tələb olunur`);
-  if (!name) errors.push(`${BULK_IMPORT_NAME_HEADER} tələb olunur`);
+  if (!code) errors.push(clientT("products.bulkImportErrors.required", { column: BULK_IMPORT_SKU_HEADER }));
+  if (!name) errors.push(clientT("products.bulkImportErrors.required", { column: BULK_IMPORT_NAME_HEADER }));
   if (code && seenCodes.has(code.toLowerCase())) {
-    errors.push("CSV-də təkrarlanan məhsul kodu");
+    errors.push(clientT("products.bulkImportErrors.duplicateCode"));
   }
   if (code) seenCodes.add(code.toLowerCase());
 
@@ -245,7 +246,7 @@ export function parseBulkImportCsv(text: string): BulkImportParseResult {
       rows: [],
       validCount: 0,
       invalidCount: 0,
-      parseError: parsed.errors[0]?.message || "CSV oxunmadı",
+      parseError: parsed.errors[0]?.message || clientT("products.bulkImportErrors.readFailed"),
     };
   }
 

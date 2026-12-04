@@ -1,5 +1,10 @@
 import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import type { ProductInsert } from "@/types/database.types";
+import { azMessages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+const azT: Translate = (key, params) => translate(azMessages, key, params);
 
 type SupabaseAdmin = Awaited<ReturnType<typeof createSupabaseAdminClient>>;
 
@@ -90,7 +95,8 @@ function filterRowsToInsert(payloads: ProductInsert[], existingCodes: Set<string
  */
 async function insertNewProductsByCode(
   admin: SupabaseAdmin,
-  payloads: ProductInsert[]
+  payloads: ProductInsert[],
+  t: Translate
 ): Promise<{ data: { id: string; code: string | null }[] | null; error: { message: string } | null }> {
   const codes = [
     ...new Set(
@@ -106,7 +112,7 @@ async function insertNewProductsByCode(
   try {
     existingCodes = await loadExistingProductCodes(admin, codes);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Mövcud SKU-lar oxunmadı";
+    const message = error instanceof Error ? error.message : t("products.bulkUpsert.existingSkusNotRead");
     return { data: null, error: { message } };
   }
 
@@ -131,14 +137,15 @@ export interface BulkUpsertResult {
 
 export async function upsertProductsWithSchemaFallback(
   admin: SupabaseAdmin,
-  rows: ProductInsert[]
+  rows: ProductInsert[],
+  t: Translate = azT
 ): Promise<BulkUpsertResult> {
   let payloads = rows;
   const schemaWarnings: string[] = [];
   const stripped = new Set<OptionalProductColumn>();
 
   for (let attempt = 0; attempt <= OPTIONAL_PRODUCT_COLUMNS.length; attempt += 1) {
-    const { data, error } = await insertNewProductsByCode(admin, payloads);
+    const { data, error } = await insertNewProductsByCode(admin, payloads, t);
 
     if (!error) {
       return { data, error: null, schemaWarnings };
@@ -148,7 +155,7 @@ export async function upsertProductsWithSchemaFallback(
     if (missing && !stripped.has(missing)) {
       stripped.add(missing);
       schemaWarnings.push(
-        `«${missing}» sütunu bazada tapılmadı; import uyğunlaşdırıldı (migrasiyaları tətbiq edin).`
+        t("products.bulkUpsert.missingColumn", { column: missing })
       );
       payloads = payloads.map((row) => omitColumnFromRow(row, missing));
       continue;
@@ -156,9 +163,9 @@ export async function upsertProductsWithSchemaFallback(
 
     if (isOnConflictConstraintError(error.message)) {
       schemaWarnings.push(
-        "SKU upsert bazada dəstəklənmir; yalnız yeni məhsul kodları əlavə edildi."
+        t("products.bulkUpsert.upsertUnsupported")
       );
-      const retry = await insertNewProductsByCode(admin, payloads);
+      const retry = await insertNewProductsByCode(admin, payloads, t);
       if (!retry.error) {
         return { data: retry.data, error: null, schemaWarnings };
       }
@@ -169,7 +176,7 @@ export async function upsertProductsWithSchemaFallback(
 
   return {
     data: null,
-    error: { message: "Məhsul yükləməsi uğursuz oldu" },
+    error: { message: t("products.bulkUpsert.failed") },
     schemaWarnings,
   };
 }

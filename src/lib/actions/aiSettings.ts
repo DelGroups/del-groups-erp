@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { requirePermissionAction } from "@/lib/auth/serverActionAuth";
@@ -24,7 +25,7 @@ export async function getN8nAiConfigAction(): Promise<ActionResult<N8nAiPublicCo
     if (error) return { success: false, error: error.message };
     return { success: true, data: toPublicN8nConfig(parseN8nAiConfig(data?.value)) };
   } catch (err) {
-    return catchActionError(err, "AI inteqrasiya ayarları yüklənmədi");
+    return catchActionError(err, (await serverT())("aiSettings.errors.notLoaded"));
   }
 }
 
@@ -63,6 +64,6 @@ export async function saveN8nAiConfigAction(input: {
     if (error) return { success: false, error: error.message };
     return { success: true, data: toPublicN8nConfig(config) };
   } catch (err) {
-    return catchActionError(err, "AI inteqrasiya ayarları yadda saxlanılmadı");
+    return catchActionError(err, (await serverT())("aiSettings.errors.notSaved"));
   }
 }

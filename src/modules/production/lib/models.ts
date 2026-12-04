@@ -1,4 +1,5 @@
 import type { CustomWorkflow, ProductionOrderType } from "./types";
+import { azProductionT, type ProductionT } from "./productionT";
 
 export const PRODUCTION_MODELS = [
   "series",
@@ -10,27 +11,28 @@ export type ProductionModel = (typeof PRODUCTION_MODELS)[number];
 
 export const PRODUCTION_MODEL_DEFAULT: ProductionModel = "in_house_custom";
 
-export const PRODUCTION_MODEL_LABELS: Record<ProductionModel, string> = {
-  series: "Seri İstehsal",
-  in_house_custom: "Daxili Xüsusi Sifariş",
-  subcontractor_custom: "Podratçı Sifarişi",
+/** i18n keys of the model names. */
+export const PRODUCTION_MODEL_LABEL_KEYS: Record<ProductionModel, string> = {
+  series: "production.models.series",
+  in_house_custom: "production.models.inHouseCustom",
+  subcontractor_custom: "production.models.subcontractorCustom",
 };
 
 export const PRODUCTION_CREATION_TYPES = [
   {
     value: "bom_series",
     model: "series" as ProductionModel,
-    label: "Seriya İstehsalı (BOM / Resept ilə)",
+    labelKey: "production.models.creationBomSeries",
   },
   {
     value: "internal_custom",
     model: "in_house_custom" as ProductionModel,
-    label: "Daxili Fərdi İstehsalat (Usta və Personal)",
+    labelKey: "production.models.creationInternalCustom",
   },
   {
     value: "contractor_outsource",
     model: "subcontractor_custom" as ProductionModel,
-    label: "Xarici Podratçı / Outsource",
+    labelKey: "production.models.creationContractor",
   },
 ] as const;
 
@@ -94,6 +96,6 @@ export function legacyFromProductionModel(model: ProductionModel): {
   }
 }
 
-export function productionModelLabel(model: ProductionModel): string {
-  return PRODUCTION_MODEL_LABELS[model];
+export function productionModelLabel(model: ProductionModel, t: ProductionT = azProductionT): string {
+  return t(PRODUCTION_MODEL_LABEL_KEYS[model]);
 }

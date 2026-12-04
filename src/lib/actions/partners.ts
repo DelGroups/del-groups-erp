@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import {
   ActionAuthError,
@@ -48,7 +49,7 @@ async function syncCustomerRecord(
     .insert([{ ...payload, balance: 0 }])
     .select("id")
     .single();
-  if (error || !data) throw new Error(error?.message || "Müştəri yaradılmadı");
+  if (error || !data) throw new Error(error?.message || (await serverT())("customers.quickAdd.createFailed"));
   return data.id as string;
 }
 
@@ -80,7 +81,7 @@ async function syncSupplierRecord(
     .insert([{ ...payload, balance: 0 }])
     .select("id")
     .single();
-  if (error || !data) throw new Error(error?.message || "Təchizatçı yaradılmadı");
+  if (error || !data) throw new Error(error?.message || (await serverT())("purchases.quickSupplier.createFailed"));
   return data.id as string;
 }
 
@@ -116,9 +117,9 @@ export async function createPartnerAction(
 ): Promise<PartnerActionResult<{ id: string }>> {
   try {
     await requirePermissionAction("can_manage_customers");
-    if (!trim(input.name)) return { success: false, error: "Ad məcburidir" };
+    if (!trim(input.name)) return { success: false, error: (await serverT())("partners.nameRequired") };
     if (!input.is_customer && !input.is_supplier) {
-      return { success: false, error: "Ən azı bir rol seçilməlidir" };
+      return { success: false, error: (await serverT())("partners.roleRequired") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -131,11 +132,11 @@ export async function createPartnerAction(
       .select("id")
       .single();
 
-    if (error || !data) return { success: false, error: error?.message || "Tərəfdaş yaradılmadı" };
+    if (error || !data) return { success: false, error: error?.message || (await serverT())("partners.errors.createFailed") };
     return { success: true, data: { id: data.id as string } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Xəta baş verdi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("partners.errors.generic") };
   }
 }
 
@@ -145,9 +146,9 @@ export async function updatePartnerAction(
 ): Promise<PartnerActionResult> {
   try {
     await requirePermissionAction("can_manage_customers");
-    if (!trim(input.name)) return { success: false, error: "Ad məcburidir" };
+    if (!trim(input.name)) return { success: false, error: (await serverT())("partners.nameRequired") };
     if (!input.is_customer && !input.is_supplier) {
-      return { success: false, error: "Ən azı bir rol seçilməlidir" };
+      return { success: false, error: (await serverT())("partners.roleRequired") };
     }
 
     const admin = await createSupabaseAdminClient();
@@ -158,7 +159,7 @@ export async function updatePartnerAction(
       .eq("is_deleted", false)
       .maybeSingle();
 
-    if (fetchError || !existing) return { success: false, error: "Tərəfdaş tapılmadı" };
+    if (fetchError || !existing) return { success: false, error: (await serverT())("partners.errors.notFound") };
 
     const customerId = await syncCustomerRecord(
       admin,
@@ -180,7 +181,7 @@ export async function updatePartnerAction(
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Xəta baş verdi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("partners.errors.generic") };
   }
 }
 
@@ -203,7 +204,7 @@ export async function deletePartnerAction(partnerId: string): Promise<PartnerAct
     if ((salesCount ?? 0) > 0 || (purchasesCount ?? 0) > 0) {
       return {
         success: false,
-        error: "Maliyyə sənədi olan tərəfdaş silinə bilməz. Əvvəlcə birləşdirmə edin.",
+        error: (await serverT())("partners.errors.hasDocuments"),
       };
     }
 
@@ -216,7 +217,7 @@ export async function deletePartnerAction(partnerId: string): Promise<PartnerAct
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Xəta baş verdi" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("partners.errors.generic") };
   }
 }
 
@@ -249,6 +250,6 @@ export async function mergePartnersAction(
     };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Birləşdirmə uğursuz oldu" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("partners.errors.mergeFailed") };
   }
 }

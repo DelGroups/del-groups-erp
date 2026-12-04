@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { ActionAuthError, mapRpcError, requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
 import { isValidUuid } from "@/lib/auth/validate";
@@ -35,7 +36,7 @@ export async function fetchStockIntegrityAction(): Promise<StockIntegrityResult<
     await requireAdmin();
     const client = (await createSupabaseAdminClient()) as unknown as RpcClient;
     const { data, error } = await client.rpc("stock_integrity_report");
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const rows = ((data as Record<string, unknown>[]) || []).filter((row) => isStockIssueKind(row.issue));
     return {
       success: true,
@@ -74,7 +75,7 @@ export async function fixStockIntegrityAction(
       p_product_ids: productIds,
       p_actor: user.id,
     });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: { fixed: Number((data as { fixed?: number } | null)?.fixed) || 0 } };
   } catch (err) {
     return fail(err);

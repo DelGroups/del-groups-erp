@@ -34,6 +34,7 @@ export async function importPolywoodStockAction(
     await requirePermissionAction("can_manage_products", { module: "polywood" });
     const admin = await createSupabaseAdminClient();
     const warehouse = await ensurePolywoodWarehouseAdmin();
+    const t = await serverT();
 
     let imported = 0;
     let skipped = 0;
@@ -46,8 +47,8 @@ export async function importPolywoodStockAction(
 
       const code = row.code.trim() || `PW-${Date.now().toString(36).slice(-5)}`;
       const fullSheetLengthM = row.fullSheetLengthM || DEFAULT_FULL_SHEET_LENGTH_M;
-      const category = await resolveOrCreateCategory(admin, row.category || "Polywood");
-      const subCategory = await resolveOrCreateSubCategory(admin, category.id, row.subCategory);
+      const category = await resolveOrCreateCategory(admin, row.category || "Polywood", t);
+      const subCategory = await resolveOrCreateSubCategory(admin, category.id, row.subCategory, t);
 
       let productId: string | null = null;
 

@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
@@ -112,7 +113,7 @@ export async function createOwnerOperationAction(input: CreateOwnerOperationInpu
         idempotency_key: clampString(input.idempotencyKey, 100) || null,
       },
     });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const res = (data ?? {}) as { id?: string; doc_no?: string };
     if (!res.id) return { success: false, error: "ownerFunds.errors.failed" };
     return { success: true, data: { id: res.id, docNo: String(res.doc_no ?? "") } };
@@ -129,7 +130,7 @@ export async function cancelOwnerOperationAction(id: string, reason: string): Pr
     if (why.length < 3) return { success: false, error: "ownerFunds.errors.reasonRequired" };
     const client = await db();
     const { error } = await client.rpc("cancel_owner_transaction", { p_id: id, p_reason: why });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true, data: true };
   } catch (err) {
     return fail(err, "ownerFunds.errors.failed");
@@ -146,7 +147,7 @@ export async function fetchOwnerFundsAction(): Promise<OwnerFundsResult<{ operat
       .order("doc_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(3000);
-    if (ops.error) return { success: false, error: mapRpcError(ops.error.message) };
+    if (ops.error) return { success: false, error: mapRpcError(ops.error.message, await serverT()) };
     const rows = (ops.data ?? []) as unknown as Record<string, unknown>[];
     const ids = [...new Set(rows.flatMap((r) => [r.created_by, r.cancelled_by]).filter((v): v is string => typeof v === "string"))];
     const who = ids.length ? await fetchProfileDisplayNames((await createSupabaseAdminClient()) as unknown as ProfileNamesClient, ids) : new Map<string, string>();
@@ -177,7 +178,7 @@ export async function fetchOwnerFundsAction(): Promise<OwnerFundsResult<{ operat
       ];
     });
     const bal = await client.rpc("owner_fund_balances");
-    if (bal.error) return { success: false, error: mapRpcError(bal.error.message) };
+    if (bal.error) return { success: false, error: mapRpcError(bal.error.message, await serverT()) };
     const balances: OwnerBalance[] = ((bal.data ?? []) as Record<string, unknown>[]).map((b) => ({
       ownerId: String(b.owner_id),
       ownerName: String(b.owner_name ?? "—"),
@@ -282,7 +283,7 @@ export async function createFounderOperationAction(input: CreateFounderOperation
         lines,
       },
     });
-    if (error) return { success: false, error: mapRpcError(error.message) };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const res = (data ?? {}) as { id?: string; doc_no?: string };
     if (!res.id) return { success: false, error: "ownerFunds.errors.failed" };
     return { success: true, data: { id: res.id, docNo: String(res.doc_no ?? "") } };
@@ -303,10 +304,10 @@ export async function fetchFounderFundsAction(): Promise<
       .order("doc_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(3000);
-    if (ops.error) return { success: false, error: mapRpcError(ops.error.message) };
+    if (ops.error) return { success: false, error: mapRpcError(ops.error.message, await serverT()) };
     const [codesRes, balRes, admin] = await Promise.all([client.rpc("owner_transaction_codes"), client.rpc("founder_balances"), createSupabaseAdminClient()]);
-    if (codesRes.error) return { success: false, error: mapRpcError(codesRes.error.message) };
-    if (balRes.error) return { success: false, error: mapRpcError(balRes.error.message) };
+    if (codesRes.error) return { success: false, error: mapRpcError(codesRes.error.message, await serverT()) };
+    if (balRes.error) return { success: false, error: mapRpcError(balRes.error.message, await serverT()) };
     const codes = new Map(((codesRes.data ?? []) as Record<string, unknown>[]).map((c) => [String(c.id), c]));
     const rows = (ops.data ?? []) as unknown as Record<string, unknown>[];
     const ids = [...new Set(rows.flatMap((r) => [r.created_by, r.cancelled_by]).filter((v): v is string => typeof v === "string"))];

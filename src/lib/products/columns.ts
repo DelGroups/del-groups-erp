@@ -1,27 +1,28 @@
 import type { ProductColumnKey } from "@/types/database.types";
 import { PRODUCT_SLUG } from "@/lib/brand";
+import { azMessages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
 import { defaultColumnPrefs, mergeColumnPrefs, type ListColumnDef } from "@/lib/lists/columns";
 
 export type { ProductColumnKey };
 
-/** The shared column model (prompt 24c) with the products page's own literal labels. */
-export interface ProductColumnDef extends Omit<ListColumnDef, "key" | "labelKey"> {
+/** The shared column model (prompt 24c); labels are products.columnLabels.<key>. */
+export interface ProductColumnDef extends Omit<ListColumnDef, "key"> {
   key: ProductColumnKey;
-  label: string;
 }
 
 export const PRODUCT_COLUMNS: ProductColumnDef[] = [
-  { key: "name", label: "Məhsul adı", defaultVisible: true },
-  { key: "code", label: "Məhsul kodu", defaultVisible: true },
-  { key: "category", label: "Kateqoriya", defaultVisible: true },
-  { key: "subcategory", label: "Alt kateqoriya", defaultVisible: true },
-  { key: "buy_price", label: "Alış qiyməti", defaultVisible: true },
-  { key: "sell_price", label: "Satış qiyməti", defaultVisible: true },
-  { key: "barcode", label: "Barkod", defaultVisible: true },
-  { key: "brand", label: "Brend", defaultVisible: true },
-  { key: "country", label: "Ölkə", defaultVisible: true },
-  { key: "unit", label: "Ölçü vahidi", defaultVisible: true },
-  { key: "extra_info", label: "Əlavə məlumat", defaultVisible: false },
+  { key: "name", labelKey: "products.columnLabels.name", defaultVisible: true },
+  { key: "code", labelKey: "products.columnLabels.code", defaultVisible: true },
+  { key: "category", labelKey: "products.columnLabels.category", defaultVisible: true },
+  { key: "subcategory", labelKey: "products.columnLabels.subcategory", defaultVisible: true },
+  { key: "buy_price", labelKey: "products.columnLabels.buy_price", defaultVisible: true },
+  { key: "sell_price", labelKey: "products.columnLabels.sell_price", defaultVisible: true },
+  { key: "barcode", labelKey: "products.columnLabels.barcode", defaultVisible: true },
+  { key: "brand", labelKey: "products.columnLabels.brand", defaultVisible: true },
+  { key: "country", labelKey: "products.columnLabels.country", defaultVisible: true },
+  { key: "unit", labelKey: "products.columnLabels.unit", defaultVisible: true },
+  { key: "extra_info", labelKey: "products.columnLabels.extra_info", defaultVisible: false },
 ];
 
 export const COLUMN_VISIBILITY_STORAGE_KEY = `${PRODUCT_SLUG}-products-columns`;
@@ -65,6 +66,11 @@ export function saveColumnVisibility(visibility: Record<ProductColumnKey, boolea
   }
 }
 
-export function getColumnLabel(key: ProductColumnKey): string {
-  return PRODUCT_COLUMNS.find((c) => c.key === key)?.label ?? key;
+/** The column's label; Azerbaijani unless the caller passes its t(). */
+export function getColumnLabel(
+  key: ProductColumnKey,
+  t: (key: string) => string = (k) => translate(azMessages, k)
+): string {
+  const column = PRODUCT_COLUMNS.find((c) => c.key === key);
+  return column ? t(column.labelKey) : key;
 }

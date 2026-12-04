@@ -6,6 +6,8 @@ import { assertModulesEnabled } from "@/lib/modules/server";
 import { moduleForPermission } from "@/modules/enabled";
 import type { ModuleId } from "@/modules/types";
 import { serverT } from "@/i18n/server";
+import { azMessages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
 import { ACTION_AUTH_MESSAGE_KEYS, type ActionAuthCode } from "@/lib/auth/actionAuthCodes";
 
 export type { ActionAuthCode } from "@/lib/auth/actionAuthCodes";
@@ -62,16 +64,27 @@ export async function requirePermissionAction(
   return { user, profile };
 }
 
-export function mapRpcError(message: string): string {
-  if (message.includes("forbidden")) return "İcazəniz yoxdur";
-  if (message.includes("insufficient_balance")) return "Hesab balansı kifayət etmir";
-  if (message.includes("account_not_found")) return "Hesab tapılmadı";
-  if (message.includes("employee_not_found")) return "İşçi tapılmadı";
-  if (message.includes("invalid_commission_ids")) return "Seçilmiş komissiyalar etibarsızdır və ya artıq ödənilib";
-  if (message.includes("net_amount_zero")) return "Net maaş məbləği sıfırdan böyük olmalıdır";
-  if (message.includes("invalid_amount")) return "Məbləğ düzgün deyil";
-  if (message.includes("invalid_quality_score") || message.includes("invalid_delivery_score")) {
-    return "Qiymət 1-5 ulduz arasında olmalıdır";
+/** RPC error codes and the i18n key of their text; the az texts are the old literals. */
+const RPC_ERROR_KEYS: ReadonlyArray<[codes: string[], key: string]> = [
+  [["forbidden"], "auth.actionErrors.forbidden"],
+  [["insufficient_balance"], "rpcErrors.insufficientBalance"],
+  [["account_not_found"], "vatSettlement.errors.vat_account_not_found"],
+  [["employee_not_found"], "hr.errors.employeeNotFound"],
+  [["invalid_commission_ids"], "rpcErrors.invalidCommissionIds"],
+  [["net_amount_zero"], "rpcErrors.netAmountZero"],
+  [["invalid_amount"], "payments.amountRequired"],
+  [["invalid_quality_score", "invalid_delivery_score"], "purchases.ratingErrors.scoreRange"],
+];
+
+const azT = (key: string) => translate(azMessages, key);
+
+/**
+ * Maps an RPC error code to its text. Pass `await serverT()` from a server action for the user's
+ * language; without `t` the text is Azerbaijani (sync helpers keep the old behaviour).
+ */
+export function mapRpcError(message: string, t: (key: string) => string = azT): string {
+  for (const [codes, key] of RPC_ERROR_KEYS) {
+    if (codes.some((code) => message.includes(code))) return t(key);
   }
   return message;
 }

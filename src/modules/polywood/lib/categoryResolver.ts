@@ -1,4 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { azMessages } from "@/i18n/messages";
+import { translate } from "@/i18n/translate";
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+const azT: Translate = (key, params) => translate(azMessages, key, params);
 
 function slugifyName(name: string): string {
   const slug = name
@@ -50,7 +55,8 @@ async function uniqueSubCategorySlug(
 
 export async function resolveOrCreateCategory(
   admin: SupabaseClient,
-  rawName: string
+  rawName: string,
+  t: Translate = azT
 ): Promise<{ id: string; name: string }> {
   const name = rawName.trim() || "Polywood";
   const slug = slugifyName(name);
@@ -83,7 +89,7 @@ export async function resolveOrCreateCategory(
     .single();
 
   if (error || !created) {
-    throw new Error(error?.message || `Kateqoriya yaradılmadı: ${name}`);
+    throw new Error(error?.message || t("polywood.errors.categoryNotCreated", { name }));
   }
 
   return { id: created.id as string, name: created.name as string };
@@ -92,7 +98,8 @@ export async function resolveOrCreateCategory(
 export async function resolveOrCreateSubCategory(
   admin: SupabaseClient,
   categoryId: string,
-  rawName: string
+  rawName: string,
+  t: Translate = azT
 ): Promise<{ id: string; name: string } | null> {
   const name = rawName.trim();
   if (!name) return null;
@@ -123,7 +130,7 @@ export async function resolveOrCreateSubCategory(
     .single();
 
   if (error || !created) {
-    throw new Error(error?.message || `Alt kateqoriya yaradılmadı: ${name}`);
+    throw new Error(error?.message || t("polywood.errors.subCategoryNotCreated", { name }));
   }
 
   return { id: created.id as string, name: created.name as string };

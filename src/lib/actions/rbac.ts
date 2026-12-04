@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
@@ -91,7 +92,7 @@ export async function updateUserPermissionOverridesAction(input: {
         .maybeSingle();
       error = adminResult.error;
       if (!error && !adminResult.data) {
-        return { success: false, error: "İstifadəçi tapılmadı" };
+        return { success: false, error: (await serverT())("users.errors.userNotFound") };
       }
     }
 

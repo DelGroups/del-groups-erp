@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import {
   ActionAuthError,
@@ -37,6 +38,6 @@ export async function createPartnerPaymentAction(
     };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
-    return { success: false, error: err instanceof Error ? err.message : "Ödəniş qeydə alınmadı" };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("modals.payment.paymentFailed") };
   }
 }

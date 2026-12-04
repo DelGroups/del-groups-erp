@@ -12,6 +12,29 @@ const FORBIDDEN_TEXTS = new Set(
   [azMessages, enMessages, ruMessages].map((messages) => translate(messages, ACTION_AUTH_MESSAGE_KEYS.forbidden))
 );
 
+/** A message key's text in az, en and ru. */
+function textsOf(...keys: string[]): Set<string> {
+  return new Set(
+    keys.flatMap((key) => [azMessages, enMessages, ruMessages].map((messages) => translate(messages, key)))
+  );
+}
+
+/**
+ * Production delivery preflight messages (src/modules/production/lib/delivery.ts) are written in the user's
+ * language; the rules below matched their Azerbaijani text, so they also match the en/ru text by key.
+ */
+const DELIVERY_MATERIALS_PENDING = textsOf("production.deliveryErrors.materialsPending");
+const DELIVERY_FINISHED_NOT_POSTED = textsOf("production.deliveryErrors.finishedGoodsNotPosted");
+const DELIVERY_ADVANCE_ACCOUNT = textsOf("production.deliveryErrors.advanceAccountRequired");
+const DELIVERY_PRICE = textsOf("production.orderModal.priceRequired", "production.deliveryErrors.seriesSalePriceZero");
+/** Delivery messages whose Azerbaijani text starts with "Təhvil" are shown as they are, in every language. */
+const DELIVERY_PASS_THROUGH = textsOf(
+  "production.deliveryErrors.customerRequired",
+  "production.deliveryErrors.rpcError",
+  "production.deliveryErrors.rpcFailed",
+  "production.deliveryErrors.noSaleId"
+);
+
 type RpcErrorRule = {
   match: (raw: string) => boolean;
   key: string;
@@ -23,14 +46,14 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
     match: (raw) =>
       /materials_pending|material sətirləri verilməlidir|Bütün material|Bütün BOM materialları|Bütün xammal/i.test(
         raw
-      ),
+      ) || DELIVERY_MATERIALS_PENDING.has(raw),
     key: "rpcErrors.materialsPending",
   },
   {
     match: (raw) =>
       /insufficient_finished_stock|Hazır məhsul stok|finished_goods_not_posted|Hazır məhsul anbara yazılmayıb/i.test(
         raw
-      ),
+      ) || DELIVERY_FINISHED_NOT_POSTED.has(raw),
     key: "rpcErrors.insufficientFinishedStock",
   },
   {
@@ -50,11 +73,11 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
     key: "rpcErrors.orderNotReady",
   },
   {
-    match: (raw) => /advance_account_required|Avans ödənişi üçün kassa/i.test(raw),
+    match: (raw) => /advance_account_required|Avans ödənişi üçün kassa/i.test(raw) || DELIVERY_ADVANCE_ACCOUNT.has(raw),
     key: "rpcErrors.advanceAccountRequired",
   },
   {
-    match: (raw) => /invalid_total_price|Layihə qiyməti|Satış qiyməti sıfırdan/i.test(raw),
+    match: (raw) => /invalid_total_price|Layihə qiyməti|Satış qiyməti sıfırdan/i.test(raw) || DELIVERY_PRICE.has(raw),
     key: "rpcErrors.invalidTotalPrice",
   },
   {
@@ -93,7 +116,7 @@ export function formatRpcError(rawError: string | null | undefined, t: TFunction
   if (!raw) return t("common.error");
   const { text } = splitRpcErrorCode(raw);
 
-  if (text.startsWith("Təhvil")) {
+  if (text.startsWith("Təhvil") || DELIVERY_PASS_THROUGH.has(text)) {
     return text;
   }
 

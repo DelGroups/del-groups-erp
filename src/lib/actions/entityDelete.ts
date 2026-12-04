@@ -1,4 +1,5 @@
 "use server";
+import { serverT } from "@/i18n/server";
 
 import { requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
@@ -28,7 +29,7 @@ export async function deletePurchaseAction(purchaseId: string): Promise<DeleteAc
 }
 
 export async function deleteCustomerAction(customerId: string): Promise<DeleteActionResult> {
-  if (!customerId?.trim()) return { success: false, error: "Müştəri tapılmadı" };
+  if (!customerId?.trim()) return { success: false, error: (await serverT())("entityDelete.errors.customerNotFound") };
 
   const client = await createSupabaseServerClient();
   const { data: customer } = await client
@@ -37,9 +38,9 @@ export async function deleteCustomerAction(customerId: string): Promise<DeleteAc
     .eq("id", customerId)
     .single();
 
-  if (!customer) return { success: false, error: "Müştəri tapılmadı" };
+  if (!customer) return { success: false, error: (await serverT())("entityDelete.errors.customerNotFound") };
   if (Number(customer.balance) > 0.001) {
-    return { success: false, error: "Açıq borcu olan müştəri silinə bilməz" };
+    return { success: false, error: (await serverT())("entityDelete.errors.customerHasDebt") };
   }
 
   const { count } = await client
@@ -48,7 +49,7 @@ export async function deleteCustomerAction(customerId: string): Promise<DeleteAc
     .eq("customer_id", customerId);
 
   if ((count ?? 0) > 0) {
-    return { success: false, error: "Satış fakturası olan müştəri silinə bilməz" };
+    return { success: false, error: (await serverT())("entityDelete.errors.customerHasSales") };
   }
 
   const { error } = await client.from("customers").delete().eq("id", customerId);
@@ -56,7 +57,7 @@ export async function deleteCustomerAction(customerId: string): Promise<DeleteAc
 }
 
 export async function deleteSupplierAction(supplierId: string): Promise<DeleteActionResult> {
-  if (!supplierId?.trim()) return { success: false, error: "Təchizatçı tapılmadı" };
+  if (!supplierId?.trim()) return { success: false, error: (await serverT())("entityDelete.errors.supplierNotFound") };
 
   const client = await createSupabaseServerClient();
   const { count } = await client
@@ -65,7 +66,7 @@ export async function deleteSupplierAction(supplierId: string): Promise<DeleteAc
     .eq("supplier_id", supplierId);
 
   if ((count ?? 0) > 0) {
-    return { success: false, error: "Alış fakturası olan təchizatçı silinə bilməz" };
+    return { success: false, error: (await serverT())("entityDelete.errors.supplierHasPurchases") };
   }
 
   const { error } = await client.from("suppliers").delete().eq("id", supplierId);
@@ -73,14 +74,14 @@ export async function deleteSupplierAction(supplierId: string): Promise<DeleteAc
 }
 
 export async function deleteProductAction(productId: string): Promise<DeleteActionResult> {
-  if (!productId?.trim()) return { success: false, error: "Məhsul tapılmadı" };
+  if (!productId?.trim()) return { success: false, error: (await serverT())("stockTransfer.errors.productNotFound") };
 
   try {
     await requirePermissionAction("can_manage_products");
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "İcazə yoxdur",
+      error: err instanceof Error ? err.message : (await serverT())("entityDelete.errors.noPermission"),
     };
   }
 
@@ -92,7 +93,7 @@ export async function deleteProductAction(productId: string): Promise<DeleteActi
     .eq("product_id", productId);
 
   if ((saleItemCount ?? 0) > 0) {
-    return { success: false, error: "Satış sətri olan məhsul silinə bilməz" };
+    return { success: false, error: (await serverT())("entityDelete.errors.productHasSales") };
   }
 
   const { count: purchaseItemCount } = await admin
@@ -101,23 +102,23 @@ export async function deleteProductAction(productId: string): Promise<DeleteActi
     .eq("product_id", productId);
 
   if ((purchaseItemCount ?? 0) > 0) {
-    return { success: false, error: "Alış sətri olan məhsul silinə bilməz" };
+    return { success: false, error: (await serverT())("entityDelete.errors.productHasPurchases") };
   }
 
-  const purge = await purgeProductDependencies(admin, productId);
+  const purge = await purgeProductDependencies(admin, productId, await serverT());
   if (!purge.success) {
-    return { success: false, error: friendlyProductDeleteError(purge.error ?? "") };
+    return { success: false, error: friendlyProductDeleteError(purge.error ?? "", await serverT()) };
   }
 
   const { error } = await admin.from("products").delete().eq("id", productId);
   if (error) {
-    return { success: false, error: friendlyProductDeleteError(error.message) };
+    return { success: false, error: friendlyProductDeleteError(error.message, await serverT()) };
   }
   return { success: true };
 }
 
 export async function deleteContractAction(contractId: string): Promise<DeleteActionResult> {
-  if (!contractId?.trim()) return { success: false, error: "Müqavilə tapılmadı" };
+  if (!contractId?.trim()) return { success: false, error: (await serverT())("entityDelete.errors.contractNotFound") };
 
   const client = await createSupabaseServerClient();
   const { count: salesCount } = await client
@@ -126,7 +127,7 @@ export async function deleteContractAction(contractId: string): Promise<DeleteAc
     .eq("contract_id", contractId);
 
   if ((salesCount ?? 0) > 0) {
-    return { success: false, error: "Satış fakturası bağlı müqavilə silinə bilməz" };
+    return { success: false, error: (await serverT())("entityDelete.errors.contractHasSales") };
   }
 
   const { count: purchaseCount } = await client
@@ -135,7 +136,7 @@ export async function deleteContractAction(contractId: string): Promise<DeleteAc
     .eq("contract_id", contractId);
 
   if ((purchaseCount ?? 0) > 0) {
-    return { success: false, error: "Alış fakturası bağlı müqavilə silinə bilməz" };
+    return { success: false, error: (await serverT())("entityDelete.errors.contractHasPurchases") };
   }
 
   const { error } = await client.from("contracts").delete().eq("id", contractId);

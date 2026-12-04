@@ -15,7 +15,7 @@ export {
   productionModelLabel,
   PRODUCTION_MODEL_DEFAULT,
   PRODUCTION_MODELS,
-  PRODUCTION_MODEL_LABELS,
+  PRODUCTION_MODEL_LABEL_KEYS,
   type ProductionModel,
 } from "./models";
 

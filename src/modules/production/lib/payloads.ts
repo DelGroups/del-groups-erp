@@ -1,4 +1,5 @@
 import { resolveProductionExpenseCategoryStorage } from "./expenseSupport";
+import { azProductionT, type ProductionT } from "./productionT";
 import { missingColumnFromError } from "./safeQuery";
 import type { InsertReturningIdClient } from "./materialInsert";
 
@@ -229,7 +230,8 @@ export function buildProductionExpenseInsertPayload(
 /** Insert with column-drop retry for mismatched production_expenses schemas. */
 export async function insertProductionExpenseRow(
   admin: InsertReturningIdClient,
-  source: ProductionExpenseInsertSource
+  source: ProductionExpenseInsertSource,
+  t: ProductionT = azProductionT
 ): Promise<{ data: { id: string } | null; error: string | null }> {
   const payload = { ...buildProductionExpenseInsertPayload(source) };
 
@@ -252,7 +254,7 @@ export async function insertProductionExpenseRow(
 
     return {
       data: null,
-      error: formatProductionDbError(error?.message || "Xərc əlavə edilmədi"),
+      error: formatProductionDbError(error?.message || t("production.errors.expenseNotAdded"), t),
     };
   }
 
@@ -266,7 +268,8 @@ function isCategoryConstraintError(message?: string | null): boolean {
 
 export async function insertProductionExpenseRowWithCategoryFallback(
   admin: InsertReturningIdClient,
-  source: ProductionExpenseInsertSource
+  source: ProductionExpenseInsertSource,
+  t: ProductionT = azProductionT
 ): Promise<{ data: { id: string } | null; error: string | null }> {
   const categoryCandidates = Array.from(
     new Set(
@@ -280,7 +283,7 @@ export async function insertProductionExpenseRowWithCategoryFallback(
 
   let lastError: string | null = null;
   for (const category of categoryCandidates) {
-    const result = await insertProductionExpenseRow(admin, { ...source, category });
+    const result = await insertProductionExpenseRow(admin, { ...source, category }, t);
     if (result.data) return result;
     lastError = result.error;
     if (!isCategoryConstraintError(result.error)) {
@@ -288,7 +291,7 @@ export async function insertProductionExpenseRowWithCategoryFallback(
     }
   }
 
-  return { data: null, error: lastError || "Xərc əlavə edilmədi" };
+  return { data: null, error: lastError || t("production.errors.expenseNotAdded") };
 }
 
 export async function selectProductionExpensesForOrders(
@@ -355,12 +358,12 @@ export function isProductionSchemaColumnError(message?: string | null): boolean 
   return /schema cache|Could not find the '[^']+' column/i.test(message);
 }
 
-export function formatProductionDbError(message?: string | null): string {
-  if (!message) return "Əməliyyat alınmadı";
+export function formatProductionDbError(message?: string | null, t: ProductionT = azProductionT): string {
+  if (!message) return t("production.dbErrors.failed");
   const missing = message.match(/Could not find the '([^']+)' column/i);
   if (missing?.[1]) {
     const column = missing[1];
-    return `Verilənlər bazası sxemi uyğun deyil («${column}» sütunu mövcud deyil). Material/xərc məlumatları yalnız mövcud sütunlarla yazılır — administratora miqrasiya skriptini yoxlatın.`;
+    return t("production.dbErrors.schemaMismatch", { column });
   }
   return message;
 }
