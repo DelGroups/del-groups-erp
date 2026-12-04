@@ -50,8 +50,9 @@ import { CompanyInfoProvider } from "@/hooks/useCompanyProfile";
 import { EnabledModulesProvider } from "@/hooks/useEnabledModules";
 import { getEnabledModules } from "@/lib/modules/server";
 import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
-import { CashTransfersProvider, OwnerFundsProvider } from "@/modules/accounting";
+import { CashTransfersProvider, CoaSettingsProvider, OwnerFundsProvider } from "@/modules/accounting";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
+import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
 import { StockTransfersV2Provider } from "@/modules/inventory";
 
@@ -162,6 +163,8 @@ export default async function RootLayout({
                           <OwnerFundsProvider enabled={isOwnerFundsEnabled()}>
                           {/* STOCK_TRANSFERS_V2 (STK-1): transfer list, document page and cancel. */}
                           <StockTransfersV2Provider enabled={isStockTransfersV2Enabled()}>
+                          {/* COA_SETTINGS (COA-4): the chart of accounts settings page. */}
+                          <CoaSettingsProvider enabled={isCoaSettingsEnabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -170,6 +173,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </CoaSettingsProvider>
                           </StockTransfersV2Provider>
                           </OwnerFundsProvider>
                           </CashTransfersProvider>

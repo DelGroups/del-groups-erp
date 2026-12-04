@@ -1,5 +1,6 @@
 "use server";
 
+import { serverT } from "@/i18n/server";
 import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { isAdminRole } from "@/types/database.types";
@@ -118,9 +119,9 @@ async function requireStatus(countId: string, allowed: InventoryCountStatus[]): 
     .eq("id", countId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new Error("İnventarizasiya sənədi tapılmadı");
+  if (!data) throw new Error((await serverT())("inventoryCount.errors.notFound"));
   if (!allowed.includes(data.status as InventoryCountStatus)) {
-    throw new Error("Bu əməliyyat sənədin cari statusunda mümkün deyil");
+    throw new Error((await serverT())("inventoryCount.errors.wrongStatus"));
   }
 }
 
@@ -160,7 +161,7 @@ export async function fetchInventoryCountAction(
       .eq("id", countId)
       .maybeSingle();
     if (headerError) return { success: false, error: headerError.message };
-    if (!header) return { success: false, error: "İnventarizasiya sənədi tapılmadı" };
+    if (!header) return { success: false, error: (await serverT())("inventoryCount.errors.notFound") };
 
     const [{ data: lines, error: linesError }, responsibles] = await Promise.all([
       client
@@ -285,7 +286,7 @@ export async function createInventoryCountAction(
 ): Promise<InventoryCountActionResult<{ id: string }>> {
   try {
     const { user, profile } = await requirePermissionAction("can_writeoff_inventory");
-    if (!input.warehouse_id) return { success: false, error: "Anbar seçilməyib" };
+    if (!input.warehouse_id) return { success: false, error: (await serverT())("inventoryCount.errors.noWarehouse") };
     // The service role passes the database's date trigger, so the rule is checked here too.
     const dateProblem = checkCountDate(input.count_date, { today: countToday(), isAdmin: isAdminRole(profile?.role) });
     if (dateProblem) return { success: false, error: DATE_ERROR[dateProblem] };
@@ -299,7 +300,7 @@ export async function createInventoryCountAction(
       .select("name")
       .eq("id", input.warehouse_id)
       .maybeSingle();
-    if (!warehouse) return { success: false, error: "Anbar tapılmadı" };
+    if (!warehouse) return { success: false, error: (await serverT())("inventoryCount.errors.warehouseNotFound") };
 
     // INV-4: the limit is checked before a document number is taken.
     const team = cleanIds(input.responsible_employee_ids);
@@ -325,7 +326,7 @@ export async function createInventoryCountAction(
       ])
       .select("id")
       .single();
-    if (error || !data) return { success: false, error: error?.message || "Sənəd yaradılmadı" };
+    if (error || !data) return { success: false, error: error?.message || (await serverT())("inventoryCount.errors.createFailed") };
     // INV-4: chosen people go through the RPC (names, log). A refusal removes the new empty draft;
     // if even that fails, the user is sent to the draft (people can be set in its header).
     if (team.length) {
@@ -418,7 +419,7 @@ export async function scanInventoryCountAction(
       .select("*")
       .eq("id", scan.line_id)
       .single();
-    if (error || !data) return { success: false, error: error?.message || "Sətir tapılmadı" };
+    if (error || !data) return { success: false, error: error?.message || (await serverT())("inventoryCount.errors.lineNotFound") };
     return {
       success: true,
       data: { line: mapLine(data as Record<string, unknown>), piece_length: numOrNull(scan.piece_length) },
@@ -480,7 +481,7 @@ export async function addInventoryCountProductAction(
       .select("*")
       .eq("id", added.line_id)
       .single();
-    if (error || !data) return { success: false, error: error?.message || "Sətir tapılmadı" };
+    if (error || !data) return { success: false, error: error?.message || (await serverT())("inventoryCount.errors.lineNotFound") };
     return { success: true, data: mapLine(data as Record<string, unknown>) };
   } catch (err) {
     return fail(err);

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import type { Customer } from "@/types/database.types";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface QuickAddCustomerModalProps {
   onClose: () => void;
@@ -18,11 +19,12 @@ export default function QuickAddCustomerModal({ onClose, onCreated }: QuickAddCu
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
+  const { t } = useI18n();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      showError("Müştəri adını daxil edin");
+      showError(t("customers.quickAdd.nameRequired"));
       return;
     }
 
@@ -44,7 +46,7 @@ export default function QuickAddCustomerModal({ onClose, onCreated }: QuickAddCu
     setSaving(false);
 
     if (error || !data) {
-      showError("Xəta: " + (error?.message || "Müştəri yaradılmadı"));
+      showError(t("common.errorPrefix") + (error?.message || t("customers.quickAdd.createFailed")));
       return;
     }
 
@@ -57,7 +59,7 @@ export default function QuickAddCustomerModal({ onClose, onCreated }: QuickAddCu
       <div className="fixed inset-0 z-[var(--ds-z-modal-nested)] flex items-center justify-center app-scrim p-4">
         <div className="app-modal w-full max-w-md">
           <div className="flex items-center justify-between border-b border-app px-5 py-4">
-            <h3 className="text-sm font-bold text-app">Yeni Müştəri</h3>
+            <h3 className="text-sm font-bold text-app">{t("customers.quickAdd.title")}</h3>
             <button
               type="button"
               onClick={onClose}
@@ -68,7 +70,7 @@ export default function QuickAddCustomerModal({ onClose, onCreated }: QuickAddCu
           </div>
           <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
             <label className="block font-semibold text-app">
-              Ad / Soyad *
+              {t("partners.quickAdd.fullName")}
               <input
                 required
                 value={fullName}
@@ -77,7 +79,7 @@ export default function QuickAddCustomerModal({ onClose, onCreated }: QuickAddCu
               />
             </label>
             <label className="block font-semibold text-app">
-              Şirkət adı
+              {t("partners.quickAdd.companyName")}
               <input
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
@@ -85,7 +87,7 @@ export default function QuickAddCustomerModal({ onClose, onCreated }: QuickAddCu
               />
             </label>
             <label className="block font-semibold text-app">
-              Telefon
+              {t("common.phone")}
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -93,10 +95,10 @@ export default function QuickAddCustomerModal({ onClose, onCreated }: QuickAddCu
               />
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="btn-secondary">Ləğv et</button>
+              <button type="button" onClick={onClose} className="btn-secondary">{t("common.cancel")}</button>
               <button type="submit" disabled={saving} className="btn-primary">
                 <Save className="h-4 w-4" />
-                {saving ? "Yaradılır..." : "Saxla"}
+                {saving ? t("customers.quickAdd.creating") : t("common.save")}
               </button>
             </div>
           </form>

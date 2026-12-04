@@ -290,8 +290,21 @@ select 'pending', '20261212100000_founder_1c_model: founder operations the 1C wa
               or to_regprocedure('public._post_owner_transaction_1c(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261213100000_vat_gl_split: VAT split in the ledger, off by default (VAT-1)',
+       case when to_regprocedure('public.vat_gl_enabled()') is null or to_regprocedure('public.vat_gl_history_gap()') is null
+            then 'missing' else 'present' end
+union all
+select 'pending', '20261214100000_coa_settings: chart of accounts settings page, sub-accounts and role moves (COA-4)',
+       case when to_regprocedure('public.coa_settings_chart(date)') is null or to_regprocedure('public.coa_add_subaccount(uuid,jsonb)') is null
+              or to_regprocedure('public.coa_set_role_account(text,uuid,text)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261215100000_purchase_layer_fixes: purchase FIFO layer at the weighted price, expenses in the layers, paid expenses booked once (FIX-1)',
        case when to_regprocedure('public._purchase_layer_unit_cost(numeric,numeric,numeric,numeric)') is null
+            then 'missing' else 'present' end
+union all
+select 'pending', '20261216100000_vat_settlement: VAT offset and VAT paid to the budget (VAT-2)',
+       case when to_regclass('public.vat_settlements') is null or to_regprocedure('public.vat_settlement_post(jsonb)') is null
             then 'missing' else 'present' end
 union all
 select 'pending', '20261218100000_purchase_immediate_fields: the immediate purchase stores its official / VAT fields, Baku today, real RPC errors (FIX-3)',

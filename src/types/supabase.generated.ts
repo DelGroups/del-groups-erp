@@ -1382,6 +1382,7 @@ export type Database = {
           iban: string | null
           id: string
           phone: string | null
+          vat_gl_enabled: boolean
           vat_rate: number | null
           voen: string | null
         }
@@ -1395,6 +1396,7 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          vat_gl_enabled?: boolean
           vat_rate?: number | null
           voen?: string | null
         }
@@ -1408,6 +1410,7 @@ export type Database = {
           iban?: string | null
           id?: string
           phone?: string | null
+          vat_gl_enabled?: boolean
           vat_rate?: number | null
           voen?: string | null
         }
@@ -9591,6 +9594,77 @@ export type Database = {
           },
         ]
       }
+      vat_settlements: {
+        Row: {
+          account_id: string | null
+          amount: number
+          cancel_journal_entry_id: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          created_by: string | null
+          doc_date: string
+          doc_no: string
+          id: string
+          idempotency_key: string | null
+          journal_entry_id: string | null
+          kind: string
+          notes: string | null
+          period_month: string
+          status: string
+          tx_id: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          amount: number
+          cancel_journal_entry_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          doc_date: string
+          doc_no: string
+          id?: string
+          idempotency_key?: string | null
+          journal_entry_id?: string | null
+          kind: string
+          notes?: string | null
+          period_month: string
+          status?: string
+          tx_id?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          cancel_journal_entry_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          doc_date?: string
+          doc_no?: string
+          id?: string
+          idempotency_key?: string | null
+          journal_entry_id?: string | null
+          kind?: string
+          notes?: string | null
+          period_month?: string
+          status?: string
+          tx_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vat_settlements_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       view_favorites: {
         Row: {
           created_at: string
@@ -9999,8 +10073,15 @@ export type Database = {
         }[]
       }
       _cash_transfer_allowed_accounts: { Args: never; Returns: Json }
+      _coa_is_subaccount: {
+        Args: { p_code: string; p_is_group: boolean }
+        Returns: boolean
+      }
+      _coa_names: { Args: { p_names: Json }; Returns: Json }
       _coa_national_apply: { Args: never; Returns: string }
       _coa_next_subaccount_code: { Args: { p_parent: string }; Returns: string }
+      _coa_settings_allowed: { Args: never; Returns: boolean }
+      _coa_settings_check: { Args: never; Returns: undefined }
       _date_change_chatter_target: {
         Args: { p_document_id: string; p_document_type: string }
         Returns: {
@@ -10702,6 +10783,31 @@ export type Database = {
           shortfall: number
         }[]
       }
+      _vat_gl_net_purchase_layers: {
+        Args: { p_purchase_id: string; p_vat: number }
+        Returns: undefined
+      }
+      _vat_gl_purchase_vat: {
+        Args: { p_purchase_id: string; p_total: number }
+        Returns: number
+      }
+      _vat_gl_sale_vat: {
+        Args: { p_sale_id: string; p_total: number }
+        Returns: number
+      }
+      _vat_month_rows: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          input_vat: number
+          month: string
+          offsets: number
+          open_payable: number
+          open_receivable: number
+          output_vat: number
+          paid_to_budget: number
+        }[]
+      }
+      _vat_settlement_check: { Args: never; Returns: undefined }
       add_import_cost: {
         Args: {
           p_cost: Json
@@ -10970,6 +11076,10 @@ export type Database = {
         Args: { p_id: string; p_idempotency_key?: string }
         Returns: Json
       }
+      coa_add_subaccount: {
+        Args: { p_names: Json; p_parent: string }
+        Returns: Json
+      }
       coa_credit_for_cash_in: { Args: { p_category: string }; Returns: string }
       coa_debit_for_cash_out: { Args: { p_category: string }; Returns: string }
       coa_group_code: { Args: { p_code: string }; Returns: string }
@@ -10978,7 +11088,41 @@ export type Database = {
         Args: { p_from: string; p_reason: string; p_to: string }
         Returns: Json
       }
+      coa_rename_subaccount: {
+        Args: { p_id: string; p_names: Json }
+        Returns: Json
+      }
       coa_section: { Args: { p_code: string }; Returns: string }
+      coa_set_role_account: {
+        Args: { p_coa_id: string; p_reason: string; p_role: string }
+        Returns: Json
+      }
+      coa_set_subaccount_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: Json
+      }
+      coa_settings_chart: {
+        Args: { p_as_of?: string }
+        Returns: {
+          account_type: string
+          cash_accounts: string[]
+          code: string
+          credit: number
+          debit: number
+          id: string
+          is_active: boolean
+          is_group: boolean
+          is_system: boolean
+          legacy_code: string
+          line_count: number
+          name: string
+          name_i18n: Json
+          normal_side: string
+          parent_id: string
+          roles: string[]
+          statement: string
+        }[]
+      }
       coa_statement_class: {
         Args: { p_account_type: string; p_code: string }
         Returns: string
@@ -12641,6 +12785,39 @@ export type Database = {
       }
       user_is_admin: { Args: never; Returns: boolean }
       user_record_access_all: { Args: never; Returns: boolean }
+      vat_gl_enabled: { Args: never; Returns: boolean }
+      vat_gl_history_gap: {
+        Args: never
+        Returns: {
+          doc_input_vat: number
+          doc_output_vat: number
+          gl_input_total: number
+          gl_input_vat: number
+          gl_output_total: number
+          gl_output_vat: number
+          input_gap: number
+          month: string
+          output_gap: number
+        }[]
+      }
+      vat_month_summary: {
+        Args: { p_from?: string; p_to?: string }
+        Returns: {
+          input_vat: number
+          month: string
+          offsets: number
+          open_payable: number
+          open_receivable: number
+          output_vat: number
+          paid_to_budget: number
+        }[]
+      }
+      vat_settlement_cancel: {
+        Args: { p_id: string; p_reason: string }
+        Returns: Json
+      }
+      vat_settlement_post: { Args: { p_payload: Json }; Returns: Json }
+      vat_settlement_preview: { Args: { p_month: string }; Returns: Json }
     }
     Enums: {
       slip_status: "pending" | "approved" | "rejected"

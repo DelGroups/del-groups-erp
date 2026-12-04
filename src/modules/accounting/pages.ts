@@ -19,8 +19,12 @@ export { default as PartnerStatementLab } from "./components/partnerStatement/Pa
 export { default as DebtorCreditorPage } from "./components/debtorReports/DebtorCreditorPage";
 /** OWNER_FUNDS (OWN-1): owner / founder money (capital, loans, drawings). */
 export { default as OwnerFundsPage } from "./components/ownerFunds/OwnerFundsPage";
+/** VAT_GL (VAT-2): VAT settlement (input VAT offset, VAT paid to the budget). */
+export { default as VatSettlementPage } from "./components/vatSettlement/VatSettlementPage";
 /** CASH_TRANSFERS (TR-1): transfers between cash and bank accounts. */
 export { default as CashTransfersPage } from "./components/cashTransfers/CashTransfersPage";
 export { default as CashTransferDetailPage } from "./components/cashTransfers/CashTransferDetailPage";
 /** UI lab (?frame=debtors): the debtor report with sample data. */
 export { default as DebtorReportsLab } from "./components/debtorReports/DebtorReportsLab";
+/** COA_SETTINGS (COA-4): the chart of accounts settings page. */
+export { default as CoaSettingsPage } from "./components/coaSettings/CoaSettingsPage";

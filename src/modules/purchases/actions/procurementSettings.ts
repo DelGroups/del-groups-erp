@@ -1,5 +1,6 @@
 "use server";
 
+import { serverT } from "@/i18n/server";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { catchActionError, type ActionResult } from "@/lib/supabase/actionResult";
@@ -21,7 +22,7 @@ export async function getProcurementConfigAction(): Promise<ActionResult<Procure
     if (error) return { success: false, error: error.message };
     return { success: true, data: parseProcurementConfig(data?.value) };
   } catch (err) {
-    return catchActionError(err, "Satınalma ayarları yüklənmədi");
+    return catchActionError(err, (await serverT())("procurementSettings.errors.load"));
   }
 }
 
@@ -43,6 +44,6 @@ export async function saveProcurementConfigAction(
     if (error) return { success: false, error: error.message };
     return { success: true, data: config };
   } catch (err) {
-    return catchActionError(err, "Satınalma ayarları yadda saxlanılmadı");
+    return catchActionError(err, (await serverT())("procurementSettings.errors.save"));
   }
 }
