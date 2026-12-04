@@ -299,6 +299,10 @@ select 'pending', '20261214100000_coa_settings: chart of accounts settings page,
               or to_regprocedure('public.coa_set_role_account(text,uuid,text)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261215100000_purchase_layer_fixes: purchase FIFO layer at the weighted price, expenses in the layers, paid expenses booked once (FIX-1)',
+       case when to_regprocedure('public._purchase_layer_unit_cost(numeric,numeric,numeric,numeric)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261216100000_vat_settlement: VAT offset and VAT paid to the budget (VAT-2)',
        case when to_regclass('public.vat_settlements') is null or to_regprocedure('public.vat_settlement_post(jsonb)') is null
             then 'missing' else 'present' end
