@@ -426,6 +426,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/entry_date_integrity.sql | tee "$RUNNER_TEMP/entry_date_integrity.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/entry_date_integrity.txt"
 
+      # Immediate purchase path (FIX-3): official / VAT fields stored by the posting call, Baku today, real errors.
+      - name: Immediate purchase checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/purchase_immediate_fields.sql | tee "$RUNNER_TEMP/purchase_immediate_fields.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/purchase_immediate_fields.txt"
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/pg.log" || true
