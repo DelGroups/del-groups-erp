@@ -412,6 +412,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/coa_settings.sql | tee "$RUNNER_TEMP/coa_settings.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/coa_settings.txt"
 
+      # Purchase posting fixes (FIX-1): weighted FIFO layer per product, additional expenses in the layers, paid-on-the-spot expenses booked once.
+      - name: Purchase layer fix checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/purchase_layer_fixes.sql | tee "$RUNNER_TEMP/purchase_layer_fixes.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/purchase_layer_fixes.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
