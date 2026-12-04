@@ -420,6 +420,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/purchase_layer_fixes.sql | tee "$RUNNER_TEMP/purchase_layer_fixes.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/purchase_layer_fixes.txt"
 
+      # Baku "today" for journals and documents, RPC errors that reach the app, official sale fields (FIX-2).
+      - name: Entry date and integrity checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/entry_date_integrity.sql | tee "$RUNNER_TEMP/entry_date_integrity.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/entry_date_integrity.txt"
+
       - name: Server log on failure
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/pg.log" || true
