@@ -17,6 +17,8 @@ export interface VatUnifiedState {
   rate: number;
   /** Prices are entered with VAT included (company default true). */
   priceIncludesVat: boolean;
+  /** Supplier prices on purchases are entered with VAT included (company default true, VAT-U2). */
+  purchasePriceIncludesVat: boolean;
   /** The user may set a line's VAT to 0 (can_change_vat; admins always). */
   canChangeVat: boolean;
   loading: boolean;
@@ -28,7 +30,12 @@ export interface VatUnifiedState {
  */
 export function useVatUnified(fallbackRate: number): VatUnifiedState {
   const on = useContext(VatUnifiedContext);
-  const [settings, setSettings] = useState<{ rate: number; priceIncludesVat: boolean; canChangeVat: boolean } | null>(null);
+  const [settings, setSettings] = useState<{
+    rate: number;
+    priceIncludesVat: boolean;
+    purchasePriceIncludesVat: boolean;
+    canChangeVat: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!on) return;
@@ -40,6 +47,7 @@ export function useVatUnified(fallbackRate: number): VatUnifiedState {
       setSettings({
         rate: Number(d.rate) || 0,
         priceIncludesVat: d.price_includes_vat !== false,
+        purchasePriceIncludesVat: d.purchase_price_includes_vat !== false,
         canChangeVat: d.can_change_vat === true,
       });
     })();
@@ -52,6 +60,7 @@ export function useVatUnified(fallbackRate: number): VatUnifiedState {
     on,
     rate: settings?.rate ?? fallbackRate,
     priceIncludesVat: settings?.priceIncludesVat ?? true,
+    purchasePriceIncludesVat: settings?.purchasePriceIncludesVat ?? true,
     canChangeVat: settings?.canChangeVat ?? false,
     loading: on && settings === null,
   };

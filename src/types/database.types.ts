@@ -814,6 +814,8 @@ export interface PurchaseLineItem {
   exchange_rate?: number;
   /** LOT-2 (LOT_TRACKING): the line's lot (same shape as LotFieldsValue in @/modules/inventory); undefined = none. */
   lot?: { lotNo: string | null; supplierBatchNo: string | null; mfgDate: string | null; expDate: string | null };
+  /** VAT-U2 (VAT_UNIFIED): the line's input VAT % (company rate or 0); undefined = not set (flag off). */
+  vat_rate?: number | null;
 }
 
 export interface PurchaseItemRow {
@@ -860,6 +862,8 @@ export interface Purchase {
   vat_rate?: number | null;
   vat_amount?: number | null;
   grand_total?: number | null;
+  /** VAT-U2 (VAT_UNIFIED): why a product line carries less input VAT than the company rate. */
+  vat_override_reason?: string | null;
 }
 
 export type PurchaseInsert = {

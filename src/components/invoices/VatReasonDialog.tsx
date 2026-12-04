@@ -14,12 +14,16 @@ export default function VatReasonDialog({
   initialReason,
   onCancel,
   onConfirm,
+  kind = "sale",
 }: {
+  /** VAT-U2: a purchase invoice uses the supplier wording. */
+  kind?: "sale" | "purchase";
   initialReason?: string | null;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
 }) {
   const { t } = useI18n();
+  const words = kind === "purchase" ? "invoice.vatUnified.purchase" : "invoice.vatUnified";
   const [reason, setReason] = useState(initialReason ?? "");
   const trimmed = reason.trim();
 
@@ -27,7 +31,7 @@ export default function VatReasonDialog({
     <Modal
       open
       onOpenChange={(next) => (next ? undefined : onCancel())}
-      title={t("invoice.vatUnified.reasonTitle")}
+      title={t(`${words}.reasonTitle`)}
       className="max-w-md"
       footer={
         <>
@@ -41,7 +45,7 @@ export default function VatReasonDialog({
       }
     >
       <Alert variant="warning" className="mb-3">
-        {t("invoice.vatUnified.reasonWarning")}
+        {t(`${words}.reasonWarning`)}
       </Alert>
       <label className="erp-label" htmlFor="vat-reason">
         {t("invoice.vatUnified.reason")}
@@ -52,7 +56,7 @@ export default function VatReasonDialog({
         maxLength={500}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder={t("invoice.vatUnified.reasonPlaceholder")}
+        placeholder={t(`${words}.reasonPlaceholder`)}
         className="app-input w-full resize-none text-sm"
       />
     </Modal>

@@ -60,11 +60,12 @@ function lineAmounts(line: VatUnifiedLine) {
 
 /**
  * The invoice totals under VAT-U1. globalDiscount: the invoice-level discount on top of the line
- * discounts; extras: paid delivery + additional expenses charged to the buyer.
+ * discounts; extras: paid delivery + additional expenses charged to the buyer. extrasVat: false for
+ * purchases, where the additional expenses carry no VAT (_vat_unified_purchase_apply, VAT-U2).
  */
 export function calcVatUnifiedTotals(
   lines: readonly VatUnifiedLine[],
-  options: { globalDiscount?: number; extras?: number; inclusive?: boolean } = {}
+  options: { globalDiscount?: number; extras?: number; inclusive?: boolean; extrasVat?: boolean } = {}
 ): VatUnifiedTotals {
   const inclusive = options.inclusive !== false;
   const amounts = lines.map(lineAmounts);
@@ -82,7 +83,8 @@ export function calcVatUnifiedTotals(
     if (net > 0) base *= 1 - global / net;
     vat += vatOf(base, a.rate, inclusive);
   }
-  vat = roundMoney(vat + vatOf(extras, topRate, inclusive));
+  // Purchases (VAT-U2): additional expenses carry no VAT and are added to the total as they are.
+  vat = roundMoney(vat + (options.extrasVat === false ? 0 : vatOf(extras, topRate, inclusive)));
 
   let total = roundMoney(subtotal - lineDiscount - global + extras);
   if (!inclusive) total = roundMoney(total + vat);
