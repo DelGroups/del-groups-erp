@@ -10364,6 +10364,16 @@ export type Database = {
         Args: { p_status: string }
         Returns: boolean
       }
+      _inventory_count_fifo: {
+        Args: {
+          p_count_id: string
+          p_delta: number
+          p_product_id: string
+          p_ref: string
+          p_unit_cost: number
+        }
+        Returns: number
+      }
       _inventory_count_lock: {
         Args: { p_count_id: string; p_status: string[] }
         Returns: {
@@ -10730,6 +10740,14 @@ export type Database = {
           p_sale_id: string
         }
         Returns: Json
+      }
+      _sale_polywood_line_cogs: {
+        Args: { p_sale_item_id: string }
+        Returns: number
+      }
+      _sale_polywood_line_metres: {
+        Args: { p_sale_item_id: string }
+        Returns: number
       }
       _stock_demand_add: {
         Args: {
