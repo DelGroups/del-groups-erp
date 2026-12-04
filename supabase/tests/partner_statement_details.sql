@@ -1,7 +1,16 @@
 -- Checks supabase/migrations/20261113100000_partner_statement_details.sql (LED-3). Runs after
--- supabase/tests/partner_ledger_test.sql on the same database (CI order) and uses its partners:
--- that test ends by re-applying the LED-1 migration, so get_partner_statement is LED-1's here.
+-- supabase/tests/partner_ledger_test.sql on the same database (CI order) and uses its partners.
 -- Any failed check raises an exception; the last line prints ALL CHECKS PASSED.
+
+-- TEST-1: steps 1-4 compare LED-1's statement with LED-3's, so they apply both migrations again, inside a
+-- transaction that is rolled back: the later steps and every later test see the latest functions and views.
+-- (Before TEST-1 this test relied on partner_ledger_test.sql leaving LED-1's functions behind.)
+begin;
+-- LED-1's statement function, on the latest ledger view (LED-1 brings an older view, which later
+-- migrations replaced: the import lines of step 4 come from the latest one).
+select pg_get_viewdef('public.partner_ledger_movements'::regclass) as ledger_view \gset
+\ir ../migrations/20261111100000_partner_ledger.sql
+create or replace view public.partner_ledger_movements as :ledger_view
 
 -- 1. LED-1's statement of every partner with movements, all time and the last 12 days.
 create temp table old_st as
@@ -93,6 +102,8 @@ begin
   end if;
 end $$;
 
+rollback;
+
 -- 5. Still only for financial reports: a sales-only user is refused.
 begin;
 set local role authenticated;
@@ -118,6 +129,11 @@ begin
 end $$;
 
 -- The migration runs twice without errors.
+-- TEST-1: run again inside a transaction that is rolled back. It proves the migration is safe to run
+-- twice and leaves the database as the test found it (newer migrations replaced some of what it defines;
+-- keeping the re-run would leave older function bodies, views and policies to every later test).
+begin;
 \ir ../migrations/20261113100000_partner_statement_details.sql
+rollback;
 
 select 'ALL CHECKS PASSED';

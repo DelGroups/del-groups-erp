@@ -206,9 +206,12 @@ test("migration: payment lines, cost advances, stages and the event log; one fil
   assert.match(sql, /ALTER TABLE public\.import_shipment_events ENABLE ROW LEVEL SECURITY/);
   assert.match(sql, /cost_line_id IS NULL/, "goods prepayments exclude cost advances");
   assert.match(sql, /DEFERRABLE INITIALLY DEFERRED/, "the draft save re-inserts a paid cost with its id");
+  // TEST-1: the imports tests re-run their migration inside a transaction they roll back, so IMP-5's
+  // functions stay; CI checks the schema after the suite equals the built one.
   for (const t of ["imports_core", "imports_posting", "imports_fx"]) {
-    assert.match(read(`supabase/tests/${t}.sql`), /\\ir \.\.\/migrations\/20261105100000_imports_stages_pay\.sql/, `${t} re-applies IMP-5`);
+    assert.match(read(`supabase/tests/${t}.sql`), /begin;\r?\n\\ir \.\.\/migrations\/20261030\d+_imports_\w+\.sql\r?\nrollback;/, `${t} rolls its re-run back`);
   }
+  assert.match(read(".github/workflows/db-baseline.yml"), /schema-unchanged\.sh check/);
   assert.match(read(".github/workflows/db-baseline.yml"), /supabase\/tests\/imports_stages_pay\.sql/);
 });
 

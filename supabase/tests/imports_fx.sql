@@ -201,16 +201,12 @@ reset role;
 update public.accounting_periods set status = 'open' where period_year = 2026 and period_month = 2;
 select set_config('request.jwt.claims', '', false);
 
--- 5. Safe to run again. IMP-5 replaces confirm, pay and prepay again, so every later imports
--- migration is applied again after it, in order (a new one belongs at the end of this list).
+-- 5. Safe to run again.
+-- TEST-1: run again inside a transaction that is rolled back. It proves the migration is safe to run
+-- twice and leaves the database as the test found it (newer migrations replaced some of what it defines;
+-- keeping the re-run would leave older function bodies, views and policies to every later test).
+begin;
 \ir ../migrations/20261030120000_imports_fx.sql
-\ir ../migrations/20261103100000_imports_delete_draft.sql
-\ir ../migrations/20261104100000_imports_line_warehouses.sql
-\ir ../migrations/20261105100000_imports_stages_pay.sql
-\ir ../migrations/20261106100000_imports_duty_override.sql
-\ir ../migrations/20261107100000_gl_partner_cash_account.sql
--- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
-\ir ../migrations/20261210100000_coa_roles_wiring.sql
-\ir ../migrations/20261211100000_coa_national_chart.sql
+rollback;
 
 select 'ALL CHECKS PASSED';

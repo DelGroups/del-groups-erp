@@ -3,15 +3,8 @@
 -- real RPCs. Any failed check raises an exception; the last line prints ALL CHECKS PASSED.
 -- Leaves test rows behind: run it on a throwaway database only.
 
--- Other tests re-run older migrations (e.g. imports_stages_pay.sql re-applies
--- 20261105100000, which redefines _post_payment_lines without the partner tag): apply this
--- migration first, so the test checks its functions whatever ran before on this database.
-\ir ../migrations/20261112100000_gl_partner_tags.sql
--- COA-2 / COA-3 replace these functions again (accounts from roles, national chart), then COA-5
--- (post_owner_transaction with the founder branch): last.
-\ir ../migrations/20261210100000_coa_roles_wiring.sql
-\ir ../migrations/20261211100000_coa_national_chart.sql
-\ir ../migrations/20261212100000_founder_1c_model.sql
+-- TEST-1: no earlier test keeps a re-run of an older migration any more (CI compares the schema before
+-- and after the suite), so the database has every migration's latest functions: no re-apply first.
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0ed2-00000000000a', 'led2-a@example.test', '{"full_name": "Leyla Admin", "role_name": "Admin"}')
@@ -321,11 +314,11 @@ begin
 end $$;
 
 -- The migration runs twice without errors.
+-- TEST-1: run again inside a transaction that is rolled back. It proves the migration is safe to run
+-- twice and leaves the database as the test found it (newer migrations replaced some of what it defines;
+-- keeping the re-run would leave older function bodies, views and policies to every later test).
+begin;
 \ir ../migrations/20261112100000_gl_partner_tags.sql
--- COA-2 / COA-3 replace these functions again (accounts from roles, national chart), then COA-5
--- (post_owner_transaction with the founder branch): last.
-\ir ../migrations/20261210100000_coa_roles_wiring.sql
-\ir ../migrations/20261211100000_coa_national_chart.sql
-\ir ../migrations/20261212100000_founder_1c_model.sql
+rollback;
 
 select 'ALL CHECKS PASSED';

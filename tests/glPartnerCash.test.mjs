@@ -45,11 +45,13 @@ test("the check script is read-only outside its commented optional blocks", () =
   assert.match(all, /--\s+'idempotency_key', format\('gl1-reclass:%s:%s:%s→%s'/);
 });
 
-test("the SQL test runs in CI, after the migration, and the import tests re-apply it", () => {
+test("the SQL test runs in CI, after the migration, and the import tests cannot undo it", () => {
   const ci = read(".github/workflows/db-baseline.yml");
   assert.match(ci, /supabase\/tests\/gl_partner_cash_account\.sql/);
+  // TEST-1: the import tests roll their re-runs back, and CI fails when the suite changes the schema.
   for (const t of ["imports_core", "imports_posting", "imports_fx"]) {
-    assert.match(read(`supabase/tests/${t}.sql`), /\\ir \.\.\/migrations\/20261107100000_gl_partner_cash_account\.sql/, t);
+    assert.match(read(`supabase/tests/${t}.sql`), /begin;\n\\ir \.\.\/migrations\/[^\n]+\nrollback;/, t);
   }
+  assert.match(ci, /schema-unchanged\.sh check/);
   assert.match(read("supabase/scripts/tenant1_preflight.sql"), /20261107100000_gl_partner_cash_account/);
 });

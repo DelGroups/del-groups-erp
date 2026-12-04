@@ -58,8 +58,11 @@ begin
 end $$;
 
 -- 3. Backfill: an old row with a logged insert gets its creator when the migration runs again.
+-- TEST-1: the re-run and its checks run inside a transaction that is rolled back, so the database keeps the
+-- latest functions and triggers (the row and its backfill are test data only).
 insert into public.audit_logs (user_id, action, module, table_name, record_id)
 values ('00000000-0000-0000-024c-00000000000a', 'CREATE', 'FINANCE', 'purchases', '00000000-0000-0000-024c-000000000103');
+begin;
 \ir ../migrations/20261028141000_purchases_created_by.sql
 do $$
 begin
@@ -70,6 +73,7 @@ begin
     raise exception 'FAIL backfill overwrote a known creator';
   end if;
 end $$;
+rollback;
 
 -- 4. Names: the seller cannot read the admin's profile, but gets the name (and nothing else).
 set role authenticated;

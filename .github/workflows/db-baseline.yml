@@ -72,6 +72,10 @@ jobs:
       - name: Newer migrations apply on top of the baseline
         run: scripts/db/build-fresh.sh --plain-postgres
 
+      # TEST-1: fingerprint of the built schema; the last step checks the SQL tests left it unchanged.
+      - name: Schema fingerprint after the build
+        run: scripts/db/schema-unchanged.sh save "$RUNNER_TEMP/schema-built.txt"
+
       # TYPES-1: src/types/supabase.generated.ts must match the schema built from the repo.
       # A migration PR that changes tables, views or functions must run `npm run db:types`.
       - name: Database types are up to date
@@ -395,6 +399,20 @@ jobs:
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/coa_roles.sql | tee "$RUNNER_TEMP/coa_roles.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/coa_roles.txt"
+
+      # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
+      # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
+      # that differs from the build.
+      - name: SQL tests left the schema as they found it
+        run: |
+          set +e
+          scripts/db/schema-unchanged.sh check "$RUNNER_TEMP/schema-built.txt" | tee "$RUNNER_TEMP/schema-check.txt"
+          rc=${PIPESTATUS[0]}
+          if [[ $rc -ne 0 ]]; then
+            echo "::error::The SQL tests changed the schema. A test re-ran an older migration and kept it; wrap the re-run in begin; ... rollback;"
+            { echo '### Schema changed by the SQL tests'; echo '```'; cat "$RUNNER_TEMP/schema-check.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $rc
 
       - name: Server log on failure
         if: failure()
