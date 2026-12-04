@@ -260,6 +260,11 @@ end $$;
 rollback;
 
 -- The migration runs twice without errors.
+-- TEST-1: run again inside a transaction that is rolled back. It proves the migration is safe to run
+-- twice and leaves the database as the test found it (newer migrations replaced some of what it defines;
+-- keeping the re-run would leave older function bodies, views and policies to every later test).
+begin;
 \ir ../migrations/20261110100000_inventory_count_responsibles.sql
+rollback;
 
 select 'ALL CHECKS PASSED';

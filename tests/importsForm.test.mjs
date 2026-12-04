@@ -357,8 +357,8 @@ test("migration: one table with RLS like the lines, the draft save replaced with
   assert.match(sql, /security definer\s*\nset search_path = public/);
   assert.match(sql, /imports_warehouse_split/);
   assert.match(sql, /to service_role;/);
-  // The imports_core re-run applies it again, or the old save function would come back.
-  assert.match(read("supabase/tests/imports_core.sql"), /\\ir \.\.\/migrations\/20261104100000_imports_line_warehouses\.sql/);
+  // TEST-1: the imports_core re-run is rolled back, so the old save function cannot come back.
+  assert.match(read("supabase/tests/imports_core.sql"), /begin;\r?\n\\ir \.\.\/migrations\/20261030100000_imports_core\.sql\r?\nrollback;/);
   assert.match(read(".github/workflows/db-baseline.yml"), /supabase\/tests\/imports_line_warehouses\.sql/);
 });
 

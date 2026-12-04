@@ -385,9 +385,11 @@ begin
 end $$;
 
 -- The migration runs twice without errors.
+-- TEST-1: run again inside a transaction that is rolled back. It proves the migration is safe to run
+-- twice and leaves the database as the test found it (newer migrations replaced some of what it defines;
+-- keeping the re-run would leave older function bodies, views and policies to every later test).
+begin;
 \ir ../migrations/20261111100000_partner_ledger.sql
--- COA-2 / COA-3 replace these functions again (accounts from roles, national chart): last.
-\ir ../migrations/20261210100000_coa_roles_wiring.sql
-\ir ../migrations/20261211100000_coa_national_chart.sql
+rollback;
 
 select 'ALL CHECKS PASSED';
