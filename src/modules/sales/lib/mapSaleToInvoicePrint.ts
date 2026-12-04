@@ -1,5 +1,6 @@
 import type { SaleRecord } from "./fetchSales";
 import { getSaleRemaining } from "./fetchSales";
+import { clientT } from "@/i18n/client";
 import type { InvoiceLineKind, InvoicePrintData, InvoicePrintLine, SaleItemWithMeta } from "@/lib/print/types";
 
 function inferLineKind(item: SaleItemWithMeta): InvoiceLineKind {
@@ -85,7 +86,7 @@ export function mapSaleToInvoicePrint(
   return {
     docNo: sale.doc_no || "-",
     docDate: sale.doc_date || "-",
-    customerName: sale.customer_name || "Anonim müştəri",
+    customerName: sale.customer_name || clientT("common.anonymousCustomer"),
     sellerName: sale.issued_by_name || sale.seller_name || "-",
     warehouseName: sale.warehouse_name || "-",
     paymentStatus: resolvePaymentStatus(sale),

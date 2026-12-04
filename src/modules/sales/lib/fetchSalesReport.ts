@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { clientT } from "@/i18n/client";
 import { getRecordDate, isDateInRange, resolveReportDateRange } from "@/lib/reports/dateRange";
 import type {
   ReportFilters,
@@ -44,7 +45,7 @@ export async function fetchSalesReport(filters: ReportFilters): Promise<SalesRep
   const productMeta = new Map(
     products.map((p) => [
       p.id as string,
-      { category: (p.category as string) || "Digər", buy_price: Number(p.buy_price) || 0 },
+      { category: (p.category as string) || clientT("sales.reportView.otherCategory"), buy_price: Number(p.buy_price) || 0 },
     ])
   );
 
@@ -64,7 +65,7 @@ export async function fetchSalesReport(filters: ReportFilters): Promise<SalesRep
     if (filters.warehouseId && item.warehouse_id !== filters.warehouseId) continue;
 
     const meta = item.product_id ? productMeta.get(item.product_id) : undefined;
-    const category = meta?.category || "Digər";
+    const category = meta?.category || clientT("sales.reportView.otherCategory");
     if (filters.category && category !== filters.category) continue;
 
     const key = item.product_id || item.product_name || "unknown";
@@ -85,7 +86,7 @@ export async function fetchSalesReport(filters: ReportFilters): Promise<SalesRep
       const profit = revenue - cost;
       productMap.set(key, {
         product_id: item.product_id || "",
-        product_name: item.product_name || "Naməlum",
+        product_name: item.product_name || clientT("sales.reportView.unknownProduct"),
         product_code: item.product_code || "-",
         category,
         quantity: qty,

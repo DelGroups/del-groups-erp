@@ -7,10 +7,10 @@ export default defineModule({
   depends: ["core", "inventory", "accounting", "contracts"],
   permissions: ["can_view_purchases", "can_create_purchase", "can_edit_purchases", "can_delete_purchases", "can_edit_posted_purchases"],
   matrix: [
-    { group: "purchases", key: "view", label: "Alışları görmək", legacyKey: "can_view_purchases", order: 10 },
-    { group: "purchases", key: "create", label: "Alış fakturası yaratmaq", legacyKey: "can_create_purchase", order: 20 },
-    { group: "purchases", key: "edit", label: "Alışları redaktə etmək", legacyKey: "can_edit_purchases", order: 30 },
-    { group: "purchases", key: "delete", label: "Alışları silmək", legacyKey: "can_delete_purchases", order: 40 },
+    { group: "purchases", key: "view", label: "Alışları görmək", labelKey: "purchases.permissions.view", legacyKey: "can_view_purchases", order: 10 },
+    { group: "purchases", key: "create", label: "Alış fakturası yaratmaq", labelKey: "purchases.permissions.create", legacyKey: "can_create_purchase", order: 20 },
+    { group: "purchases", key: "edit", label: "Alışları redaktə etmək", labelKey: "purchases.permissions.edit", legacyKey: "can_edit_purchases", order: 30 },
+    { group: "purchases", key: "delete", label: "Alışları silmək", labelKey: "purchases.permissions.delete", legacyKey: "can_delete_purchases", order: 40 },
     // Fix F1: change a posted invoice (reversed and posted again). Admins always; nobody else by default.
     {
       group: "purchases",

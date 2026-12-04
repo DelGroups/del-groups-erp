@@ -27,12 +27,12 @@ export default function SalesReportView({ data, loading }: SalesReportViewProps)
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {[
-          { label: "Faktura sayı", value: summary.invoiceCount.toString(), mono: false },
-          { label: "Satış həcmi", value: summary.totalVolume.toFixed(0), mono: true },
-          { label: "Gəlir", value: `${summary.totalRevenue.toFixed(2)} AZN`, mono: true },
-          { label: "Maya dəyəri", value: `${summary.totalCost.toFixed(2)} AZN`, mono: true },
-          { label: "Mənfəət", value: `${summary.totalProfit.toFixed(2)} AZN`, mono: true },
-          { label: "Orta marja", value: `${summary.averageMargin.toFixed(1)}%`, mono: true },
+          { label: t("sales.reportView.invoiceCount"), value: summary.invoiceCount.toString(), mono: false },
+          { label: t("sales.reportView.salesVolume"), value: summary.totalVolume.toFixed(0), mono: true },
+          { label: t("sales.reportView.revenue"), value: `${summary.totalRevenue.toFixed(2)} AZN`, mono: true },
+          { label: t("sales.reportView.cost"), value: `${summary.totalCost.toFixed(2)} AZN`, mono: true },
+          { label: t("sales.reportView.profit"), value: `${summary.totalProfit.toFixed(2)} AZN`, mono: true },
+          { label: t("sales.reportView.averageMargin"), value: `${summary.averageMargin.toFixed(1)}%`, mono: true },
         ].map((card) => (
           <div
             key={card.label}
@@ -80,13 +80,13 @@ export default function SalesReportView({ data, loading }: SalesReportViewProps)
       ) : (
       <div className="app-table-wrap">
         <div className="border-b border-app px-5 py-4">
-          <h3 className="text-sm font-bold text-app">Ən çox satılan məhsullar</h3>
-          <p className="text-[11px] text-app-muted">Gəlir, mənfəət və marja analitikası</p>
+          <h3 className="text-sm font-bold text-app">{k("title")}</h3>
+          <p className="text-[11px] text-app-muted">{k("hint")}</p>
         </div>
 
         {topProducts.length === 0 ? (
           <div className="px-5 py-12 text-center text-xs text-app-muted">
-            Seçilmiş filtrə uyğun satış tapılmadı.
+            {k("empty")}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -94,13 +94,13 @@ export default function SalesReportView({ data, loading }: SalesReportViewProps)
               <thead className="bg-app-card-hover font-bold uppercase text-app-muted">
                 <tr>
                   <th className="px-4 py-3">№</th>
-                  <th className="px-4 py-3">Məhsul</th>
-                  <th className="px-4 py-3">Kateqoriya</th>
-                  <th className="px-4 py-3 text-right">Miqdar</th>
-                  <th className="px-4 py-3 text-right">Gəlir</th>
-                  <th className="px-4 py-3 text-right">Maya</th>
-                  <th className="px-4 py-3 text-right">Mənfəət</th>
-                  <th className="px-4 py-3 text-right">Marja %</th>
+                  <th className="px-4 py-3">{k("product")}</th>
+                  <th className="px-4 py-3">{k("category")}</th>
+                  <th className="px-4 py-3 text-right">{k("quantity")}</th>
+                  <th className="px-4 py-3 text-right">{k("revenue")}</th>
+                  <th className="px-4 py-3 text-right">{k("cost")}</th>
+                  <th className="px-4 py-3 text-right">{k("profit")}</th>
+                  <th className="px-4 py-3 text-right">{k("margin")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-app">
@@ -133,7 +133,7 @@ export default function SalesReportView({ data, loading }: SalesReportViewProps)
               <tfoot className="border-t-2 border-app bg-app-card-hover font-bold text-app">
                 <tr>
                   <td className="px-4 py-3" colSpan={3}>
-                    CƏMİ
+                    {t("sales.reportView.totalUpper")}
                   </td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums">{summary.totalVolume.toFixed(2)}</td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums">{summary.totalRevenue.toFixed(2)}</td>
