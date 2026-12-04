@@ -448,6 +448,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/vat_unified_sales.sql | tee "$RUNNER_TEMP/vat_unified_sales.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/vat_unified_sales.txt"
 
+      # SEARCH-1: global_search finds documents by number, partners and products; row level security applies.
+      - name: Global search checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/global_search.sql | tee "$RUNNER_TEMP/global_search.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/global_search.txt"
+
       # VAT-U2: with company_settings.vat_unified_enabled the purchase invoice header comes from its lines (input VAT).
       - name: Unified purchase VAT checks
         run: |

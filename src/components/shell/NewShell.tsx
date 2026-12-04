@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLotPaletteGroup } from "@/modules/inventory";
+import { useGlobalSearchPaletteGroups } from "@/components/search/GlobalSearch";
 import { useQuery } from "@tanstack/react-query";
 import { useAccountingGuard } from "@/components/guard/AccountingGuardFlag";
 import { guardNotificationStateAction } from "@/lib/actions/accountingGuardSection";
@@ -634,6 +635,8 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
     [router]
   );
   const lotGroup = useLotPaletteGroup(paletteQuery, navigateTo);
+  // SEARCH-1: documents by number, partners and products from the database (GLOBAL_SEARCH).
+  const searchGroups = useGlobalSearchPaletteGroups(paletteQuery, navigateTo);
 
   const groups = useMemo<PaletteGroup<PaletteAction>[]>(() => {
     const go = (href: string) => () => {
@@ -651,9 +654,10 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
         heading: t("shell.quickActions"),
         commands: quickActions.map((a) => ({ id: `action:${a.id}`, label: a.label, icon: a.icon, onSelect: go(a.href) })),
       },
+      ...searchGroups,
       ...(lotGroup ? [lotGroup] : []),
     ];
-  }, [apps, quickActions, router, t, lotGroup]);
+  }, [apps, quickActions, router, t, lotGroup, searchGroups]);
 
   const openAi = () => window.dispatchEvent(new CustomEvent(AI_OPEN_EVENT));
   // ASSISTANT_V2 (AST-2): the avatar button opens the new panel; with the flag off, the old sparkle button.
