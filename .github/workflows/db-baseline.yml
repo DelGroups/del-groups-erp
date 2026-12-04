@@ -384,6 +384,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/founder_1c.sql | tee "$RUNNER_TEMP/founder_1c.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/founder_1c.txt"
 
+      # VAT in the ledger (VAT-1): off = as before; on = 521.01 / 241.01 split, net layers, mirrored cancels.
+      - name: VAT ledger checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/vat_gl.sql | tee "$RUNNER_TEMP/vat_gl.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/vat_gl.txt"
+
       # Stock transfers (STK-1): sequence numbers, idempotency, merged lines, refusals, back-dating, cancel.
       - name: Stock transfer checks
         run: |
