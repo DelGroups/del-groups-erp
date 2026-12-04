@@ -394,6 +394,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/vat_gl.sql | tee "$RUNNER_TEMP/vat_gl.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/vat_gl.txt"
 
+      # VAT settlement (VAT-2): offset / pay to budget limits, cancel, summary = ledger, switch, permissions, audit.
+      - name: VAT settlement checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/vat_settlement.sql | tee "$RUNNER_TEMP/vat_settlement.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/vat_settlement.txt"
+
       # Stock transfers (STK-1): sequence numbers, idempotency, merged lines, refusals, back-dating, cancel.
       - name: Stock transfer checks
         run: |
