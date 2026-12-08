@@ -1,6 +1,7 @@
 import { azMessages, enMessages, ruMessages } from "@/i18n/messages";
 import { translate } from "@/i18n/translate";
 import { ACTION_AUTH_MESSAGE_KEYS } from "@/lib/auth/actionAuthCodes";
+import { KIT_NOT_STOCKED_CODE, kitNotStockedName } from "@/lib/products/kitStock";
 
 export type TFunction = (key: string, params?: Record<string, string | number>) => string;
 
@@ -42,6 +43,12 @@ type RpcErrorRule = {
 };
 
 const RPC_ERROR_RULES: RpcErrorRule[] = [
+  // KIT-2: stock_move refuses a combined product (kit); it names the kit.
+  {
+    match: (raw) => raw.includes(`${KIT_NOT_STOCKED_CODE}:`),
+    key: "rpcErrors.kitNotStocked",
+    params: (raw) => ({ name: kitNotStockedName(raw) ?? "" }),
+  },
   // VAT-U1 refusals of save_sales_invoice_draft (before the generic "forbidden" rule).
   ...(["vat_required_legal", "vat_change_forbidden", "vat_reason_required", "vat_rate_invalid"] as const).map(
     (code): RpcErrorRule => ({ match: (raw) => raw.startsWith(`${code}:`) || raw === code, key: `invoice.vatUnified.errors.${code}` })

@@ -343,6 +343,10 @@ select 'pending', '20261225100000_kit_component_movements: kit sales move the co
        case when to_regprocedure('public.inventory_initial_balance_conflicts(uuid)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261227100000_kit_other_paths: stock_move refuses a kit, consignment moves its components (KIT-2)',
+       case when to_regprocedure('public._stock_parts(uuid,numeric)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

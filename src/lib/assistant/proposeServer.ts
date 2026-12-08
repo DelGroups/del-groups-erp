@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchActiveExpenseCategoryOptions } from "@/lib/finance/financialCategories";
+import { isKitProduct, kitPurchaseAsk } from "@/lib/products/kitStock";
 import {
   askBack,
   canonicalJson,
@@ -58,13 +59,19 @@ async function search(db: SupabaseClient, table: string, columns: string, fields
   return (data ?? []) as unknown as Row[];
 }
 
-async function resolveLines(db: SupabaseClient, lines: Array<{ product: string; quantity: number; price: number | null; discount_percent: number; vat_rate: number }>): Promise<ProposalLine[] | string> {
+async function resolveLines(
+  db: SupabaseClient,
+  lines: Array<{ product: string; quantity: number; price: number | null; discount_percent: number; vat_rate: number }>,
+  purchase = false
+): Promise<ProposalLine[] | string> {
   const out: ProposalLine[] = [];
   for (const l of lines) {
-    const rows = await search(db, "products", "id, name, code, unit, sell_price, buy_price", ["name", "code", "barcode"], l.product);
+    const rows = await search(db, "products", "id, name, code, unit, sell_price, buy_price, is_composite", ["name", "code", "barcode"], l.product);
     const m = pickOne(rows, l.product, (r) => [r.name as string, r.code as string]);
     if (m.status !== "one") return askBack("product", l.product, m);
     const p = m.row;
+    // KIT-2: a combined product (kit) has no stock of its own; a purchase brings in its components.
+    if (purchase && isKitProduct(p as { is_composite?: boolean | null })) return kitPurchaseAsk(String(p.name ?? l.product));
     out.push(
       computeLine({
         product_id: String(p.id),
@@ -106,7 +113,7 @@ async function build(kind: ProposalKind, args: Record<string, unknown>, ctx: Pro
     const partners = await search(ctx.db, table, "id, full_name, company_name, code", ["full_name", "company_name", "code"], a.partner);
     const pm = pickOne(partners, a.partner, (r) => [r.full_name as string, r.company_name as string, r.code as string]);
     if (pm.status !== "one") return askBack(partnerKey, a.partner, pm);
-    const lines = await resolveLines(ctx.db, a.lines);
+    const lines = await resolveLines(ctx.db, a.lines, kind === "purchase_draft");
     if (typeof lines === "string") return lines;
     const wh = await resolveWarehouse(ctx.db, a.warehouse, kind === "purchase_draft");
     if (typeof wh === "string") return wh;
