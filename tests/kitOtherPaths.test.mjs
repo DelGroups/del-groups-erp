@@ -72,7 +72,8 @@ test("pickers and actions: purchases, opening balance, production, consignment, 
   assert.match(read("src/modules/production/actions/production.ts"), /\.not\("is_composite", "is", true\)/);
   assert.match(read("src/modules/production/lib/warehouseProductCatalog.ts"), /\.not\("is_composite", "is", true\)/);
   const consignment = read("src/modules/consignment/actions/consignment.ts");
-  assert.match(consignment, /admin\.rpc\("consignment_adjust_warehouse_stock"/);
+  // CONS-1: the Returns screen puts kits back as components through create_consignment_return_atomic.
+  assert.match(consignment, /admin\.rpc\("create_consignment_return_atomic"/);
   assert.doesNotMatch(consignment, /adjustProductStockAtWarehouse/);
   assert.equal((consignment.match(/await consignmentSourceStock\(admin, /g) || []).length, 2);
   const assistant = read("src/lib/assistant/proposeServer.ts");

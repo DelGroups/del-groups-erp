@@ -11241,6 +11241,10 @@ export type Database = {
         Args: { p_payload: Json }
         Returns: Json
       }
+      create_consignment_return_atomic: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
       create_inventory_batch: {
         Args: {
           p_document_id: string

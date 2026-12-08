@@ -47,8 +47,8 @@ test("deal updates and quotation items are typed against the deals / quotations 
 
 test("consignment jsonb payloads go through toJson", () => {
   const consignment = read("src/modules/consignment/actions/consignment.ts");
-  assert.equal((consignment.match(/p_payload: toJson\(\{/g) || []).length, 2);
-  assert.match(consignment, /items: toJson\(snapshot\)/);
+  // Dispatch, settlement and (CONS-1) the return, whose document the database now writes.
+  assert.equal((consignment.match(/p_payload: toJson\(\{/g) || []).length, 3);
 });
 
 test("the stock valuation on the warehouses page treats a missing stock or price as zero", () => {

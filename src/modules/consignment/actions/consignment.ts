@@ -5,6 +5,7 @@ import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { ActionAuthError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { getProductStockAtWarehouse } from "@/lib/inventory/warehouseProductStock";
 import { isKitProduct, kitAvailableQty } from "@/lib/products/kitStock";
+import { consignmentReturnErrorKey } from "../lib/returnErrors";
 import {
   agingDays,
   remainingAfterMovement,
@@ -451,109 +452,27 @@ export async function createConsignmentReturnAction(input: {
     if (!wanted.length) return { success: false, error: (await serverT())("consignments.errors.selectReturnProduct") };
     if (!input.warehouse_id) return { success: false, error: (await serverT())("inventory.filters.warehouse") };
 
-    const snapshot: ConsignmentDispatchItem[] = [];
-    for (const item of wanted) {
-      const { data: inv } = await admin
-        .from("consignment_inventory")
-        .select("*")
-        .eq("partner_id", input.partner_id)
-        .eq("product_id", item.product_id)
-        .maybeSingle();
-      if (!inv) return { success: false, error: (await serverT())("consignments.errors.notInPartnerStock") };
-      const row = inv as Record<string, unknown>;
-      const remaining = remainingAfterMovement(
-        num(row.delivered_qty),
-        num(row.sold_qty),
-        num(row.returned_qty)
-      );
-      if (item.quantity - remaining > 1e-9) {
-        return {
-          success: false,
-          error: (await serverT())("consignments.errors.remainingQty", { name: str(row.product_name), remaining }),
-        };
-      }
-      snapshot.push({
-        product_id: item.product_id,
-        product_code: (row.product_code as string) || null,
-        product_name: str(row.product_name),
-        category: (row.category as string) || null,
-        unit: (row.unit as string) || "Ədəd",
-        quantity: item.quantity,
-        unit_price: num(row.unit_price),
-      });
-    }
-
-    const now = new Date().toISOString();
-    for (const item of wanted) {
-      const { data: inv } = await admin
-        .from("consignment_inventory")
-        .select("*")
-        .eq("partner_id", input.partner_id)
-        .eq("product_id", item.product_id)
-        .maybeSingle();
-      const row = inv as Record<string, unknown>;
-      const returned = num(row.returned_qty) + item.quantity;
-      const delivered = num(row.delivered_qty);
-      const sold = num(row.sold_qty);
-      await admin
-        .from("consignment_inventory")
-        .update({
-          returned_qty: returned,
-          remaining_qty: remainingAfterMovement(delivered, sold, returned),
-          updated_at: now,
-        })
-        .eq("id", str(row.id));
-      // KIT-2: one transaction per line; a kit comes back as its components.
-      const { error: stockError } = await admin.rpc("consignment_adjust_warehouse_stock", {
-        p_product_id: item.product_id,
-        p_warehouse_id: input.warehouse_id,
-        p_delta: item.quantity,
-      });
-      if (stockError) throw new Error(stockError.message);
-    }
-
-    const { data: ret, error } = await admin
-      .from("consignment_returns")
-      .insert([
-        {
-          return_no: createDocNo("CR"),
-          partner_id: input.partner_id,
-          warehouse_id: input.warehouse_id,
-          warehouse_name: input.warehouse_name || null,
-          return_date: input.return_date,
-          items: toJson(snapshot),
-          notes: input.notes?.trim() || null,
-          created_by: user.id,
-        },
-      ])
-      .select("*")
-      .single();
-    if (error || !ret) return { success: false, error: error?.message || (await serverT())("consignments.errors.returnNotRecorded") };
-
-    const { data: partner } = await admin
-      .from("consignment_partners")
-      .select("name, company_name")
-      .eq("id", input.partner_id)
-      .maybeSingle();
-
-    return {
-      success: true,
-      data: {
-        id: str((ret as Record<string, unknown>).id),
-        return_no: str((ret as Record<string, unknown>).return_no),
+    // CONS-1: one transaction (create_consignment_return_atomic): partner stock, warehouse stock (a kit as its
+    // components), lots, stock movements and the return document, all or nothing.
+    const { data, error } = await admin.rpc("create_consignment_return_atomic", {
+      p_payload: toJson({
+        return_no: createDocNo("CR"),
         partner_id: input.partner_id,
-        partner_name: str(
-          (partner as { company_name?: string; name?: string } | null)?.company_name ||
-            (partner as { name?: string } | null)?.name
-        ),
         warehouse_id: input.warehouse_id,
         warehouse_name: input.warehouse_name || null,
         return_date: input.return_date,
-        items: snapshot,
         notes: input.notes?.trim() || null,
-        created_at: now,
-      },
-    };
+        items: wanted,
+        created_by: user.id,
+      }),
+    });
+    if (error) {
+      const known = consignmentReturnErrorKey(error.message);
+      return { success: false, error: known ? (await serverT())(known.key, known.params) : error.message };
+    }
+    const row = data as Record<string, unknown> | null;
+    if (!row) return { success: false, error: (await serverT())("consignments.errors.returnNotRecorded") };
+    return { success: true, data: mapReturn(row, str(row.partner_name)) };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return { success: false, error: err instanceof Error ? err.message : "Failed" };
