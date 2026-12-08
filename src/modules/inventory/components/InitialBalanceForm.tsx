@@ -5,6 +5,7 @@ import { useLotTracking } from "./LotTrackingFlag";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, FileText, Layers, Plus, Save, Trash2 } from "lucide-react";
 import ProductCombobox from "@/components/products/ProductCombobox";
+import { withoutKits } from "@/lib/products/kitStock";
 import BarcodeScanField from "@/components/documents/BarcodeScanField";
 import CategoryBulkSelectModal from "./CategoryBulkSelectModal";
 import { findProductByBarcodeInList } from "@/lib/products/barcode";
@@ -51,13 +52,15 @@ interface InitialBalanceFormProps {
 }
 
 export default function InitialBalanceForm({
-  products,
+  products: catalogProducts,
   warehouses,
   initialDocument = null,
   defaultEntryType = "opening_balance",
   onSuccess,
 }: InitialBalanceFormProps) {
   const { t, locale } = useI18n();
+  // KIT-2: a combined product (kit) has no stock of its own; its components get the opening balance.
+  const products = useMemo(() => withoutKits(catalogProducts), [catalogProducts]);
   // UI_STANDARD (UI-2 lookups): the warehouse through EntityLookup; one created here joins the list.
   const uiStandard = useUiStandard();
   const [createdWarehouses, setCreatedWarehouses] = useState<Warehouse[]>([]);

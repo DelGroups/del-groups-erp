@@ -14,6 +14,8 @@ import type { InvoiceCurrency, Product, PurchaseLineItem } from "@/types/databas
 import { lotLineColumns, useLotTracking } from "@/modules/inventory";
 
 const CURRENCIES: readonly InvoiceCurrency[] = ["AZN", "USD", "EUR"];
+/** KIT-2: combined products (kits) are not offered: a purchase brings in their components. */
+const PURCHASABLE_PRODUCTS = { is_composite: false } as const;
 
 /**
  * The received products of a purchase (UI-3, behind UI_STANDARD): the standard LineGrid. One
@@ -73,6 +75,7 @@ export function PurchaseLinesGrid({
           value={row.product_id || null}
           selectedLabel={row.product_name || undefined}
           placeholder={t("uiStandard.combobox.placeholder")}
+          where={PURCHASABLE_PRODUCTS}
           ctx={ctx}
           onBarcodeMiss={onBarcodeMiss}
           onChange={(_id, record) => onProduct(row.id, record)}

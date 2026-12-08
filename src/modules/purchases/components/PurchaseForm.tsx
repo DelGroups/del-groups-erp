@@ -86,6 +86,7 @@ import { useTaxPayrollConfig } from "@/hooks/useTaxPayrollConfig";
 import { defaultVatMode, vatRateToNumber } from "@/lib/tax/payrollConfig";
 import { DEFAULT_INVOICE_ROW_COUNT, createEmptyPurchaseLineItems } from "@/lib/forms/invoiceDefaults";
 import ProductCombobox from "@/components/products/ProductCombobox";
+import { isKitProduct, withoutKits } from "@/lib/products/kitStock";
 import { EntityLookup, mergeRecord, type LookupRecord } from "@/components/lookups";
 import { InvoiceNewProductButton, useInvoiceNewProductAllowed } from "@/components/invoices/InvoiceNewProductButton";
 import { createdProductTarget, isEmptyPurchaseLine } from "@/lib/invoices/newProduct";
@@ -183,6 +184,8 @@ export default function PurchaseForm({
 
   const [supplierList, setSupplierList] = useState(suppliersProp);
   const [productList, setProductList] = useState(productsProp);
+  // KIT-2: a combined product (kit) has no stock of its own; a purchase brings in its components.
+  const stockProductList = useMemo(() => withoutKits(productList), [productList]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [showSupplierModal, setShowSupplierModal] = useState(false);
@@ -635,6 +638,10 @@ export default function PurchaseForm({
       });
       return;
     }
+    if (isKitProduct(product)) {
+      showToastError(t("rpcErrors.kitNotStocked", { name: product.name }));
+      return;
+    }
     const existingRow = items.find((r) => r.id === rowId);
     const qty = existingRow?.quantity || 1;
     const metric = isMetricProduct(product);
@@ -687,6 +694,10 @@ export default function PurchaseForm({
     }
     if (!product) {
       showToastError(t("invoice.barcodeNotFound", { barcode }));
+      return;
+    }
+    if (isKitProduct(product)) {
+      showToastError(t("rpcErrors.kitNotStocked", { name: product.name }));
       return;
     }
 
@@ -1381,7 +1392,7 @@ export default function PurchaseForm({
                         <div className="min-w-0 flex-1">
                           <ProductCombobox
                             instanceId={row.id}
-                            products={productList}
+                            products={stockProductList}
                             selectedId={row.product_id}
                             selectedName={row.product_name}
                             onSelect={(product) => {

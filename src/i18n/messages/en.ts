@@ -249,6 +249,7 @@ export const enMessages: Messages = {
     materialsPending: "All raw materials must be issued from the warehouse.",
     insufficientFinishedStock: "Insufficient finished goods stock in the warehouse.",
     insufficientStock: "Insufficient stock.",
+    kitNotStocked: "{name} is a combined product (kit). It has no stock of its own: choose its components instead.",
     stockCannotBeNegative: "Product stock cannot be negative.",
     customerRequired: "A customer must be selected for delivery.",
     orderNotReady: "Delivery is only allowed from the Ready status.",
@@ -4144,6 +4145,7 @@ export const enMessages: Messages = {
       journalFailed: "{doc} was posted, but the accounting entry failed: {message}",
       periodClosed: "The accounting period is closed: {period}",
       stockExists: "An opening balance is only for products with no stock yet. This warehouse already holds: {items}. Remove those lines, or correct the stock with an inventory count.",
+      kitLines: "Combined products (kits) have no stock of their own: {items}. Remove these lines and enter their components instead.",
     },
   },
   inventoryCount: {

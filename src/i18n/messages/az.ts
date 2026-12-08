@@ -247,6 +247,7 @@ export const azMessages = {
     materialsPending: "Bütün xammallar anbardan silinməlidir.",
     insufficientFinishedStock: "Hazır məhsul anbarında kifayət qədər qalıq yoxdur.",
     insufficientStock: "Stok kifayət etmir.",
+    kitNotStocked: "{name} birləşmiş məhsuldur (komplekt). Onun öz anbar qalığı yoxdur: əvəzinə tərkib hissələrini seçin.",
     stockCannotBeNegative: "Məhsul qalığı mənfi ola bilməz.",
     customerRequired: "Təhvil üçün müştəri seçilməlidir.",
     orderNotReady: "Təhvil yalnız «Hazır» statusundan verilə bilər.",
@@ -4142,6 +4143,7 @@ export const azMessages = {
       journalFailed: "{doc} keçirildi, lakin mühasibat yazılışı alınmadı: {message}",
       periodClosed: "Hesabat dövrü bağlıdır: {period}",
       stockExists: "İlkin qalıq yalnız qalığı olmayan mallar üçündür. Bu anbarda artıq qalıq var: {items}. Həmin sətirləri silin və ya qalığı inventarizasiya ilə düzəldin.",
+      kitLines: "Birləşmiş məhsulların (komplektlərin) öz qalığı yoxdur: {items}. Bu sətirləri silin, əvəzinə tərkib hissələrini daxil edin.",
     },
   },
   inventoryCount: {

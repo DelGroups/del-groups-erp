@@ -20,6 +20,7 @@ import type {
 } from "../lib/initialBalanceTypes";
 import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import { describeKitNames } from "@/lib/products/kitStock";
 import type { Product } from "@/types/database.types";
 
 export type InitialBalanceActionResult<T = void> =
@@ -145,6 +146,23 @@ export async function fetchInitialBalanceByIdAction(
   }
 }
 
+/**
+ * KIT-2: a combined product (kit) has no stock of its own, so it gets no opening balance or receipt: its
+ * components do. The refusal names the kits among the lines, or is null when there are none.
+ */
+async function kitLinesError(
+  admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
+  productIds: readonly (string | null | undefined)[]
+): Promise<string | null> {
+  const ids = [...new Set(productIds.filter((id): id is string => Boolean(id)))];
+  if (!ids.length) return null;
+  const { data, error } = await admin.from("products").select("name").in("id", ids).eq("is_composite", true);
+  if (error) throw new Error(error.message);
+  const names = ((data ?? []) as { name: string | null }[]).map((row) => String(row.name ?? ""));
+  if (!names.length) return null;
+  return (await serverT())("initialBalance.errors.kitLines", { items: describeKitNames(names) });
+}
+
 export async function saveInitialBalanceDraftAction(
   input: SaveInitialBalanceInput
 ): Promise<InitialBalanceActionResult<{ id: string; document_number: string }>> {
@@ -158,6 +176,8 @@ export async function saveInitialBalanceDraftAction(
     if (!input.warehouse_id) {
       return { success: false, error: "Warehouse is required" };
     }
+    const kitError = await kitLinesError(admin, input.items.map((item) => item.product_id));
+    if (kitError) return { success: false, error: kitError };
 
     const totalAmount = roundMoney(
       input.items.reduce((sum, item) => sum + (Number(item.line_total) || 0), 0)
@@ -367,6 +387,10 @@ export async function postInitialBalanceDocumentAction(
 
     if (itemsError) return { success: false, error: itemsError.message };
     if (!items?.length) return { success: false, error: "Document has no line items" };
+    // KIT-2: before any stock moves. A kit line used to add no stock but still wrote a movement and a FIFO layer
+    // for the kit; the database now refuses it in the middle of posting, after the earlier lines.
+    const kitPostError = await kitLinesError(admin, items.map((item) => item.product_id as string | null));
+    if (kitPostError) return { success: false, error: kitPostError };
 
     // The journal entry (written after posting) is dated doc_date; refuse up front
     // when that period is closed, before any stock is touched.

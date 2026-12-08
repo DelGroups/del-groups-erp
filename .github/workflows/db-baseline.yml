@@ -485,6 +485,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/duplicate_warning.sql | tee "$RUNNER_TEMP/duplicate_warning.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/duplicate_warning.txt"
 
+      # KIT-2: stock_move refuses a kit; consignment moves its components.
+      - name: Kit other paths checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/kit_other_paths.sql | tee "$RUNNER_TEMP/kit_other_paths.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/kit_other_paths.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
