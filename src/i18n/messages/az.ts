@@ -4702,6 +4702,56 @@ export const azMessages = {
     },
   },
 
+  partyReport: {
+    refresh: "Yenidən yoxla",
+    readOnlyNote: "Bu hesabat heç nəyi dəyişmir. Birləşdirmə növbəti mərhələdə, hər qrup təsdiqləndikdən sonra edilir.",
+    summary: "{groups} təkrar qrup ({counterparties} tərəfdaş), {links} əlaqə problemi",
+    duplicatesTitle: "Təkrarlar",
+    duplicatesHint: "Eyni VÖEN, ad (hüquqi forması olmadan) və ya telefon nömrəsi olan müxtəlif tərəfdaşlar. Müştəri və onun tərəfdaş qeydi bir tərəfdaş sayılır.",
+    noDuplicates: "Təkrar tapılmadı",
+    linksTitle: "Əlaqələndirilməmiş qeydlər",
+    noLinks: "Əlaqə problemi yoxdur",
+    deletedPartner: "Tərəfdaşı birləşdirilib (silinib)",
+    columns: {
+      match: "Uyğunluq",
+      name: "Ad",
+      roles: "Rollar",
+      voen: "VÖEN",
+      phone: "Telefon",
+      documents: "Sənədlər",
+      receivable: "Debitor (saxlanılan)",
+      payable: "Kreditor (saxlanılan)",
+      details: "Nə fərqlidir",
+    },
+    kinds: {
+      same_voen: "Eyni VÖEN",
+      same_name: "Eyni ad",
+      same_phone: "Eyni telefon",
+      customer_no_partner: "Tərəfdaşı olmayan müştəri",
+      supplier_no_partner: "Tərəfdaşı olmayan təchizatçı",
+      partner_out_of_date: "Məlumatı köhnə qalan tərəfdaş",
+      consignee_unlinked: "Müştərisi olmayan konsiqnasiya mağazası",
+    },
+    hints: {
+      customer_no_partner: "Ödəniş, akt və tərəfdaş hesabatında görünmür.",
+      supplier_no_partner: "Ödəniş, akt və tərəfdaş hesabatında görünmür.",
+      partner_out_of_date: "Müştəri və ya təchizatçı dəyişdirilib, tərəfdaş qeydi isə köhnə qalıb.",
+      consignee_unlinked: "Hesablaşma fakturası üçün müştəri seçilməyib.",
+    },
+    roles: {
+      customer: "Müştəri",
+      supplier: "Təchizatçı",
+      consignee: "Konsiqnasiya",
+      owner: "Təsisçi",
+    },
+    fields: {
+      name: "ad",
+      company: "şirkət",
+      voen: "VÖEN",
+      phone: "telefon",
+    },
+  },
+
   stockIntegrity: {
     title: "Stok yoxlanışı",
     description: "Məhsul siyahısı, anbar qalıqları, polywood hissələri və kateqoriyalar arasındakı uyğunsuzluqlar. Təhlükəsiz növlər bir düymə ilə düzəldilir, qalanları əl ilə yoxlanmalıdır.",
@@ -6418,6 +6468,10 @@ export const azMessages = {
     lotTracking: {
       title: "Lotlar",
       description: "Lot izləmə ayarları: fakturada lot nömrələri.",
+    },
+    partyReport: {
+      title: "Tərəfdaş yoxlanışı",
+      description: "Eyni şirkətin bir neçə dəfə yazıldığı müştəri, təchizatçı, tərəfdaş və konsiqnasiya mağazaları.",
     },
     stockIntegrity: {
       title: "Stok yoxlanışı",

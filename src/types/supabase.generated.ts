@@ -12430,6 +12430,27 @@ export type Database = {
           id: string
         }[]
       }
+      party_unification_report: {
+        Args: never
+        Returns: {
+          consignee_ids: string[]
+          customer_id: string
+          details: string
+          documents: number
+          entity_key: string
+          group_key: string
+          kind: string
+          name: string
+          partner_id: string
+          payable: number
+          phone: string
+          receivable: number
+          roles: string[]
+          section: string
+          supplier_id: string
+          voen: string
+        }[]
+      }
       pay_employee_advance_atomic: {
         Args: {
           p_account_id: string
