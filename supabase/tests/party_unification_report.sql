@@ -31,7 +31,10 @@ insert into public.suppliers (id, full_name, company_name, voen, phone, balance)
 
 -- ZQNoPartner loses its partner; ZQStale gets a new phone after its partner was made (not copied).
 delete from public.partners where customer_id = '00000000-0000-0000-0d01-0000000000c6';
+-- (Triggers off: since PARTY-4 an edit reaches the partner at once; this is the state before it.)
+set session_replication_role = replica;
 update public.customers set phone = '070-422-00-02' where id = '00000000-0000-0000-0d01-0000000000c7';
+set session_replication_role = origin;
 -- ZQMerged: its partner was merged away (deleted). A deleted ZQCOMPETO partner that must not count;
 -- two placeholder partners without names.
 insert into public.customers (id, full_name) values ('00000000-0000-0000-0d01-0000000000c8', 'ZQMerged');

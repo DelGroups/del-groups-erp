@@ -10837,6 +10837,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      _party_apply_identity: { Args: { p_partner: string }; Returns: number }
       _party_create_consignee: {
         Args: {
           p_address: string
@@ -10846,6 +10847,14 @@ export type Database = {
           p_voen: string
         }
         Returns: string
+      }
+      _party_desired_identity: {
+        Args: { p_partner: string }
+        Returns: {
+          col: string
+          conflict: string
+          val: Json
+        }[]
       }
       _party_for_consignee: {
         Args: { p_customer_id: string; p_voen: string }
@@ -12593,6 +12602,27 @@ export type Database = {
           detail: string
           row_id: string
           table_name: string
+        }[]
+      }
+      party_sync_identity: {
+        Args: { p_apply?: boolean }
+        Returns: {
+          action: string
+          column_name: string
+          detail: string
+          new_value: Json
+          old_value: Json
+          partner_id: string
+          run_id: string
+        }[]
+      }
+      party_sync_identity_undo: {
+        Args: { p_apply?: boolean; p_run_id: string }
+        Returns: {
+          action: string
+          column_name: string
+          detail: string
+          partner_id: string
         }[]
       }
       party_unification_report: {

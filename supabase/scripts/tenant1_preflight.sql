@@ -372,6 +372,10 @@ select 'pending', '20261231100000_party_link_roles: link every customer, supplie
        case when to_regprocedure('public.party_link_roles(boolean)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231110000_party_identity_sync: partners take the current identity of their customer / supplier / shop (PARTY-4)',
+       case when to_regprocedure('public.party_sync_identity(boolean)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
