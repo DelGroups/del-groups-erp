@@ -35,6 +35,9 @@ test("reads only", () => {
 });
 
 test("preflight and CI know the migration", () => {
-  assert.match(read("supabase/scripts/tenant1_preflight.sql"), /20261229110000_party_report_own_company/);
+  const preflight = read("supabase/scripts/tenant1_preflight.sql");
+  assert.match(preflight, /20261229110000_party_report_own_company/);
+  // The preflight runs before the migration too: no cast that fails when the function is absent.
+  assert.doesNotMatch(preflight, /'public\.party_unification_report\(\)'::regprocedure/);
   assert.match(read(".github/workflows/db-baseline.yml"), /supabase\/tests\/party_report_own_company\.sql/);
 });

@@ -360,8 +360,8 @@ select 'pending', '20261229100000_party_unification_report: duplicate and unlink
             then 'missing' else 'present' end
 union all
 select 'pending', '20261229110000_party_report_own_company: counterparty report ignores our own company and placeholder names (PARTY-1b)',
-       case when to_regprocedure('public.party_unification_report()') is null
-              or position('v_skip_names' in pg_get_functiondef('public.party_unification_report()'::regprocedure)) = 0
+       case when to_regprocedure('public.party_unification_report()') is null then 'missing'
+            when position('v_skip_names' in pg_get_functiondef(to_regprocedure('public.party_unification_report()'))) = 0
             then 'missing' else 'present' end
 union all
 select 'data', 'rows in ' || name, n::text from counted
