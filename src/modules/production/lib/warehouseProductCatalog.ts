@@ -39,6 +39,8 @@ export async function safeFetchCatalogProducts(
     const { data, error } = await admin
       .from("products")
       .select(fields)
+      // KIT-2: combined products (kits) hold no stock of their own: never a production material.
+      .not("is_composite", "is", true)
       .order("name")
       .limit(500)
       .overrideTypes<Product[], { merge: false }>();

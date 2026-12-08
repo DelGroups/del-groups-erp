@@ -485,6 +485,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/duplicate_warning.sql | tee "$RUNNER_TEMP/duplicate_warning.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/duplicate_warning.txt"
 
+      # KIT-2: stock_move refuses a kit; consignment moves its components.
+      - name: Kit other paths checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/kit_other_paths.sql | tee "$RUNNER_TEMP/kit_other_paths.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/kit_other_paths.txt"
+
       # CONS-1: a consignment return is one transaction (partner stock, warehouse stock with kits as components,
       # lots, stock_movements, document); consignment_adjust_warehouse_stock is closed to signed-in users.
       - name: Consignment return checks

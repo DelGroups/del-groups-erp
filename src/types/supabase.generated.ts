@@ -10721,6 +10721,7 @@ export type Database = {
         }
         Returns: Json
       }
+      _product_is_kit: { Args: { p_product_id: string }; Returns: boolean }
       _purchase_expense_totals: {
         Args: { p_expenses: Json }
         Returns: {
@@ -10793,6 +10794,16 @@ export type Database = {
           p_warehouse_id: string
         }
         Returns: number
+      }
+      _stock_parts: {
+        Args: { p_product_id: string; p_quantity: number }
+        Returns: {
+          kit_name: string
+          product_id: string
+          product_name: string
+          quantity: number
+          unit: string
+        }[]
       }
       _stock_row_for: {
         Args: { p_product_id: string; p_warehouse_id: string }

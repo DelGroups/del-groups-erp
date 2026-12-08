@@ -968,7 +968,8 @@ export async function fetchProductionLookupsAction(): Promise<
     const [customers, products, warehouses, suppliers, employees, accounts, bomsRes, expenseCategories, productionParties] =
       await Promise.all([
       admin.from("customers").select("id,full_name,name,company_name").order("full_name").limit(250),
-      admin.from("products").select("id,code,name,category,subcategory,unit,buy_price,sell_price,stock,min_stock,barcode,color,weight,extra_info,inventory_mode,full_sheet_length_m").order("name").limit(500),
+      // KIT-2: combined products (kits) hold no stock, so they are neither a material nor a finished product.
+      admin.from("products").select("id,code,name,category,subcategory,unit,buy_price,sell_price,stock,min_stock,barcode,color,weight,extra_info,inventory_mode,full_sheet_length_m").not("is_composite", "is", true).order("name").limit(500),
       admin.from("warehouses").select("id,code,name,location,is_default,warehouse_type").order("name").limit(100),
       admin.from("suppliers").select("id,code,full_name,company_name,phone,balance").order("full_name").limit(250),
       admin.from("employees").select("id,employee_code,full_name,role,department,position,phone,base_salary,default_commission,status").eq("status", "active").order("full_name").limit(250),

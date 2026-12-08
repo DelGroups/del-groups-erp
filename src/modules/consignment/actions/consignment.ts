@@ -4,6 +4,7 @@ import { serverT } from "@/i18n/server";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { ActionAuthError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { getProductStockAtWarehouse } from "@/lib/inventory/warehouseProductStock";
+import { isKitProduct, kitAvailableQty } from "@/lib/products/kitStock";
 import { consignmentReturnErrorKey } from "../lib/returnErrors";
 import {
   agingDays,
@@ -182,6 +183,34 @@ export interface ConsignmentLookups {
   warehouses: Warehouse[];
   customers: Customer[];
   salesReps: Employee[];
+}
+
+type ConsignmentAdmin = Awaited<ReturnType<typeof createSupabaseAdminClient>>;
+
+/**
+ * KIT-2: what a warehouse can send of a product. A combined product (kit) has no stock of its own: it is the
+ * whole kits its components allow there (component stock ÷ BOM quantity), as dispatch takes them out.
+ */
+async function consignmentSourceStock(admin: ConsignmentAdmin, productId: string, warehouseId: string): Promise<number> {
+  const { data: product } = await admin.from("products").select("is_composite").eq("id", productId).maybeSingle();
+  if (!isKitProduct(product)) return getProductStockAtWarehouse(admin, productId, warehouseId);
+  const { data: bom, error } = await admin
+    .from("product_bom")
+    .select("component_product_id, quantity")
+    .eq("parent_product_id", productId);
+  if (error) throw new Error(error.message);
+  const rows = (bom ?? []) as { component_product_id: string; quantity: number | null }[];
+  const perComponent = new Map<string, number>();
+  for (const row of rows) {
+    perComponent.set(row.component_product_id, (perComponent.get(row.component_product_id) ?? 0) + (Number(row.quantity) || 1));
+  }
+  const components = await Promise.all(
+    [...perComponent].map(async ([componentId, quantity]) => ({
+      quantity,
+      stock: await getProductStockAtWarehouse(admin, componentId, warehouseId),
+    }))
+  );
+  return kitAvailableQty(components);
 }
 
 export async function fetchConsignmentLookupsAction(): Promise<
@@ -547,7 +576,7 @@ export async function fetchConsignmentSourceStockAction(
     await requirePermissionAction("can_view_consignments", { module: "consignment" });
     if (!productId || !warehouseId) return { success: true, data: 0 };
     const admin = await createSupabaseAdminClient();
-    const stock = await getProductStockAtWarehouse(admin, productId, warehouseId);
+    const stock = await consignmentSourceStock(admin, productId, warehouseId);
     return { success: true, data: stock };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
@@ -576,7 +605,7 @@ export async function resolveConsignmentBarcodeAction(
       return { success: false, error: (await serverT())("stockTransfer.errors.productNotFound") };
     }
 
-    const available = await getProductStockAtWarehouse(admin, str(p.id), warehouseId);
+    const available = await consignmentSourceStock(admin, str(p.id), warehouseId);
     return {
       success: true,
       data: {

@@ -347,6 +347,10 @@ select 'pending', '20261226100000_duplicate_warning: similar products / customer
        case when to_regprocedure('public.find_duplicate_candidates(text,text,text,text,uuid,integer)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261227100000_kit_other_paths: stock_move refuses a kit, consignment moves its components (KIT-2)',
+       case when to_regprocedure('public._stock_parts(uuid,numeric)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261228100000_consignment_return_atomic: consignment return in one transaction, stock function closed to users (CONS-1)',
        case when to_regprocedure('public.create_consignment_return_atomic(jsonb)') is null
             then 'missing' else 'present' end
