@@ -70,6 +70,8 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   { id: "procurement", path: "/settings/procurement", ...t("procurement"), icon: "ShoppingBag", group: "trade", permission: "can_manage_settings", module: "purchases" },
   { id: "imports", path: "/settings/imports", ...t("imports"), icon: "Ship", group: "trade", permission: "can_manage_settings", module: "imports", newUiOnly: true, flag: "newImports" },
   { id: "crm", path: "/settings/crm", ...t("crm"), icon: "KanbanSquare", group: "trade", permission: "can_manage_settings", module: "crm" },
+  // PARTY-1: the same company recorded as several customers / suppliers / partners / consignment shops (read-only).
+  { id: "party-report", path: "/settings/party-report", ...t("partyReport"), icon: "Users", group: "trade", permission: "can_manage_settings", adminOnly: true },
   { id: "activity-types", path: "/settings/activity-types", ...t("activityTypes"), icon: "CalendarClock", group: "trade", permission: "can_manage_settings", adminOnly: true, newUiOnly: true },
   // Inventory
   { id: "barcode", path: "/settings/barcode", ...t("barcode"), icon: "Barcode", group: "inventory", permission: "can_manage_settings", module: "barcode", flag: "barcode" },
