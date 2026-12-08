@@ -10,6 +10,8 @@ import { Combobox, Field, FormGrid } from "@/design-system/components";
 import { Drawer } from "@/components/ui/drawer";
 import ProductForm from "@/components/products/ProductForm";
 import DuplicateNameWarning from "@/components/products/DuplicateNameWarning";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
+import { quickCreateDuplicateInput, type DuplicateCandidate, type DuplicateEntity } from "@/lib/duplicates/duplicateCandidates";
 import { useI18n } from "@/i18n/I18nProvider";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
 import { supabase } from "@/lib/supabase";
@@ -27,6 +29,7 @@ import {
   createProductRecord,
   createSupplierRecord,
   createWarehouse,
+  fetchLookupById,
   findProductsByName,
 } from "./data";
 import { parseOptionalNumber, quickCreatePrefill, validateParty } from "./logic";
@@ -54,6 +57,11 @@ export interface QuickCreateDialogProps {
 }
 
 type Values = Record<string, string | boolean | null>;
+
+/** DUP-1: the entities whose quick-create looks for existing look-alikes. */
+function duplicateEntityOf(entity: LookupEntity): DuplicateEntity | null {
+  return entity === "product" || entity === "customer" || entity === "supplier" || entity === "partner" ? entity : null;
+}
 
 function initialValues(entity: LookupEntity, query: string, defaults?: QuickCreateDefaults): Values {
   const prefill = quickCreatePrefill(query);
@@ -113,6 +121,32 @@ export function QuickCreateDialog({ entity, open, onOpenChange, query, defaults,
   const set = (patch: Values) => setValues((prev) => ({ ...prev, ...patch }));
   const str = (key: string) => String(values[key] ?? "");
   const title = t(`lookup.create.${entity}`);
+
+  // DUP-1 (DUPLICATE_WARNING): existing records that look like this one, with "Use this one".
+  const dupEntity = duplicateEntityOf(entity);
+  const duplicates = useDuplicateCandidates(dupEntity ?? "product", dupEntity ? quickCreateDuplicateInput(dupEntity, values) : {}, {
+    active: open && dupEntity !== null,
+  });
+  const [usingId, setUsingId] = useState<string | null>(null);
+  const takeExisting = async (candidate: DuplicateCandidate) => {
+    if (usingId || saving) return;
+    setError(null);
+    setUsingId(candidate.id);
+    try {
+      const record = await fetchLookupById(entity, candidate.id);
+      if (!record) {
+        setError(t("duplicates.useFailed"));
+        return;
+      }
+      toast.success(t("duplicates.selected", { name: candidate.name }));
+      onOpenChange(false);
+      onCreated(record);
+    } catch (e) {
+      setError(t("lookup.errors.failed", { message: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setUsingId(null);
+    }
+  };
 
   const finish = (record: LookupRecord) => {
     void queryClient.invalidateQueries({ queryKey: lookupQueryKey(entity) });
@@ -221,7 +255,12 @@ export function QuickCreateDialog({ entity, open, onOpenChange, query, defaults,
                 ) : entity === "partner" ? (
                   <PartnerFields values={values} set={set} />
                 ) : entity === "product" ? (
-                  <ProductFields values={values} set={set} onFullForm={() => { onOpenChange(false); setFullForm(true); }} />
+                  <ProductFields
+                    values={values}
+                    set={set}
+                    sameNameWarning={!duplicates.enabled}
+                    onFullForm={() => { onOpenChange(false); setFullForm(true); }}
+                  />
                 ) : entity === "warehouse" ? (
                   <FormGrid columns={2}>
                     <Field label={t("lookup.fields.name")} required span={2}>
@@ -273,6 +312,15 @@ export function QuickCreateDialog({ entity, open, onOpenChange, query, defaults,
                     {({ id }) => <input id={id} className="ds-input w-full" value={str("name")} onChange={(e) => set({ name: e.target.value })} autoFocus />}
                   </Field>
                 )}
+
+                {dupEntity ? (
+                  <DuplicateCandidatesPanel
+                    entity={dupEntity}
+                    check={duplicates}
+                    usingId={usingId}
+                    onUse={(candidate) => void takeExisting(candidate)}
+                  />
+                ) : null}
 
                 {error ? (
                   <p className="ds-field-error" role="alert">
@@ -375,7 +423,18 @@ function PartnerFields({ values, set }: { values: Values; set: (patch: Values) =
   );
 }
 
-function ProductFields({ values, set, onFullForm }: { values: Values; set: (patch: Values) => void; onFullForm: () => void }) {
+function ProductFields({
+  values,
+  set,
+  onFullForm,
+  sameNameWarning,
+}: {
+  values: Values;
+  set: (patch: Values) => void;
+  onFullForm: () => void;
+  /** The older same-name warning (F4); off when DUPLICATE_WARNING shows its own list. */
+  sameNameWarning: boolean;
+}) {
   const { t } = useI18n();
   const str = (key: string) => String(values[key] ?? "");
   const unit = str("unit") || "Ədəd";
@@ -384,10 +443,12 @@ function ProductFields({ values, set, onFullForm }: { values: Values; set: (patc
   const sameName = useQuery({
     queryKey: ["lookup", "product", "sameName", deferredName.trim().toLocaleLowerCase("az")],
     queryFn: () => findProductsByName(deferredName),
-    enabled: deferredName.trim().length > 1,
+    enabled: sameNameWarning && deferredName.trim().length > 1,
     staleTime: 10_000,
   });
-  const duplicates = findSameNameProducts(deferredName, (sameName.data ?? []) as unknown as NameCheckProduct[]);
+  const duplicates = sameNameWarning
+    ? findSameNameProducts(deferredName, (sameName.data ?? []) as unknown as NameCheckProduct[])
+    : [];
   return (
     <div className="flex flex-col gap-3">
       <FormGrid columns={2}>
@@ -496,6 +557,7 @@ function FullProductFormDrawer({ name, onClose, onCreated }: { name: string; onC
               if (created) onCreated(created);
               else onClose();
             }}
+            onUseExisting={onCreated}
           />
         ) : (
           <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-label={t("common.loading")} />

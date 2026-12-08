@@ -11314,6 +11314,14 @@ export type Database = {
       document_rules_folder: { Args: { p_folder: string }; Returns: string }
       document_timestamp: { Args: never; Returns: string }
       document_today: { Args: never; Returns: string }
+      duplicate_digits: { Args: { p_text: string }; Returns: string }
+      duplicate_name_key: { Args: { p_name: string }; Returns: string }
+      duplicate_name_similarity: {
+        Args: { p_a: string; p_b: string }
+        Returns: number
+      }
+      duplicate_party_name: { Args: { p_name: string }; Returns: string }
+      duplicate_phone_key: { Args: { p_phone: string }; Returns: string }
       effective_user_permissions: { Args: never; Returns: Json }
       employee_is_payable: { Args: { p_status: string }; Returns: boolean }
       expense_cash_out: {
@@ -11354,6 +11362,25 @@ export type Database = {
           p_idempotency_key?: string
         }
         Returns: Json
+      }
+      find_duplicate_candidates: {
+        Args: {
+          p_entity: string
+          p_exclude_id?: string
+          p_limit?: number
+          p_name: string
+          p_phone?: string
+          p_voen?: string
+        }
+        Returns: {
+          amount: number
+          code: string
+          detail: string
+          id: string
+          match: string
+          name: string
+          score: number
+        }[]
       }
       find_erp_event_by_idempotency: { Args: { p_key: string }; Returns: Json }
       founder_balances: {

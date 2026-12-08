@@ -16,6 +16,9 @@ import ProductBarcodePanel from "@/components/products/ProductBarcodePanel";
 import ProductImageField from "@/components/products/ProductImageField";
 import DuplicateNameWarning from "@/components/products/DuplicateNameWarning";
 import { findSameNameProducts } from "@/lib/products/duplicateNames";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
+import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
+import { supabase } from "@/lib/supabase";
 import { getCategoryFullName, updateProduct } from "@/lib/products/api";
 import { FetchTimeoutError, fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { PRODUCT_CREATE_REQUEST_TIMEOUT_MS } from "@/lib/products/productCreateConstants";
@@ -69,6 +72,11 @@ interface ProductFormProps {
   /** Links submit button in an external drawer footer. */
   formId?: string;
   onSavingChange?: (saving: boolean) => void;
+  /**
+   * DUP-1: "Use this one" on a look-alike product selects it instead (the lookup's full-form drawer).
+   * Without it the panel offers "Open" in a new tab.
+   */
+  onUseExisting?: (product: Product) => void;
 }
 
 function ProductFormSection({
@@ -130,6 +138,7 @@ export default function ProductForm({
   layout = "default",
   formId,
   onSavingChange,
+  onUseExisting,
 }: ProductFormProps) {
   const barcodeModuleEnabled = isBarcodeModuleEnabled();
   const isCreatePage = layout === "create-page" && !embedded;
@@ -212,14 +221,38 @@ export default function ProductForm({
   const showDimensionInputs = showDimensionFields && (form.is_dimensional || metricMeasureUnit);
   const showPriceRows = showDimensionFields;
 
-  // Fix F4: warn (never block) when another stockable product has the same name.
+  // DUP-1 (DUPLICATE_WARNING): look-alike products from the database (same key or a similar name).
+  const duplicateCheck = useDuplicateCandidates("product", { name: form.name }, {
+    excludeId: isEditMode ? initialProduct?.id : null,
+  });
+  const [usingDuplicateId, setUsingDuplicateId] = useState<string | null>(null);
+  const takeExistingProduct = async (candidate: DuplicateCandidate) => {
+    if (!onUseExisting || usingDuplicateId) return;
+    setUsingDuplicateId(candidate.id);
+    const known = catalogProducts.find((product) => product.id === candidate.id);
+    const { data } = known ? { data: known } : await supabase.from("products").select("*").eq("id", candidate.id).maybeSingle();
+    setUsingDuplicateId(null);
+    if (data) onUseExisting(data as Product);
+    else showError(t("duplicates.useFailed"));
+  };
+  const duplicatePanel = (
+    <DuplicateCandidatesPanel
+      entity="product"
+      check={duplicateCheck}
+      className="mt-2"
+      usingId={usingDuplicateId}
+      onUse={onUseExisting ? (candidate) => void takeExistingProduct(candidate) : undefined}
+    />
+  );
+
+  // Fix F4: warn (never block) when another stockable product has the same name (while DUP-1 is off).
   const deferredName = useDeferredValue(form.name);
   const sameNameProducts = useMemo(
     () =>
-      isServiceCategorySelected || isComposite
+      duplicateCheck.enabled || isServiceCategorySelected || isComposite
         ? []
         : findSameNameProducts(deferredName, catalogProducts, isEditMode ? initialProduct?.id : null),
-    [catalogProducts, deferredName, initialProduct?.id, isComposite, isEditMode, isServiceCategorySelected]
+    [catalogProducts, deferredName, duplicateCheck.enabled, initialProduct?.id, isComposite, isEditMode, isServiceCategorySelected]
   );
 
   const handleUnitChange = (unit: string) => {
@@ -605,6 +638,7 @@ export default function ProductForm({
                           className={formInputClass}
                         />
                         <DuplicateNameWarning products={sameNameProducts} className="mt-2" />
+                        {duplicatePanel}
                       </FormField>
                       <div className={metaRowClass}>
                         <FormField label={t("forms.productCode")}>
@@ -660,6 +694,7 @@ export default function ProductForm({
                             className={formInputClass}
                           />
                           <DuplicateNameWarning products={sameNameProducts} className="mt-2" />
+                          {duplicatePanel}
                         </FormField>
                         <FormField label={t("forms.productCode")}>
                           <input

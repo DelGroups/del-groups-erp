@@ -75,6 +75,8 @@ import { resolveIssuedByProfileId } from "../lib/invoiceIssuer";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import { useI18n } from "@/i18n/I18nProvider";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
+import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
 import { fetchProductByBarcode, findProductByBarcodeInList } from "@/lib/products/barcode";
 import { POLYWOOD_INVENTORY_MODE, POLYWOOD_WAREHOUSE_TYPE } from "@/lib/polywood/constants";
 import OfficialTransactionSection from "@/components/finance/OfficialTransactionSection";
@@ -762,6 +764,35 @@ export default function UniversalInvoiceForm({
       setContractId(null);
       setVoenVerification("");
     }
+  };
+
+  // DUP-1 (DUPLICATE_WARNING): customers that look like the one typed in the classic quick form;
+  // "Use this one" picks the existing customer for the invoice.
+  const customerDuplicates = useDuplicateCandidates(
+    "customer",
+    {
+      name: newCustomerData.company_name.trim() || newCustomerData.full_name,
+      voen: newCustomerData.voen,
+      phone: newCustomerData.phone,
+    },
+    { active: showAddCustomer && !uiStandard }
+  );
+  const pickExistingCustomer = async (candidate: DuplicateCandidate) => {
+    let record = customers.find((c) => c.id === candidate.id) ?? null;
+    if (!record) {
+      const { data } = await supabase.from("customers").select("*").eq("id", candidate.id).maybeSingle();
+      record = (data as Customer | null) ?? null;
+      if (record) {
+        const found = record;
+        setCustomers((prev) => [found, ...prev]);
+      }
+    }
+    if (!record) {
+      showToastError(t("duplicates.useFailed"));
+      return;
+    }
+    handleCustomerChange(record.id, record);
+    setShowAddCustomer(false);
   };
 
   const handleSaveQuickCustomer = async () => {
@@ -2141,6 +2172,11 @@ export default function UniversalInvoiceForm({
                     className="rounded border border-app p-1.5"
                   />
                 </div>
+                <DuplicateCandidatesPanel
+                  entity="customer"
+                  check={customerDuplicates}
+                  onUse={(candidate) => void pickExistingCustomer(candidate)}
+                />
                 <div className="flex justify-end gap-2">
                   <Button
                     type="button"

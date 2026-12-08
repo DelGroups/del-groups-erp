@@ -35,6 +35,8 @@ import { RecordChatter } from "@/views/chatter/RecordChatter";
 import { ListGrid } from "@/components/lists/ListGrid";
 import { useTableColumns, type TableColumn } from "@/components/lists/listTable";
 import { formatMoney } from "@/lib/dates/localeDate";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
+import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
 
 export default function CustomersPage() {
   const { t, locale } = useI18n();
@@ -244,6 +246,28 @@ export default function CustomersPage() {
       default_price_tier: customer.default_price_tier || "retail",
     });
     setIsModalOpen(true);
+  };
+
+  // DUP-1 (DUPLICATE_WARNING): customers that look like the one being typed (name without the legal form,
+  // VÖEN, phone). Creating: "Use this one" opens the existing customer instead. Editing: "Open" links only.
+  const duplicateCheck = useDuplicateCandidates(
+    "customer",
+    {
+      name: formData.entity_type === "legal" && formData.company_name.trim() ? formData.company_name : formData.full_name,
+      voen: formData.voen,
+      phone: formData.phone,
+    },
+    { excludeId: editingCustomerId, active: isModalOpen }
+  );
+  const openExistingCustomer = async (candidate: DuplicateCandidate) => {
+    const known = customers.find((c) => c.id === candidate.id);
+    if (known) {
+      openEditModal(known);
+      return;
+    }
+    const { data } = await supabase.from("customers").select("*").eq("id", candidate.id).maybeSingle();
+    if (data) openEditModal(data as Customer);
+    else showError(t("duplicates.useFailed"));
   };
 
   // New UI: the customer's chatter in the edit dialog, and "?record=<id>" (from My activities) opens it.
@@ -659,6 +683,12 @@ export default function CustomersPage() {
               </div>
 
               <CustomFieldsSection fields={studioFields} value={customDraft} onChange={setCustomDraft} />
+
+              <DuplicateCandidatesPanel
+                entity="customer"
+                check={duplicateCheck}
+                onUse={editingCustomerId ? undefined : (candidate) => void openExistingCustomer(candidate)}
+              />
 
               <div className="pt-3 flex justify-end space-x-2">
                 <button
