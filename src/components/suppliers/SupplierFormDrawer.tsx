@@ -30,6 +30,8 @@ interface SupplierFormDrawerProps {
   onInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onEntityTypeChange: (entityType: EntityType) => void;
   onSubmit: (event: React.FormEvent) => void;
+  /** DUP-1: the look-alike suppliers panel, shown at the end of the form. */
+  notice?: React.ReactNode;
 }
 
 export default function SupplierFormDrawer({
@@ -41,6 +43,7 @@ export default function SupplierFormDrawer({
   onInputChange,
   onEntityTypeChange,
   onSubmit,
+  notice,
 }: SupplierFormDrawerProps) {
   const { t } = useI18n();
 
@@ -176,6 +179,7 @@ export default function SupplierFormDrawer({
             className={formInputClass}
           />
         </FormField>
+        {notice}
       </form>
     </Drawer>
   );

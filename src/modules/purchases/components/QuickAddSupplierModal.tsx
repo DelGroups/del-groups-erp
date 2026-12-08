@@ -7,6 +7,9 @@ import type { Supplier } from "@/types/database.types";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import { useI18n } from "@/i18n/I18nProvider";
+import { supabase } from "@/lib/supabase";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
+import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
 
 interface QuickAddSupplierModalProps {
   onClose: () => void;
@@ -20,6 +23,20 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
   const [saving, setSaving] = useState(false);
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
   const { t } = useI18n();
+  // DUP-1 (DUPLICATE_WARNING): suppliers that look like this one; "Use this one" selects the existing one.
+  const duplicateCheck = useDuplicateCandidates("supplier", { name: companyName.trim() || fullName, phone });
+  const [usingId, setUsingId] = useState<string | null>(null);
+  const takeExisting = async (candidate: DuplicateCandidate) => {
+    setUsingId(candidate.id);
+    const { data } = await supabase.from("suppliers").select("*").eq("id", candidate.id).maybeSingle();
+    setUsingId(null);
+    if (!data) {
+      showError(t("duplicates.useFailed"));
+      return;
+    }
+    onCreated(data as Supplier);
+    onClose();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +93,12 @@ export default function QuickAddSupplierModal({ onClose, onCreated }: QuickAddSu
               className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
             />
           </label>
+          <DuplicateCandidatesPanel
+            entity="supplier"
+            check={duplicateCheck}
+            usingId={usingId}
+            onUse={(candidate) => void takeExisting(candidate)}
+          />
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"

@@ -8529,6 +8529,39 @@ export const enMessages: Messages = {
       pageFrameFilters: "All · Draft · Posted",
     },
   },
+  // DUP-1 (DUPLICATE_WARNING): look-alike records in the create forms.
+  duplicates: {
+    title: {
+      strong: {
+        product: "This product may already exist ({count})",
+        customer: "This customer may already exist ({count})",
+        supplier: "This supplier may already exist ({count})",
+        partner: "This partner may already exist ({count})",
+      },
+      similar: {
+        product: "Products with a similar name ({count})",
+        customer: "Customers with a similar name ({count})",
+        supplier: "Suppliers with a similar name ({count})",
+        partner: "Partners with a similar name ({count})",
+      },
+    },
+    match: {
+      exact: "Same name",
+      voen: "Same VÖEN",
+      phone: "Same phone",
+      similar: "Similar name",
+    },
+    stock: "Stock: {amount}",
+    balance: "Balance: {amount}",
+    useThis: "Use this one",
+    useThisNamed: "Use {name} instead of creating a new one",
+    open: "Open",
+    newTab: "(opens in a new tab)",
+    body: "Use the existing record to keep one card per item. If it really is a different one, you can still save.",
+    createAnyway: "Create anyway",
+    selected: "{name} selected",
+    useFailed: "Could not open the existing record. Refresh the page and try again.",
+  },
   lookup: {
     createNamed: "Create “{name}”",
     dialogHint: "It is selected in the field after saving; the form keeps what you entered.",

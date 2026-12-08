@@ -11,6 +11,8 @@ import type { Category, Product } from "@/types/database.types";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import { useI18n } from "@/i18n/I18nProvider";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
+import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
 
 const UNITS = ["Ədəd", "Kq", "Litr", "Metr", "Qutu"];
 
@@ -39,6 +41,20 @@ export default function QuickAddProductModal({
   const [saving, setSaving] = useState(false);
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
   const { t } = useI18n();
+  // DUP-1 (DUPLICATE_WARNING): products that look like this one; "Use this one" puts the existing one on the line.
+  const duplicateCheck = useDuplicateCandidates("product", { name });
+  const [usingId, setUsingId] = useState<string | null>(null);
+  const takeExisting = async (candidate: DuplicateCandidate) => {
+    setUsingId(candidate.id);
+    const { data } = await supabase.from("products").select("*").eq("id", candidate.id).maybeSingle();
+    setUsingId(null);
+    if (!data) {
+      showError(t("duplicates.useFailed"));
+      return;
+    }
+    onCreated(data as Product);
+    onClose();
+  };
 
   useEffect(() => {
     void supabase
@@ -210,6 +226,13 @@ export default function QuickAddProductModal({
               className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
             />
           </label>
+          <DuplicateCandidatesPanel
+            entity="product"
+            check={duplicateCheck}
+            usingId={usingId}
+            onUse={(candidate) => void takeExisting(candidate)}
+            className="md:col-span-2"
+          />
           <div className="flex justify-end gap-2 md:col-span-2">
             <button
               type="button"
