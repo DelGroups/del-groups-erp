@@ -10838,6 +10838,13 @@ export type Database = {
         Returns: boolean
       }
       _party_apply_identity: { Args: { p_partner: string }; Returns: number }
+      _party_balance_access: {
+        Args: never
+        Returns: {
+          see_payable: boolean
+          see_receivable: boolean
+        }[]
+      }
       _party_create_consignee: {
         Args: {
           p_address: string
@@ -12630,6 +12637,33 @@ export type Database = {
       party_add_role: {
         Args: { p_partner: string; p_role: string }
         Returns: string
+      }
+      party_balance_differences: {
+        Args: { p_as_of?: string }
+        Returns: {
+          customer_id: string
+          delta_payable: number
+          delta_receivable: number
+          ledger_payable: number
+          ledger_receivable: number
+          party_id: string
+          party_name: string
+          stored_payable: number
+          stored_receivable: number
+          supplier_id: string
+        }[]
+      }
+      party_balances: {
+        Args: { p_as_of?: string }
+        Returns: {
+          as_of: string
+          customer_id: string
+          net: number
+          party_id: string
+          payable: number
+          receivable: number
+          supplier_id: string
+        }[]
       }
       party_link_roles: {
         Args: { p_apply?: boolean }

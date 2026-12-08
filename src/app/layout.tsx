@@ -58,6 +58,8 @@ import { isDuplicateWarningEnabled } from "@/lib/features/duplicateWarning";
 import { DuplicateWarningProvider } from "@/components/duplicates/DuplicateWarning";
 import { isPartyLookupEnabled } from "@/lib/features/partyLookup";
 import { PartyLookupProvider } from "@/components/lookups/PartyLookupProvider";
+import { isPartyBalancesEnabled } from "@/lib/features/partyBalances";
+import { PartyBalancesProvider } from "@/components/partners/PartyBalances";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
 import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
@@ -184,6 +186,8 @@ export default async function RootLayout({
                           <DuplicateWarningProvider enabled={isDuplicateWarningEnabled()}>
                           {/* PARTY_LOOKUP (PARTY-7): customer / supplier lookups find other counterparties and add the role. */}
                           <PartyLookupProvider enabled={isPartyLookupEnabled()}>
+                          {/* PARTY_BALANCES (PARTY-8): customer / supplier lists show the partner ledger balance. */}
+                          <PartyBalancesProvider enabled={isPartyBalancesEnabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -192,6 +196,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </PartyBalancesProvider>
                           </PartyLookupProvider>
                           </DuplicateWarningProvider>
                           </VatUnifiedProvider>

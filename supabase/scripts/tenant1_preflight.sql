@@ -384,6 +384,10 @@ select 'pending', '20261231130000_party_lookup: customer / supplier lookups find
        case when to_regprocedure('public.party_add_role(uuid,text)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231140000_party_balances: counterparty balances from the partner ledger + stored-vs-ledger report (PARTY-8)',
+       case when to_regprocedure('public.party_balances(date)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

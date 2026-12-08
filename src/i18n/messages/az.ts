@@ -4793,6 +4793,20 @@ export const azMessages = {
       undone: "Birləşdirmə geri qaytarıldı: {restored} dəyişiklik bərpa olundu.",
       undoneConflicts: "Birləşdirmə geri qaytarıldı: {restored} dəyişiklik bərpa olundu, {conflicts} dəyər sonradan dəyişdiyi üçün saxlanıldı.",
     },
+    balances: {
+      title: "Saxlanılan qalıq və kitab",
+      hint: "Müştəri və ya təchizatçı üzrə saxlanılan qalığı tərəfdaş kitabından fərqlənən tərəfdaşlar (üzləşmə aktları kitabdan istifadə edir). Siyahılar hamı üçün kitab qalığını göstərməzdən əvvəl bunları yoxlayın.",
+      none: "Saxlanılan qalıqlar kitabla üst-üstə düşür",
+      columns: {
+        name: "Tərəfdaş",
+        ledgerReceivable: "Debitor (kitab)",
+        storedReceivable: "Debitor (saxlanılan)",
+        deltaReceivable: "Debitor fərqi",
+        ledgerPayable: "Kreditor (kitab)",
+        storedPayable: "Kreditor (saxlanılan)",
+        deltaPayable: "Kreditor fərqi",
+      },
+    },
   },
 
   stockIntegrity: {

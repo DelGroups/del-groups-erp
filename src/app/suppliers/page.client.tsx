@@ -34,6 +34,7 @@ import { useTableColumns, type TableColumn } from "@/components/lists/listTable"
 import { formatMoney } from "@/lib/dates/localeDate";
 import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
 import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
+import { usePartyBalances } from "@/components/partners/PartyBalances";
 
 const EMPTY_FORM = {
   code: "",
@@ -48,6 +49,8 @@ const EMPTY_FORM = {
 
 export default function SuppliersPage() {
   const { t, locale } = useI18n();
+  // PARTY-8 (PARTY_BALANCES): the payable from the partner ledger; the stored balance while off.
+  const { supplierBalance } = usePartyBalances();
   const { can } = useAuth();
   const canManageSuppliers = can("can_manage_suppliers");
   // PARTNER_LEDGERS (LED-3): "Hesab çıxarışı" in the row menu; off = the menu as before.
@@ -210,14 +213,14 @@ export default function SuppliersPage() {
         defaultVisible: true,
         numeric: true,
         cell: (s) =>
-          (s.balance ?? 0) > 0 ? (
-            <span className="font-semibold text-rose-600" title={t("common.weOwe")}>{formatMoney(s.balance ?? 0, locale)}</span>
+          supplierBalance(s.id, s.balance) > 0 ? (
+            <span className="font-semibold text-rose-600" title={t("common.weOwe")}>{formatMoney(supplierBalance(s.id, s.balance), locale)}</span>
           ) : (
-            <span className="font-semibold text-emerald-600">{formatMoney(s.balance ?? 0, locale)}</span>
+            <span className="font-semibold text-emerald-600">{formatMoney(supplierBalance(s.id, s.balance), locale)}</span>
           ),
       },
     ],
-    [t, locale, procurementConfig]
+    [t, locale, procurementConfig, supplierBalance]
   );
   const gridColumns = useTableColumns("suppliers", columnDefs);
 
@@ -368,10 +371,10 @@ export default function SuppliersPage() {
                           })()}
                         </Td>
                         <Td className="font-bold">
-                          {(s.balance ?? 0) > 0 ? (
-                            <span className="text-rose-600">{(s.balance ?? 0).toFixed(2)} AZN ({t("common.weOwe")})</span>
+                          {supplierBalance(s.id, s.balance) > 0 ? (
+                            <span className="text-rose-600">{supplierBalance(s.id, s.balance).toFixed(2)} AZN ({t("common.weOwe")})</span>
                           ) : (
-                            <span className="text-emerald-600">{(s.balance ?? 0).toFixed(2)} AZN</span>
+                            <span className="text-emerald-600">{supplierBalance(s.id, s.balance).toFixed(2)} AZN</span>
                           )}
                         </Td>
                         {showRowActions ? (

@@ -4795,6 +4795,20 @@ export const enMessages: Messages = {
       undone: "Merge undone: {restored} changes put back.",
       undoneConflicts: "Merge undone: {restored} changes put back, {conflicts} kept because they changed since.",
     },
+    balances: {
+      title: "Stored balance vs ledger",
+      hint: "Counterparties whose stored customer or supplier balance differs from the partner ledger (statements use the ledger). Check these before the lists show ledger balances for everyone.",
+      none: "Stored balances match the ledger",
+      columns: {
+        name: "Counterparty",
+        ledgerReceivable: "Receivable (ledger)",
+        storedReceivable: "Receivable (stored)",
+        deltaReceivable: "Receivable difference",
+        ledgerPayable: "Payable (ledger)",
+        storedPayable: "Payable (stored)",
+        deltaPayable: "Payable difference",
+      },
+    },
   },
 
   stockIntegrity: {

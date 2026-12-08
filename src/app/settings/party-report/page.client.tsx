@@ -23,6 +23,7 @@ import {
 } from "@/lib/partners/partyReport";
 import { planGroupMerge, type MergePlan } from "@/lib/partners/partyMerge";
 import { MergeGroupDialog, MergeRunsSection } from "./PartyMerge";
+import { BalanceDifferencesSection } from "./BalanceDifferences";
 
 /**
  * PARTY-1: Settings > Counterparty check (admins). The same company recorded as several customers,
@@ -30,7 +31,7 @@ import { MergeGroupDialog, MergeRunsSection } from "./PartyMerge";
  * together. Read-only, unless PARTY_MERGE is on (PARTY-5): then an admin merges a group into the card that
  * stays ("Keep this one" in the row menu), after a preview, and can undo a merge from the recent list.
  */
-export default function PartyReportPage({ mergeEnabled = false }: { mergeEnabled?: boolean }) {
+export default function PartyReportPage({ mergeEnabled = false, balancesEnabled = false }: { mergeEnabled?: boolean; balancesEnabled?: boolean }) {
   const { t, locale } = useI18n();
   const { isAdmin } = useAuth();
   const settingsV2 = useSettingsV2();
@@ -158,6 +159,7 @@ export default function PartyReportPage({ mergeEnabled = false }: { mergeEnabled
       </section>
 
       {mergeEnabled ? <MergeRunsSection refreshKey={runsKey} onUndone={afterChange} /> : null}
+      {balancesEnabled ? <BalanceDifferencesSection refreshKey={runsKey} /> : null}
       {mergeEnabled ? (
         <MergeGroupDialog
           plan={merging?.plan ?? null}
