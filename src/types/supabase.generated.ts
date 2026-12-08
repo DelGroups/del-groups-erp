@@ -5980,20 +5980,29 @@ export type Database = {
           company_name: string | null
           created_at: string
           credit_limit: number
+          custom_fields: Json
           customer_id: string | null
+          default_price_tier: string | null
           deleted_at: string | null
+          director_name: string | null
           email: string | null
           entity_type: string
           full_name: string | null
           iban: string | null
           id: string
+          is_broker: boolean
+          is_carrier: boolean
+          is_consignee: boolean
           is_customer: boolean
           is_deleted: boolean
+          is_owner: boolean
           is_supplier: boolean
+          merged_into_id: string | null
           name: string
           payment_terms_days: number
           phone: string | null
           supplier_id: string | null
+          updated_at: string | null
           voen: string | null
         }
         Insert: {
@@ -6003,20 +6012,29 @@ export type Database = {
           company_name?: string | null
           created_at?: string
           credit_limit?: number
+          custom_fields?: Json
           customer_id?: string | null
+          default_price_tier?: string | null
           deleted_at?: string | null
+          director_name?: string | null
           email?: string | null
           entity_type?: string
           full_name?: string | null
           iban?: string | null
           id?: string
+          is_broker?: boolean
+          is_carrier?: boolean
+          is_consignee?: boolean
           is_customer?: boolean
           is_deleted?: boolean
+          is_owner?: boolean
           is_supplier?: boolean
+          merged_into_id?: string | null
           name: string
           payment_terms_days?: number
           phone?: string | null
           supplier_id?: string | null
+          updated_at?: string | null
           voen?: string | null
         }
         Update: {
@@ -6026,20 +6044,29 @@ export type Database = {
           company_name?: string | null
           created_at?: string
           credit_limit?: number
+          custom_fields?: Json
           customer_id?: string | null
+          default_price_tier?: string | null
           deleted_at?: string | null
+          director_name?: string | null
           email?: string | null
           entity_type?: string
           full_name?: string | null
           iban?: string | null
           id?: string
+          is_broker?: boolean
+          is_carrier?: boolean
+          is_consignee?: boolean
           is_customer?: boolean
           is_deleted?: boolean
+          is_owner?: boolean
           is_supplier?: boolean
+          merged_into_id?: string | null
           name?: string
           payment_terms_days?: number
           phone?: string | null
           supplier_id?: string | null
+          updated_at?: string | null
           voen?: string | null
         }
         Relationships: [
@@ -6051,6 +6078,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "partners_merged_into_id_fkey"
+            columns: ["merged_into_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "partners_supplier_id_fkey"
             columns: ["supplier_id"]
             isOneToOne: false
@@ -6058,6 +6092,92 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      party_contacts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_primary: boolean
+          kind: string
+          label: string | null
+          partner_id: string
+          updated_at: string | null
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_primary?: boolean
+          kind: string
+          label?: string | null
+          partner_id: string
+          updated_at?: string | null
+          value: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_primary?: boolean
+          kind?: string
+          label?: string | null
+          partner_id?: string
+          updated_at?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_contacts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      party_migration_log: {
+        Row: {
+          column_name: string | null
+          created_at: string
+          created_by: string | null
+          id: number
+          new_value: Json | null
+          old_value: Json | null
+          row_id: string | null
+          run_id: string
+          step: string
+          table_name: string
+          undone_at: string | null
+        }
+        Insert: {
+          column_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: number
+          new_value?: Json | null
+          old_value?: Json | null
+          row_id?: string | null
+          run_id: string
+          step: string
+          table_name: string
+          undone_at?: string | null
+        }
+        Update: {
+          column_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: number
+          new_value?: Json | null
+          old_value?: Json | null
+          row_id?: string | null
+          run_id?: string
+          step?: string
+          table_name?: string
+          undone_at?: string | null
+        }
+        Relationships: []
       }
       payments: {
         Row: {
