@@ -12214,6 +12214,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      inventory_initial_balance_conflicts: {
+        Args: { p_document_id: string }
+        Returns: {
+          current_stock: number
+          line_no: number
+          product_id: string
+          product_name: string
+          warehouse_id: string
+        }[]
+      }
       inventory_warehouse_product_ids: {
         Args: { p_warehouse_id: string }
         Returns: {
