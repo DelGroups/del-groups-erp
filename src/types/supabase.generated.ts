@@ -10864,6 +10864,37 @@ export type Database = {
           val: Json
         }[]
       }
+      _party_move_refs: {
+        Args: {
+          p_apply: boolean
+          p_from: string
+          p_kind: string
+          p_run: string
+          p_to: string
+        }
+        Returns: {
+          col: string
+          n: number
+          tbl: string
+        }[]
+      }
+      _party_ref_columns: {
+        Args: { p_kind: string }
+        Returns: {
+          col: string
+          tbl: string
+        }[]
+      }
+      _party_set: {
+        Args: {
+          p_col: string
+          p_id: string
+          p_run: string
+          p_table: string
+          p_value: Json
+        }
+        Returns: undefined
+      }
       _payment_lines: { Args: { p_lines: Json }; Returns: Json }
       _post_owner_transaction_1c: { Args: { p_payload: Json }; Returns: Json }
       _post_payment_lines: {
@@ -12551,6 +12582,18 @@ export type Database = {
         Args: { p_source_partner_id: string; p_target_partner_id: string }
         Returns: Json
       }
+      merge_parties: {
+        Args: { p_apply?: boolean; p_source: string; p_target: string }
+        Returns: {
+          action: string
+          column_name: string
+          detail: string
+          rows: number
+          run_id: string
+          step: string
+          table_name: string
+        }[]
+      }
       merge_stock_demand: {
         Args: { p_demand: Json; p_product_id: string; p_quantity: number }
         Returns: Json
@@ -12606,6 +12649,19 @@ export type Database = {
           detail: string
           row_id: string
           table_name: string
+        }[]
+      }
+      party_merge_runs: {
+        Args: { p_limit?: number }
+        Returns: {
+          changes: number
+          merged_at: string
+          run_id: string
+          source_id: string
+          source_name: string
+          target_id: string
+          target_name: string
+          undone: number
         }[]
       }
       party_sync_identity: {
@@ -13088,6 +13144,16 @@ export type Database = {
       tenant_storage_used_bytes: { Args: never; Returns: number }
       todo_ensure_stages: { Args: { p_user?: string }; Returns: string }
       todo_is_member: { Args: { p_task: string }; Returns: boolean }
+      unmerge_parties: {
+        Args: { p_apply?: boolean; p_run_id: string }
+        Returns: {
+          action: string
+          column_name: string
+          detail: string
+          row_id: string
+          table_name: string
+        }[]
+      }
       unpost_inventory_initial_balance: {
         Args: { p_actor?: string; p_document_id: string; p_reason?: string }
         Returns: Json

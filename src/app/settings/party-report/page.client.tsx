@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
@@ -9,7 +9,7 @@ import PermissionGuard from "@/components/auth/PermissionGuard";
 import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { Button, Chip, MoneyCell, PageHeader } from "@/design-system/components";
+import { Button, Chip, MoneyCell, PageHeader, RowActionsMenu } from "@/design-system/components";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
 import { useI18n } from "@/i18n/I18nProvider";
 import { fetchPartyReportAction } from "@/lib/actions/partyReport";
@@ -21,13 +21,16 @@ import {
   partyReportCounts,
   type PartyReportRow,
 } from "@/lib/partners/partyReport";
+import { planGroupMerge, type MergePlan } from "@/lib/partners/partyMerge";
+import { MergeGroupDialog, MergeRunsSection } from "./PartyMerge";
 
 /**
  * PARTY-1: Settings > Counterparty check (admins). The same company recorded as several customers,
  * suppliers, partners or consignment shops (same VÖEN, name or phone), and records that are not linked
- * together. Read-only: it changes nothing; merging comes in a later step, after Del confirms each group.
+ * together. Read-only, unless PARTY_MERGE is on (PARTY-5): then an admin merges a group into the card that
+ * stays ("Keep this one" in the row menu), after a preview, and can undo a merge from the recent list.
  */
-export default function PartyReportPage() {
+export default function PartyReportPage({ mergeEnabled = false }: { mergeEnabled?: boolean }) {
   const { t, locale } = useI18n();
   const { isAdmin } = useAuth();
   const settingsV2 = useSettingsV2();
@@ -46,6 +49,26 @@ export default function PartyReportPage() {
   const links = useMemo(() => groupPartyLinks(rows), [rows]);
   const counts = useMemo(() => partyReportCounts(rows), [rows]);
   const loading = query.isFetching;
+  const [merging, setMerging] = useState<{ plan: MergePlan; name: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [runsKey, setRunsKey] = useState(0);
+  const afterChange = (message: string) => {
+    setNotice(message);
+    setRunsKey((k) => k + 1);
+    void query.refetch();
+  };
+  const groupRows = (key: string) => groups.find((g) => g.key === key)?.rows ?? [];
+  const duplicateActions = (row: PartyReportRow) => {
+    if (!mergeEnabled || !row.partnerId) return null;
+    const plan = planGroupMerge(groupRows(row.groupKey), row);
+    if (!plan || plan.sources.length === 0) return null;
+    return (
+      <RowActionsMenu
+        label={t("partyReport.merge.rowActions")}
+        items={[{ key: "keep", label: t("partyReport.merge.keepThis"), onSelect: () => setMerging({ plan, name: row.name }) }]}
+      />
+    );
+  };
   const error = query.error instanceof Error ? query.error.message : null;
 
   const roleChips = (row: PartyReportRow) => (
@@ -101,7 +124,12 @@ export default function PartyReportPage() {
     <p role="alert" className="m-6">{t("permission.deniedBody")}</p>
   ) : (
     <div className="flex flex-col gap-6" data-party-report="">
-      <p className="ds-muted text-[length:var(--ds-text-sm)]">{t("partyReport.readOnlyNote")}</p>
+      <p className="ds-muted text-[length:var(--ds-text-sm)]">{t(mergeEnabled ? "partyReport.merge.note" : "partyReport.readOnlyNote")}</p>
+      {notice ? (
+        <p role="status" className="text-[length:var(--ds-text-sm)]" data-party-merge-notice="">
+          {notice}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" style={{ color: "var(--ds-danger-strong)" }}>
           {error}
@@ -125,8 +153,19 @@ export default function PartyReportPage() {
           loading={loading}
           empty={t("partyReport.noDuplicates")}
           defaultDensity="compact"
+          rowActions={mergeEnabled ? duplicateActions : undefined}
         />
       </section>
+
+      {mergeEnabled ? <MergeRunsSection refreshKey={runsKey} onUndone={afterChange} /> : null}
+      {mergeEnabled ? (
+        <MergeGroupDialog
+          plan={merging?.plan ?? null}
+          targetName={merging?.name ?? ""}
+          onClose={() => setMerging(null)}
+          onMerged={afterChange}
+        />
+      ) : null}
 
       <section aria-labelledby="party-links" className="flex flex-col gap-4">
         <h2 id="party-links" className="font-semibold">{t("partyReport.linksTitle")}</h2>

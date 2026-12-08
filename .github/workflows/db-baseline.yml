@@ -522,6 +522,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_identity_sync.sql | tee "$RUNNER_TEMP/party_identity_sync.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_identity_sync.txt"
 
+      # PARTY-5: merge two counterparties (preview, logged merge, undo, opening-balance rows kept).
+      - name: Partner merge checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_merge.sql | tee "$RUNNER_TEMP/party_merge.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_merge.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
