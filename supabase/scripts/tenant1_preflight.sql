@@ -339,6 +339,10 @@ select 'pending', '20261224100000_vat_invoice_level: one VAT rate per invoice, p
                            where p.oid = to_regprocedure('public._vat_unified_purchase_apply(uuid,jsonb,jsonb)')), 0) = 0
             then 'missing' else 'present' end
 union all
+select 'pending', '20261225100000_kit_component_movements: kit sales move the components, fifo_mismatch check, opening balance on existing stock (KIT-1)',
+       case when to_regprocedure('public.inventory_initial_balance_conflicts(uuid)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261226100000_duplicate_warning: similar products / customers / suppliers / partners before create (DUP-1)',
        case when to_regprocedure('public.find_duplicate_candidates(text,text,text,text,uuid,integer)') is null
             then 'missing' else 'present' end

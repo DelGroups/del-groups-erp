@@ -4141,6 +4141,7 @@ export const azMessages = {
       fifoBatch: "{product}: FIFO partiyası yaradılmadı ({message})",
       journalFailed: "{doc} keçirildi, lakin mühasibat yazılışı alınmadı: {message}",
       periodClosed: "Hesabat dövrü bağlıdır: {period}",
+      stockExists: "İlkin qalıq yalnız qalığı olmayan mallar üçündür. Bu anbarda artıq qalıq var: {items}. Həmin sətirləri silin və ya qalığı inventarizasiya ilə düzəldin.",
     },
   },
   inventoryCount: {
@@ -4728,6 +4729,7 @@ export const azMessages = {
       subcategory_lost: "Alt kateqoriya adı itib",
       polywood_mismatch: "Polywood: qalıq hissələrlə uyğun deyil",
       polywood_no_pieces: "Polywood: qalıq var, hissə yoxdur",
+      fifo_mismatch: "Anbar qalığı FIFO partiyaları ilə uyğun deyil",
       null_row_no_default: "Anbarsız sətir, əsas anbar yoxdur",
       no_stock_row: "Anbar sətri yoxdur",
       duplicate_code: "Təkrarlanan kod",
@@ -4744,6 +4746,7 @@ export const azMessages = {
       subcategory_lost: "Alt kateqoriya adı alt kateqoriya cədvəlindən köçürülür.",
       polywood_mismatch: "Hansının doğru olduğunu yalnız anbar bilir. Bu məhsul üçün inventarizasiya aparın: sayım hissələrə görə düzəldir.",
       polywood_no_pieces: "Hissələri ilkin qalıq və ya inventarizasiya ilə daxil edin.",
+      fifo_mismatch: "Partiyası olmayan qalıq maya dəyərinə düşmür. İnventarizasiya ilə düzəldin.",
       null_row_no_default: "Əvvəlcə bir anbarı əsas anbar edin.",
       no_stock_row: "Problem deyil: məhsul ilk hərəkətdə anbar sətri alır və inventarizasiyada görünür.",
       duplicate_code: "Kodlardan birini dəyişin.",

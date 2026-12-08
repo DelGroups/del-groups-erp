@@ -4144,6 +4144,7 @@ export const ruMessages: Messages = {
       fifoBatch: "{product}: партия FIFO не создана ({message})",
       journalFailed: "{doc} проведён, но бухгалтерская проводка не создана: {message}",
       periodClosed: "Отчётный период закрыт: {period}",
+      stockExists: "Начальный остаток вводится только для товаров без остатка. На этом складе уже есть: {items}. Удалите эти строки или исправьте остаток инвентаризацией.",
     },
   },
   inventoryCount: {
@@ -4731,6 +4732,7 @@ export const ruMessages: Messages = {
       subcategory_lost: "Потеряно название подкатегории",
       polywood_mismatch: "Polywood: остаток не совпадает с кусками",
       polywood_no_pieces: "Polywood: остаток без кусков",
+      fifo_mismatch: "Остаток склада не совпадает с партиями FIFO",
       null_row_no_default: "Строка без склада, нет основного склада",
       no_stock_row: "Нет строки склада",
       duplicate_code: "Повторяющийся код",
@@ -4747,6 +4749,7 @@ export const ruMessages: Messages = {
       subcategory_lost: "Название подкатегории копируется из таблицы подкатегорий.",
       polywood_mismatch: "Что верно, знает только склад. Проведите инвентаризацию этого товара: она исправит остаток по кускам.",
       polywood_no_pieces: "Внесите куски через начальный остаток или инвентаризацию.",
+      fifo_mismatch: "Остаток без партии не имеет себестоимости. Исправьте его инвентаризацией.",
       null_row_no_default: "Сначала назначьте основной склад.",
       no_stock_row: "Не проблема: строка склада появится при первом движении, товар есть в инвентаризации.",
       duplicate_code: "Измените один из кодов.",

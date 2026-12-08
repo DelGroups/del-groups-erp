@@ -4143,6 +4143,7 @@ export const enMessages: Messages = {
       fifoBatch: "{product}: the FIFO batch was not created ({message})",
       journalFailed: "{doc} was posted, but the accounting entry failed: {message}",
       periodClosed: "The accounting period is closed: {period}",
+      stockExists: "An opening balance is only for products with no stock yet. This warehouse already holds: {items}. Remove those lines, or correct the stock with an inventory count.",
     },
   },
   inventoryCount: {
@@ -4730,6 +4731,7 @@ export const enMessages: Messages = {
       subcategory_lost: "Subcategory name lost",
       polywood_mismatch: "Polywood: stock differs from the pieces",
       polywood_no_pieces: "Polywood: stock without pieces",
+      fifo_mismatch: "Warehouse stock differs from the FIFO batches",
       null_row_no_default: "Row without a warehouse, no default warehouse",
       no_stock_row: "No warehouse row",
       duplicate_code: "Duplicate code",
@@ -4746,6 +4748,7 @@ export const enMessages: Messages = {
       subcategory_lost: "The subcategory name is copied from the subcategory table.",
       polywood_mismatch: "Only the shop floor knows which is right. Run an inventory count for this product: the count corrects it by pieces.",
       polywood_no_pieces: "Enter the pieces through an initial balance or an inventory count.",
+      fifo_mismatch: "Stock without a batch has no cost. Correct it with an inventory count.",
       null_row_no_default: "Make one warehouse the default first.",
       no_stock_row: "Not a problem: the product gets a warehouse row on its first movement and is listed in counts.",
       duplicate_code: "Change one of the codes.",

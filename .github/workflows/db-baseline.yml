@@ -472,6 +472,13 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/vat_invoice_level.sql | tee "$RUNNER_TEMP/vat_invoice_level.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/vat_invoice_level.txt"
 
+      # KIT-1: a kit sale moves its BOM components (stock, FIFO and stock_movements), never the kit; the
+      # fifo_mismatch integrity check; an opening balance on top of existing stock is reported.
+      - name: Kit component movement checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/kit_component_movements.sql | tee "$RUNNER_TEMP/kit_component_movements.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/kit_component_movements.txt"
+
       # DUP-1: duplicate warning keys (Azerbaijani letters, punctuation, legal forms), VÖEN / phone matches, RLS.
       - name: Duplicate warning checks
         run: |
