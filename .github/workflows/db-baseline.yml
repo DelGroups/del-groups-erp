@@ -479,6 +479,13 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/kit_component_movements.sql | tee "$RUNNER_TEMP/kit_component_movements.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/kit_component_movements.txt"
 
+      # CONS-1: a consignment return is one transaction (partner stock, warehouse stock with kits as components,
+      # lots, stock_movements, document); consignment_adjust_warehouse_stock is closed to signed-in users.
+      - name: Consignment return checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/consignment_return_atomic.sql | tee "$RUNNER_TEMP/consignment_return_atomic.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/consignment_return_atomic.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
