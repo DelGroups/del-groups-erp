@@ -262,7 +262,9 @@ export async function createPartnerPayment(
   // posted on its own, as before.
   if (input.lines && input.lines.length > 1) {
     // create_partner_payment is not in the generated Database types (as for the single call below).
-    const callRpc = client.rpc.bind(client) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+    type LooseRpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+    // Cast the client, not client.rpc: binding the typed rpc makes TypeScript expand every function type (TS2589).
+    const callRpc = (client as unknown as { rpc: LooseRpc }).rpc.bind(client);
     const multi = await callRpc("create_partner_payment", {
       p_payload: {
         partner_id: input.partnerId,
