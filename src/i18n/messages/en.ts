@@ -8665,6 +8665,23 @@ export const enMessages: Messages = {
     useFailed: "Could not open the existing record. Refresh the page and try again.",
   },
   lookup: {
+    party: {
+      other: "Other counterparty",
+      addAs: {
+        customer: "Add as customer",
+        supplier: "Add as supplier",
+      },
+      roles: {
+        customer: "Customer",
+        supplier: "Supplier",
+        consignee: "Consignment",
+        owner: "Founder",
+        carrier: "Carrier",
+        broker: "Customs broker",
+      },
+      added: "“{name}” now has this role too and is selected",
+      failed: "The role could not be added: {error}",
+    },
     createNamed: "Create “{name}”",
     dialogHint: "It is selected in the field after saving; the form keeps what you entered.",
     saveAndSelect: "Save and select",

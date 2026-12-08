@@ -10881,6 +10881,7 @@ export type Database = {
           tbl: string
         }[]
       }
+      _party_role_permission: { Args: { p_role: string }; Returns: boolean }
       _party_set: {
         Args: {
           p_col: string
@@ -12626,6 +12627,10 @@ export type Database = {
           id: string
         }[]
       }
+      party_add_role: {
+        Args: { p_partner: string; p_role: string }
+        Returns: string
+      }
       party_link_roles: {
         Args: { p_apply?: boolean }
         Returns: {
@@ -12645,6 +12650,18 @@ export type Database = {
           detail: string
           row_id: string
           table_name: string
+        }[]
+      }
+      party_lookup_others: {
+        Args: { p_limit?: number; p_query: string; p_role: string }
+        Returns: {
+          code: string
+          company_name: string
+          name: string
+          partner_id: string
+          phone: string
+          roles: string[]
+          voen: string
         }[]
       }
       party_merge_runs: {

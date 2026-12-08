@@ -8664,6 +8664,23 @@ export const azMessages = {
     useFailed: "Mövcud qeyd açılmadı. Səhifəni yeniləyib yenidən cəhd edin.",
   },
   lookup: {
+    party: {
+      other: "Digər tərəfdaş",
+      addAs: {
+        customer: "Müştəri kimi əlavə et",
+        supplier: "Təchizatçı kimi əlavə et",
+      },
+      roles: {
+        customer: "Müştəri",
+        supplier: "Təchizatçı",
+        consignee: "Konsiqnasiya",
+        owner: "Təsisçi",
+        carrier: "Daşıyıcı",
+        broker: "Gömrük brokeri",
+      },
+      added: "“{name}” bu rolu da aldı və seçildi",
+      failed: "Rol əlavə edilmədi: {error}",
+    },
     createNamed: "“{name}” yarat",
     dialogHint: "Yadda saxladıqdan sonra sahədə seçiləcək, forma olduğu kimi qalır.",
     saveAndSelect: "Yadda saxla və seç",

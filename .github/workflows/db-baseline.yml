@@ -534,6 +534,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_merge.sql | tee "$RUNNER_TEMP/party_merge.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_merge.txt"
 
+      # PARTY-7: lookups find counterparties without the role; adding the role links a new record to the same card.
+      - name: Partner lookup checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_lookup.sql | tee "$RUNNER_TEMP/party_lookup.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_lookup.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
