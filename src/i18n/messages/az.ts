@@ -8533,6 +8533,39 @@ export const azMessages = {
       pageFrameFilters: "Hamısı · Qaralama · Təsdiqlənib",
     },
   },
+  // DUP-1 (DUPLICATE_WARNING): yaradılma formalarında oxşar qeydlər.
+  duplicates: {
+    title: {
+      strong: {
+        product: "Bu məhsul artıq ola bilər ({count})",
+        customer: "Bu müştəri artıq ola bilər ({count})",
+        supplier: "Bu təchizatçı artıq ola bilər ({count})",
+        partner: "Bu tərəfdaş artıq ola bilər ({count})",
+      },
+      similar: {
+        product: "Adı oxşar məhsullar ({count})",
+        customer: "Adı oxşar müştərilər ({count})",
+        supplier: "Adı oxşar təchizatçılar ({count})",
+        partner: "Adı oxşar tərəfdaşlar ({count})",
+      },
+    },
+    match: {
+      exact: "Eyni ad",
+      voen: "Eyni VÖEN",
+      phone: "Eyni telefon",
+      similar: "Oxşar ad",
+    },
+    stock: "Qalıq: {amount}",
+    balance: "Balans: {amount}",
+    useThis: "Bunu seç",
+    useThisNamed: "Yenisini yaratmaq əvəzinə {name} seçilsin",
+    open: "Aç",
+    newTab: "(yeni pəncərədə açılır)",
+    body: "Hər mal və tərəfdaş üçün bir kart saxlamaq üçün mövcud qeydi seçin. Həqiqətən fərqlidirsə, yenə də yadda saxlaya bilərsiniz.",
+    createAnyway: "Yenə də yarat",
+    selected: "{name} seçildi",
+    useFailed: "Mövcud qeyd açılmadı. Səhifəni yeniləyib yenidən cəhd edin.",
+  },
   lookup: {
     createNamed: "“{name}” yarat",
     dialogHint: "Yadda saxladıqdan sonra sahədə seçiləcək, forma olduğu kimi qalır.",

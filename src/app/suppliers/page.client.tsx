@@ -32,6 +32,8 @@ import { queryKeys } from "@/lib/query/keys";
 import { ListGrid } from "@/components/lists/ListGrid";
 import { useTableColumns, type TableColumn } from "@/components/lists/listTable";
 import { formatMoney } from "@/lib/dates/localeDate";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
+import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
 
 const EMPTY_FORM = {
   code: "",
@@ -144,6 +146,23 @@ export default function SuppliersPage() {
       balance: String(supplier.balance ?? 0),
     });
     setIsDrawerOpen(true);
+  };
+
+  // DUP-1 (DUPLICATE_WARNING): suppliers that look like the one being typed (name without the legal form,
+  // VÖEN, phone). Creating: "Use this one" opens the existing supplier instead.
+  const duplicateCheck = useDuplicateCandidates(
+    "supplier",
+    {
+      name: formData.entity_type === "legal" && formData.company_name.trim() ? formData.company_name : formData.full_name,
+      voen: formData.voen,
+      phone: formData.phone,
+    },
+    { excludeId: editingSupplierId, active: isDrawerOpen }
+  );
+  const openExistingSupplier = (candidate: DuplicateCandidate) => {
+    const known = suppliers.find((s) => s.id === candidate.id);
+    if (known) openEditModal(known);
+    else showError(t("duplicates.useFailed"));
   };
 
   const filteredSuppliers = suppliers.filter(
@@ -378,6 +397,13 @@ export default function SuppliersPage() {
           setFormData((current) => ({ ...current, entity_type: entityType }))
         }
         onSubmit={handleSubmit}
+        notice={
+          <DuplicateCandidatesPanel
+            entity="supplier"
+            check={duplicateCheck}
+            onUse={editingSupplierId ? undefined : openExistingSupplier}
+          />
+        }
       />
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}

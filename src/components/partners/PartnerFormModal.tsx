@@ -9,12 +9,15 @@ import { createPartnerAction, updatePartnerAction } from "@/lib/actions/partners
 import type { PartnerFormInput, PartnerRecord } from "@/lib/partners/types";
 import { numberToFieldValue, parseFieldNumber } from "@/lib/forms/numericField";
 import { partnerDisplayName } from "@/lib/partners/fetchPartners";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
 
 type PartnerFormModalProps = {
   open: boolean;
   partner?: PartnerRecord | null;
   onClose: () => void;
   onSaved: () => void;
+  /** DUP-1: "Use this one" on a look-alike partner (create only) opens that partner instead. */
+  onUseExisting?: (partnerId: string) => void;
 };
 
 function toFormInput(partner?: PartnerRecord | null): PartnerFormInput {
@@ -48,7 +51,7 @@ function toFormInput(partner?: PartnerRecord | null): PartnerFormInput {
   };
 }
 
-export default function PartnerFormModal({ open, partner, onClose, onSaved }: PartnerFormModalProps) {
+export default function PartnerFormModal({ open, partner, onClose, onSaved, onUseExisting }: PartnerFormModalProps) {
   const { t } = useI18n();
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
   const [form, setForm] = useState<PartnerFormInput>(toFormInput(partner));
@@ -57,6 +60,13 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }: Pa
   useEffect(() => {
     if (open) setForm(toFormInput(partner));
   }, [open, partner]);
+
+  // DUP-1 (DUPLICATE_WARNING): partners that look like this one (name without the legal form, VÖEN, phone).
+  const duplicateCheck = useDuplicateCandidates(
+    "partner",
+    { name: form.name, voen: form.voen, phone: form.phone },
+    { excludeId: partner?.id ?? null, active: open }
+  );
 
   if (!open) return null;
 
@@ -221,6 +231,12 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }: Pa
                 </label>
               </div>
             </section>
+
+            <DuplicateCandidatesPanel
+              entity="partner"
+              check={duplicateCheck}
+              onUse={!partner?.id && onUseExisting ? (candidate) => onUseExisting(candidate.id) : undefined}
+            />
 
             <div className="flex justify-end gap-2 border-t border-app pt-4">
               <button type="button" onClick={onClose} className="btn-secondary">

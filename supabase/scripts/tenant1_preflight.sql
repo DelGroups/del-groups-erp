@@ -343,6 +343,10 @@ select 'pending', '20261225100000_kit_component_movements: kit sales move the co
        case when to_regprocedure('public.inventory_initial_balance_conflicts(uuid)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261226100000_duplicate_warning: similar products / customers / suppliers / partners before create (DUP-1)',
+       case when to_regprocedure('public.find_duplicate_candidates(text,text,text,text,uuid,integer)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261227100000_kit_other_paths: stock_move refuses a kit, consignment moves its components (KIT-2)',
        case when to_regprocedure('public._stock_parts(uuid,numeric)') is null
             then 'missing' else 'present' end

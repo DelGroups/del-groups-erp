@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { usePartnerLedgers } from "@/components/reports/PartnerLedgersFlag";
 import { partnerStatementHref } from "@/lib/reports/partnerStatement";
@@ -48,6 +49,7 @@ function codeOrVoen(row: PartnerRow): string {
 
 export default function PartnersPageClient() {
   const { t } = useI18n();
+  const router = useRouter();
   const { can } = useAuth();
   const canManage = can("can_manage_customers");
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
@@ -333,6 +335,11 @@ export default function PartnersPageClient() {
         partner={editingPartner}
         onClose={() => setFormOpen(false)}
         onSaved={() => void load()}
+        onUseExisting={(partnerId) => {
+          const existing = rows.find((row) => row.id === partnerId);
+          if (existing) openEdit(existing);
+          else router.push(`/dashboard/partners/${encodeURIComponent(partnerId)}`);
+        }}
       />
 
       <MergePartnersDialog

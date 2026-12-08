@@ -479,6 +479,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/kit_component_movements.sql | tee "$RUNNER_TEMP/kit_component_movements.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/kit_component_movements.txt"
 
+      # DUP-1: duplicate warning keys (Azerbaijani letters, punctuation, legal forms), VÖEN / phone matches, RLS.
+      - name: Duplicate warning checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/duplicate_warning.sql | tee "$RUNNER_TEMP/duplicate_warning.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/duplicate_warning.txt"
+
       # KIT-2: stock_move refuses a kit; consignment moves its components.
       - name: Kit other paths checks
         run: |
