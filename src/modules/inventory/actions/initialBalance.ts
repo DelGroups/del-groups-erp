@@ -7,6 +7,11 @@ import { isFullSheetLength } from "@/lib/polywood/constants";
 import { isMetricProduct, resolveStandardBarLengthM } from "@/lib/polywood/metricReceive";
 import { recordStockMovement } from "@/lib/inventory/stockMovements";
 import { lotFromRow, lotPayloadKeys } from "../lib/lotFields";
+import {
+  describeOpeningBalanceConflicts,
+  isMissingConflictCheck,
+  type OpeningBalanceConflict,
+} from "../lib/openingBalanceConflicts";
 import { generatePieceBarcode } from "@/lib/products/generateBarcode";
 import type {
   SaveInitialBalanceInput,
@@ -380,6 +385,25 @@ export async function postInitialBalanceDocumentAction(
 
     const warehouseId = header.warehouse_id as string;
     const entryType = (header.entry_type as InitialBalanceEntryType) || "opening_balance";
+
+    // KIT-1: an opening balance on top of stock already in the warehouse would add to it; refuse before
+    // any stock moves. Until the migration is applied the check does not exist and posting goes on as before.
+    if (entryType === "opening_balance") {
+      const { data: conflicts, error: conflictError } = await admin.rpc("inventory_initial_balance_conflicts", {
+        p_document_id: documentId,
+      });
+      if (conflictError && !isMissingConflictCheck(conflictError)) {
+        return { success: false, error: conflictError.message };
+      }
+      if (conflicts?.length) {
+        return {
+          success: false,
+          error: (await serverT())("initialBalance.errors.stockExists", {
+            items: describeOpeningBalanceConflicts(conflicts as OpeningBalanceConflict[]),
+          }),
+        };
+      }
+    }
     const referenceType = REFERENCE_TYPE[entryType];
     // LOT-2: the lot context of this document's lines.
     const lotDoc: Record<string, string> = {

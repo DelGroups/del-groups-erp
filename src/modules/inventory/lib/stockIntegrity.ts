@@ -10,6 +10,7 @@ export const STOCK_ISSUE_KINDS = [
   "subcategory_lost",
   "polywood_mismatch",
   "polywood_no_pieces",
+  "fifo_mismatch",
   "null_row_no_default",
   "no_stock_row",
   "duplicate_code",
