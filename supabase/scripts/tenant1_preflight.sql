@@ -364,6 +364,10 @@ select 'pending', '20261229110000_party_report_own_company: counterparty report 
             when position('v_skip_names' in pg_get_functiondef(to_regprocedure('public.party_unification_report()'))) = 0
             then 'missing' else 'present' end
 union all
+select 'pending', '20261230100000_party_roles_contacts: partner roles, party_contacts, party_migration_log (PARTY-2)',
+       case when to_regclass('public.party_contacts') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
