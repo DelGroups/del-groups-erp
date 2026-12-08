@@ -504,6 +504,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_unification_report.sql | tee "$RUNNER_TEMP/party_unification_report.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_unification_report.txt"
 
+      # PARTY-1b: our own company's name, VÖEN and phone, and placeholder names, are not matching keys.
+      - name: Counterparty report own-company checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_report_own_company.sql | tee "$RUNNER_TEMP/party_report_own_company.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_report_own_company.txt"
+
       # PARTY-2: partner roles and contacts (additive), contacts RLS, migration log admin-only.
       - name: Partner roles and contacts checks
         run: |
