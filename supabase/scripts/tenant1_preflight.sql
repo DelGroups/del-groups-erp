@@ -363,6 +363,10 @@ select 'pending', '20261230100000_party_roles_contacts: partner roles, party_con
        case when to_regclass('public.party_contacts') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231100000_party_link_roles: link every customer, supplier, consignment shop and founder to a partner (PARTY-3)',
+       case when to_regprocedure('public.party_link_roles(boolean)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
