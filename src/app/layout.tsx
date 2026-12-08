@@ -54,6 +54,8 @@ import { CashTransfersProvider, CoaSettingsProvider, OwnerFundsProvider, VatGlPr
 import { isVatGlEnabled } from "@/lib/features/vatGl";
 import { isVatUnifiedEnabled } from "@/lib/features/vatUnified";
 import { VatUnifiedProvider } from "@/components/invoices/VatUnifiedFlag";
+import { isDuplicateWarningEnabled } from "@/lib/features/duplicateWarning";
+import { DuplicateWarningProvider } from "@/components/duplicates/DuplicateWarning";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
 import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
@@ -176,6 +178,8 @@ export default async function RootLayout({
                           <VatGlProvider enabled={isVatGlEnabled()}>
                           {/* VAT_UNIFIED (VAT-U1): VAT inside the sales line prices, no official/unofficial switch. */}
                           <VatUnifiedProvider enabled={isVatUnifiedEnabled()}>
+                          {/* DUPLICATE_WARNING (DUP-1): similar products / customers / suppliers / partners before create. */}
+                          <DuplicateWarningProvider enabled={isDuplicateWarningEnabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -184,6 +188,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </DuplicateWarningProvider>
                           </VatUnifiedProvider>
                           </VatGlProvider>
                           </CoaSettingsProvider>

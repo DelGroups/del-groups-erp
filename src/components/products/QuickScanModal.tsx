@@ -4,6 +4,7 @@ import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "r
 import { Loader2, ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/i18n/I18nProvider";
+import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
 import { useToast } from "@/hooks/useToast";
 import Button from "@/components/ui/button";
 import Select from "@/components/ui/select";
@@ -73,9 +74,14 @@ export default function QuickScanModal({
   const [saving, setSaving] = useState(false);
 
   const parentCategories = categories.filter((row) => !row.parent_id);
-  // Fix F4: warn (never block) when another stockable product has the same name.
+  // DUP-1 (DUPLICATE_WARNING): look-alike products from the database, with "Open" links.
+  const duplicateCheck = useDuplicateCandidates("product", { name }, { active: formUnlocked });
+  // Fix F4: warn (never block) when another stockable product has the same name (while DUP-1 is off).
   const deferredName = useDeferredValue(name);
-  const sameNameProducts = useMemo(() => findSameNameProducts(deferredName, products), [deferredName, products]);
+  const sameNameProducts = useMemo(
+    () => (duplicateCheck.enabled ? [] : findSameNameProducts(deferredName, products)),
+    [deferredName, duplicateCheck.enabled, products]
+  );
 
   const resetForm = () => {
     setBarcode("");
@@ -284,6 +290,7 @@ export default function QuickScanModal({
             />
           </label>
           {formUnlocked ? <DuplicateNameWarning products={sameNameProducts} className="col-span-2" /> : null}
+          {formUnlocked ? <DuplicateCandidatesPanel entity="product" check={duplicateCheck} className="col-span-2" /> : null}
 
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-app">{t("products.metadata.brand")}</span>
