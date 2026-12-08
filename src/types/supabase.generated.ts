@@ -1728,6 +1728,7 @@ export type Database = {
           is_active: boolean
           name: string
           notes: string | null
+          party_id: string | null
           phone: string | null
           voen: string | null
         }
@@ -1741,6 +1742,7 @@ export type Database = {
           is_active?: boolean
           name: string
           notes?: string | null
+          party_id?: string | null
           phone?: string | null
           voen?: string | null
         }
@@ -1754,6 +1756,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           notes?: string | null
+          party_id?: string | null
           phone?: string | null
           voen?: string | null
         }
@@ -1763,6 +1766,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consignment_partners_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
@@ -10827,6 +10837,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      _party_create_consignee: {
+        Args: {
+          p_address: string
+          p_company: string
+          p_name: string
+          p_phone: string
+          p_voen: string
+        }
+        Returns: string
+      }
+      _party_for_consignee: {
+        Args: { p_customer_id: string; p_voen: string }
+        Returns: Record<string, unknown>
+      }
       _payment_lines: { Args: { p_lines: Json }; Returns: Json }
       _post_owner_transaction_1c: { Args: { p_payload: Json }; Returns: Json }
       _post_payment_lines: {
@@ -12548,6 +12572,27 @@ export type Database = {
           credit_codes: string
           debit_codes: string
           id: string
+        }[]
+      }
+      party_link_roles: {
+        Args: { p_apply?: boolean }
+        Returns: {
+          action: string
+          detail: string
+          partner_id: string
+          row_id: string
+          run_id: string
+          table_name: string
+        }[]
+      }
+      party_link_roles_undo: {
+        Args: { p_apply?: boolean; p_run_id: string }
+        Returns: {
+          action: string
+          column_name: string
+          detail: string
+          row_id: string
+          table_name: string
         }[]
       }
       party_unification_report: {
