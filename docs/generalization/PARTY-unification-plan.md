@@ -180,7 +180,7 @@ partners  (the party: one row per real company or person)
   name, company_name, full_name, director_name
   voen                      -- one VÖEN; unique among live legal parties (Del decides: hard rule or warning)
   address, email, bank_name, iban
-  is_customer, is_supplier, is_consignee, is_owner, is_carrier   -- roles
+  is_customer, is_supplier, is_consignee, is_owner, is_carrier, is_broker   -- roles (decision 4)
   credit_limit, payment_terms_days, default_price_tier
   is_active, is_deleted, deleted_at, merged_into_id
   custom_fields, created_at, updated_at
@@ -328,11 +328,18 @@ No existing permission is removed, so roles that work today keep working.
 
 ### Decisions for Del
 
-1. **Screen name** for the single record: "Tərəfdaş" (as today on the partners screen) or another word.
-2. **The same VÖEN twice:** refuse, or warn and allow (for branches)?
-3. **Consignment shops:** is a shop that also buys from us one counterparty? (Recommended: yes.)
-4. **Founders (owner funds), carriers and customs brokers:** roles on the same record (recommended), or kept apart?
-5. **Each duplicate group** (COMPETO, UMICO, Lamiye and any others the report finds): which record survives, with which name, VÖEN and phone. Decided on the PARTY-1 report.
-6. **Physical persons without a VÖEN:** is the same phone enough to call them the same person, or only a warning?
-7. **When to cut over** (PR 11) and drop the old columns: after how many weeks with the flags on?
-8. **Who may merge:** admin only, or also the finance manager?
+Del's answers of 2026-12-08 are final. Later PRs follow them:
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Screen name of the single record | **"Tərəfdaş"** (en "Counterparty", ru "Контрагент") |
+| 2 | The same VÖEN on two records | **Warn and allow**, never refuse (branches of one company can share a VÖEN) |
+| 3 | A consignment shop that also buys from us | **One counterparty**, with the roles consignee + customer (and supplier if we buy from it) |
+| 4 | Founders, carriers, customs brokers | **Roles on the same record**, as in other ERPs: `is_owner`, `is_carrier`, `is_broker` next to customer / supplier / consignee |
+| 6 | Physical persons with the same phone | **Warning only**, never treated as the same person automatically |
+| 8 | Who may merge | **Admin only** (`can_merge_parties`, given to the admin role) |
+
+Still open:
+
+5. **Each duplicate group** (COMPETO, UMICO, Lamiye and any others): which record survives, with which name, VÖEN and phone. Del decides on the PARTY-1 report (Settings > Tərəfdaş yoxlanışı) before PARTY-5 merges anything.
+7. **When to cut over** (PR 11) and drop the old columns: after how many weeks with the flags on. Asked again before PR 11.
