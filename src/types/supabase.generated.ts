@@ -10848,14 +10848,6 @@ export type Database = {
         }
         Returns: string
       }
-      _party_for_consignee: {
-        Args: { p_customer_id: string; p_voen: string }
-        Returns: {
-          o_ambiguous: number
-          o_how: string
-          o_partner: string
-        }[]
-      }
       _party_desired_identity: {
         Args: { p_partner: string }
         Returns: {
@@ -10863,6 +10855,10 @@ export type Database = {
           conflict: string
           val: Json
         }[]
+      }
+      _party_for_consignee: {
+        Args: { p_customer_id: string; p_voen: string }
+        Returns: Record<string, unknown>
       }
       _payment_lines: { Args: { p_lines: Json }; Returns: Json }
       _post_owner_transaction_1c: { Args: { p_payload: Json }; Returns: Json }
