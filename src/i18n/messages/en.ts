@@ -4704,6 +4704,56 @@ export const enMessages: Messages = {
     },
   },
 
+  partyReport: {
+    refresh: "Check again",
+    readOnlyNote: "This report changes nothing. Merging comes in a later step, after each group is confirmed.",
+    summary: "{groups} duplicate groups ({counterparties} counterparties), {links} link problems",
+    duplicatesTitle: "Duplicates",
+    duplicatesHint: "Different counterparties with the same VÖEN, name (without legal form) or phone. A customer and its own partner record count as one counterparty.",
+    noDuplicates: "No duplicates found",
+    linksTitle: "Records not linked",
+    noLinks: "No link problems",
+    deletedPartner: "Its partner was merged away (deleted)",
+    columns: {
+      match: "Match",
+      name: "Name",
+      roles: "Roles",
+      voen: "VÖEN",
+      phone: "Phone",
+      documents: "Documents",
+      receivable: "Receivable (stored)",
+      payable: "Payable (stored)",
+      details: "What differs",
+    },
+    kinds: {
+      same_voen: "Same VÖEN",
+      same_name: "Same name",
+      same_phone: "Same phone",
+      customer_no_partner: "Customer without a partner",
+      supplier_no_partner: "Supplier without a partner",
+      partner_out_of_date: "Partner with out-of-date details",
+      consignee_unlinked: "Consignment shop without a customer",
+    },
+    hints: {
+      customer_no_partner: "Missing from payments, reconciliation acts and partner reports.",
+      supplier_no_partner: "Missing from payments, reconciliation acts and partner reports.",
+      partner_out_of_date: "The customer or supplier was edited; its partner record kept the old details.",
+      consignee_unlinked: "No customer is chosen for its settlement invoices.",
+    },
+    roles: {
+      customer: "Customer",
+      supplier: "Supplier",
+      consignee: "Consignment",
+      owner: "Founder",
+    },
+    fields: {
+      name: "name",
+      company: "company",
+      voen: "VÖEN",
+      phone: "phone",
+    },
+  },
+
   stockIntegrity: {
     title: "Stock integrity",
     description: "Mismatches between the product list, warehouse stock, polywood pieces and categories. Safe kinds are fixed with one click; the rest need a person to check.",
@@ -6419,6 +6469,10 @@ export const enMessages: Messages = {
     lotTracking: {
       title: "Lots",
       description: "Lot tracking settings: lot numbers on the invoice.",
+    },
+    partyReport: {
+      title: "Counterparty check",
+      description: "The same company recorded more than once as a customer, supplier, partner or consignment shop.",
     },
     stockIntegrity: {
       title: "Stock integrity",

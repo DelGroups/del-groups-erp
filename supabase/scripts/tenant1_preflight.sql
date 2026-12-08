@@ -355,6 +355,10 @@ select 'pending', '20261228100000_consignment_return_atomic: consignment return 
        case when to_regprocedure('public.create_consignment_return_atomic(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261229100000_party_unification_report: duplicate and unlinked counterparties report (PARTY-1)',
+       case when to_regprocedure('public.party_unification_report()') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

@@ -498,6 +498,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/consignment_return_atomic.sql | tee "$RUNNER_TEMP/consignment_return_atomic.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/consignment_return_atomic.txt"
 
+      # PARTY-1: duplicate counterparties (same VÖEN / name / phone) and unlinked records; read-only, admins only.
+      - name: Counterparty report checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_unification_report.sql | tee "$RUNNER_TEMP/party_unification_report.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_unification_report.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
