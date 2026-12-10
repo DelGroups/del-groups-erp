@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Satış fakturası səhifəsi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f4f5f8;color:#171a1f}
+a{color:#171a1f;text-decoration:none}a:hover{color:#0f766e}
+.b{height:38px;padding:0 14px;border-radius:10px;font:500 14px Inter,sans-serif;border:1px solid #d5dae1;background:#fff;color:#171a1f;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bp{border-color:#0f766e;background:#0f766e;color:#fff}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:16px;padding:20px}
+.k{font-size:13px;color:#5f6775}.v{font-size:15px;margin-top:4px}
+.dm{display:block;width:100%;text-align:start;border:0;background:transparent;padding:8px 12px;border-radius:6px;font:14px Inter,sans-serif;color:#171a1f}
+.mk{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#ea580c;color:#fff;font-size:12px;font-weight:700;flex:0 0 22px}
+.chg{outline:2px dashed #ea580c;outline-offset:4px;border-radius:12px;position:relative}
+.chg>.mk{position:absolute;top:-14px;left:-14px}
+</style>
+</helmet>
+<div style="display: flex; flex-direction: column">
+  <div dir="rtl" style="background: #fff7ed; border-bottom: 1px solid #fed7aa; padding: 14px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; font-size: 14px; color: #7c2d12">
+    <strong style="grid-column: 1 / -1">صفحه‌ی فاکتور: همه‌ی عملیات، نوار وضعیت، تب‌ها و پیام‌ها می‌مانند. فقط جاهای شماره‌دار نارنجی عوض می‌شوند.</strong>
+    <span style="display: flex; gap: 8px"><span class="mk">1</span>مسیر بالای صفحه اشتباه است: «Satış › Yeni satış fakturası › SS-…» ← «Ticarət › Satış › SS-2026-00043».</span>
+    <span style="display: flex; gap: 8px"><span class="mk">2</span>۱۰ دکمه در دو ردیف ← ۳ دکمه دیده می‌شود و ۷ تای دیگر در منوی «⋯» هستند (هیچکدام حذف نمی‌شود). «Ləğv et» آخر منو و قرمز است.</span>
+    <span style="display: flex; gap: 8px"><span class="mk">3</span>«e-Qaimə Eksport · XML_ETAXES» ← «e-Qaimə (XML)» و «… JSON_STANDARD» ← «e-Qaimə (JSON)».</span>
+    <span style="display: flex; gap: 8px"><span class="mk">4</span>برچسب‌های تمام‌حروف‌بزرگ (MÜŞTƏRİ، TARİX…) مثل بقیه‌ی صفحه‌ها عادی نوشته می‌شوند.</span>
+  </div>
+
+  <header style="height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #fff; border-bottom: 1px solid #e3e6eb; font-size: 14px; color: #5f6775">
+    <span style="font-weight: 700; font-size: 17px; color: #171a1f">Ticarət</span><span dir="rtl">· پنل بالا و منوی کناری مثل صفحه‌ی لیست است</span>
+  </header>
+  <nav aria-label="Yol" class="chg" style="padding: 10px 16px; background: #fff; border-bottom: 1px solid #e3e6eb; font-size: 14px; color: #5f6775; outline-offset: -4px; border-radius: 0"><span class="mk" style="top: 6px; left: auto; right: 16px">1</span><a href="#" style="color: #5f6775">Ticarət</a> › <a href="#" style="color: #5f6775">Satış</a> › <span aria-current="page" style="color: #171a1f; font-weight: 500">SS-2026-00043</span></nav>
+
+  <main style="box-sizing: border-box; max-width: 1200px; width: 100%; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+      <div style="display: flex; gap: 12px; align-items: center">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">SS-2026-00043</h1>
+        <div style="display: flex; font-size: 13px; font-weight: 600">
+          <span style="padding: 6px 16px; background: #eef0f3; color: #5f6775; clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%)">Qaralama</span>
+          <span style="padding: 6px 18px; background: #10b981; color: #fff; clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 10% 50%)">Təsdiqlənib</span>
+          <span style="padding: 6px 18px; background: #eef0f3; color: #5f6775; clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 10% 50%)">Ləğv edilib</span>
+        </div>
+      </div>
+      <div class="chg" style="display: flex; gap: 8px; padding: 4px"><span class="mk">2</span>
+        <button type="button" class="b">Dəyiş (administrator)</button>
+        <button type="button" class="b">Çap et</button>
+        <button type="button" class="b" aria-label="Daha çox" aria-expanded="true" style="width: 40px; padding: 0; justify-content: center; border-color: #0f766e">⋯</button>
+        <button type="button" class="b bp">Ödəniş qəbul et</button>
+        <div role="menu" aria-label="Daha çox" style="position: absolute; top: 50px; right: 150px; width: 250px; z-index: 3; background: #fff; border: 1px solid #d5dae1; border-radius: 10px; box-shadow: 0 8px 24px rgb(15 18 24 / 0.14); padding: 6px">
+          <button type="button" role="menuitem" class="dm">Excel yüklə</button>
+          <button type="button" role="menuitem" class="dm">PDF yüklə</button>
+          <button type="button" role="menuitem" class="dm">Təhvil-təslim aktı</button>
+          <button type="button" role="menuitem" class="dm">Anbara göndər</button>
+          <div class="chg" style="outline-offset: 0; border-radius: 6px"><span class="mk" style="top: 6px; left: auto; right: -30px">3</span>
+            <button type="button" role="menuitem" class="dm">e-Qaimə (XML)</button>
+            <button type="button" role="menuitem" class="dm">e-Qaimə (JSON)</button>
+          </div>
+          <div style="height: 1px; background: #e3e6eb; margin: 6px 0"></div>
+          <button type="button" role="menuitem" class="dm" style="color: #dc2626">Ləğv et…</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="card chg" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 20px; outline-offset: 4px; border-radius: 16px"><span class="mk">4</span>
+      <div><div class="k">Müştəri</div><div class="v"><a href="#" style="color: #0f766e">[Müştəri]</a></div></div>
+      <div><div class="k">Tarix</div><div class="v">02.12.2026</div></div>
+      <div><div class="k">Anbar</div><div class="v">Əsas Anbar</div></div>
+      <div><div class="k">Satış nümayəndəsi / Verən</div><div class="v">[İşçi]</div></div>
+      <div><div class="k">Ödəniş növü</div><div class="v">Nağd</div></div>
+      <div><div class="k">Son ödəniş tarixi</div><div class="v">—</div></div>
+      <div><div class="k">Yekun məbləğ · Ödənilən</div><div class="v" style="font-weight: 600">[N] AZN · [N] AZN</div></div>
+      <div><div class="k">Qalıq borc · Ödəniş</div><div class="v"><span style="color: #b45309; font-weight: 600">[N] AZN</span> · Ödənilməyib</div></div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 18px; align-items: start">
+      <section class="card" style="padding: 0; overflow: hidden">
+        <div role="tablist" aria-label="Faktura hissələri" style="display: flex; gap: 22px; padding: 0 20px; border-bottom: 1px solid #e3e6eb">
+          <button type="button" role="tab" aria-selected="true" style="border: 0; background: transparent; padding: 14px 0 11px; font: 600 14px Inter, sans-serif; color: #0f766e; border-bottom: 2px solid #0f766e">Sətirlər (2)</button>
+          <button type="button" role="tab" aria-selected="false" style="border: 0; background: transparent; padding: 14px 0; font: 500 14px Inter, sans-serif; color: #5f6775">Ödənişlər (1)</button>
+          <button type="button" role="tab" aria-selected="false" style="border: 0; background: transparent; padding: 14px 0; font: 500 14px Inter, sans-serif; color: #5f6775">Mənfəət</button>
+        </div>
+        <div dir="rtl" style="padding: 16px 20px; font-size: 14px; color: #5f6775">جدول سطرها، جمع‌ها و مالیات (ƏDV) مثل امروز.</div>
+        <div style="padding: 0 20px 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+          <div><div class="k">Qeyd</div><div class="v">—</div></div>
+          <div><div class="k">Valyuta</div><div class="v">AZN</div></div>
+          <div><div class="k">Göndərilmə</div><div class="v">Göndərilməyib</div></div>
+          <div><div class="k">Yaradılıb</div><div class="v">[tarix, saat]</div></div>
+        </div>
+      </section>
+      <section class="card" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" class="b" style="height: 32px; font-size: 13px">Mesaj göndər</button><button type="button" class="b" style="height: 32px; font-size: 13px">Qeyd yaz</button><button type="button" class="b" style="height: 32px; font-size: 13px">Fəaliyyət planla</button><button type="button" class="b" style="height: 32px; font-size: 13px">İzlə · 0</button></div>
+        <div class="k" style="font-weight: 600">Fəaliyyətlər</div>
+        <div style="font-size: 14px; color: #5f6775">Planlaşdırılmış heç nə yoxdur.</div>
+        <div class="k" style="font-weight: 600">Mesajlar və qeydlər</div>
+        <div dir="rtl" style="font-size: 14px; color: #5f6775">تاریخچه مثل امروز.</div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

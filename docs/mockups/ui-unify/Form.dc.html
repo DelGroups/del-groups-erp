@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Yeni satış fakturası</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f4f5f8;color:#171a1f}
+a{color:#171a1f;text-decoration:none}a:hover{color:#0f766e}
+.b{height:38px;padding:0 14px;border-radius:10px;font:500 14px Inter,sans-serif;border:1px solid #d5dae1;background:#fff;color:#171a1f;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bp{border-color:#0f766e;background:#0f766e;color:#fff}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:16px;padding:20px}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.in{height:40px;box-sizing:border-box;border:1px solid #d5dae1;border-radius:10px;padding:0 12px;font:400 14px Inter,sans-serif;background:#fff;display:flex;align-items:center;justify-content:space-between;width:100%}
+.ph{color:#8a92a0}
+th{font-size:13px;font-weight:500;color:#5f6775;text-align:start;padding:9px 10px;border-bottom:1px solid #e3e6eb;background:#f6f7f9}
+td{font-size:14px;padding:8px 10px;border-bottom:1px solid #eef0f3}
+.n{text-align:end;font-variant-numeric:tabular-nums}
+.r{display:flex;justify-content:space-between;gap:12px}
+.mk{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#ea580c;color:#fff;font-size:12px;font-weight:700;flex:0 0 22px}
+.chg{outline:2px dashed #ea580c;outline-offset:4px;border-radius:12px;position:relative}
+.chg>.mk{position:absolute;top:-14px;left:-14px}
+</style>
+</helmet>
+<div style="display: flex; flex-direction: column">
+  <div dir="rtl" style="background: #fff7ed; border-bottom: 1px solid #fed7aa; padding: 14px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; font-size: 14px; color: #7c2d12">
+    <strong style="grid-column: 1 / -1">فاکتور فروش جدید: همه‌ی فیلدها، دکمه‌ها و بلوک‌ها می‌مانند. فقط جاهای شماره‌دار نارنجی عوض می‌شوند.</strong>
+    <span style="display: flex; gap: 8px"><span class="mk">1</span>عنوان دو بار آمده بود (صفحه و کارت). یک بار می‌ماند؛ شماره‌ی سند و «Qaralama» کنار آن هستند؛ «Sənəd tarixi» کنار فیلدهای پرداخت می‌آید.</span>
+    <span style="display: flex; gap: 8px"><span class="mk">2</span>دکمه‌ها سر جای خود می‌مانند ولی یک سبک می‌گیرند: فقط «Təsdiqlə və keçir» سبز اصلی است و دکمه‌ی سیاه سفید می‌شود.</span>
+    <span style="display: flex; gap: 8px"><span class="mk">3</span>پیام «Zəhmət olmasa müştərini seçin!» از زیر دکمه‌ها به زیر فیلد مشتری می‌رود.</span>
+    <span style="display: flex; gap: 8px"><span class="mk">4</span>فیلد «Nağd» و فیلدهای تاریخ مثل بقیه‌ی فیلدها می‌شوند؛ تاریخ به شکل روز.ماه.سال (نه 12/10/2026 و mm/dd/yyyy).</span>
+    <span style="display: flex; gap: 8px"><span class="mk">5</span>«-- Müştərini seçin --» ← «Müştərini seçin» (در همه‌ی فیلدها یک‌جور).</span>
+    <span style="display: flex; gap: 8px"><span class="mk">6</span>«+ + Məhsul / Komplekt Seçimi (Modal)» ← «Məhsul / komplekt seç»؛ دکمه‌ی سیاه «Yeni məhsul» سفید می‌شود.</span>
+  </div>
+
+  <header style="height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #fff; border-bottom: 1px solid #e3e6eb; font-size: 14px; color: #5f6775">
+    <span style="font-weight: 700; font-size: 17px; color: #171a1f">Ticarət</span><span dir="rtl">· پنل بالا مثل صفحه‌ی لیست است (جستجو، عملیات سریع، اعلان‌ها، دستیار، حساب)</span>
+  </header>
+  <nav aria-label="Yol" style="padding: 10px 16px; background: #fff; border-bottom: 1px solid #e3e6eb; font-size: 14px; color: #5f6775"><a href="#" style="color: #5f6775">Ticarət</a> › <a href="#" style="color: #5f6775">Satış</a> › <span aria-current="page" style="color: #171a1f; font-weight: 500">Yeni satış fakturası</span></nav>
+
+  <div style="display: flex; flex-wrap: wrap">
+    <nav aria-label="Ticarət menyusu" style="flex: 0 0 240px; box-sizing: border-box; padding: 8px; background: #fff; border-right: 1px solid #e3e6eb; font-size: 14px">
+      <div style="margin: 14px 12px 4px; font-size: 12px; font-weight: 600; color: #5f6775">Satış</div>
+      <a href="#" style="display: block; padding: 8px 12px; border-radius: 8px; background: #e6f2f0; color: #0f766e; font-weight: 600">Satış</a>
+      <a href="#" style="display: block; padding: 8px 12px">Müqavilələr</a>
+      <a href="#" style="display: block; padding: 8px 12px">Əmanət Satışı</a>
+      <div style="margin: 14px 12px 4px; font-size: 12px; font-weight: 600; color: #5f6775">Alış</div>
+      <a href="#" style="display: block; padding: 8px 12px">Alış</a>
+      <a href="#" style="display: block; padding: 8px 12px">İdxal</a>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between">
+        <div class="chg" style="padding: 4px 8px"><span class="mk">1</span>
+          <div style="display: flex; gap: 10px; align-items: center"><h1 style="margin: 0; font-size: 24px; font-weight: 700">Yeni satış fakturası</h1><span style="padding: 2px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600">Qaralama</span></div>
+          <div style="font-size: 14px; color: #5f6775; margin-top: 4px">Sənəd №: <span style="color: #1d4ed8; font-family: ui-monospace, monospace">SS-2026-00044</span> · Satış fakturası, ödəniş və çatdırılma məlumatlarını daxil edin</div>
+        </div>
+        <div class="chg" style="display: flex; gap: 8px; flex-wrap: wrap; padding: 4px"><span class="mk">2</span>
+          <button type="button" class="b">Ləğv et</button>
+          <button type="button" class="b">Layihə kimi saxla</button>
+          <button type="button" class="b">Çap et</button>
+          <button type="button" class="b bp">Təsdiqlə və keçir</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <section class="card" style="display: flex; flex-direction: column; gap: 10px">
+          <strong style="font-size: 15px">Satış nümayəndəsi / Verən</strong>
+          <div style="display: flex; gap: 8px"><span class="in chg" style="outline-offset: 2px"><span class="mk" style="width: 18px; height: 18px; flex-basis: 18px; font-size: 10px; top: -10px; left: -10px">5</span><span class="ph">Əməkdaş seçin</span><span>⌄</span></span><button type="button" class="b" aria-label="Yeni işçi" style="width: 40px; padding: 0; justify-content: center">+</button></div>
+        </section>
+        <section class="card" style="display: flex; flex-direction: column; gap: 10px">
+          <strong style="font-size: 15px">Müştəri məlumatları</strong>
+          <div style="display: flex; gap: 8px"><span class="in"><span class="ph">Müştərini seçin</span><span>⌄</span></span><button type="button" class="b" aria-label="Yeni müştəri" style="width: 40px; padding: 0; justify-content: center">+</button></div>
+          <div class="chg" style="font-size: 13px; color: #b45309; padding: 2px 4px; outline-offset: 2px"><span class="mk" style="top: -12px; left: -18px">3</span>Zəhmət olmasa müştərini seçin!</div>
+        </section>
+      </div>
+
+      <section class="card" style="display: grid; grid-template-columns: 1fr 1fr 2fr 1fr; gap: 14px">
+        <label class="f">Ödəniş şərtləri <span class="in chg" style="outline-offset: 2px"><span class="mk" style="top: -12px; left: -12px">4</span>Nağd<span>⌄</span></span></label>
+        <label class="f">Ödəniş son tarixi <span class="in chg" style="outline-offset: 2px"><span class="ph">gg.aa.iiii</span><span>▦</span></span></label>
+        <label class="f">Müqavilə <span class="in"><span class="ph">Əvvəlcə müştərini seçin</span><span>⌄</span></span></label>
+        <label class="f">Sənəd tarixi <span class="in chg" style="outline-offset: 2px">10.12.2026<span>▦</span></span></label>
+      </section>
+
+      <section class="card" style="padding: 0; overflow: hidden">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 16px 20px">
+          <strong style="font-size: 17px">Faktura qalığı və məhsul siyahısı</strong>
+          <div class="chg" style="display: flex; gap: 8px; padding: 2px"><span class="mk">6</span><button type="button" class="b bp">Məhsul / komplekt seç</button><button type="button" class="b">+ Yeni məhsul</button></div>
+        </div>
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr><th style="width: 24px"></th><th>Məhsul</th><th class="n" style="width: 90px">Miqdar</th><th style="width: 170px">Lot</th><th class="n" style="width: 110px">Qiymət</th><th class="n" style="width: 110px">Endirim</th><th class="n" style="width: 120px">Cəmi</th><th style="width: 40px"><button type="button" class="b" aria-label="Sütunlar" style="height: 28px; width: 28px; padding: 0; justify-content: center">▥</button></th></tr></thead>
+          <tbody>
+            <tr><td style="color: #8a92a0">⠿</td><td>Kontrplak 18 mm</td><td class="n">12</td><td>Avtomatik (FEFO) ⌄</td><td class="n">28,75</td><td class="n">0 %</td><td class="n">345,00 AZN</td><td>⋯</td></tr>
+            <tr><td style="color: #8a92a0">⠿</td><td class="ph">Seçin…</td><td class="n">1</td><td>Avtomatik (FEFO) ⌄</td><td class="n">0</td><td class="n">%</td><td class="n">0,00 AZN</td><td>⋯</td></tr>
+          </tbody>
+        </table>
+        <div style="padding: 10px 20px; display: flex; gap: 10px; align-items: center; font-size: 14px; color: #0f766e; font-weight: 600">+ Sətir əlavə et <span style="font-size: 11px; color: #5f6775; font-weight: 400; border: 1px solid #d5dae1; border-radius: 4px; padding: 1px 5px">Ctrl+Enter</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; justify-content: flex-end; padding: 16px 20px; border-top: 1px solid #e3e6eb; font-size: 14px">
+          <div style="flex: 0 1 380px; display: flex; flex-direction: column; gap: 8px">
+            <div class="r"><span>Ara cəm</span><span class="n">345,00</span></div>
+            <div class="r"><span>Sətir endirimi</span><span class="n">-0,00</span></div>
+            <div class="r" style="align-items: center"><span>Yekun endirim (AZN / %)</span><span style="display: flex; gap: 4px"><span class="in" style="width: 70px; height: 32px">0</span><span class="b" style="height: 32px">%</span><span class="b" style="height: 32px">AZN</span></span></div>
+            <div class="r"><span>Əlavə xərclər</span><span class="n">+0,00</span></div>
+            <div class="r" style="align-items: center"><span>ƏDV %</span><span class="in" style="width: 70px; height: 32px; justify-content: flex-end">18</span></div>
+            <label style="display: flex; gap: 8px; align-items: center"><input type="checkbox"> Qiymətlərə ƏDV daxildir</label>
+            <div style="font-size: 12px; color: #5f6775">ƏDV qiymətlərin üstünə gəlir.</div>
+            <div class="r"><span>Cəmi (ƏDV-siz)</span><span class="n">345,00</span></div>
+            <div class="r"><span>ƏDV (18%)</span><span class="n">62,10</span></div>
+            <div class="r" style="font-size: 18px; font-weight: 700; border-top: 1px solid #e3e6eb; padding-top: 8px"><span>Yekun</span><span class="n">407,10 AZN</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="padding: 0">
+        <div role="tablist" aria-label="Əlavə məlumat" style="display: flex; gap: 22px; padding: 0 20px; border-bottom: 1px solid #e3e6eb">
+          <button type="button" role="tab" aria-selected="true" style="border: 0; background: transparent; padding: 14px 0 11px; font: 600 14px Inter, sans-serif; color: #0f766e; border-bottom: 2px solid #0f766e">Çatdırılma</button>
+          <button type="button" role="tab" aria-selected="false" style="border: 0; background: transparent; padding: 14px 0; font: 500 14px Inter, sans-serif; color: #5f6775">Əlavə xərclər</button>
+          <button type="button" role="tab" aria-selected="false" style="border: 0; background: transparent; padding: 14px 0; font: 500 14px Inter, sans-serif; color: #5f6775">Əməliyyat qeydləri</button>
+          <button type="button" role="tab" aria-selected="false" style="border: 0; background: transparent; padding: 14px 0; font: 500 14px Inter, sans-serif; color: #5f6775">Çoxlu ödəniş</button>
+        </div>
+        <div style="padding: 16px 20px; display: grid; grid-template-columns: 2fr 1fr; gap: 14px">
+          <label class="f">Çatdırılma ünvanı <span class="in"></span></label>
+          <label class="f">Çatdırılma növü <span class="in">Pulsuz<span>⌄</span></span></label>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

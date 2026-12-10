@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Ortaq hissələr</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f6f7f9;color:#171a1f}
+a{color:#0f766e}a:hover{color:#0d6961}
+.b{height:40px;padding:0 14px;border-radius:8px;font:500 14px Inter,sans-serif;border:1px solid #cbd1d9;background:#fff;color:#171a1f;display:inline-flex;align-items:center;gap:6px}
+.bs{height:32px;font-size:13px;padding:0 10px}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-size:16px;font-weight:600}
+.cap{font-size:13px;color:#5f6775;margin:0}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.in{height:40px;box-sizing:border-box;border:1px solid #cbd1d9;border-radius:8px;padding:0 12px;font:14px Inter,sans-serif;background:#fff;display:flex;align-items:center;justify-content:space-between;width:100%;font-weight:400}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="box-sizing: border-box; max-width: 1440px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+  <div>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 600">Hər yerdə eyni hissələr</h1>
+    <p style="margin: 4px 0 0; font-size: 14px; color: #5f6775">Bütün bölmələr bu düymələri, sahələri, pəncərələri və vəziyyətləri işlədir. Başqa üslub qalmır.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <section class="card">
+      <h2>Düymələr: 5 növ, 2 ölçü</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <button type="button" class="b" style="border: 0; background: #0f766e; color: #fff; font-weight: 600">Əsas</button>
+        <button type="button" class="b">İkinci</button>
+        <button type="button" class="b" style="border: 0; color: #0f766e">Sakit</button>
+        <button type="button" class="b" style="border: 0; background: #dc2626; color: #fff; font-weight: 600">Sil</button>
+        <button type="button" class="b" aria-label="Redaktə et" style="width: 40px; padding: 0; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#171a1f" stroke-width="2"><path d="M4 20h4L20 8l-4-4L4 16z"></path></svg></button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" class="b bs" style="border: 0; background: #0f766e; color: #fff; font-weight: 600">Kiçik əsas</button>
+        <button type="button" class="b bs">Kiçik ikinci</button>
+      </div>
+      <p class="cap">Hər ekranda yalnız bir “Əsas” düymə olur, həmişə ən sağda. Qradiyent və başqa rənglər yoxdur.</p>
+    </section>
+
+    <section class="card">
+      <h2>Sahələr</h2>
+      <label class="f">Tərəfdaş <span style="color: #c2410c">*</span><span class="in"><span>Ağ Şəhər Mebel MMC</span><span style="color: #5f6775">▾</span></span></label>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <label class="f">Tarix <span class="in"><span>10.12.2026</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6775" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span></label>
+        <label class="f">Məbləğ <span class="in"><span></span><span>1 250,00 ₼</span></span></label>
+      </div>
+      <label class="f">VÖEN
+        <span class="in" style="border-color: #dc2626"><span>12345</span></span>
+        <span style="color: #dc2626; font-size: 13px; font-weight: 400">⚠ VÖEN 10 rəqəmdir</span>
+      </label>
+      <p class="cap">Ad sahənin üstündədir. Səhv sahənin altında göstərilir və nə etmək lazım olduğunu deyir.</p>
+    </section>
+
+    <section class="card">
+      <h2>Status nişanları</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <span class="chip" style="background: rgb(21 128 61 / 0.12); color: #15803d">Təsdiqlənib</span>
+        <span class="chip" style="background: rgb(217 119 6 / 0.14); color: #b45309">Qismən ödənilib</span>
+        <span class="chip" style="background: rgb(220 38 38 / 0.1); color: #dc2626">Vaxtı keçib</span>
+        <span class="chip" style="background: rgb(29 78 216 / 0.1); color: #1d4ed8">Yolda</span>
+        <span class="chip" style="background: #f1f3f6; color: #5f6775">Qaralama</span>
+      </div>
+      <p class="cap">Rəng yalnız vəziyyət deməkdir. Rəqəmlər adi rəngdədir; borc qırmızı, sıfır heç vaxt yaşıl deyil.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" role="tab" aria-selected="true" style="border: 0; background: transparent; padding: 8px 0; font: 600 14px Inter, sans-serif; color: #0f766e; border-bottom: 2px solid #0f766e">Sətirlər</button>
+        <button type="button" role="tab" aria-selected="false" style="border: 0; background: transparent; padding: 8px 0 8px 16px; font: 500 14px Inter, sans-serif; color: #5f6775">Ödənişlər</button>
+        <button type="button" role="tab" aria-selected="false" style="border: 0; background: transparent; padding: 8px 0 8px 16px; font: 500 14px Inter, sans-serif; color: #5f6775">Tarixçə</button>
+      </div>
+      <p class="cap">Səhifə daxilində tablar yalnız bir sənədin hissələri üçündür.</p>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <section class="card">
+      <h2>Boş siyahı</h2>
+      <div style="border: 1px dashed #cbd1d9; border-radius: 10px; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8a92a0" stroke-width="1.5"><path d="M6 2h9l5 5v15H6z"></path><path d="M9 13h8M9 17h5"></path></svg>
+        <div style="font-weight: 600">Hələ faktura yoxdur</div>
+        <div style="font-size: 14px; color: #5f6775">İlk satış fakturasını yaradın, burada görünəcək.</div>
+        <button type="button" class="b" style="border: 0; background: #0f766e; color: #fff; font-weight: 600">+ Yeni faktura</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Xəta</h2>
+      <div style="border: 1px solid #e3e6eb; border-radius: 10px; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.5"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16v1"></path></svg>
+        <div style="font-weight: 600">Siyahı yüklənmədi</div>
+        <div style="font-size: 14px; color: #5f6775">İnternet bağlantısını yoxlayın və yenidən cəhd edin.</div>
+        <button type="button" class="b">Yenidən cəhd et</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Yüklənir</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 4px">
+        <div style="height: 14px; width: 60%; border-radius: 4px; background: #e6e9ee"></div>
+        <div style="height: 40px; border-radius: 6px; background: #e6e9ee"></div>
+        <div style="height: 40px; border-radius: 6px; background: #e6e9ee"></div>
+        <div style="height: 40px; border-radius: 6px; background: #e6e9ee"></div>
+        <div style="height: 40px; border-radius: 6px; background: #e6e9ee"></div>
+      </div>
+      <p class="cap">Fırlanan dairə yox: eyni hündürlükdə boz sətirlər.</p>
+    </section>
+  </div>
+
+  <section class="card" style="background: #e9ebef; align-items: center; padding: 40px 20px">
+    <h2 style="align-self: flex-start">Təsdiq pəncərəsi (silmə, ləğv etmə)</h2>
+    <div role="dialog" aria-modal="true" aria-labelledby="dlg-t" style="width: 400px; max-width: 100%; background: #fff; border-radius: 12px; box-shadow: 0 16px 48px rgb(15 18 24 / 0.25); overflow: hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #e3e6eb">
+        <h3 id="dlg-t" style="margin: 0; font-size: 16px; font-weight: 600">SS-2026-00044 ləğv edilsin?</h3>
+        <button type="button" aria-label="Bağla" style="border: 0; background: transparent; font-size: 18px; color: #5f6775">✕</button>
+      </div>
+      <p style="margin: 0; padding: 16px 20px; font-size: 14px; color: #171a1f">Faktura ləğv olunacaq, anbar qalığı və mühasibat yazılışları əks yazılışla geri qaytarılacaq.</p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px">
+        <button type="button" class="b">İmtina</button>
+        <button type="button" class="b" style="border: 0; background: #dc2626; color: #fff; font-weight: 600">Ləğv et</button>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

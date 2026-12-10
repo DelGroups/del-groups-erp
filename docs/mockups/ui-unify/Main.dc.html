@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Satış siyahısı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f4f5f8;color:#171a1f}
+a{color:#171a1f;text-decoration:none}a:hover{color:#0f766e}
+.b{height:38px;padding:0 14px;border-radius:10px;font:500 14px Inter,sans-serif;border:1px solid #d5dae1;background:#fff;color:#171a1f;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bp{border-color:#0f766e;background:#0f766e;color:#fff}
+.ic{width:38px;padding:0;justify-content:center;border:0;background:transparent}
+.mi{display:block;padding:8px 12px;border-radius:8px;font-size:14px}
+.mg{margin:14px 12px 4px;font-size:12px;font-weight:600;color:#5f6775}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:16px}
+th{font-size:13px;font-weight:500;color:#5f6775;text-align:start;padding:10px 12px;border-bottom:1px solid #e3e6eb;background:#f6f7f9;white-space:nowrap}
+td{font-size:14px;padding:11px 12px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+.n{text-align:end;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.mk{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#ea580c;color:#fff;font-size:12px;font-weight:700;flex:0 0 22px}
+.chg{outline:2px dashed #ea580c;outline-offset:4px;border-radius:12px}
+</style>
+</helmet>
+<div style="display: flex; flex-direction: column; min-height: 1240px">
+  <div dir="rtl" style="background: #fff7ed; border-bottom: 1px solid #fed7aa; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 14px; color: #7c2d12">
+    <strong style="flex-basis: 100%">لیست فروش: همان‌طور که امروز هست. فقط ۲ جای شماره‌دار نارنجی عوض می‌شود و هیچ امکانی حذف نمی‌شود.</strong>
+    <span style="display: flex; gap: 8px; align-items: center"><span class="mk">1</span> کارت‌ها و نمودارها در یک بلوک جمع‌شو به نام «Göstəricilər» می‌روند (باز می‌ماند، می‌شود بست). لیست در صفحه‌ی اول دیده می‌شود.</span>
+    <span style="display: flex; gap: 8px; align-items: center"><span class="mk">2</span> عنوان «Satış Fakturaları» ← «Satış fakturaları» (در کل سیستم یک‌جور نوشته شود).</span>
+  </div>
+
+  <header style="height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #fff; border-bottom: 1px solid #e3e6eb">
+    <button type="button" class="b ic" aria-label="Tətbiqləri aç"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5f6775" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg></button>
+    <button type="button" class="b ic" aria-label="Şirkət" style="width: 52px"><span style="width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #5f6775; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: #5f6775">DG</span><span style="color: #5f6775; font-size: 10px">▾</span></button>
+    <span style="width: 1px; height: 24px; background: #e3e6eb"></span>
+    <a href="#" style="display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 17px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #e6f2f0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"></path></svg></span>Ticarət</a>
+    <label style="display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid #d5dae1; border-radius: 10px; width: 320px; margin-left: 12px">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6775" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input aria-label="Axtarış" placeholder="Səhifə və əməliyyat axtar…" style="border: 0; outline: 0; font: 14px Inter, sans-serif; flex: 1; min-width: 0">
+      <span style="font-size: 11px; color: #5f6775; background: #f1f3f6; border: 1px solid #d5dae1; border-radius: 4px; padding: 1px 5px">Ctrl K</span>
+    </label>
+    <button type="button" class="b" style="margin-left: 8px">+ Sürətli əməliyyatlar</button>
+    <span style="flex: 1"></span>
+    <button type="button" class="b ic" aria-label="Bildirişlər"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f6775" stroke-width="2"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"></path><path d="M10 21h4"></path></svg></button>
+    <button type="button" class="b ic" aria-label="Fəaliyyətlərim: 1 gecikmiş" style="position: relative"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f6775" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span style="position: absolute; top: 2px; right: 4px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 0 5px">1</span></button>
+    <button type="button" class="b ic" aria-label="Köməkçini aç (Ctrl+J)"><span style="width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #5eead4, #0f766e)"></span></button>
+    <button type="button" class="b ic" aria-label="Hesab"><span style="width: 32px; height: 32px; border-radius: 50%; background: #eef0f3; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">AA</span></button>
+  </header>
+  <nav aria-label="Yol" style="padding: 10px 16px; background: #fff; border-bottom: 1px solid #e3e6eb; font-size: 14px; color: #5f6775"><a href="#" style="color: #5f6775">Ticarət</a> › <span aria-current="page" style="color: #171a1f; font-weight: 500">Satış</span></nav>
+
+  <div style="display: flex; flex-wrap: wrap; flex: 1">
+    <nav aria-label="Ticarət menyusu" style="flex: 0 0 240px; box-sizing: border-box; padding: 8px; background: #fff; border-right: 1px solid #e3e6eb">
+      <div class="mg">Satış</div>
+      <a href="#" class="mi" aria-current="page" style="background: #e6f2f0; color: #0f766e; font-weight: 600">Satış</a>
+      <a href="#" class="mi">Müqavilələr</a>
+      <a href="#" class="mi">Əmanət Satışı</a>
+      <div class="mg">Alış</div>
+      <a href="#" class="mi">Alış</a>
+      <a href="#" class="mi">İdxal</a>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px">
+      <section class="card chg" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; position: relative">
+        <span class="mk" style="position: absolute; top: -12px; left: -12px">1</span>
+        <div style="display: flex; justify-content: space-between; align-items: center"><strong style="font-size: 15px">Göstəricilər</strong><button type="button" class="b" style="height: 32px; font-size: 13px">Yığ ▴</button></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+          <button type="button" class="card" style="text-align: start; padding: 14px 16px; font: inherit"><div style="font-size: 14px; color: #5f6775">Bu ay satış</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">[N] AZN <span class="chip" style="background: #fee2e2; color: #b91c1c; font-size: 11px">↘ [N]%</span></div></button>
+          <button type="button" class="card" style="text-align: start; padding: 14px 16px; font: inherit"><div style="font-size: 14px; color: #5f6775">Yığılacaq məbləğ ([N] faktura)</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">[N] AZN</div></button>
+          <button type="button" class="card" style="text-align: start; padding: 14px 16px; font: inherit"><div style="font-size: 14px; color: #5f6775">Gecikmiş</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px; color: #b45309">[N]</div><div style="font-size: 12px; color: #5f6775">Son tarixdən sonra ödənilməyib</div></button>
+          <button type="button" class="card" style="text-align: start; padding: 14px 16px; font: inherit"><div style="font-size: 14px; color: #5f6775">Qaralamalar</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px">[N]</div><div style="font-size: 12px; color: #5f6775">Təsdiqlənməyib · anbara göndərilməyib</div></button>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 2fr 1.3fr; gap: 12px; font-size: 13px; color: #5f6775">
+          <div class="card" style="padding: 14px; text-align: center"><strong style="color: #171a1f">Tam ödənilib</strong><div style="margin: 10px auto; width: 70px; height: 70px; border-radius: 50%; border: 8px solid #0f766e; border-right-color: #e3e6eb; box-sizing: border-box"></div>dairəvi qrafik</div>
+          <div class="card" style="padding: 14px"><div style="display: flex; justify-content: space-between"><strong style="color: #171a1f">Aylar üzrə ödənilən və qalan</strong><span>3 ay · 6 ay · 12 ay</span></div><div style="height: 70px; margin-top: 10px; display: flex; gap: 10px; align-items: flex-end"><span style="flex: 1; height: 20%; background: #cbd1d9"></span><span style="flex: 1; height: 45%; background: #0f766e"></span><span style="flex: 1; height: 90%; background: #0f766e"></span><span style="flex: 1; height: 30%; background: #cbd1d9"></span></div></div>
+          <div class="card" style="padding: 14px"><strong style="color: #171a1f">Ən çox alan müştərilər</strong><div style="margin-top: 8px; line-height: 1.8">1 [Müştəri] · 2 [Müştəri] · 3 [Müştəri]…</div></div>
+        </div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+        <div class="chg" style="display: flex; gap: 10px; align-items: baseline; position: relative; padding: 2px 6px"><span class="mk" style="position: absolute; top: -14px; left: -16px">2</span><h1 style="margin: 0; font-size: 26px; font-weight: 700">Satış fakturaları</h1><span style="color: #5f6775; font-size: 14px">[N] qeyd</span></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button type="button" class="b">Şübhəli sənədləri tap</button>
+          <a href="#" class="b">Satış Hesabatı</a>
+          <a href="#" class="b bp">+ Yeni sənəd qeydiyyatı</a>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid #d5dae1; border-radius: 10px; background: #fff; flex: 1 1 260px"><input aria-label="Axtar" placeholder="Axtar..." style="border: 0; outline: 0; font: 14px Inter, sans-serif; flex: 1"></label>
+        <button type="button" class="b">Filtrlər</button><button type="button" class="b">Qruplaşdır</button><button type="button" class="b">Seçilmişlər</button><button type="button" class="b">Excel</button>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <div style="display: flex; gap: 2px; padding: 3px; border: 1px solid #e3e6eb; border-radius: 10px; background: #fff; font-size: 13px">
+          <button type="button" class="b" aria-pressed="true" style="height: 30px; border: 0; background: #eef0f3">Siyahı</button><button type="button" class="b" style="height: 30px; border: 0">Kanban</button><button type="button" class="b" style="height: 30px; border: 0">Pivot</button><button type="button" class="b" style="height: 30px; border: 0">Qrafik</button><button type="button" class="b" style="height: 30px; border: 0">Təqvim</button>
+        </div>
+        <div style="display: flex; gap: 6px"><button type="button" class="b" style="height: 32px">Sıx sətirlər</button><button type="button" class="b" style="height: 32px">Sütunlar</button></div>
+      </div>
+      <div class="card" style="overflow: hidden">
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse">
+            <thead><tr><th>Sənəd №</th><th>Faktura tarixi</th><th>Müştəri</th><th>Anbar</th><th class="n">Yekun məbləğ</th><th class="n">Ödənilən</th><th class="n">Qalıq borc</th><th>Status</th><th>Göndərilmə</th><th>Satıcı</th><th style="width: 40px"><span style="position: absolute; left: -9999px">Əməliyyatlar</span></th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight: 700">SS-2026-00043</td><td>08.12.2026</td><td>[Müştəri]</td><td>Əsas Anbar</td><td class="n">[N] AZN</td><td class="n">[N] AZN</td><td class="n">[N] AZN</td><td><span class="chip" style="background: #dcfce7; color: #15803d">Təsdiqlənib</span></td><td>Göndərilib</td><td>[Satıcı]</td><td><button type="button" class="b ic" aria-label="Əməliyyatlar" style="height: 28px">⋮</button></td></tr>
+              <tr><td style="font-weight: 700">SS-2026-00042</td><td>05.12.2026</td><td>[Müştəri]</td><td>Əsas Anbar</td><td class="n">[N] AZN</td><td class="n">[N] AZN</td><td class="n">[N] AZN</td><td><span class="chip" style="background: #fef3c7; color: #b45309">Qaralama</span></td><td>—</td><td>[Satıcı]</td><td><button type="button" class="b ic" aria-label="Əməliyyatlar" style="height: 28px">⋮</button></td></tr>
+              <tr><td style="font-weight: 700">SS-2026-00040</td><td>01.12.2026</td><td>[Müştəri]</td><td>Polywood</td><td class="n">[N] AZN</td><td class="n">[N] AZN</td><td class="n">[N] AZN</td><td><span class="chip" style="background: #dcfce7; color: #15803d">Təsdiqlənib</span></td><td>Göndərilməyib</td><td>[Satıcı]</td><td><button type="button" class="b ic" aria-label="Əməliyyatlar" style="height: 28px">⋮</button></td></tr>
+            </tbody>
+            <tfoot><tr><td colspan="4" style="font-weight: 700; background: #f6f7f9">Cəmi</td><td class="n" style="font-weight: 700; background: #f6f7f9">[N]</td><td class="n" style="background: #f6f7f9">[N]</td><td class="n" style="background: #f6f7f9">[N]</td><td colspan="4" style="background: #f6f7f9"></td></tr></tfoot>
+          </table>
+        </div>
+        <p dir="rtl" style="margin: 0; padding: 10px 12px; font-size: 13px; color: #5f6775">منوی هر ردیف (⋮) بدون تغییر: Bax · Dəyiş (administrator) · Ödəniş qəbul et · Çap et · Excel yüklə · PDF yüklə · Təhvil-təslim aktı · Anbara göndər · e-Qaimə Eksport (XML, JSON) · Ləğv et. ستون‌های پنهان هم می‌مانند: Daxil edilmə vaxtı، Yaradan.</p>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
