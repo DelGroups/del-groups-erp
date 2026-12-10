@@ -1,6 +1,8 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import Button from "@/components/ui/button";
 import {
   formInputGroupClass,
@@ -72,20 +74,22 @@ function PriceSideEditor({ title, rows, onChange }: PriceSideEditorProps) {
                 className={formNumberInputClass}
                 aria-label={`${title} ${index + 1}`}
               />
-              <select
-                value={row.unit}
-                onChange={(event) =>
-                  updateRow(row.id, { unit: event.target.value as PriceEntryUnit })
-                }
-                className={formSelectClass}
-                aria-label={t("forms.unitMeasure")}
-              >
-                {PRICE_UNITS.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unitLabel(unit)}
-                  </option>
-                ))}
-              </select>
+              <UnifiedControl>
+                <select
+                  value={row.unit}
+                  onChange={(event) =>
+                    updateRow(row.id, { unit: event.target.value as PriceEntryUnit })
+                  }
+                  className={formSelectClass}
+                  aria-label={t("forms.unitMeasure")}
+                >
+                  {PRICE_UNITS.map((unit) => (
+                    <option key={unit} value={unit}>
+                      {unitLabel(unit)}
+                    </option>
+                  ))}
+                </select>
+              </UnifiedControl>
             </div>
             <Button
               type="button"
@@ -129,7 +133,7 @@ export default function ProductPriceRowsEditor({
   onChange,
   layout = "grid",
 }: ProductPriceRowsEditorProps) {
-  const { t } = useI18n();
+  const tt = useUnifiedText();
 
   return (
     <div
@@ -138,12 +142,12 @@ export default function ProductPriceRowsEditor({
       }
     >
       <PriceSideEditor
-        title={t("forms.purchasePriceColumn")}
+        title={tt("forms.purchasePriceColumn")}
         rows={value.buy}
         onChange={(buy) => onChange({ ...value, buy })}
       />
       <PriceSideEditor
-        title={t("forms.sellingPriceColumn")}
+        title={tt("forms.sellingPriceColumn")}
         rows={value.sell}
         onChange={(sell) => onChange({ ...value, sell })}
       />

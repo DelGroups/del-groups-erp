@@ -2,6 +2,9 @@
 
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Save } from "lucide-react";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import type { Category, Product, ProductInsert, Warehouse } from "@/types/database.types";
 import ProductPriceRowsEditor from "@/components/products/ProductPriceRowsEditor";
 import {
@@ -150,6 +153,9 @@ export default function ProductForm({
   const sectionStackClass = isCreatePage ? "gap-4" : "gap-6";
   const showDrawerFooter = embedded && Boolean(formId);
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  // UI_UNIFIED: the label's own star goes, the field shows one.
+  const unified = useUiUnified();
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
   const invalidateProductsCatalog = useInvalidateProductsCatalog();
   const isEditMode = Boolean(initialProduct?.id) && !isClone;
@@ -566,7 +572,7 @@ export default function ProductForm({
           onClick={() => void submitProduct("SAVE_AND_DUPLICATE")}
         >
           <Copy className="h-4 w-4" />
-          {t("forms.saveAndDuplicate")}
+          {tt("forms.saveAndDuplicate")}
         </Button>
       ) : null}
       <Button type="submit" variant="default" loading={saving} disabled={saving}>
@@ -628,7 +634,7 @@ export default function ProductForm({
                 <div className="min-w-0 flex-1 space-y-4">
                   {isCreatePage ? (
                     <>
-                      <FormField label={t("forms.productName")} required>
+                      <FormField label={unified ? t("forms.productName").replace(/\s*\*$/, "") : t("forms.productName")} required>
                         <input
                           ref={nameFieldRef}
                           type="text"
@@ -651,40 +657,44 @@ export default function ProductForm({
                           />
                         </FormField>
                         <FormField label={t("common.category")} required>
-                          <select
-                            required
-                            value={form.category}
-                            onChange={(e) => handleCategoryChange(e.target.value)}
-                            className={formSelectClass}
-                          >
-                            <option value="">{t("common.select")}</option>
-                            {parentCategories.map((c) => (
-                              <option key={c.id} value={c.name}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
+                          <UnifiedControl>
+                            <select
+                              required
+                              value={form.category}
+                              onChange={(e) => handleCategoryChange(e.target.value)}
+                              className={formSelectClass}
+                            >
+                              <option value="">{t("common.select")}</option>
+                              {parentCategories.map((c) => (
+                                <option key={c.id} value={c.name}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          </UnifiedControl>
                         </FormField>
                         <FormField label={t("forms.subcategory")}>
-                          <select
-                            value={form.subcategory}
-                            onChange={(e) => handleSubcategoryChange(e.target.value)}
-                            className={formSelectClass}
-                          >
-                            <option value="">{t("forms.notSelected")}</option>
-                            {availableSubcategories.map((c) => (
-                              <option key={c.id} value={c.name}>
-                                {getCategoryFullName(categories, c)}
-                              </option>
-                            ))}
-                          </select>
+                          <UnifiedControl>
+                            <select
+                              value={form.subcategory}
+                              onChange={(e) => handleSubcategoryChange(e.target.value)}
+                              className={formSelectClass}
+                            >
+                              <option value="">{t("forms.notSelected")}</option>
+                              {availableSubcategories.map((c) => (
+                                <option key={c.id} value={c.name}>
+                                  {getCategoryFullName(categories, c)}
+                                </option>
+                              ))}
+                            </select>
+                          </UnifiedControl>
                         </FormField>
                       </div>
                     </>
                   ) : (
                     <>
                       <div className={rowClass}>
-                        <FormField label={t("forms.productName")} required>
+                        <FormField label={unified ? t("forms.productName").replace(/\s*\*$/, "") : t("forms.productName")} required>
                           <input
                             ref={nameFieldRef}
                             type="text"
@@ -708,33 +718,37 @@ export default function ProductForm({
                       </div>
                       <div className={rowClass}>
                         <FormField label={t("common.category")} required>
-                          <select
-                            required
-                            value={form.category}
-                            onChange={(e) => handleCategoryChange(e.target.value)}
-                            className={formSelectClass}
-                          >
-                            <option value="">{t("common.select")}</option>
-                            {parentCategories.map((c) => (
-                              <option key={c.id} value={c.name}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
+                          <UnifiedControl>
+                            <select
+                              required
+                              value={form.category}
+                              onChange={(e) => handleCategoryChange(e.target.value)}
+                              className={formSelectClass}
+                            >
+                              <option value="">{t("common.select")}</option>
+                              {parentCategories.map((c) => (
+                                <option key={c.id} value={c.name}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          </UnifiedControl>
                         </FormField>
                         <FormField label={t("forms.subcategory")}>
-                          <select
-                            value={form.subcategory}
-                            onChange={(e) => handleSubcategoryChange(e.target.value)}
-                            className={formSelectClass}
-                          >
-                            <option value="">{t("forms.notSelected")}</option>
-                            {availableSubcategories.map((c) => (
-                              <option key={c.id} value={c.name}>
-                                {getCategoryFullName(categories, c)}
-                              </option>
-                            ))}
-                          </select>
+                          <UnifiedControl>
+                            <select
+                              value={form.subcategory}
+                              onChange={(e) => handleSubcategoryChange(e.target.value)}
+                              className={formSelectClass}
+                            >
+                              <option value="">{t("forms.notSelected")}</option>
+                              {availableSubcategories.map((c) => (
+                                <option key={c.id} value={c.name}>
+                                  {getCategoryFullName(categories, c)}
+                                </option>
+                              ))}
+                            </select>
+                          </UnifiedControl>
                         </FormField>
                       </div>
                     </>
@@ -782,23 +796,25 @@ export default function ProductForm({
                     }
                   >
                     <FormField label={t("forms.unitMeasure")}>
-                      <select
-                        value={
-                          PRODUCT_MEASURE_UNITS.includes(
-                            form.unit as (typeof PRODUCT_MEASURE_UNITS)[number]
-                          )
-                            ? form.unit
-                            : "Ədəd"
-                        }
-                        onChange={(e) => handleUnitChange(e.target.value)}
-                        className={formSelectClass}
-                      >
-                        {PRODUCT_MEASURE_UNITS.map((u) => (
-                          <option key={u} value={u}>
-                            {measureUnitLabel(u)}
-                          </option>
-                        ))}
-                      </select>
+                      <UnifiedControl>
+                        <select
+                          value={
+                            PRODUCT_MEASURE_UNITS.includes(
+                              form.unit as (typeof PRODUCT_MEASURE_UNITS)[number]
+                            )
+                              ? form.unit
+                              : "Ədəd"
+                          }
+                          onChange={(e) => handleUnitChange(e.target.value)}
+                          className={formSelectClass}
+                        >
+                          {PRODUCT_MEASURE_UNITS.map((u) => (
+                            <option key={u} value={u}>
+                              {measureUnitLabel(u)}
+                            </option>
+                          ))}
+                        </select>
+                      </UnifiedControl>
                     </FormField>
                     {showDimensionInputs ? (
                       <>
@@ -840,7 +856,7 @@ export default function ProductForm({
                 {showPriceRows ? (
                   <div className="space-y-3 border-t border-[color:var(--erp-border-default)] pt-4">
                     <div>
-                      <p className="text-sm font-semibold">{t("forms.priceTiers")}</p>
+                      <p className="text-sm font-semibold">{tt("forms.priceTiers")}</p>
                       <p className="text-xs text-slate-700 dark:text-app-muted">
                         {t("forms.priceTiersHint")}
                       </p>
@@ -875,7 +891,7 @@ export default function ProductForm({
             ) : null}
 
             <ProductFormSection
-              title={t("products.metadata.title")}
+              title={tt("products.metadata.title")}
               compact
               embedded={isDrawerLayout}
             >
@@ -897,20 +913,24 @@ export default function ProductForm({
                   />
                 </FormField>
                 <FormField label={t("products.metadata.mfgDate")}>
-                  <input
-                    type="date"
-                    value={form.mfg_date}
-                    onChange={(e) => set({ mfg_date: e.target.value })}
-                    className={formInputClass}
-                  />
+                  <UnifiedControl>
+                    <input
+                      type="date"
+                      value={form.mfg_date}
+                      onChange={(e) => set({ mfg_date: e.target.value })}
+                      className={formInputClass}
+                    />
+                  </UnifiedControl>
                 </FormField>
                 <FormField label={t("products.metadata.expDate")}>
-                  <input
-                    type="date"
-                    value={form.exp_date}
-                    onChange={(e) => set({ exp_date: e.target.value })}
-                    className={formInputClass}
-                  />
+                  <UnifiedControl>
+                    <input
+                      type="date"
+                      value={form.exp_date}
+                      onChange={(e) => set({ exp_date: e.target.value })}
+                      className={formInputClass}
+                    />
+                  </UnifiedControl>
                 </FormField>
               </div>
             </ProductFormSection>
@@ -944,7 +964,7 @@ export default function ProductForm({
                 embedded={isDrawerLayout}
               >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FormField label={t("forms.minStockThreshold")}>
+                  <FormField label={tt("forms.minStockThreshold")}>
                     <input
                       type="number"
                       min="0"
@@ -978,7 +998,7 @@ export default function ProductForm({
                   layout="stacked"
                 />
                 <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[color:var(--erp-border-default)] pt-4 sm:grid-cols-2">
-                  <FormField label={t("forms.minStockThreshold")}>
+                  <FormField label={tt("forms.minStockThreshold")}>
                     <input
                       type="number"
                       min="0"
@@ -1013,7 +1033,7 @@ export default function ProductForm({
                   sellPrice={parseFieldNumber(priceRows.sell[0]?.price ?? "", 0) || null}
                 />
                 <div className="mt-4 space-y-3 border-t border-[color:var(--erp-border-default)] pt-4">
-                  <FormField label={t("forms.minStockThreshold")}>
+                  <FormField label={tt("forms.minStockThreshold")}>
                     <input
                       type="number"
                       min="0"

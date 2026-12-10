@@ -9226,6 +9226,9 @@ export const enMessages: Messages = {
   },
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
   tradeUi: {
+    dateTooEarly: "The date cannot be before {date}.",
+    dateTooLate: "The date cannot be after {date}.",
+    sendToProduction: "Send to production",
     salesTitle: "Sales invoices",
     purchasesTitle: "Purchase invoices",
     purchaseRequisitions: "Purchase requisitions",

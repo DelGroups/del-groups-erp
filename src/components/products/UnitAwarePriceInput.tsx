@@ -9,6 +9,7 @@ import {
   resolveMeterHintPrice,
   resolvePieceHintPrice,
 } from "@/lib/products/productPriceUnits";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { parseMetricBarLengthM } from "@/lib/polywood/metricPriceConversion";
 import {
   formInputGroupClass,
@@ -111,21 +112,23 @@ export default function UnitAwarePriceInput({
           placeholder="0.00"
           className={formNumberInputClass}
         />
-        <select
-          value={entryUnit}
-          onChange={(event) => onEntryUnitChange(event.target.value as PriceEntryUnit)}
-          className={formSelectClass}
-        >
-          {PRICE_UNITS.map((unit) => (
-            <option key={unit} value={unit}>
-              {unit === "meter"
-                ? t("forms.priceUnitMeter")
-                : unit === "piece"
-                  ? t("forms.priceUnitPiece")
-                  : t("forms.priceUnitSquareMeter")}
-            </option>
-          ))}
-        </select>
+        <UnifiedControl>
+          <select
+            value={entryUnit}
+            onChange={(event) => onEntryUnitChange(event.target.value as PriceEntryUnit)}
+            className={formSelectClass}
+          >
+            {PRICE_UNITS.map((unit) => (
+              <option key={unit} value={unit}>
+                {unit === "meter"
+                  ? t("forms.priceUnitMeter")
+                  : unit === "piece"
+                    ? t("forms.priceUnitPiece")
+                    : t("forms.priceUnitSquareMeter")}
+              </option>
+            ))}
+          </select>
+        </UnifiedControl>
       </div>
     </FormField>
   );

@@ -9227,6 +9227,9 @@ export const ruMessages: Messages = {
   },
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
   tradeUi: {
+    dateTooEarly: "Дата не может быть раньше {date}.",
+    dateTooLate: "Дата не может быть позже {date}.",
+    sendToProduction: "Отправить в производство",
     salesTitle: "Счета продаж",
     purchasesTitle: "Счета закупок",
     purchaseRequisitions: "Заявки на закупку",

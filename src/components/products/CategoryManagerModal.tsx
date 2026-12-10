@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { ChevronDown, FolderPlus, Layers, Pencil, Plus, Trash2, X } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import type { Category } from "@/types/database.types";
 import { createCategory, deleteCategory, updateCategory } from "@/lib/products/api";
 import ToastMessage from "@/components/ui/ToastMessage";
@@ -165,18 +166,20 @@ export default function CategoryManagerModal({
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="app-input text-xs"
               />
-              <select
-                value={form.parent_id}
-                onChange={(e) => setForm({ ...form, parent_id: e.target.value })}
-                className="app-input text-xs"
-              >
-                <option value="">{t("products.categoryManager.noParent")}</option>
-                {parentOptions.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <UnifiedControl>
+                <select
+                  value={form.parent_id}
+                  onChange={(e) => setForm({ ...form, parent_id: e.target.value })}
+                  className="app-input text-xs"
+                >
+                  <option value="">{t("products.categoryManager.noParent")}</option>
+                  {parentOptions.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </UnifiedControl>
             </div>
             <div className="flex justify-end">
               <button
@@ -284,20 +287,22 @@ export default function CategoryManagerModal({
                   onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))}
                   className="app-input text-xs"
                 />
-                <select
-                  value={editing.parent_id}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, parent_id: e.target.value }))}
-                  className="app-input text-xs"
-                >
-                  <option value="">{t("products.categoryManager.noParent")}</option>
-                  {parentOptions
-                    .filter((cat) => cat.id !== editing.id)
-                    .map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                </select>
+                <UnifiedControl>
+                  <select
+                    value={editing.parent_id}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, parent_id: e.target.value }))}
+                    className="app-input text-xs"
+                  >
+                    <option value="">{t("products.categoryManager.noParent")}</option>
+                    {parentOptions
+                      .filter((cat) => cat.id !== editing.id)
+                      .map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                  </select>
+                </UnifiedControl>
               </div>
               <div className="flex justify-end gap-2">
                 <button
