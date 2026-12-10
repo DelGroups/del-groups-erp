@@ -26,6 +26,7 @@ import {
   nextTrail,
   parseTrail,
   trailCrumbs,
+  withoutNewForm,
   SHELL_EXTRA_ITEMS,
   extraItemsFor,
   replaceSectionItems,
@@ -212,7 +213,8 @@ export function useBreadcrumbTrail(baseFor?: (path: string) => Crumb[]): Crumb[]
   useEffect(() => {
     const base = crumbsOf(pathname);
     const label = recordLabels.get(pathname) ?? base.at(-1)?.label ?? document.title ?? pathname;
-    const next = nextTrail(readTrail(), { path: pathname, label }, shellNavigationPending);
+    const from = baseFor ? withoutNewForm(readTrail(), pathname) : readTrail();
+    const next = nextTrail(from, { path: pathname, label }, shellNavigationPending);
     shellNavigationPending = false;
     try {
       sessionStorage.setItem(TRAIL_STORAGE_KEY, JSON.stringify(next));
@@ -220,7 +222,7 @@ export function useBreadcrumbTrail(baseFor?: (path: string) => Crumb[]): Crumb[]
       // storage unavailable: the trail lives only in memory
     }
     publish(next);
-  }, [pathname, crumbsOf]);
+  }, [pathname, crumbsOf, baseFor]);
 
   return useMemo(() => {
     if (!trail.length || trail.at(-1)?.path !== pathname) return withRecordLabel(crumbsOf(pathname), pathname);

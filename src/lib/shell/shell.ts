@@ -274,6 +274,16 @@ export function nextTrail(trail: readonly TrailEntry[], entry: TrailEntry, fromS
   return [...trail, entry].slice(-TRAIL_MAX);
 }
 
+/**
+ * Unified UI (NAV-2): a "new" form is not a step on the way to a record of the same list, so
+ * going back from editing invoice SS-1 ("/sales/new") reads "Trade › Sales › SS-1", not
+ * "Sales › New sales invoice › SS-1". Drops such entries of the trail for the page at `path`.
+ */
+export function withoutNewForm(trail: readonly TrailEntry[], path: string): TrailEntry[] {
+  const parent = path.slice(0, path.lastIndexOf("/"));
+  return trail.filter((e) => e.path === path || !parent || e.path !== `${parent}/new`);
+}
+
 export function parseTrail(raw: string | null): TrailEntry[] {
   if (!raw) return [];
   try {

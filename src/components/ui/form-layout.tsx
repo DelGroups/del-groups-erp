@@ -10,7 +10,9 @@ export interface FormLayoutBreadcrumb {
 
 export interface FormLayoutProps {
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
+  /** Status chip next to the title. */
+  status?: React.ReactNode;
   /** @deprecated Global breadcrumbs in PageLayout replace per-page trails. */
   breadcrumbs?: FormLayoutBreadcrumb[];
   actions?: React.ReactNode;
@@ -29,6 +31,7 @@ const formInsetClass = "px-[var(--erp-content-padding-x)]";
 export function FormLayout({
   title,
   subtitle,
+  status,
   actions,
   fullWidth = false,
   contentClassName,
@@ -39,16 +42,17 @@ export function FormLayout({
   return (
     <div className={cn("min-h-full pb-8", formShellClass)}>
       <div className={cn("border-b border-app bg-app-card py-3 shadow-sm", formInsetClass)}>
-        <div className={`${widthClass} flex items-center justify-between gap-4`}>
+        <div className={`${widthClass} flex items-center justify-between gap-4 ${status ? "flex-wrap" : ""}`}>
           <div className="min-w-0">
             <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-app md:text-xl">
               {title}
+              {status ? <span className="ms-2 inline-flex align-middle text-sm font-medium">{status}</span> : null}
             </h1>
             {subtitle ? (
               <p className="mt-0.5 text-sm text-slate-700 dark:text-app-muted">{subtitle}</p>
             ) : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-3">{actions}</div> : null}
+          {actions ? <div className={cn("flex items-center gap-3", status ? "min-w-0 max-w-full" : "shrink-0")}>{actions}</div> : null}
         </div>
       </div>
 

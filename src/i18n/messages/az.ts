@@ -9078,6 +9078,18 @@ export const azMessages = {
     },
   },
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
+  tradeUi: {
+    salesTitle: "Satış fakturaları",
+    figures: "Göstəricilər",
+    collapse: "Yığ",
+    expand: "Aç",
+    eQaimeXml: "e-Qaimə (XML)",
+    eQaimeJson: "e-Qaimə (JSON)",
+    post: "Təsdiqlə və keçir",
+    pickProduct: "Məhsul / komplekt seç",
+    selectEmployee: "Əməkdaş seçin",
+    moreActions: "Digər əməliyyatlar",
+  },
   uiUnified: {
     menuGroups: {
       tradeSales: "Satış",

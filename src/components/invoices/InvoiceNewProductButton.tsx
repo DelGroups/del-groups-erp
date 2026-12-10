@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import Button from "@/components/ui/button";
+import { Button as DsButton } from "@/design-system/components";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { QuickCreateDialog, canQuickCreate, type LookupRecord } from "@/components/lookups";
@@ -32,17 +33,25 @@ export function InvoiceNewProductButton({
   onCreated,
   disabled,
   className,
+  outlined = false,
 }: {
   /** The created product row (from POST /api/products), as every lookup hands it over. */
   onCreated: (record: LookupRecord) => void;
   disabled?: boolean;
   /** Extra classes, e.g. the height of the neighbouring header buttons. */
   className?: string;
+  /** UI_UNIFIED: a white secondary button (ACT-2: one primary per screen). */
+  outlined?: boolean;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <>
+      {outlined ? (
+        <DsButton size="sm" icon={Plus} className={cn("min-w-0 max-w-full", className)} disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <span className="truncate">{t("invoiceTools.newProduct")}</span>
+        </DsButton>
+      ) : (
       <Button
         type="button"
         appearance="solid"
@@ -56,6 +65,7 @@ export function InvoiceNewProductButton({
         <Plus className="h-4 w-4 shrink-0" aria-hidden />
         <span className="truncate">{t("invoiceTools.newProduct")}</span>
       </Button>
+      )}
       <QuickCreateDialog
         entity="product"
         open={open}

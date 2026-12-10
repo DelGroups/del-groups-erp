@@ -9080,6 +9080,18 @@ export const ruMessages: Messages = {
     },
   },
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
+  tradeUi: {
+    salesTitle: "Счета продаж",
+    figures: "Показатели",
+    collapse: "Свернуть",
+    expand: "Развернуть",
+    eQaimeXml: "e-Qaimə (XML)",
+    eQaimeJson: "e-Qaimə (JSON)",
+    post: "Провести документ",
+    pickProduct: "Выбрать товар / комплект",
+    selectEmployee: "Выберите сотрудника",
+    moreActions: "Другие действия",
+  },
   uiUnified: {
     menuGroups: {
       tradeSales: "Продажи",
