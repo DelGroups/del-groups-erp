@@ -1,5 +1,6 @@
 "use client";
 
+import { companyMonth } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PageLayout from "@/components/layout/PageLayout";
@@ -36,7 +37,7 @@ const oversoldRow = (row: { quantity_sold: string; quantity_returned: string; re
   (Number(row.quantity_sold) || 0) + (Number(row.quantity_returned) || 0) > row.remaining_qty;
 
 function currentPeriod() {
-  return new Date().toISOString().slice(0, 7);
+  return companyMonth();
 }
 
 interface SettlementRow {

@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import type { Employee } from "@/types/database.types";
@@ -45,7 +46,7 @@ export default function AdvanceFormModal({
     setAccountId(accounts[0]?.id || "");
     setAmount("");
     setDescription("");
-    setRequestDate(new Date().toISOString().slice(0, 10));
+    setRequestDate(companyToday());
   }, [isOpen, employees, accounts]);
 
   if (!isOpen) return null;

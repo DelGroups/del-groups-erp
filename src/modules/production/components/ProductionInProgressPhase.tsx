@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
@@ -133,7 +134,7 @@ export default function ProductionInProgressPhase({
   const [expenseCategory, setExpenseCategory] = useState("");
   const [expenseDescription, setExpenseDescription] = useState("");
   const [expenseAmount, setExpenseAmount] = useState(0);
-  const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10));
+  const [expenseDate, setExpenseDate] = useState(companyToday());
   const [expenseAccountId, setExpenseAccountId] = useState("");
   const [expensePartyId, setExpensePartyId] = useState("");
 

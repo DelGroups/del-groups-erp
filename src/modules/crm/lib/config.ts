@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 export const CRM_CONFIG_KEY = "crm_config";
 
 export const CRM_STAGE_KINDS = ["open", "proposal", "won", "lost"] as const;
@@ -146,7 +147,5 @@ export function isKnownStageId(config: CrmConfig, stageId: string): boolean {
 }
 
 export function addDaysIso(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + Math.max(1, days));
-  return date.toISOString().slice(0, 10);
+  return companyToday(new Date(), Math.max(1, days));
 }

@@ -1,4 +1,4 @@
-import { dateFormat } from "@/lib/dates/localeDate";
+import { COMPANY_TIME_ZONE, companyToday } from "@/lib/dates/today";
 /**
  * Date rules of an inventory count (fix F2). The database enforces the same rules
  * (trg_inventory_count_date_rules); these keep the form and the server actions in step.
@@ -8,19 +8,13 @@ import { dateFormat } from "@/lib/dates/localeDate";
  *   - "today" is Baku's date, not the browser's or the server's.
  */
 
-export const COUNT_TIME_ZONE = "Asia/Baku";
+export const COUNT_TIME_ZONE = COMPANY_TIME_ZONE;
 
 export type CountDateProblem = "invalid" | "future" | "past_admin_only";
 
 /** YYYY-MM-DD of `now` in Baku. */
 export function countToday(now: Date = new Date()): string {
-  // en-CA formats as YYYY-MM-DD.
-  return dateFormat("en-CA", {
-    timeZone: COUNT_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  return companyToday(now);
 }
 
 function isIsoDate(value: string): boolean {

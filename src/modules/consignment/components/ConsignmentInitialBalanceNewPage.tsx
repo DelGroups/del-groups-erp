@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PageLayout from "@/components/layout/PageLayout";
@@ -69,7 +70,7 @@ export default function ConsignmentInitialBalanceNewPage() {
 
   const [docNo] = useState(() => generateConsignmentDocNo("IB"));
   const [partnerId, setPartnerId] = useState("");
-  const [balanceDate, setBalanceDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [balanceDate, setBalanceDate] = useState(() => companyToday());
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<InitialBalanceLine[]>([createEmptyLine()]);
 

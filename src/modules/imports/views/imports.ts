@@ -2,6 +2,7 @@
  * Import shipments on the view engine (IMP-1): the list with status, supplier, currency, totals,
  * creator and dates, and the dashboard cards. Pure: rows come from listShipmentsAction.
  */
+import { companyToday } from "@/lib/dates/today";
 import { countIf, figure, money, sumIf, type Formatter } from "@/views/logic";
 import type { Kpi } from "@/views/components/KpiCards";
 import type { ModelDef, ViewDefinition, ViewRecord } from "@/views/types";
@@ -40,7 +41,7 @@ export interface ShipmentRecord extends ViewRecord {
 const num = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => companyToday();
 
 export function shipmentToRecord(row: Record<string, unknown>): ShipmentRecord {
   const status = typeof row.status === "string" && (SHIPMENT_STATUSES as readonly string[]).includes(row.status) ? (row.status as ShipmentStatus) : "draft";

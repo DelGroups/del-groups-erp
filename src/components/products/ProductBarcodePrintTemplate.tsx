@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React from "react";
 import type { Product } from "@/types/database.types";
 import BarcodeDisplay from "@/components/products/BarcodeDisplay";
@@ -26,7 +27,7 @@ export default function ProductBarcodePrintTemplate({
         <h1 className="text-lg font-bold">{companyName}</h1>
         <p className="text-sm text-gray-500">{t("products.barcodePrint.title")}</p>
         <p className="text-xs text-gray-500">
-          {new Date().toISOString().slice(0, 10)} · {t("products.barcodePrint.labels", { count: withBarcodes.length })}
+          {companyToday()} · {t("products.barcodePrint.labels", { count: withBarcodes.length })}
         </p>
       </div>
 

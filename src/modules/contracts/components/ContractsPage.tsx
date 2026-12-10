@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useEffect, useMemo, useState } from "react";
 import PageLayout from "@/components/layout/PageLayout";
 import ContractAttachmentButton from "./ContractAttachmentButton";
@@ -116,7 +117,7 @@ export default function ContractsPageClient() {
     advance_percentage: "",
     payment_stages: "",
     payment_terms_notes: "",
-    contract_date: new Date().toISOString().slice(0, 10),
+    contract_date: companyToday(),
     expiry_date: "",
   });
 
@@ -252,7 +253,7 @@ export default function ContractsPageClient() {
     advance_percentage: "",
     payment_stages: "",
     payment_terms_notes: "",
-    contract_date: new Date().toISOString().slice(0, 10),
+    contract_date: companyToday(),
     expiry_date: "",
   });
 
@@ -264,7 +265,7 @@ export default function ContractsPageClient() {
   };
 
   const openEdit = (contract: Contract) => {
-    const contractDate = contract.contract_date || new Date().toISOString().slice(0, 10);
+    const contractDate = contract.contract_date || companyToday();
     const ownAmount = doc.on && contract.total_amount != null ? documentTotalFc(contract, contract.total_amount) : null;
     doc.loadDocument(contract, contractDate);
     setEditingId(contract.id);

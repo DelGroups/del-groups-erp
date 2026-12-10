@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { actionErrorOf } from "../lib/actionError";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -127,7 +128,7 @@ export default function ProductionOrderDetailPage() {
   const [expenseCategory, setExpenseCategory] = useState<ProductionExpenseCategory>("transport");
   const [expenseDesc, setExpenseDesc] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("0");
-  const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [expenseDate, setExpenseDate] = useState(() => companyToday());
   const [expenseAccountId, setExpenseAccountId] = useState("");
   const [advanceAccountId, setAdvanceAccountId] = useState("");
 

@@ -9,7 +9,7 @@
  * dateChangeApi.ts.
  */
 
-import { formatGridDate } from "../dates/localeDate";
+import { companyToday } from "../dates/today";
 
 export const DATE_CHANGE_DOCUMENT_TYPES = [
   "sale",
@@ -145,8 +145,7 @@ export function dateChangeReducer(state: DateChangeState, action: DateChangeActi
 
 /** yyyy-mm-dd of today in Baku (the server's document_today()). */
 export function bakuToday(now: Date = new Date()): string {
-  const [d, m, y] = formatGridDate(now, { timeZone: "Asia/Baku" }).split(".");
-  return `${y}-${m}-${d}`;
+  return companyToday(now);
 }
 
 /** yyyy-mm-dd in Baku of a moment (a payment's timestamp); null when it does not parse. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { companyMonth } from "@/lib/dates/today";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -36,7 +37,7 @@ export default function MonthlyCommissionReportPage() {
   // UI_STANDARD (UI-6): each seller's breakdown on the grid; the old table with the flag off.
   const standard = useUiStandard();
   const [selectedMonth, setSelectedMonth] = useState<string>(
-    new Date().toISOString().slice(0, 7)
+    companyMonth()
   );
   const [loading, setLoading] = useState(false);
   const [summaries, setSummaries] = useState<SellerCommissionSummary[]>([]);

@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Barcode, Plus, Trash2 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
@@ -75,7 +76,7 @@ export default function StockTransferNewPage() {
   // LOT-3: lots per line (LOT_TRACKING); off = no column and no "lots" key.
   const lotsOn = useLotTracking();
   const [toWarehouseId, setToWarehouseId] = useState("");
-  const [transferDate, setTransferDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [transferDate, setTransferDate] = useState(() => companyToday());
   const [notes, setNotes] = useState("");
   const [referenceNumber] = useState(() => generateStockTransferDocumentNumber());
   // STK-1 (STOCK_TRANSFERS_V2): the database numbers the document; one key per form (double-click safe);

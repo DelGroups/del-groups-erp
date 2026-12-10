@@ -1,5 +1,6 @@
 "use client";
 
+import { companyMonth, companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
@@ -89,7 +90,7 @@ const DOC_TYPE_LABEL: Record<ConsignmentDocumentType, string> = {
 };
 
 function currentPeriod() {
-  return new Date().toISOString().slice(0, 7);
+  return companyMonth();
 }
 
 function dispatchValue(items: ConsignmentDispatchItem[]): number {
@@ -314,7 +315,7 @@ export default function ConsignmentsPage() {
       partner_id: partnerId,
       warehouse_id: returnWarehouseId,
       warehouse_name: warehouse?.name || null,
-      return_date: new Date().toISOString().slice(0, 10),
+      return_date: companyToday(),
       items,
     });
     setSaving(false);
@@ -336,7 +337,7 @@ export default function ConsignmentsPage() {
 
   const exportInventory = () => {
     downloadWorkbook(
-      `consignment-stock_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      `consignment-stock_${companyToday()}.xlsx`,
       "Stock",
       [
         [
@@ -363,7 +364,7 @@ export default function ConsignmentsPage() {
 
   const exportReports = () => {
     downloadWorkbook(
-      `consignment-settlements_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      `consignment-settlements_${companyToday()}.xlsx`,
       "Settlements",
       [
         [

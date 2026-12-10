@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 import { NextResponse } from "next/server";
 import { getServerAuthContext } from "@/lib/supabaseServer";
 import { getEnabledModules } from "@/lib/modules/server";
@@ -25,7 +26,7 @@ export async function GET() {
 
   const financials = canViewFinancials(profile);
   const enabled = await getEnabledModules();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = companyToday();
   const since = monthStart(today);
   const rows = async (query: PromiseLike<{ data: unknown; error: unknown }>): Promise<Rows> => {
     try {

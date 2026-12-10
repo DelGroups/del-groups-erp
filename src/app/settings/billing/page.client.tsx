@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useState } from "react";
 import { Bot, CreditCard, Download, HardDrive, Landmark, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -42,7 +43,7 @@ export default function BillingSettingsPage() {
   const [error, setError] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [reload, setReload] = useState(0);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = companyToday();
 
   useEffect(() => {
     if (!ready || !isAdmin) return;

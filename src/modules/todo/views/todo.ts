@@ -2,6 +2,7 @@
  * To-do on the view engine (phase 22): the user's tasks as cards in their own stages (kanban,
  * drag between columns) and a list. Pure: the screen brings the records and the stages.
  */
+import { companyToday } from "@/lib/dates/today";
 import type { ViewDefinition } from "../../../views/types";
 import { sortStages, stageLabel, type TodoRecord, type TodoStage } from "../lib/todo";
 
@@ -50,7 +51,7 @@ export function todoDefinition(stages: readonly TodoStage[], t: (key: string) =>
     ],
     filters: [
       { key: "open", labelKey: "todo.filters.open", group: "state", conditions: () => [{ field: "done", op: "eq", value: false }] },
-      { key: "overdue", labelKey: "todo.filters.overdue", group: "due", conditions: (ctx) => [{ field: "due_date", op: "lt", value: ctx.now.toISOString().slice(0, 10) }, { field: "done", op: "eq", value: false }] },
+      { key: "overdue", labelKey: "todo.filters.overdue", group: "due", conditions: (ctx) => [{ field: "due_date", op: "lt", value: companyToday(ctx.now) }, { field: "done", op: "eq", value: false }] },
       { key: "urgent", labelKey: "todo.filters.important", group: "priority", conditions: () => [{ field: "priority", op: "in", value: ["1", "2"] }] },
     ],
     groupBys: ["stage_id", "priority", "due_date:week"],

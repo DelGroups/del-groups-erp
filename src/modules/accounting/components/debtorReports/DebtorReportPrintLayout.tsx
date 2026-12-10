@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { formatGridDate, formatMoney } from "@/lib/dates/localeDate";
@@ -83,7 +84,7 @@ export default function DebtorReportPrintLayout({ q, data, lines }: { q: DebtorQ
             </tr>
           </tbody>
         </table>
-        <p className="mt-3 text-slate-500">{t("debtorReports.printedOn", { date: formatGridDate(new Date().toISOString().slice(0, 10)) })}</p>
+        <p className="mt-3 text-slate-500">{t("debtorReports.printedOn", { date: formatGridDate(companyToday()) })}</p>
       </div>
     </div>
   );

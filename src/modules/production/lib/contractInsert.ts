@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 import { formatProductionDbError, productionSchemaColumnFromError } from "./payloads";
 import { azProductionT, type ProductionT } from "./productionT";
 import { remainingBalanceFromOrder, type ProductionOrder } from "./types";
@@ -88,7 +89,7 @@ export function formatContractDateYmd(value: unknown, fallback?: unknown): strin
   for (const candidate of candidates) {
     if (candidate == null || candidate === "") continue;
     if (candidate instanceof Date && !Number.isNaN(candidate.getTime())) {
-      return candidate.toISOString().slice(0, 10);
+      return companyToday(candidate);
     }
     const text = String(candidate).trim();
     if (!text) continue;
@@ -98,7 +99,7 @@ export function formatContractDateYmd(value: unknown, fallback?: unknown): strin
     const parsed = new Date(text);
     if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
   }
-  return new Date().toISOString().slice(0, 10);
+  return companyToday();
 }
 
 export function resolveContractCustomerId(source: Record<string, unknown>): string | null {

@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 import { resolveProductionExpenseCategoryStorage } from "./expenseSupport";
 import { azProductionT, type ProductionT } from "./productionT";
 import { missingColumnFromError } from "./safeQuery";
@@ -215,7 +216,7 @@ export function buildProductionExpenseInsertPayload(
     is_posted_to_finance: Boolean(source.finance_expense_id || source.account_id),
     finance_transaction_id: source.finance_expense_id ?? null,
     description,
-    expense_date: source.expense_date || new Date().toISOString().slice(0, 10),
+    expense_date: source.expense_date || companyToday(),
     account_id: source.account_id || null,
     account_name: source.account_name?.trim() || null,
     contractor_id: source.contractor_id || null,

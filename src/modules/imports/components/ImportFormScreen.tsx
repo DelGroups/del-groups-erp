@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -103,7 +104,7 @@ function supplierNameOf(row: LookupRecord): string {
   return String(row.company_name || row.full_name || "");
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => companyToday();
 
 /** One import shipment (IMP-1 … IMP-4): header, rates, product lines, costs and the live landed cost. id "new" = a new draft. */
 export default function ImportFormScreen({ id }: { id: string }) {

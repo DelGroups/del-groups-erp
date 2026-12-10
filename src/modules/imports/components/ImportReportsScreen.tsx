@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -44,7 +45,7 @@ function Reports() {
   const fmt = useFormatter();
   const ctx = useFilterContext();
   const [tab, setTab] = useState<ImportReportKey>("shipments");
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => companyToday());
   const definition = DEFINITIONS[tab];
   const access = useViewAccess(definition);
   const allowed = access.ready && access.read;

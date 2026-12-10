@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { payableAccounts } from "@/lib/currency/rates";
 import { convertLinePrice, inDocumentCurrency, withDocumentCurrency } from "@/lib/currency/documentCurrency";
@@ -407,7 +408,7 @@ export default function UniversalInvoiceForm({
   amendOnOpen = false,
 }: InvoiceFormProps) {
   const [docNo, setDocNo] = useState("");
-  const [docDate, setDocDate] = useState(new Date().toISOString().slice(0, 10));
+  const [docDate, setDocDate] = useState(companyToday());
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -700,7 +701,7 @@ export default function UniversalInvoiceForm({
   const applySaleRecordToForm = (sale: SaleRecord) => {
     setSavedSaleId(sale.id);
     setDocNo(sale.doc_no || docNo);
-    setDocDate(sale.doc_date || new Date().toISOString().slice(0, 10));
+    setDocDate(sale.doc_date || companyToday());
     setSelectedCustomerId(sale.customer_id || "");
     setDeliveryAddress(sale.delivery_address || "");
     setDeliveryType(sale.delivery_type === "paid" ? "paid" : "free");
@@ -714,7 +715,7 @@ export default function UniversalInvoiceForm({
     );
     setDueDate(sale.due_date ? sale.due_date.slice(0, 10) : "");
     setAdditionalExpenses(parseDocumentAdditionalExpenses(sale.additional_expenses));
-    doc.load(sale.items, sale.doc_date || new Date().toISOString().slice(0, 10));
+    doc.load(sale.items, sale.doc_date || companyToday());
     if (sale.items.length > 0) {
       setItems(unifiedVat ? linesFromSavedVatInclusive(sale.items, sale.vat_inclusive, Number(sale.vat_rate) || 0) : sale.items);
       setSelectedRowIds(new Set());
@@ -774,7 +775,7 @@ export default function UniversalInvoiceForm({
     const prefix = polywoodOnly ? "SPW" : "SS";
     const year = new Date().getFullYear();
     setDocNo(`${prefix}-${year}-.....`);
-    setDocDate(new Date().toISOString().slice(0, 10));
+    setDocDate(companyToday());
     setSelectedCustomerId("");
     setSelectedCustomer(null);
     setSelectedSellerId("");
