@@ -4,12 +4,17 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import {
   ArrowLeftRight,
   Banknote,
+  BookOpen,
   ClipboardList,
+  FileSpreadsheet,
   FileText,
   Package,
+  Receipt,
+  ScrollText,
   Ship,
   ShoppingCart,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -23,6 +28,7 @@ import type { PaletteAction } from "@/design-system/components";
 import type { PaletteGroup } from "@/design-system/logic";
 import {
   GLOBAL_SEARCH_DEBOUNCE_MS,
+  GLOBAL_SEARCH_DOC_KINDS,
   GLOBAL_SEARCH_LIMIT,
   globalSearchHref,
   globalSearchTerm,
@@ -32,11 +38,12 @@ import {
   type GlobalSearchKind,
 } from "@/lib/search/globalSearch";
 
-const GlobalSearchContext = createContext(false);
+const GlobalSearchContext = createContext({ enabled: false, docs: false });
 
-/** Carries GLOBAL_SEARCH (server env, SEARCH-1) to the command palettes. */
-export function GlobalSearchProvider({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
-  return <GlobalSearchContext.Provider value={enabled}>{children}</GlobalSearchContext.Provider>;
+/** Carries GLOBAL_SEARCH and GLOBAL_SEARCH_DOCS (server env) to the command palettes. */
+export function GlobalSearchProvider({ enabled, docs, children }: { enabled: boolean; docs: boolean; children: React.ReactNode }) {
+  const value = useMemo(() => ({ enabled, docs }), [enabled, docs]);
+  return <GlobalSearchContext.Provider value={value}>{children}</GlobalSearchContext.Provider>;
 }
 
 export const GLOBAL_SEARCH_ICONS: Record<GlobalSearchKind, LucideIcon> = {
@@ -46,6 +53,11 @@ export const GLOBAL_SEARCH_ICONS: Record<GlobalSearchKind, LucideIcon> = {
   inventory_count: ClipboardList,
   stock_transfer: ArrowLeftRight,
   cash_transfer: Banknote,
+  quotation: FileSpreadsheet,
+  contract: ScrollText,
+  expense: Receipt,
+  payment: Wallet,
+  journal_entry: BookOpen,
   partner: Users,
   product: Package,
 };
@@ -62,7 +74,7 @@ export interface GlobalSearchResultGroup {
  * filtered by row level security. Empty while GLOBAL_SEARCH is off.
  */
 export function useGlobalSearch(query: string): { groups: GlobalSearchResultGroup[]; searching: boolean } {
-  const enabled = useContext(GlobalSearchContext);
+  const { enabled, docs } = useContext(GlobalSearchContext);
   const { t } = useI18n();
   const { can, isAdmin } = useAuth();
   const partyScreen = usePartyScreen();
@@ -95,7 +107,7 @@ export function useGlobalSearch(query: string): { groups: GlobalSearchResultGrou
       const permission = getRequiredPermission(href.split("?")[0]);
       return !permission || can(permission);
     };
-    return groupGlobalSearchHits(found.hits)
+    return groupGlobalSearchHits(docs ? found.hits : found.hits.filter((h) => !GLOBAL_SEARCH_DOC_KINDS.includes(h.kind)))
       .map((g) => ({
         kind: g.kind,
         heading: t(`globalSearch.groups.${g.kind}`),
@@ -109,7 +121,7 @@ export function useGlobalSearch(query: string): { groups: GlobalSearchResultGrou
           .filter((item) => mayOpen(item.hit, item.href)),
       }))
       .filter((g) => g.items.length);
-  }, [term, found, t, can, isAdmin, partyScreen]);
+  }, [term, found, docs, t, can, isAdmin, partyScreen]);
 
   return { groups, searching: Boolean(term) && (!found || found.term !== term) };
 }

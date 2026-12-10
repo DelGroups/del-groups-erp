@@ -12,11 +12,19 @@ export const GLOBAL_SEARCH_KINDS = [
   "inventory_count",
   "stock_transfer",
   "cash_transfer",
+  "quotation",
+  "contract",
+  "expense",
+  "payment",
+  "journal_entry",
   "partner",
   "product",
 ] as const;
 
 export type GlobalSearchKind = (typeof GLOBAL_SEARCH_KINDS)[number];
+
+/** Found only with GLOBAL_SEARCH_DOCS. */
+export const GLOBAL_SEARCH_DOC_KINDS: readonly GlobalSearchKind[] = ["quotation", "contract", "expense", "payment", "journal_entry"];
 
 export interface GlobalSearchHit {
   kind: GlobalSearchKind;
@@ -26,6 +34,9 @@ export interface GlobalSearchHit {
   /** yyyy-mm-dd, documents only. */
   date: string | null;
   status: string | null;
+  /** The record to open instead of the hit itself: a quotation's deal, a journal entry's document. */
+  openKind?: GlobalSearchKind;
+  openId?: string;
 }
 
 /** Wait after the last keystroke before asking the database. */
@@ -52,7 +63,7 @@ export function globalSearchTerm(raw: string | null | undefined): string | null 
 }
 
 /** Where a hit opens; `partyScreen`: PARTY_SCREEN is on, so a partner opens its new card. */
-export function globalSearchHref(hit: Pick<GlobalSearchHit, "kind" | "id">, partyScreen = false): string {
+export function globalSearchHref(hit: Pick<GlobalSearchHit, "kind" | "id" | "openKind" | "openId">, partyScreen = false): string {
   const id = encodeURIComponent(hit.id);
   switch (hit.kind) {
     case "sale":
@@ -67,6 +78,19 @@ export function globalSearchHref(hit: Pick<GlobalSearchHit, "kind" | "id">, part
       return `/inventory/transfers/${id}`;
     case "cash_transfer":
       return `/cash-bank/transfers/${id}`;
+    case "quotation":
+      return hit.openId ? `/crm/${encodeURIComponent(hit.openId)}` : "/crm";
+    case "contract":
+      return `/contracts?record=${id}`;
+    case "expense":
+      return `/expenses?record=${id}`;
+    case "payment":
+      return `/dashboard/payments?record=${id}`;
+    case "journal_entry":
+      // No screen of its own: the document it was posted for, else the general ledger reports.
+      return hit.openKind && hit.openKind !== "journal_entry" && hit.openId
+        ? globalSearchHref({ kind: hit.openKind, id: hit.openId }, partyScreen)
+        : "/dashboard/reports/financial";
     case "partner":
       return partnerCardHref(hit.id, partyScreen);
     case "product":
@@ -90,6 +114,8 @@ export function parseGlobalSearchHits(data: unknown): GlobalSearchHit[] {
       subtitle: r.subtitle ? String(r.subtitle) : null,
       date: typeof r.date === "string" ? r.date.slice(0, 10) : null,
       status: typeof r.status === "string" ? r.status : null,
+      ...(GLOBAL_SEARCH_KINDS.includes(r.open_kind as GlobalSearchKind) ? { openKind: r.open_kind as GlobalSearchKind } : {}),
+      ...(typeof r.open_id === "string" ? { openId: r.open_id } : {}),
     });
   }
   return out;
