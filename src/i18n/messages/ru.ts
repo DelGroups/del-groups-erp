@@ -9167,6 +9167,8 @@ export const ruMessages: Messages = {
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
   tradeUi: {
     salesTitle: "Счета продаж",
+    purchasesTitle: "Счета закупок",
+    purchaseRequisitions: "Заявки на закупку",
     figures: "Показатели",
     collapse: "Свернуть",
     expand: "Развернуть",

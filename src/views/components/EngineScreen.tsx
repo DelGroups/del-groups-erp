@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { invalidateModel, useViewData, type ViewData } from "../data";
 import type { FilterContext, ViewDefinition, ViewRecord } from "../types";
 import type { Formatter } from "../logic";
+import { CollapsibleFigures } from "./CollapsibleFigures";
 import { KpiCards, type Kpi } from "./KpiCards";
 import { RecordPanel } from "./RecordPanel";
 import { useFilterContext, useFormatter, ViewScope } from "./ViewScope";
@@ -19,6 +20,8 @@ export interface EngineScreenProps<R extends ViewRecord> {
   title: string;
   /** Dashboard cards from the loaded records (cards with filters filter the list). */
   kpis?: (records: readonly R[], fmt: Formatter, ctx: FilterContext) => Kpi[];
+  /** Put the cards and charts in a collapsible block; the storage key its open state is kept under (UI_UNIFIED). */
+  figuresKey?: string;
   /** More dashboard content under the cards (charts). */
   dashboard?: (records: readonly R[], fmt: Formatter) => React.ReactNode;
   /** Create button and other screen actions. */
@@ -57,7 +60,7 @@ export function EngineScreen<R extends ViewRecord>(props: EngineScreenProps<R>) 
   );
 }
 
-function EngineScreenBody<R extends ViewRecord>({ definition, title, kpis, dashboard, actions, openHref, renderRecord, recordTitle, onMove, header, data: given, rowActions, renderRowActions, valueFilters }: EngineScreenProps<R>) {
+function EngineScreenBody<R extends ViewRecord>({ definition, title, kpis, figuresKey, dashboard, actions, openHref, renderRecord, recordTitle, onMove, header, data: given, rowActions, renderRowActions, valueFilters }: EngineScreenProps<R>) {
   const fmt = useFormatter();
   const ctx = useFilterContext();
   const router = useRouter();
@@ -77,11 +80,23 @@ function EngineScreenBody<R extends ViewRecord>({ definition, title, kpis, dashb
     if (!given) void invalidateModel(client, definition.model.key);
   }, [client, definition.model.key, given]);
 
+  const figures = (
+    <>
+      {cards.length ? <KpiCards kpis={cards} label={fmt.t("views.dashboard")} onFilter={(filters) => setPreset((p) => ({ id: (p?.id ?? 0) + 1, filters }))} /> : null}
+      {dashboard && data.status === "ready" && data.records.length ? dashboard(data.records, fmt) : null}
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-5">
       {header}
-      {cards.length ? <KpiCards kpis={cards} label={fmt.t("views.dashboard")} onFilter={(filters) => setPreset((p) => ({ id: (p?.id ?? 0) + 1, filters }))} /> : null}
-      {dashboard && data.status === "ready" && data.records.length ? dashboard(data.records, fmt) : null}
+      {figuresKey && (cards.length > 0 || dashboard) ? (
+        <CollapsibleFigures storageKey={figuresKey} t={fmt.t}>
+          {figures}
+        </CollapsibleFigures>
+      ) : (
+        figures
+      )}
       <ViewEngine data={data} title={title} fmt={fmt} ctx={ctx} preset={preset} openHref={href} onMove={onMove} actions={actions} rowActions={rowActions} renderRowActions={renderRowActions} valueFilters={valueFilters} />
       {renderRecord ? (
         <RecordPanel open={!!open} onClose={close} title={open ? (recordTitle?.(open) ?? title) : title} closeLabel={fmt.t("common.close")}>

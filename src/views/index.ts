@@ -20,5 +20,6 @@ export { validateDefinition, type Formatter } from "./logic";
 export { ViewScope, ViewToastScope, useFormatter, useFilterContext } from "./components/ViewScope";
 export { EngineScreen, RECORD_PARAM, type EngineScreenProps } from "./components/EngineScreen";
 export { KpiCards, type Kpi } from "./components/KpiCards";
+export { CollapsibleFigures } from "./components/CollapsibleFigures";
 export { RecordPanel } from "./components/RecordPanel";
 export { weeklySeries, monthTotals, countIf, sumIf, money, figure } from "./logic";
