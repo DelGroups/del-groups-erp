@@ -1,5 +1,6 @@
 "use client";
 
+import { documentTotalText } from "@/lib/currency/documentCurrency";
 import { unitPriceDecimals } from "@/lib/finance/unitPrice";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
@@ -225,13 +226,19 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
     ...(can("can_delete_purchases") ? [{ key: "void", label: t("common.void"), icon: <Ban className="h-4 w-4" aria-hidden />, onClick: () => setVoiding(true) }] : []),
   ];
 
+  // CUR-4: the lines of a foreign-currency purchase are in its currency; the total shows both.
+  const totalFc = documentTotalText(purchase, purchase.total_amount, (n) => formatFigure(n, 2, fmt.locale));
+  const lineSumText = totalFc
+    ? `${totalFc} = ${formatFigure(purchase.total_amount, 2, fmt.locale)} ${t("common.currency")}`
+    : formatFigure(purchase.items.reduce((sum, item) => sum + item.total, 0), 2, fmt.locale);
+
   const lines = standard ? (
     <DocumentLinesGrid
       id="purchases-record-lines"
       label={t("sales.engine.tabs.lines", { count: purchase.items.length })}
       lines={purchase.items.map((item, i) => ({ key: item.id || String(i), code: item.product_code, name: item.product_name, quantity: item.quantity, unit: item.unit, price: item.unit_price, total: item.total }))}
       headers={{ product: t("dashboard.product"), quantity: t("modals.salesView.quantity"), price: t("modals.salesView.price"), total: t("modals.salesView.lineTotal") }}
-      total={formatFigure(purchase.items.reduce((sum, item) => sum + item.total, 0), 2, fmt.locale)}
+      total={lineSumText}
     />
   ) : (
     <div className="overflow-x-auto">
@@ -257,6 +264,14 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
             </tr>
           ))}
         </tbody>
+        {totalFc ? (
+          <tfoot>
+            <tr style={{ borderTop: "2px solid var(--ds-border-strong)" }}>
+              <th scope="row" colSpan={3} className="px-2 py-2 text-left">{t("modals.salesView.total")}</th>
+              <td className="px-2 py-2 text-right ds-mono font-semibold">{lineSumText}</td>
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
   );

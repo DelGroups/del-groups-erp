@@ -8352,11 +8352,13 @@ export type Database = {
           contract_id: string | null
           created_at: string | null
           created_by: string | null
+          currency: string
           currency_breakdown: Json
           custom_fields: Json
           debt_amount: number | null
           doc_date: string | null
           due_date: string | null
+          exchange_rate: number
           grand_total: number | null
           id: string
           invoice_number: string
@@ -8372,6 +8374,7 @@ export type Database = {
           subtotal_amount: number | null
           supplier_id: string | null
           total_amount: number | null
+          total_fc: number | null
           updated_at: string | null
           vat_amount: number
           vat_inclusive: Json | null
@@ -8392,11 +8395,13 @@ export type Database = {
           contract_id?: string | null
           created_at?: string | null
           created_by?: string | null
+          currency?: string
           currency_breakdown?: Json
           custom_fields?: Json
           debt_amount?: number | null
           doc_date?: string | null
           due_date?: string | null
+          exchange_rate?: number
           grand_total?: number | null
           id?: string
           invoice_number: string
@@ -8412,6 +8417,7 @@ export type Database = {
           subtotal_amount?: number | null
           supplier_id?: string | null
           total_amount?: number | null
+          total_fc?: number | null
           updated_at?: string | null
           vat_amount?: number
           vat_inclusive?: Json | null
@@ -8432,11 +8438,13 @@ export type Database = {
           contract_id?: string | null
           created_at?: string | null
           created_by?: string | null
+          currency?: string
           currency_breakdown?: Json
           custom_fields?: Json
           debt_amount?: number | null
           doc_date?: string | null
           due_date?: string | null
+          exchange_rate?: number
           grand_total?: number | null
           id?: string
           invoice_number?: string
@@ -8452,6 +8460,7 @@ export type Database = {
           subtotal_amount?: number | null
           supplier_id?: string | null
           total_amount?: number | null
+          total_fc?: number | null
           updated_at?: string | null
           vat_amount?: number
           vat_inclusive?: Json | null
@@ -8866,6 +8875,7 @@ export type Database = {
           subtotal_amount: number | null
           total_amount: number | null
           total_cogs: number
+          total_fc: number | null
           updated_at: string | null
           vat_amount: number
           vat_inclusive: Json | null
@@ -8927,6 +8937,7 @@ export type Database = {
           subtotal_amount?: number | null
           total_amount?: number | null
           total_cogs?: number
+          total_fc?: number | null
           updated_at?: string | null
           vat_amount?: number
           vat_inclusive?: Json | null
@@ -8988,6 +8999,7 @@ export type Database = {
           subtotal_amount?: number | null
           total_amount?: number | null
           total_cogs?: number
+          total_fc?: number | null
           updated_at?: string | null
           vat_amount?: number
           vat_inclusive?: Json | null
@@ -10738,6 +10750,16 @@ export type Database = {
         Args: { p_new: string; p_ts: string }
         Returns: string
       }
+      _document_total_fc: {
+        Args: {
+          p_currency: string
+          p_lines: number
+          p_rate: number
+          p_sent: string
+          p_total: number
+        }
+        Returns: number
+      }
       _fc_check: {
         Args: { p_account: string; p_azn: number; p_fc: number; p_rate: number }
         Returns: string
@@ -11034,6 +11056,10 @@ export type Database = {
       _is_storno_pair: {
         Args: { p_tx: Database["public"]["Tables"]["transactions"]["Row"] }
         Returns: boolean
+      }
+      _line_rate: {
+        Args: { p_currency: string; p_rate: number }
+        Returns: number
       }
       _lot_alert: {
         Args: { p_code: string; p_lot?: string; p_message: string }

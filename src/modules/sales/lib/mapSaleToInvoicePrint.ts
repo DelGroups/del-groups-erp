@@ -1,5 +1,6 @@
 import type { SaleRecord } from "./fetchSales";
 import { getSaleRemaining } from "./fetchSales";
+import { documentCurrency, documentTotalFc, totalFromAzn } from "@/lib/currency/documentCurrency";
 import { clientT } from "@/i18n/client";
 import type { InvoiceLineKind, InvoicePrintData, InvoicePrintLine, SaleItemWithMeta } from "@/lib/print/types";
 
@@ -82,6 +83,12 @@ export function mapSaleToInvoicePrint(
 ): InvoicePrintData {
   const items = (sale.items ?? []) as SaleItemWithMeta[];
   const remaining = getSaleRemaining(sale);
+  // CUR-4: a foreign-currency invoice prints in its currency, with the AZN total under it.
+  const doc = documentCurrency(sale);
+  const fc = (azn: number) => (doc.foreign ? totalFromAzn(azn, doc.rate) : azn);
+  const total = Number(sale.total_amount) || 0;
+  const paid = Number(sale.paid_amount) || 0;
+  const grandTotal = documentTotalFc(sale, total) ?? total;
 
   return {
     docNo: sale.doc_no || "-",
@@ -90,14 +97,15 @@ export function mapSaleToInvoicePrint(
     sellerName: sale.issued_by_name || sale.seller_name || "-",
     warehouseName: sale.warehouse_name || "-",
     paymentStatus: resolvePaymentStatus(sale),
-    subtotal: Number(sale.subtotal) || 0,
-    discountTotal: Number(sale.discount_total) || 0,
-    additionalExpenses: options?.additionalExpenses ?? 0,
-    vatTotal: Number(sale.vat_total) || 0,
-    grandTotal: Number(sale.total_amount) || 0,
-    paidAmount: Number(sale.paid_amount) || 0,
-    remainingBalance: remaining,
-    currency: "AZN",
+    subtotal: fc(Number(sale.subtotal) || 0),
+    discountTotal: fc(Number(sale.discount_total) || 0),
+    additionalExpenses: fc(options?.additionalExpenses ?? 0),
+    vatTotal: fc(Number(sale.vat_total) || 0),
+    grandTotal,
+    paidAmount: fc(paid),
+    remainingBalance: doc.foreign && paid === 0 && remaining > 0 ? grandTotal : fc(remaining),
+    currency: doc.currency,
+    ...(doc.foreign ? { aznTotal: total, exchangeRate: doc.rate } : {}),
     lines: items.map((item, index) => {
       const line = mapLine(item, index);
       const lots = options?.lotNumbers?.(item.id, item.product_id) ?? [];

@@ -26,6 +26,8 @@ interface VatUnifiedSummaryProps {
   className?: string;
   /** VAT-U2: a purchase invoice uses the supplier wording (input VAT). */
   kind?: "sale" | "purchase";
+  /** CUR-4: the currency of `totals`; left out, AZN. */
+  currency?: string;
 }
 
 const formatRate = (rate: number) => String(Math.round(rate * 100) / 100);
@@ -51,6 +53,7 @@ export default function VatUnifiedSummary({
   dark = false,
   className = "",
   kind = "sale",
+  currency,
 }: VatUnifiedSummaryProps) {
   const { t } = useI18n();
   const rateId = useId();
@@ -137,7 +140,7 @@ export default function VatUnifiedSummary({
           {t("invoice.vatUnified.total")}
         </span>
         <span className={totalClass}>
-          {totals.total.toFixed(2)} {t("common.currency")}
+          {totals.total.toFixed(2)} {currency ?? t("common.currency")}
         </span>
       </div>
       {legalBuyer && companyRate > 0 ? <p className={noteClass}>{t("invoice.vatUnified.legalAlways", { rate: formatRate(companyRate) })}</p> : null}

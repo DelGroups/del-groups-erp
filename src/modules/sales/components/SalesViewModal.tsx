@@ -1,5 +1,6 @@
 "use client";
 
+import { documentTotalText } from "@/lib/currency/documentCurrency";
 import { unitPriceText } from "@/lib/finance/unitPrice";
 import React from "react";
 import { Banknote, Printer, X } from "lucide-react";
@@ -113,6 +114,7 @@ export default function SalesViewModal({ sale, onClose, onPrint, onPayment }: Sa
           <div className="flex items-center justify-between gap-4 border-t border-app pt-4">
             <div className="flex flex-wrap gap-4 text-sm font-bold">
               <span>{t("modals.salesView.total")}: {sale.total_amount.toFixed(2)} {t("common.currency")}</span>
+              {documentTotalText(sale, sale.total_amount) ? <span>{t("currency.document.total")}: {documentTotalText(sale, sale.total_amount)}</span> : null}
               <span className="text-emerald-600">{t("modals.salesView.paid")}: {sale.paid_amount.toFixed(2)}</span>
               <span className="text-rose-600">{t("modals.salesView.remaining")}: {sale.remaining_balance.toFixed(2)}</span>
             </div>

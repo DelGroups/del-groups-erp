@@ -1959,6 +1959,14 @@ export const azMessages = {
     deleteTitle: "{date} tarixli {currency} məzənnəsi silinsin?",
     deleteText: "Bundan sonra Mərkəzi Bankın və ya əvvəlki günün məzənnəsi işlənir.",
     deleteConfirm: "Məzənnəni sil",
+    document: {
+      inAzn: "AZN qarşılığı ({units} = {rate} AZN)",
+      rateMissing: "Bu tarix üçün məzənnə yoxdur. Məzənnəni yazın.",
+      rateInvalid: "Məzənnə müsbət rəqəm olmalıdır.",
+      mixed: "Bu fakturanın sətirlərində müxtəlif valyutalar var, ona görə yalnız baxmaq olar.",
+      total: "Valyutada cəmi",
+      aznTotal: "AZN qarşılığı",
+    },
     account: {
       label: "Valyuta",
       hint: "İlk əməliyyatdan sonra dəyişdirilmir.",

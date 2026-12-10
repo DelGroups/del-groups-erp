@@ -1961,6 +1961,14 @@ export const enMessages: Messages = {
     deleteTitle: "Delete the {currency} rate of {date}?",
     deleteText: "The Central Bank rate or the rate of an earlier day applies after this.",
     deleteConfirm: "Delete rate",
+    document: {
+      inAzn: "In AZN ({units} = {rate} AZN)",
+      rateMissing: "There is no rate for this date. Enter the rate.",
+      rateInvalid: "The rate must be a positive number.",
+      mixed: "The lines of this invoice have different currencies, so it can only be viewed.",
+      total: "Total in currency",
+      aznTotal: "In AZN",
+    },
     account: {
       label: "Currency",
       hint: "It cannot change after the first transaction.",

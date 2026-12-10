@@ -12,6 +12,7 @@
 import { mapSaleToInvoicePrint, type SaleRecord } from "@/modules/sales";
 import { normalizePurchaseDocumentStatus, normalizeSalesDocumentStatus } from "@/lib/invoices/invoiceStatus";
 import { parseDocumentAdditionalExpenses, sumDocumentAdditionalExpenses } from "@/lib/forms/documentExpenses";
+import { documentCurrency, documentTotalFc, totalFromAzn } from "@/lib/currency/documentCurrency";
 import { calcLineDiscountAmount, type PurchaseRecord } from "@/types/database.types";
 import type { CompanyBranding, PrintMode } from "@/lib/print/types";
 import { xlsxSheetName } from "./exportXlsx";
@@ -81,6 +82,8 @@ export interface InvoiceExportDoc {
     grandTotal: number;
     paid: number;
     remaining: number;
+    /** CUR-4: the total in AZN of a foreign-currency invoice. */
+    azn?: number;
   };
   payments: InvoiceExportPayment[];
   notes: string | null;
@@ -127,7 +130,8 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
   const extraCosts = num(sale.additional_expenses_total);
   const print = mapSaleToInvoicePrint(sale, { additionalExpenses: extraCosts });
   const items = sale.items ?? [];
-  const currency = text(sale.currency).toUpperCase() || "AZN";
+  // CUR-4: the print already gives a foreign-currency invoice in its currency.
+  const { currency, rate } = documentCurrency(sale);
   return {
     kind: "sale",
     status: normalizeSalesDocumentStatus(sale.status),
@@ -144,7 +148,7 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
     responsible: personName(ctx.people?.issuedBy, sale.issued_by_name, sale.seller_name, print.sellerName),
     createdBy: personName(ctx.people?.createdBy, sale.created_by_name),
     currency,
-    exchangeRate: currency === "AZN" ? 1 : num(sale.exchange_rate) || 1,
+    exchangeRate: rate,
     lines: print.lines.map((line, i) => {
       const item = items[i];
       return {
@@ -169,10 +173,11 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
       grandTotal: print.grandTotal,
       paid: print.paidAmount,
       remaining: print.remainingBalance,
+      ...(print.aznTotal != null ? { azn: print.aznTotal } : {}),
     },
     payments: (sale.payments ?? [])
       .filter((p) => num(p.amount) !== 0)
-      .map((p) => ({ date: day(p.date) ?? day(sale.doc_date), method: text(p.method) || "-", amount: num(p.amount) })),
+      .map((p) => ({ date: day(p.date) ?? day(sale.doc_date), method: text(p.method) || "-", amount: rate === 1 ? num(p.amount) : totalFromAzn(num(p.amount), rate) })),
     notes: text(sale.note) || null,
   };
 }
@@ -182,7 +187,13 @@ export function purchaseToExportDoc(purchase: PurchaseRecord, ctx: InvoiceExport
   const lines = purchase.items ?? [];
   // In AZN: a foreign line counts at its rate (as the purchase form adds it up).
   const lineSum = lines.reduce((s, l) => s + num(l.total) * (lineCurrency(l.currency, "AZN") ? num(l.exchange_rate) || 1 : 1), 0);
-  const vat = num(purchase.vat_amount);
+  // CUR-4: a foreign-currency purchase is shown in its currency; its header amounts are AZN.
+  const doc = documentCurrency(purchase);
+  const fc = (azn: number) => (doc.foreign ? totalFromAzn(azn, doc.rate) : azn);
+  const total = num(purchase.total_amount);
+  const paid = num(purchase.paid_amount);
+  const grandTotal = documentTotalFc(purchase, total) ?? total;
+  const vat = fc(num(purchase.vat_amount));
   return {
     kind: "purchase",
     status: normalizePurchaseDocumentStatus(purchase.status),
@@ -199,8 +210,8 @@ export function purchaseToExportDoc(purchase: PurchaseRecord, ctx: InvoiceExport
     warehouse: text(purchase.warehouse_name) || "-",
     responsible: personName(purchase.responsible_name),
     createdBy: personName(ctx.people?.createdBy, purchase.created_by_name),
-    currency: "AZN",
-    exchangeRate: 1,
+    currency: doc.currency,
+    exchangeRate: doc.rate,
     lines: lines.map((line, i) => ({
       no: i + 1,
       name: text(line.product_name) || "-",
@@ -217,17 +228,18 @@ export function purchaseToExportDoc(purchase: PurchaseRecord, ctx: InvoiceExport
             ? num(purchase.vat_rate)
             : null,
       total: num(line.total),
-      currency: lineCurrency(line.currency, "AZN"),
+      currency: lineCurrency(line.currency, doc.currency),
     })),
     totals: {
-      subtotal: purchase.subtotal_amount != null ? num(purchase.subtotal_amount) : lineSum,
+      subtotal: fc(purchase.subtotal_amount != null ? num(purchase.subtotal_amount) : lineSum),
       discount: 0,
       vat,
-      extraCosts: sumDocumentAdditionalExpenses(parseDocumentAdditionalExpenses(purchase.additional_expenses)),
+      extraCosts: fc(sumDocumentAdditionalExpenses(parseDocumentAdditionalExpenses(purchase.additional_expenses))),
       // The purchase print's "Total".
-      grandTotal: num(purchase.total_amount),
-      paid: num(purchase.paid_amount),
-      remaining: num(purchase.debt_amount),
+      grandTotal,
+      paid: fc(paid),
+      remaining: doc.foreign && paid === 0 ? grandTotal : fc(num(purchase.debt_amount)),
+      ...(doc.foreign ? { azn: total } : {}),
     },
     payments: [],
     notes: text(purchase.notes) || null,
@@ -285,6 +297,7 @@ export interface InvoiceExportLabels {
     net: string;
     extraCosts: string;
     grandTotal: string;
+    azn: string;
     paid: string;
     remaining: string;
   };
@@ -336,6 +349,7 @@ export function invoiceExportLabels(t: (key: string, params?: Record<string, str
       net: k("totals.net"),
       extraCosts: k("totals.extraCosts"),
       grandTotal: k("totals.grandTotal"),
+      azn: t("currency.document.aznTotal"),
       paid: k("totals.paid"),
       remaining: k("totals.remaining"),
     },

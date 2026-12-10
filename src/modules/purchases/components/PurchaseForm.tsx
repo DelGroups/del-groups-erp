@@ -100,6 +100,9 @@ import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
+import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
+import { convertLinePrice, inDocumentCurrency, withDocumentCurrency } from "@/lib/currency/documentCurrency";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
 import {
   calcVatInclusiveTotals,
@@ -235,7 +238,7 @@ export default function PurchaseForm({
   const [amendDialogOpen, setAmendDialogOpen] = useState(false);
   const [amendReason, setAmendReason] = useState<string | null>(null);
   const amending = amendReason !== null;
-  const documentLocked = documentStatus === "posted" && !amending;
+  const postedLocked = documentStatus === "posted" && !amending;
   /** DATE-1: what the invoice was when the amendment started (fingerprint and date). */
   const [amendBaseline, setAmendBaseline] = useState<{ fp: string; date: string } | null>(null);
   // Payments already booked stay as they are; nothing new is paid while amending.
@@ -292,7 +295,7 @@ export default function PurchaseForm({
     showSuccess: showToastSuccess,
   } = useToast();
   const { can } = useAuth();
-  const canEditPosted = can("can_edit_posted_purchases");
+  const mayEditPosted = can("can_edit_posted_purchases");
   const { t, locale } = useI18n();
   // UI_UNIFIED: one header, one primary button, no native date inputs.
   const unified = useUiUnified();
@@ -328,6 +331,17 @@ export default function PurchaseForm({
   );
   const invoiceVatRate = invoiceVatChoice ?? vatUnified.rate;
   const pricesIncludeVat = pricesIncludeChoice ?? vatUnified.purchasePriceIncludesVat;
+  // MULTI_CURRENCY (CUR-4): one currency and rate in the header, carried by every line.
+  const doc = useDocumentCurrency(docDate, (factor, change) =>
+    setItems((prev) => prev.map((row) => purchaseLineWithTotal(convertLinePrice(row, factor, change))))
+  );
+  // An old invoice with a currency per line is read only.
+  const documentLocked = postedLocked || doc.mixed;
+  const canEditPosted = mayEditPosted && !doc.mixed;
+  if (doc.on) {
+    const nextItems = withDocumentCurrency(items, doc.currency, doc.factor);
+    if (nextItems !== items) setItems(nextItems);
+  }
   // VAT-INCL-1: with "prices include VAT" on the lines hold net prices; off, the entered ones. Adjusted while
   // rendering (the same array comes back when there is nothing to do).
   if (unifiedVat) {
@@ -380,6 +394,10 @@ export default function PurchaseForm({
     setSupplierId(initialPurchase.supplier_id || "");
     setWarehouseId(initialPurchase.warehouse_id || warehouses[0]?.id || "");
     setNotes(initialPurchase.notes || "");
+    doc.load(
+      initialPurchase.items ?? [],
+      initialPurchase.doc_date || initialPurchase.created_at?.slice(0, 10) || new Date().toISOString().slice(0, 10)
+    );
     if (initialPurchase.items?.length) {
       setItems(savedPurchaseLines(initialPurchase));
       setSelectedRowIds(new Set());
@@ -389,6 +407,8 @@ export default function PurchaseForm({
     if (Array.isArray(rawExpenses)) {
       setAdditionalExpenses(rawExpenses as DocumentAdditionalExpense[]);
     }
+    // `doc` is a new object on every render; the purchase is read once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPurchase, warehouses]);
 
   useEffect(() => {
@@ -451,6 +471,7 @@ export default function PurchaseForm({
   const handleIsOfficialChange = (next: boolean) => {
     setIsOfficial(next);
     if (!next) return;
+    if (doc.on) doc.setCurrency("AZN");
     setItems((prev) =>
       prev.map((row) =>
         row.currency && row.currency !== "AZN" ? { ...row, currency: "AZN", exchange_rate: 1 } : row
@@ -490,6 +511,17 @@ export default function PurchaseForm({
         : calcVatUnifiedTotals(unifiedLines, { extras: additionalExpensesTotal, inclusive: false, extrasVat: false }),
     [unifiedLines, additionalExpensesTotal, pricesIncludeVat]
   );
+  // CUR-4: the same sums in the document currency; everything saved and paid stays in AZN.
+  const fcTotals = useMemo(() => {
+    if (!doc.active) return null;
+    const extras = additionalExpensesTotal / doc.factor;
+    const lines = inDocumentCurrency(unifiedLines);
+    const vat = pricesIncludeVat
+      ? calcVatInclusiveTotals(lines, { extras, extrasVat: false })
+      : calcVatUnifiedTotals(lines, { extras, inclusive: false, extrasVat: false });
+    const total = unifiedVat ? vat.total : calcPurchaseGrandTotal(inDocumentCurrency(items)) + extras;
+    return { vat, total: Math.round(total * 100) / 100 };
+  }, [doc.active, doc.factor, additionalExpensesTotal, unifiedLines, pricesIncludeVat, unifiedVat, items]);
   const vatReduced = unifiedVat && hasReducedVat(unifiedLines, vatUnified.rate);
   const grandTotal = useMemo(
     () =>
@@ -507,14 +539,16 @@ export default function PurchaseForm({
   useAssistantWatch({
     formId: "purchases.invoice",
     enabled: documentStatus !== "posted",
-    draft: draftFromForm({ docType: "purchase", date: docDate, partnerId: supplierId || null, lines: items, total: grandTotal, paid: totalPaid, payments }),
+    draft: draftFromForm({ docType: "purchase", date: docDate, partnerId: supplierId || null, lines: doc.active ? items.map((row) => ({ ...row, unit_price: row.unit_price * doc.factor })) : items, total: grandTotal, paid: totalPaid, payments }),
     applyPatch: (patch) => {
       if (patch.target === "header") {
         setDocDate(String(patch.value));
         return;
       }
       const row = items[patch.index];
-      if (row) handleLineEdit(row.id, formLinePatch(patch) as Partial<PurchaseLineItem>);
+      if (!row) return;
+      const edit = formLinePatch(patch) as Partial<PurchaseLineItem>;
+      handleLineEdit(row.id, edit.unit_price === undefined ? edit : { ...edit, unit_price: doc.price(edit.unit_price) });
     },
   });
   useSavedDocumentWatch({ entityType: "purchase", entityId: justPostedId, docNo: invoiceNumber, href: "/purchases" });
@@ -529,7 +563,7 @@ export default function PurchaseForm({
   const amendFingerprint = JSON.stringify({
     invoiceNumber, supplierId, warehouseId, dueDate, effectiveResponsibleId, effectiveResponsibleName, grandTotal, totalPaid, debt, notes,
     isOfficial, contractId, vatMode, voenVerification, officialAmounts, defaultVatRate, additionalExpensesTotal, items, payments, additionalExpenses,
-    vatReason, pricesIncludeVat,
+    vatReason, pricesIncludeVat, docCurrency: doc.currency, docRate: doc.rate,
   });
   const dateOnlyAmend =
     amending && dateChange.allowed && amendBaseline !== null &&
@@ -687,7 +721,7 @@ export default function PurchaseForm({
     const existingRow = items.find((r) => r.id === rowId);
     const qty = existingRow?.quantity || 1;
     const metric = isMetricProduct(product);
-    const unitPrice = metric ? 0 : Number(product.buy_price) || 0;
+    const unitPrice = metric ? 0 : doc.price(Number(product.buy_price) || 0);
     updateItem(rowId, {
       product_id: product.id,
       product_code: product.code,
@@ -712,7 +746,7 @@ export default function PurchaseForm({
     product: Product,
     quantity: number
   ): PurchaseLineItem => {
-    const unitPrice = Number(product.buy_price) || 0;
+    const unitPrice = doc.price(Number(product.buy_price) || 0);
     return {
       ...row,
       product_id: product.id,
@@ -862,6 +896,15 @@ export default function PurchaseForm({
       return;
     }
 
+    if (doc.mixed) {
+      showToastError(t("currency.document.mixed"));
+      return;
+    }
+    if (doc.rateMissing) {
+      showToastError(t("rpcErrors.fcRateRequired"));
+      return;
+    }
+
     const lineIssue = validatePurchaseInvoiceLines(items);
     if (lineIssue) {
       showToastError(preflightMessage(t, lineIssue));
@@ -938,6 +981,8 @@ export default function PurchaseForm({
       vat_amount: officialAmounts.vat_amount,
       grand_total: officialAmounts.grand_total,
       additional_expenses_total: additionalExpensesTotal,
+      ...(doc.on ? { currency: doc.currency, exchange_rate: doc.factor } : {}),
+      ...(fcTotals ? { total_fc: fcTotals.total } : {}),
       // VAT-U2: the server recomputes these (_vat_unified_purchase_apply); sent for the same picture.
       ...(unifiedVat
         ? {
@@ -1369,6 +1414,7 @@ export default function PurchaseForm({
               />
             </div>
           </div>
+          <DocumentCurrencyFields doc={doc} disabled={documentLocked || saving || isOfficial} labelClassName="mb-1 block text-xs font-semibold text-app" />
         </div>
 
         {unifiedVat ? (
@@ -1459,6 +1505,7 @@ export default function PurchaseForm({
                 productList={productList}
                 locked={documentLocked}
                 isOfficial={isOfficial}
+                hideCurrency={doc.on}
                 saving={saving}
                 onUpdate={handleLineEdit}
                 onProduct={handleProductRecord}
@@ -1616,6 +1663,7 @@ export default function PurchaseForm({
                           }
                           className={cn(formTableCompactControlClass, "w-24 min-w-[96px] shrink-0 font-mono")}
                         />
+                        {doc.on ? null : (
                         <select
                           value={row.currency || "AZN"}
                           disabled={documentLocked || isOfficial || !row.product_id}
@@ -1633,8 +1681,9 @@ export default function PurchaseForm({
                           <option value="USD">USD</option>
                           <option value="EUR">EUR</option>
                         </select>
+                        )}
                       </div>
-                      {row.currency && row.currency !== "AZN" ? (
+                      {!doc.on && row.currency && row.currency !== "AZN" ? (
                         <input
                           type="number"
                           min="0"
@@ -1705,7 +1754,8 @@ export default function PurchaseForm({
                 {unifiedVat ? (
                   <VatUnifiedSummary
                     kind="purchase"
-                    totals={unifiedTotals}
+                    totals={fcTotals?.vat ?? unifiedTotals}
+                    currency={doc.active ? doc.currency : undefined}
                     companyRate={vatUnified.rate}
                     rate={invoiceVatRate}
                     onRateChange={handleInvoiceVatRateChange}
@@ -1722,9 +1772,10 @@ export default function PurchaseForm({
                 ) : (
                   <div className="flex justify-between">
                     <span className="text-app-muted">{t("forms.purchaseTotal")}</span>
-                    <span className="font-mono font-bold">{grandTotal.toFixed(2)} AZN</span>
+                    <span className="font-mono font-bold">{(fcTotals?.total ?? grandTotal).toFixed(2)} {doc.currency}</span>
                   </div>
                 )}
+                <AznEquivalent doc={doc} azn={grandTotal} />
                 <div className="flex justify-between">
                   <span className="text-app-muted">{t("forms.totalPaid")}</span>
                   <span className="font-mono font-bold text-emerald-600">{totalPaid.toFixed(2)} AZN</span>
@@ -1901,7 +1952,8 @@ export default function PurchaseForm({
               {unifiedVat ? (
                   <VatUnifiedSummary
                     kind="purchase"
-                    totals={unifiedTotals}
+                    totals={fcTotals?.vat ?? unifiedTotals}
+                    currency={doc.active ? doc.currency : undefined}
                     companyRate={vatUnified.rate}
                     rate={invoiceVatRate}
                     onRateChange={handleInvoiceVatRateChange}
@@ -1918,9 +1970,10 @@ export default function PurchaseForm({
               ) : (
                 <div className="flex justify-between">
                   <span className="text-app-muted">{t("forms.purchaseTotal")}</span>
-                  <span className="font-mono font-bold">{grandTotal.toFixed(2)} AZN</span>
+                  <span className="font-mono font-bold">{(fcTotals?.total ?? grandTotal).toFixed(2)} {doc.currency}</span>
                 </div>
               )}
+              <AznEquivalent doc={doc} azn={grandTotal} />
               <div className="flex justify-between">
                 <span className="text-app-muted">{t("forms.totalPaid")}</span>
                 <span className="font-mono font-bold text-emerald-600">{totalPaid.toFixed(2)} AZN</span>

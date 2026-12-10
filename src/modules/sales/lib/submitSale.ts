@@ -55,6 +55,8 @@ export interface SubmitSalePayload {
   dueDate?: string | null;
   currency?: SalesCurrency;
   exchangeRate?: number;
+  /** CUR-4: the total in the invoice's currency (a foreign-currency invoice only). */
+  totalFc?: number;
   currencyBreakdown?: Record<string, number>;
   afterSave?: SaleSavedHook;
 }
@@ -244,6 +246,7 @@ function buildRpcPayload(payload: SubmitSalePayload, validItems: SaleItem[]) {
       due_date: payload.dueDate || null,
       currency: payload.currency || "AZN",
       exchange_rate: payload.exchangeRate ?? 1,
+      ...(payload.totalFc != null ? { total_fc: payload.totalFc } : {}),
       currency_breakdown: payload.currencyBreakdown || {},
       additional_expenses_total: sumDocumentAdditionalExpenses(payload.additionalExpenses || []),
       status: payload.mode === "draft" ? "draft" : "posted",
