@@ -2051,6 +2051,14 @@ export const ruMessages: Messages = {
       cbarEmpty: "В бюллетене Центрального банка нет курсов.",
     },
   },
+  financeUi: {
+    accountCode: "Код счёта",
+    accountName: "Название счёта / кассы",
+    currentBalance: "Текущий баланс",
+    typeCash: "Касса",
+    typeBank: "Банковский счёт",
+    paidAccount: "Списано со счёта",
+  },
   cashBank: {
     title: "Касса и банк",
     description: "Счета и балансы",

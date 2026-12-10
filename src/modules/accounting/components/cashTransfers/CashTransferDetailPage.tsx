@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Ban } from "lucide-react";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import PageLayout from "@/components/layout/PageLayout";
 import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
-import { Button, Chip, Dialog, ErrorState, Field, LoadingState, ToastProvider, useToast } from "@/design-system/components";
+import { Button, Chip, Dialog, ErrorState, Field, LoadingState, RowActionsMenu, ToastProvider, useToast } from "@/design-system/components";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -39,6 +41,8 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 function Body({ id }: { id: string }) {
   const { t, locale } = useI18n();
+  // UI_UNIFIED: the status next to the number, cancelling in the "⋯" menu.
+  const unified = useUiUnified();
   const { toast } = useToast();
   const { can } = useAuth();
   const queryClient = useQueryClient();
@@ -81,28 +85,34 @@ function Body({ id }: { id: string }) {
   if (q.isError) return <ErrorState title={states.errorTitle} description={q.error instanceof Error ? q.error.message : undefined} retryLabel={states.retry} onRetry={() => void q.refetch()} />;
   if (!q.data) return <LoadingState label={states.loading} rows={6} />;
   const { transfer: tr, legs, journal } = q.data;
+  const statusChip = <Chip tone={tr.status === "posted" ? "success" : "neutral"}>{g(`status_${tr.status}`)}</Chip>;
 
   return (
     <>
       <DocumentPageHeader
         icon={<ArrowLeftRight className="h-6 w-6 text-app-accent" />}
         title={`${g("documentTitle")} ${tr.transferNo}`}
+        badges={unified ? <LookupScope>{statusChip}</LookupScope> : undefined}
         description={`${tr.fromAccountName} → ${tr.toAccountName}`}
         extraActions={
           <div className="flex items-center gap-2">
             {/* TR-2 adds the date change button here. */}
-            {tr.status === "posted" && can("can_manage_finance") ? (
+            {tr.status !== "posted" || !can("can_manage_finance") ? null : unified ? (
+              <LookupScope>
+                <RowActionsMenu label={t("tradeUi.moreActions")} items={[{ key: "cancel", label: g("cancel"), icon: <Ban className="h-4 w-4" />, destructive: true, onSelect: () => setAsking(true) }]} />
+              </LookupScope>
+            ) : (
               <Button variant="secondary" icon={Ban} onClick={() => setAsking(true)}>
                 {g("cancel")}
               </Button>
-            ) : null}
+            )}
           </div>
         }
       />
       <main className="app-page-content flex-1 space-y-4">
         <section aria-label={g("details")} className="app-card p-4">
           <div className="mb-3 flex items-center gap-2">
-            <Chip tone={tr.status === "posted" ? "success" : "neutral"}>{g(`status_${tr.status}`)}</Chip>
+            {unified ? null : statusChip}
             <Link href="/cash-bank/transfers" className="text-[length:var(--ds-text-sm)] hover:underline">
               {g("backToList")}
             </Link>

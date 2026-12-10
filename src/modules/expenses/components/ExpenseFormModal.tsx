@@ -2,6 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
+import { plainPlaceholder } from "@/lib/ui/plainPlaceholder";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { useI18n } from "@/i18n/I18nProvider";
 import ExpenseCategorySelect from "@/components/finance/ExpenseCategorySelect";
 import { EntityLookup } from "@/components/lookups";
@@ -26,6 +30,8 @@ import {
 
 const VAT_RATES = [0, 18];
 
+type ExpenseField = "date" | "category" | "employee" | "account" | "amount" | "vatAccount";
+
 interface Props {
   options: ExpenseFormOptions;
   /** A draft to edit; omitted for a new expense. */
@@ -37,6 +43,9 @@ interface Props {
 
 export default function ExpenseFormModal({ options, initial, saving, onClose, onSubmit }: Props) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  // UI_UNIFIED: what is wrong is said under its field; one primary button.
+  const unified = useUiUnified();
   const [form, setForm] = useState(() => ({
     paymentMode: (initial?.payment_mode || "company") as ExpensePaymentMode,
     employeeId: initial?.employee_id || "",
@@ -54,6 +63,17 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
     vatRate: initial ? String(initial.vat_rate || 0) : "0",
   }));
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<ExpenseField | null>(null);
+  const fail = (field: ExpenseField | null, message: string) => {
+    setErrorField(field);
+    setError(message);
+  };
+  const errorUnder = (field: ExpenseField) =>
+    unified && error && errorField === field ? (
+      <p role="alert" className="mt-1 text-xs text-[color:var(--erp-color-danger)]">
+        {error}
+      </p>
+    ) : null;
   // UI_STANDARD (UI-2 lookups): employee, category, supplier and accounts through EntityLookup.
   const uiStandard = useUiStandard();
   // Accounts this user may pay from (role scope), plus any created here a moment ago.
@@ -123,16 +143,16 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
   const submit = (action: "draft" | "submit" | "pay") => {
     const post = action === "pay";
     setError(null);
-    if (!form.expenseDate) return setError(t("expenses.doc.errDate"));
-    if (post && form.expenseDate > todayIsoDate()) return setError(t("expenses.doc.errFutureDate"));
-    if (!form.categoryId) return setError(t("expenses.selectCategoryAlert"));
-    if (byEmployee && !form.employeeId) return setError(t("expenses.doc.errEmployee"));
+    if (!form.expenseDate) return fail("date", t("expenses.doc.errDate"));
+    if (post && form.expenseDate > todayIsoDate()) return fail("date", t("expenses.doc.errFutureDate"));
+    if (!form.categoryId) return fail("category", t("expenses.selectCategoryAlert"));
+    if (byEmployee && !form.employeeId) return fail("employee", t("expenses.doc.errEmployee"));
     if (!byEmployee && action !== "draft" && !form.accountId) {
-      return setError(t("expenses.selectAccountAlert"));
+      return fail("account", t("expenses.selectAccountAlert"));
     }
-    if (totals.gross <= 0 || totals.net <= 0) return setError(t("expenses.invalidAmount"));
-    if (doc.rateMissing || (needsPayRate && action !== "draft" && !payRateKnown?.rate)) return setError(t("currency.document.rateMissing"));
-    if (splitVat && form.vatAccountId === form.accountId) return setError(t("expenses.doc.errVatAccount"));
+    if (totals.gross <= 0 || totals.net <= 0) return fail("amount", t("expenses.invalidAmount"));
+    if (doc.rateMissing || (needsPayRate && action !== "draft" && !payRateKnown?.rate)) return fail(null, t("currency.document.rateMissing"));
+    if (splitVat && form.vatAccountId === form.accountId) return fail("vatAccount", t("expenses.doc.errVatAccount"));
 
     onSubmit({
       id: initial?.id,
@@ -158,15 +178,22 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
     });
   };
 
+  const hint = (key: string) => (unified ? plainPlaceholder(t(key)) : t(key));
+  const secondary = unified
+    ? "rounded-lg border border-app px-4 py-2 text-xs font-semibold text-app hover:bg-app-card-hover disabled:opacity-50"
+    : "rounded-lg border border-rose-300 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50";
+  const primary = unified
+    ? "rounded-lg bg-[color:var(--app-primary)] px-4 py-2 text-xs font-semibold text-[color:var(--app-primary-foreground)] hover:bg-[color:var(--app-primary-hover)] disabled:opacity-50"
+    : "rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50";
   const label = "mb-1 block text-xs font-semibold text-app";
-  const input = "app-input text-sm focus:ring-rose-500/40";
+  const input = unified ? "app-input text-sm" : "app-input text-sm focus:ring-rose-500/40";
 
   return (
     <div className="app-modal-overlay">
       <div className="app-modal w-full max-w-2xl">
         <div className="app-modal-header flex items-center justify-between bg-app-card-hover">
           <h3 className="font-bold text-app">
-            {initial ? t("expenses.doc.editTitle", { code: initial.code }) : t("expenses.addModalTitle")}
+            {initial ? t("expenses.doc.editTitle", { code: initial.code }) : tt("expenses.addModalTitle")}
           </h3>
           <button type="button" onClick={onClose} className="text-app-muted hover:text-app">
             <X className="h-5 w-5" />
@@ -187,7 +214,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 type="button"
                 onClick={() => set("paymentMode", mode)}
                 className={`rounded-lg px-3 py-2 text-xs font-semibold ${
-                  form.paymentMode === mode ? "bg-rose-600 text-white" : "text-app-muted hover:text-app"
+                  form.paymentMode === mode ? (unified ? "bg-app-card text-app ring-1 ring-[color:var(--app-primary)]" : "bg-rose-600 text-white") : "text-app-muted hover:text-app"
                 }`}
               >
                 {t(mode === "company" ? "expenses.doc.modeCompany" : "expenses.doc.modeEmployee")}
@@ -203,7 +230,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                   entity="employee"
                   value={form.employeeId}
                   selectedLabel={options.employees.find((emp) => emp.id === form.employeeId)?.name}
-                  placeholder={t("expenses.doc.selectEmployee")}
+                  placeholder={hint("expenses.doc.selectEmployee")}
                   aria-label={t("expenses.doc.employeeRequired")}
                   onChange={(id) => set("employeeId", id ?? "")}
                 />
@@ -221,6 +248,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 ))}
               </select>
               )}
+              {errorUnder("employee")}
               <p className="mt-1 text-[11px] text-app-muted">{t("expenses.doc.employeeHint")}</p>
             </div>
           ) : null}
@@ -234,24 +262,27 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={label}>{t("expenses.doc.dateRequired")}</label>
-              <input
-                type="date"
-                required
-                value={form.expenseDate}
-                max={todayIsoDate()}
-                onChange={(e) => set("expenseDate", e.target.value)}
-                className={input}
-              />
+              <UnifiedControl>
+                <input
+                  type="date"
+                  required
+                  value={form.expenseDate}
+                  max={todayIsoDate()}
+                  onChange={(e) => set("expenseDate", e.target.value)}
+                  className={input}
+                />
+              </UnifiedControl>
+              {errorUnder("date")}
             </div>
             <div>
-              <label className={label}>{t("expenses.categoryRequired")}</label>
+              <label className={label}>{tt("expenses.categoryRequired")}</label>
               {uiStandard ? (
                 <EntityLookup
                   entity="expenseCategory"
                   value={form.categoryId}
                   selectedLabel={options.categories.find((c) => c.id === form.categoryId)?.name}
                   required
-                  aria-label={t("expenses.categoryRequired")}
+                  aria-label={tt("expenses.categoryRequired")}
                   onChange={(id) => set("categoryId", id ?? "")}
                 />
               ) : (
@@ -263,6 +294,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 required
               />
               )}
+              {errorUnder("category")}
             </div>
 
             <div>
@@ -272,7 +304,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                   entity="supplier"
                   value={form.supplierId}
                   selectedLabel={options.suppliers.find((s) => s.id === form.supplierId)?.name}
-                  placeholder={t("expenses.doc.noSupplier")}
+                  placeholder={hint("expenses.doc.noSupplier")}
                   aria-label={t("expenses.doc.supplier")}
                   onChange={(id) => set("supplierId", id ?? "")}
                 />
@@ -315,18 +347,20 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
             </div>
             <div>
               <label className={label}>{t("expenses.doc.department")}</label>
-              <select
-                value={form.departmentId}
-                onChange={(e) => set("departmentId", e.target.value)}
-                className={input}
-              >
-                <option value="">—</option>
-                {options.departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+              <UnifiedControl>
+                <select
+                  value={form.departmentId}
+                  onChange={(e) => set("departmentId", e.target.value)}
+                  className={input}
+                >
+                  <option value="">—</option>
+                  {options.departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </UnifiedControl>
             </div>
             <DocumentCurrencyFields doc={doc} labelClassName={label} />
           </div>
@@ -357,20 +391,23 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                   onChange={(e) => set("amount", e.target.value)}
                   className={`${input} font-bold text-rose-600`}
                 />
+                {errorUnder("amount")}
               </div>
               <div>
                 <label className={label}>{t("expenses.doc.vatRate")}</label>
-                <select
-                  value={form.vatRate}
-                  onChange={(e) => set("vatRate", e.target.value)}
-                  className={input}
-                >
-                  {VAT_RATES.map((rate) => (
-                    <option key={rate} value={String(rate)}>
-                      {rate === 0 ? t("expenses.doc.noVat") : `${rate}%`}
-                    </option>
-                  ))}
-                </select>
+                <UnifiedControl>
+                  <select
+                    value={form.vatRate}
+                    onChange={(e) => set("vatRate", e.target.value)}
+                    className={input}
+                  >
+                    {VAT_RATES.map((rate) => (
+                      <option key={rate} value={String(rate)}>
+                        {rate === 0 ? t("expenses.doc.noVat") : `${rate}%`}
+                      </option>
+                    ))}
+                  </select>
+                </UnifiedControl>
               </div>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
@@ -401,15 +438,15 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
 
           {byEmployee ? null : (
             <div>
-              <label className={label}>{t("expenses.paymentAccountRequired")}</label>
+              <label className={label}>{tt("expenses.paymentAccountRequired")}</label>
               {uiStandard ? (
                 <EntityLookup
                   entity="account"
                   value={form.accountId}
                   selectedLabel={accountName(form.accountId)}
                   allowedIds={allowedAccountIds}
-                  placeholder={t("expenses.selectAccount")}
-                  aria-label={t("expenses.paymentAccountRequired")}
+                  placeholder={hint("expenses.selectAccount")}
+                  aria-label={tt("expenses.paymentAccountRequired")}
                   allowForeign={doc.on}
                   onCreated={accountCreated}
                   onChange={(id) => set("accountId", id ?? "")}
@@ -428,6 +465,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 ))}
               </select>
               )}
+              {errorUnder("account")}
               {needsPayRate ? (
                 <div className="mt-3">
                   <DocumentRateField
@@ -458,7 +496,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                       value={form.vatAccountId}
                       selectedLabel={accountName(form.vatAccountId)}
                       allowedIds={vatAccountIds}
-                      placeholder={t("expenses.doc.vatFromMain")}
+                      placeholder={hint("expenses.doc.vatFromMain")}
                       aria-label={t("expenses.doc.vatAccount")}
                       onCreated={accountCreated}
                       onChange={(id) => set("vatAccountId", id ?? "")}
@@ -477,6 +515,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                     ))}
                   </select>
                   )}
+                  {errorUnder("vatAccount")}
                   <p className="mt-1 text-[11px] text-app-muted">
                     {splitVat
                       ? t("expenses.doc.vatSplitHint", {
@@ -503,7 +542,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
             />
           </div>
 
-          {error ? (
+          {error && !(unified && errorField) ? (
             <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{error}</div>
           ) : null}
 
@@ -511,7 +550,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border px-4 py-2 text-xs font-semibold text-app"
+              className={unified ? secondary : "rounded-lg border px-4 py-2 text-xs font-semibold text-app"}
             >
               {t("common.cancel")}
             </button>
@@ -519,7 +558,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
               type="button"
               disabled={saving}
               onClick={() => submit("draft")}
-              className="rounded-lg border border-rose-300 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+              className={secondary}
             >
               {t("expenses.doc.saveDraft")}
             </button>
@@ -528,7 +567,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 type="button"
                 disabled={saving}
                 onClick={() => submit("submit")}
-                className="rounded-lg border border-rose-300 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                className={secondary}
               >
                 {t("expenses.doc.sendForApproval")}
               </button>
@@ -536,7 +575,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              className={primary}
             >
               {byEmployee ? t("expenses.doc.sendForApproval") : t("expenses.doc.saveAndPost")}
             </button>

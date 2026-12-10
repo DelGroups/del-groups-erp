@@ -678,7 +678,7 @@
     "src/modules/crm/components/CrmSettingsPage.tsx": 1,
     "src/modules/crm/components/QuotationBuilderModal.tsx": 3,
     "src/modules/expenses/components/ExpenseAttachmentsModal.tsx": 9,
-    "src/modules/expenses/components/ExpenseFormModal.tsx": 18,
+    "src/modules/expenses/components/ExpenseFormModal.tsx": 15,
     "src/modules/expenses/components/ExpenseMonthlyReport.tsx": 2,
     "src/modules/expenses/components/ExpensesPage.tsx": 21,
     "src/modules/hr/components/EmployeesPage.tsx": 16,

@@ -4,6 +4,13 @@ import React, { useId, useState } from "react";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useQueryClient } from "@tanstack/react-query";
 import { PencilLine, Plus, Trash2 } from "lucide-react";
+import { relabelKeys } from "@/lib/ui/relabelKeys";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
+import { useSentenceLabels } from "@/components/ui/useSentenceLabels";
+import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { TypeToConfirmDialog, useToast } from "@/design-system/components";
 import { useAuth } from "@/components/auth/AuthProvider";
 import PaymentFormModal from "@/components/payments/PaymentFormModal";
@@ -48,18 +55,26 @@ const accountFetchers = {
 const ACCOUNTS = accountsDefinition(accountFetchers);
 /** CUR-1 (MULTI_CURRENCY). */
 const ACCOUNTS_MULTI = accountsDefinition(accountFetchers, true);
+/** UI_UNIFIED: the labels in sentence case. */
+const ACCOUNT_LABELS = Object.fromEntries(["accountCode", "accountName", "currentBalance", "typeCash", "typeBank"].map((key) => [`cashBank.${key}`, `financeUi.${key}`]));
+const ACCOUNTS_UNIFIED = relabelKeys(ACCOUNTS, ACCOUNT_LABELS);
+const ACCOUNTS_MULTI_UNIFIED = relabelKeys(ACCOUNTS_MULTI, ACCOUNT_LABELS);
+const accountsView = (multiCurrency: boolean, unified: boolean) => (multiCurrency ? (unified ? ACCOUNTS_MULTI_UNIFIED : ACCOUNTS_MULTI) : unified ? ACCOUNTS_UNIFIED : ACCOUNTS);
 const PAYMENTS = paymentsDefinition({ fetchAll: async () => (await fetchPartnerPayments()) as unknown as Row[] });
 
 // ── Finance ledger ───────────────────────────────────────────────────────────
 
 /** The unified finance ledger on the view engine (new UI). */
 export function FinanceLedgerScreen() {
-  const { t } = useI18n();
+  const sentence = useSentenceLabels();
+  const unified = useUiUnified();
+  const tt = useUnifiedText();
   return (
     <EngineScreen
       definition={LEDGER}
-      title={t("finance.title")}
-      kpis={(records, fmt, ctx) => ledgerKpis(records, fmt, ctx.now)}
+      title={tt("finance.title")}
+      figuresKey={unified ? "finance-ledger-figures-open" : undefined}
+      kpis={(records, fmt, ctx) => sentence(ledgerKpis(records, fmt, ctx.now))}
       recordTitle={(r) => `${r.category} · ${r.transaction_date}`}
       // UI-5: the classic ledger row menu itself (view, edit, print receipt, delete, with its rules).
       renderRowActions={(r) => <LedgerRowMenu record={r} />}
@@ -112,7 +127,7 @@ function LedgerRecordView({ record }: { record: LedgerRecord }) {
           />
         </div>
       ) : null}
-      <FormView definition={LEDGER} record={record} canWrite={false} fmt={fmt} />
+      <UnifiedScope><FormView definition={LEDGER} record={record} canWrite={false} fmt={fmt} /></UnifiedScope>
     </div>
   );
 }
@@ -132,7 +147,10 @@ export function CashBankScreen() {
 }
 
 function CashBankScreenBody() {
+  const sentence = useSentenceLabels();
+  const unified = useUiUnified();
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const { can } = useAuth();
   const [form, setForm] = useState<AccountForm | null>(null);
   const canManage = can("can_manage_finance");
@@ -140,14 +158,15 @@ function CashBankScreenBody() {
   return (
     <>
       <EngineScreen
-        definition={multiCurrency ? ACCOUNTS_MULTI : ACCOUNTS}
-        title={t("cashBank.pageTitle")}
-        kpis={(records, fmt) => accountKpis(records, fmt)}
+        definition={accountsView(multiCurrency, unified)}
+        title={tt("cashBank.pageTitle")}
+        figuresKey={unified ? "accounts-figures-open" : undefined}
+        kpis={(records, fmt) => sentence(accountKpis(records, fmt))}
         actions={
           canManage ? (
             <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => setForm({ id: null, code: "", name: "", type: "Kassa", balance: "0.00", currency: "AZN", locked: false })}>
               <Plus className="h-4 w-4" aria-hidden />
-              {t("cashBank.createButton")}
+              {tt("cashBank.createButton")}
             </button>
           ) : null
         }
@@ -174,6 +193,7 @@ function CashBankScreenBody() {
 }
 
 function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: AccountRecord; canManage: boolean; onEdit: () => void; onDeleted: () => void }) {
+  const unified = useUiUnified();
   const { t } = useI18n();
   const fmt = useFormatter();
   const client = useQueryClient();
@@ -188,7 +208,7 @@ function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: A
     : [];
   return (
     <>
-      <FormView definition={multiCurrency ? ACCOUNTS_MULTI : ACCOUNTS} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      <UnifiedScope><FormView definition={accountsView(multiCurrency, unified)} record={record} canWrite={false} fmt={fmt} actions={unified ? arrangeDocumentActions(actions, { last: ["delete"] }) : actions} /></UnifiedScope>
       {multiCurrency ? (
         <section className="mt-4 flex flex-col gap-2" aria-label={t("currency.statement.title")}>
           <h2 className="text-[length:var(--ds-text-md)] font-semibold">{t("currency.statement.title")}</h2>
@@ -230,6 +250,7 @@ function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: A
  */
 function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose: () => void }) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const client = useQueryClient();
   const { toast } = useToast();
   const [values, setValues] = useState<AccountForm | null>(form);
@@ -263,26 +284,28 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
     onClose();
   };
   return (
-    <RecordPanel open onClose={onClose} title={values.id ? t("cashBank.editModalTitle") : t("cashBank.addModalTitle")} closeLabel={t("common.close")}>
-      <form onSubmit={submit} className="ds-card ds-card-pad flex max-w-xl flex-col gap-4">
+    <RecordPanel open onClose={onClose} title={values.id ? t("cashBank.editModalTitle") : tt("cashBank.addModalTitle")} closeLabel={t("common.close")}>
+      <form onSubmit={submit} className="ds-sentence-case ds-card ds-card-pad flex max-w-xl flex-col gap-4">
         <label className="flex flex-col gap-1" htmlFor={`${base}-code`}>
-          <span className="ds-label">{t("cashBank.accountCode")}</span>
+          <span className="ds-label">{tt("cashBank.accountCode")}</span>
           <input id={`${base}-code`} className="ds-input" value={values.code} placeholder={t("cashBank.accountCodePlaceholder")} onChange={(e) => set({ code: e.target.value })} />
         </label>
         <label className="flex flex-col gap-1" htmlFor={`${base}-name`}>
-          <span className="ds-label">{t("cashBank.accountNameRequired")}</span>
+          <span className="ds-label">{tt("cashBank.accountNameRequired")}</span>
           <input id={`${base}-name`} className="ds-input" required value={values.name} placeholder={t("cashBank.accountNamePlaceholder")} onChange={(e) => set({ name: e.target.value })} />
         </label>
         <label className="flex flex-col gap-1" htmlFor={`${base}-type`}>
           <span className="ds-label">{t("cashBank.typeRequired")}</span>
-          <select id={`${base}-type`} className="ds-input" value={values.type} onChange={(e) => set({ type: e.target.value })}>
-            <option value="Kassa">{t("cashBank.typeCash")}</option>
-            <option value="Bank">{t("cashBank.typeBank")}</option>
-          </select>
+          <UnifiedControl>
+            <select id={`${base}-type`} className="ds-input" value={values.type} onChange={(e) => set({ type: e.target.value })}>
+              <option value="Kassa">{tt("cashBank.typeCash")}</option>
+              <option value="Bank">{tt("cashBank.typeBank")}</option>
+            </select>
+          </UnifiedControl>
         </label>
         {multiCurrency ? <AccountCurrencyField value={values.currency} locked={values.locked} onChange={(currency) => set({ currency })} /> : null}
         <label className="flex flex-col gap-1" htmlFor={`${base}-balance`}>
-          <span className="ds-label">{t("cashBank.initialBalance")}</span>
+          <span className="ds-label">{tt("cashBank.initialBalance")}</span>
           <input id={`${base}-balance`} className="ds-input" type="number" step="0.01" value={values.balance} disabled={!!values.id} onChange={(e) => set({ balance: e.target.value })} />
           {values.id ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("cashBank.balanceEditHint")}</span> : foreign ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("currency.account.openingIn", { currency: values.currency })}</span> : null}
         </label>
@@ -304,6 +327,7 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
 
 /** Partner payments on the view engine (new UI); new payments use the classic dialog. */
 export function PaymentsScreen() {
+  const unified = useUiUnified();
   const { t } = useI18n();
   const { can } = useAuth();
   const client = useQueryClient();
@@ -314,6 +338,7 @@ export function PaymentsScreen() {
       <EngineScreen
         definition={PAYMENTS}
         title={t("payments.pageTitle")}
+        figuresKey={unified ? "payments-figures-open" : undefined}
         kpis={(records, f, ctx) => paymentKpis(records, f, ctx.now)}
         actions={
           can("can_manage_finance") ? (
@@ -324,7 +349,7 @@ export function PaymentsScreen() {
           ) : null
         }
         recordTitle={(r) => r.partner_name}
-        renderRecord={(r) => <FormView definition={PAYMENTS} record={r} canWrite={false} fmt={fmt} />}
+        renderRecord={(r) => <UnifiedScope><FormView definition={PAYMENTS} record={r} canWrite={false} fmt={fmt} /></UnifiedScope>}
       />
       <PaymentFormModal open={creating} onClose={() => setCreating(false)} onSaved={() => void invalidateModel(client, PAYMENTS_VIEW_KEY)} />
     </>
