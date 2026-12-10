@@ -11,11 +11,13 @@ import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
 import { LookupScope } from "@/components/lookups";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
 import { Button, Chip, Combobox, DateField, ErrorState, Field, IconButton, LoadingState, MoneyCell, SegmentedControl, Tabs, Toolbar } from "@/design-system/components";
+import { usePartyScreen } from "@/components/partners/PartyScreenFlag";
 import { useI18n } from "@/i18n/I18nProvider";
 import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { stateLabels } from "@/i18n/uiUnifiedLabels";
 import { formatGridDate, formatMoney } from "@/lib/dates/localeDate";
 import { isoDay } from "@/lib/home/dates";
+import { partnerCardHref } from "@/lib/partners/partnerCardHref";
 import { partnerStatementHref } from "@/lib/reports/partnerStatement";
 import {
   DEBTOR_TABS,
@@ -355,12 +357,13 @@ export function TurnoverKpis({ report }: { report: TurnoverReport | undefined })
 
 function RowLinks({ partnerId }: { partnerId: string }) {
   const { t } = useI18n();
+  const partyScreen = usePartyScreen();
   return (
     <span className="flex items-center justify-center gap-1">
       <Link href={partnerStatementHref(partnerId)} className="ds-icon-btn ds-icon-btn-sm" aria-label={t("nav.items.partnerStatement")} title={t("nav.items.partnerStatement")}>
         <FileCheck2 className="h-4 w-4" aria-hidden />
       </Link>
-      <Link href={`/dashboard/partners/${partnerId}`} className="ds-icon-btn ds-icon-btn-sm" aria-label={t("debtorReports.openPartner")} title={t("debtorReports.openPartner")}>
+      <Link href={partnerCardHref(partnerId, partyScreen)} className="ds-icon-btn ds-icon-btn-sm" aria-label={t("debtorReports.openPartner")} title={t("debtorReports.openPartner")}>
         <UserRound className="h-4 w-4" aria-hidden />
       </Link>
     </span>

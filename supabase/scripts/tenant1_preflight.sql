@@ -388,6 +388,10 @@ select 'pending', '20261231140000_party_balances: counterparty balances from the
        case when to_regprocedure('public.party_balances(date)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231150000_party_documents: expenses, imports, production, deals, contracts and consignment documents point at their counterparty (PARTY-9)',
+       case when to_regprocedure('public.party_fill_documents(boolean)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

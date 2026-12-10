@@ -10,6 +10,7 @@ import { DocumentLinesGrid } from "@/components/lists/DocumentLinesGrid";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import EQaimeExportButton from "@/components/tax/EQaimeExportButton";
 import { exportPurchaseEQaime } from "@/lib/tax/eQaimeDocuments";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { useInvoiceExport } from "@/components/invoices/useInvoiceExport";
 import { InvoiceExportButtons } from "@/components/invoices/invoiceExportActions";
 import { DateChangeButton, useDocumentDateChange } from "@/components/documents/DocumentDateChange";
@@ -30,6 +31,7 @@ export default function PurchaseViewModal({ purchase, onClose, onChanged }: Purc
   const branding = useCompanyBranding();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" next to the e-qaimə export.
   const invoiceExport = useInvoiceExport();
+  const fromParty = usePartyDocuments();
   // DOC_DATE_CHANGE (DATE-1): "Tarixi dəyiş" for admins on a posted invoice; the list reloads.
   const dateChange = useDocumentDateChange(() => {
     onChanged?.();
@@ -115,11 +117,11 @@ export default function PurchaseViewModal({ purchase, onClose, onChanged }: Purc
             {invoiceExport.enabled ? (
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <InvoiceExportButtons t={t} onExport={(format) => void invoiceExport.exportPurchase(purchase, format)} />
-                <EQaimeExportButton onExport={(format) => exportPurchaseEQaime(purchase, branding, format)} />
+                <EQaimeExportButton onExport={(format) => exportPurchaseEQaime(purchase, branding, format, fromParty)} />
               </div>
             ) : (
               <EQaimeExportButton
-                onExport={(format) => exportPurchaseEQaime(purchase, branding, format)}
+                onExport={(format) => exportPurchaseEQaime(purchase, branding, format, fromParty)}
               />
             )}
           </div>

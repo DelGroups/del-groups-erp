@@ -6,6 +6,7 @@
  * - link: a customer or supplier without a partner, a partner whose details differ from its customer or
  *   supplier, a consignment shop without a customer.
  */
+import { partnerCardHref } from "./partnerCardHref";
 
 export const PARTY_DUPLICATE_KINDS = ["same_voen", "same_name", "same_phone"] as const;
 export const PARTY_LINK_KINDS = ["customer_no_partner", "supplier_no_partner", "partner_out_of_date", "consignee_unlinked"] as const;
@@ -124,8 +125,8 @@ export function partyDetailFields(details: string | null): PartyField[] {
 }
 
 /** Where the counterparty opens: its partner card, else the customer, supplier or consignment list. */
-export function partyHref(row: Pick<PartyReportRow, "partnerId" | "customerId" | "supplierId" | "consigneeIds">): string {
-  if (row.partnerId) return `/dashboard/partners/${row.partnerId}`;
+export function partyHref(row: Pick<PartyReportRow, "partnerId" | "customerId" | "supplierId" | "consigneeIds">, partyScreen = false): string {
+  if (row.partnerId) return partnerCardHref(row.partnerId, partyScreen);
   if (row.customerId) return "/customers";
   if (row.supplierId) return "/suppliers";
   return "/consignments";

@@ -1435,6 +1435,7 @@ export type Database = {
           items: Json
           notes: string | null
           partner_id: string
+          party_id: string | null
           sales_rep_id: string | null
           sales_rep_name: string | null
           status: string
@@ -1450,6 +1451,7 @@ export type Database = {
           items?: Json
           notes?: string | null
           partner_id: string
+          party_id?: string | null
           sales_rep_id?: string | null
           sales_rep_name?: string | null
           status?: string
@@ -1465,6 +1467,7 @@ export type Database = {
           items?: Json
           notes?: string | null
           partner_id?: string
+          party_id?: string | null
           sales_rep_id?: string | null
           sales_rep_name?: string | null
           status?: string
@@ -1477,6 +1480,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "consignment_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consignment_dispatches_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -1502,6 +1512,7 @@ export type Database = {
           id: string
           last_dispatch_at: string | null
           partner_id: string
+          party_id: string | null
           product_code: string | null
           product_id: string
           product_name: string
@@ -1518,6 +1529,7 @@ export type Database = {
           id?: string
           last_dispatch_at?: string | null
           partner_id: string
+          party_id?: string | null
           product_code?: string | null
           product_id: string
           product_name: string
@@ -1534,6 +1546,7 @@ export type Database = {
           id?: string
           last_dispatch_at?: string | null
           partner_id?: string
+          party_id?: string | null
           product_code?: string | null
           product_id?: string
           product_name?: string
@@ -1550,6 +1563,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "consignment_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consignment_inventory_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -1631,6 +1651,7 @@ export type Database = {
           invoice_id: string | null
           notes: string | null
           partner_id: string
+          party_id: string | null
           report_no: string
           report_period: string
           returned_items: Json
@@ -1646,6 +1667,7 @@ export type Database = {
           invoice_id?: string | null
           notes?: string | null
           partner_id: string
+          party_id?: string | null
           report_no: string
           report_period: string
           returned_items?: Json
@@ -1661,6 +1683,7 @@ export type Database = {
           invoice_id?: string | null
           notes?: string | null
           partner_id?: string
+          party_id?: string | null
           report_no?: string
           report_period?: string
           returned_items?: Json
@@ -1682,6 +1705,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "consignment_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consignment_monthly_reports_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -1785,6 +1815,7 @@ export type Database = {
           items: Json
           notes: string | null
           partner_id: string
+          party_id: string | null
           return_date: string
           return_no: string
           warehouse_id: string | null
@@ -1797,6 +1828,7 @@ export type Database = {
           items?: Json
           notes?: string | null
           partner_id: string
+          party_id?: string | null
           return_date?: string
           return_no: string
           warehouse_id?: string | null
@@ -1809,6 +1841,7 @@ export type Database = {
           items?: Json
           notes?: string | null
           partner_id?: string
+          party_id?: string | null
           return_date?: string
           return_no?: string
           warehouse_id?: string | null
@@ -1820,6 +1853,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "consignment_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consignment_returns_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -1838,6 +1878,7 @@ export type Database = {
           customer_id: string | null
           id: string
           notes: string | null
+          party_id: string | null
           status: string | null
         }
         Insert: {
@@ -1846,6 +1887,7 @@ export type Database = {
           customer_id?: string | null
           id?: string
           notes?: string | null
+          party_id?: string | null
           status?: string | null
         }
         Update: {
@@ -1854,6 +1896,7 @@ export type Database = {
           customer_id?: string | null
           id?: string
           notes?: string | null
+          party_id?: string | null
           status?: string | null
         }
         Relationships: [
@@ -1864,6 +1907,13 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "consignments_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
         ]
       }
       contracts: {
@@ -1872,6 +1922,7 @@ export type Database = {
           attachment_path: string | null
           contract_date: string | null
           contract_number: string
+          counterparty_id: string | null
           created_at: string
           created_by: string | null
           end_date: string | null
@@ -1892,6 +1943,7 @@ export type Database = {
           attachment_path?: string | null
           contract_date?: string | null
           contract_number: string
+          counterparty_id?: string | null
           created_at?: string
           created_by?: string | null
           end_date?: string | null
@@ -1912,6 +1964,7 @@ export type Database = {
           attachment_path?: string | null
           contract_date?: string | null
           contract_number?: string
+          counterparty_id?: string | null
           created_at?: string
           created_by?: string | null
           end_date?: string | null
@@ -1927,7 +1980,15 @@ export type Database = {
           type?: string
           voen?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contracts_counterparty_id_party_fkey"
+            columns: ["counterparty_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       crm_lost_reasons: {
         Row: {
@@ -2192,6 +2253,7 @@ export type Database = {
           lost_reason_id: string | null
           medium: string | null
           notes: string | null
+          party_id: string | null
           phone: string | null
           priority: number
           probability: number | null
@@ -2223,6 +2285,7 @@ export type Database = {
           lost_reason_id?: string | null
           medium?: string | null
           notes?: string | null
+          party_id?: string | null
           phone?: string | null
           priority?: number
           probability?: number | null
@@ -2254,6 +2317,7 @@ export type Database = {
           lost_reason_id?: string | null
           medium?: string | null
           notes?: string | null
+          party_id?: string | null
           phone?: string | null
           priority?: number
           probability?: number | null
@@ -2289,6 +2353,13 @@ export type Database = {
             columns: ["lost_reason_id"]
             isOneToOne: false
             referencedRelation: "crm_lost_reasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -3039,6 +3110,7 @@ export type Database = {
           journal_entry_id: string | null
           net_amount: number | null
           notes: string | null
+          party_id: string | null
           payee: string | null
           payment_mode: string
           posted_at: string | null
@@ -3083,6 +3155,7 @@ export type Database = {
           journal_entry_id?: string | null
           net_amount?: number | null
           notes?: string | null
+          party_id?: string | null
           payee?: string | null
           payment_mode?: string
           posted_at?: string | null
@@ -3127,6 +3200,7 @@ export type Database = {
           journal_entry_id?: string | null
           net_amount?: number | null
           notes?: string | null
+          party_id?: string | null
           payee?: string | null
           payment_mode?: string
           posted_at?: string | null
@@ -3191,6 +3265,13 @@ export type Database = {
             columns: ["journal_entry_id"]
             isOneToOne: false
             referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -3831,6 +3912,7 @@ export type Database = {
           is_estimate: boolean
           paid_now: boolean
           partner_id: string | null
+          party_id: string | null
           position: number
           rate_to_azn: number
           shipment_id: string
@@ -3852,6 +3934,7 @@ export type Database = {
           is_estimate?: boolean
           paid_now?: boolean
           partner_id?: string | null
+          party_id?: string | null
           position?: number
           rate_to_azn?: number
           shipment_id: string
@@ -3873,6 +3956,7 @@ export type Database = {
           is_estimate?: boolean
           paid_now?: boolean
           partner_id?: string | null
+          party_id?: string | null
           position?: number
           rate_to_azn?: number
           shipment_id?: string
@@ -3899,6 +3983,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_cost_lines_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -4028,6 +4119,7 @@ export type Database = {
           paid_azn: number
           paid_fc: number
           partner_id: string
+          party_id: string | null
           shipment_id: string
           source: string
           status: string
@@ -4045,6 +4137,7 @@ export type Database = {
           paid_azn?: number
           paid_fc?: number
           partner_id: string
+          party_id?: string | null
           shipment_id: string
           source: string
           status?: string
@@ -4062,6 +4155,7 @@ export type Database = {
           paid_azn?: number
           paid_fc?: number
           partner_id?: string
+          party_id?: string | null
           shipment_id?: string
           source?: string
           status?: string
@@ -4100,6 +4194,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_payables_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -4256,6 +4357,7 @@ export type Database = {
           journal_entry_id: string | null
           note: string | null
           partner_id: string
+          party_id: string | null
           payable_id: string | null
           payment_date: string
           rate: number
@@ -4273,6 +4375,7 @@ export type Database = {
           journal_entry_id?: string | null
           note?: string | null
           partner_id: string
+          party_id?: string | null
           payable_id?: string | null
           payment_date: string
           rate: number
@@ -4290,6 +4393,7 @@ export type Database = {
           journal_entry_id?: string | null
           note?: string | null
           partner_id?: string
+          party_id?: string | null
           payable_id?: string | null
           payment_date?: string
           rate?: number
@@ -4330,6 +4434,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_prepayments_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -4662,6 +4773,7 @@ export type Database = {
           cancel_reason: string | null
           cancelled_at: string | null
           carrier_id: string | null
+          carrier_party_id: string | null
           cleared_on: string | null
           closed_at: string | null
           confirm_date: string | null
@@ -4685,6 +4797,7 @@ export type Database = {
           invoice_rate: number
           notes: string | null
           number: string
+          party_id: string | null
           status: string
           supplier_id: string | null
           tracking_no: string | null
@@ -4697,6 +4810,7 @@ export type Database = {
           cancel_reason?: string | null
           cancelled_at?: string | null
           carrier_id?: string | null
+          carrier_party_id?: string | null
           cleared_on?: string | null
           closed_at?: string | null
           confirm_date?: string | null
@@ -4720,6 +4834,7 @@ export type Database = {
           invoice_rate?: number
           notes?: string | null
           number?: string
+          party_id?: string | null
           status?: string
           supplier_id?: string | null
           tracking_no?: string | null
@@ -4732,6 +4847,7 @@ export type Database = {
           cancel_reason?: string | null
           cancelled_at?: string | null
           carrier_id?: string | null
+          carrier_party_id?: string | null
           cleared_on?: string | null
           closed_at?: string | null
           confirm_date?: string | null
@@ -4755,6 +4871,7 @@ export type Database = {
           invoice_rate?: number
           notes?: string | null
           number?: string
+          party_id?: string | null
           status?: string
           supplier_id?: string | null
           tracking_no?: string | null
@@ -4771,6 +4888,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "import_shipments_carrier_party_id_party_fkey"
+            columns: ["carrier_party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "import_shipments_currency_code_fkey"
             columns: ["currency_code"]
             isOneToOne: false
@@ -4782,6 +4906,13 @@ export type Database = {
             columns: ["default_warehouse_id"]
             isOneToOne: false
             referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_shipments_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -6802,6 +6933,7 @@ export type Database = {
           id: string
           installation_fee: number | null
           notes: string | null
+          party_id: string | null
           payment_terms: string | null
           production_order_id: string | null
           project_code: string | null
@@ -6833,6 +6965,7 @@ export type Database = {
           id?: string
           installation_fee?: number | null
           notes?: string | null
+          party_id?: string | null
           payment_terms?: string | null
           production_order_id?: string | null
           project_code?: string | null
@@ -6864,6 +6997,7 @@ export type Database = {
           id?: string
           installation_fee?: number | null
           notes?: string | null
+          party_id?: string | null
           payment_terms?: string | null
           production_order_id?: string | null
           project_code?: string | null
@@ -6879,6 +7013,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "production_contracts_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "production_contracts_production_order_id_fkey"
             columns: ["production_order_id"]
@@ -7113,6 +7254,7 @@ export type Database = {
           custom_workflow: string | null
           customer_id: string | null
           customer_name: string | null
+          customer_party_id: string | null
           delivered_at: string | null
           description: string | null
           document_no: string | null
@@ -7157,8 +7299,10 @@ export type Database = {
           subcontractor_fee_amount: number
           subcontractor_fee_percent: number
           subcontractor_id: string | null
+          subcontractor_party_id: string | null
           supplier_id: string | null
           supplier_name: string | null
+          supplier_party_id: string | null
           target_quantity: number | null
           terms: string | null
           terms_and_conditions: string | null
@@ -7196,6 +7340,7 @@ export type Database = {
           custom_workflow?: string | null
           customer_id?: string | null
           customer_name?: string | null
+          customer_party_id?: string | null
           delivered_at?: string | null
           description?: string | null
           document_no?: string | null
@@ -7240,8 +7385,10 @@ export type Database = {
           subcontractor_fee_amount?: number
           subcontractor_fee_percent?: number
           subcontractor_id?: string | null
+          subcontractor_party_id?: string | null
           supplier_id?: string | null
           supplier_name?: string | null
+          supplier_party_id?: string | null
           target_quantity?: number | null
           terms?: string | null
           terms_and_conditions?: string | null
@@ -7279,6 +7426,7 @@ export type Database = {
           custom_workflow?: string | null
           customer_id?: string | null
           customer_name?: string | null
+          customer_party_id?: string | null
           delivered_at?: string | null
           description?: string | null
           document_no?: string | null
@@ -7323,8 +7471,10 @@ export type Database = {
           subcontractor_fee_amount?: number
           subcontractor_fee_percent?: number
           subcontractor_id?: string | null
+          subcontractor_party_id?: string | null
           supplier_id?: string | null
           supplier_name?: string | null
+          supplier_party_id?: string | null
           target_quantity?: number | null
           terms?: string | null
           terms_and_conditions?: string | null
@@ -7373,6 +7523,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_customer_party_id_party_fkey"
+            columns: ["customer_party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -7432,10 +7589,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "production_orders_subcontractor_party_id_party_fkey"
+            columns: ["subcontractor_party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "production_orders_supplier_id_fkey"
             columns: ["supplier_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_orders_supplier_party_id_party_fkey"
+            columns: ["supplier_party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
           {
@@ -7454,6 +7625,7 @@ export type Database = {
           id: string
           material_description: string | null
           notes: string | null
+          party_id: string | null
           price_per_sqm: number | null
           production_order_id: string | null
           sqm_quantity: number | null
@@ -7467,6 +7639,7 @@ export type Database = {
           id?: string
           material_description?: string | null
           notes?: string | null
+          party_id?: string | null
           price_per_sqm?: number | null
           production_order_id?: string | null
           sqm_quantity?: number | null
@@ -7480,6 +7653,7 @@ export type Database = {
           id?: string
           material_description?: string | null
           notes?: string | null
+          party_id?: string | null
           price_per_sqm?: number | null
           production_order_id?: string | null
           sqm_quantity?: number | null
@@ -7488,6 +7662,13 @@ export type Database = {
           total_cost?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "production_outsourcing_party_id_party_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "production_outsourcing_production_order_id_fkey"
             columns: ["production_order_id"]
@@ -10412,6 +10593,7 @@ export type Database = {
           is_estimate: boolean
           paid_now: boolean
           partner_id: string | null
+          party_id: string | null
           position: number
           rate_to_azn: number
           shipment_id: string
@@ -10863,9 +11045,22 @@ export type Database = {
           val: Json
         }[]
       }
+      _party_document_columns: {
+        Args: never
+        Returns: {
+          dst: string
+          role: string
+          src: string
+          tbl: string
+        }[]
+      }
       _party_for_consignee: {
         Args: { p_customer_id: string; p_voen: string }
         Returns: Record<string, unknown>
+      }
+      _party_for_document: {
+        Args: { p_id: string; p_role: string }
+        Returns: string
       }
       _party_move_refs: {
         Args: {
@@ -12663,6 +12858,26 @@ export type Database = {
           payable: number
           receivable: number
           supplier_id: string
+        }[]
+      }
+      party_fill_documents: {
+        Args: { p_apply?: boolean }
+        Returns: {
+          action: string
+          column_name: string
+          detail: string
+          n: number
+          run_id: string
+          table_name: string
+        }[]
+      }
+      party_fill_documents_undo: {
+        Args: { p_apply?: boolean; p_run_id: string }
+        Returns: {
+          action: string
+          column_name: string
+          n: number
+          table_name: string
         }[]
       }
       party_link_roles: {

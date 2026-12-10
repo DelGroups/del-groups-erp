@@ -1,6 +1,8 @@
 "use server";
 import { serverT } from "@/i18n/server";
 
+import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
+import { partyIdsOf, suppliersWithPartyNames } from "@/lib/partners/partyDocuments";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { createSupabaseServerClient, getServerAuthContext } from "@/lib/supabaseServer";
 import { ActionAuthError, mapRpcError, type ActionAuthContext, actionAuthError } from "@/lib/auth/serverActionAuth";
@@ -175,13 +177,16 @@ export async function fetchExpensesAction(
   try {
     const { profile } = await requireAnyExpensePermission("can_view_expenses", "can_manage_expenses");
     const client = await createSupabaseServerClient();
+    // PARTY-9 (PARTY_DOCUMENTS): the supplier name of the counterparty the expense points at.
+    const fromParty = isPartyDocumentsEnabled();
 
     let query = client
       .from("expenses")
       .select(
         "id,code,expense_date,status,category_id,category,account_id,supplier_id,payee,reference_no," +
           "description,notes,department_id,production_order_id,net_amount,vat_rate,vat_amount,amount," +
-          "cancel_reason,created_at,transaction_id,payment_mode,employee_id,rejected_reason,vat_account_id,created_by"
+          "cancel_reason,created_at,transaction_id,payment_mode,employee_id,rejected_reason,vat_account_id,created_by" +
+          (fromParty ? ",party_id" : "")
       )
       .order("expense_date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -218,11 +223,12 @@ export async function fetchExpensesAction(
     const admin = await createSupabaseAdminClient();
     const accountIds = Array.from(new Set([...ids("account_id"), ...ids("vat_account_id")]));
     const supplierIds = ids("supplier_id");
+    const partyIds = fromParty ? partyIdsOf(rows) : [];
     const departmentIds = ids("department_id");
     const employeeIds = ids("employee_id");
     const creatorIds = ids("created_by");
 
-    const [accountsRes, suppliersRes, departmentsRes, employeesRes, creatorsRes] = await Promise.all([
+    const [accountsRes, suppliersRes, departmentsRes, employeesRes, creatorsRes, partiesRes] = await Promise.all([
       accountIds.length
         ? admin.from("accounts").select("id,name").in("id", accountIds)
         : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
@@ -239,6 +245,9 @@ export async function fetchExpensesAction(
       creatorIds.length
         ? admin.from("profiles").select("id,full_name").in("id", creatorIds)
         : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+      partyIds.length
+        ? admin.from("partners").select("id,name,company_name").in("id", partyIds)
+        : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
     ]);
 
     const attachmentCounts = await countExpenseAttachments(
@@ -249,7 +258,15 @@ export async function fetchExpensesAction(
     const nameMap = (list: unknown, label: (row: Record<string, unknown>) => string) =>
       new Map(((list || []) as Array<Record<string, unknown>>).map((row) => [String(row.id), label(row)]));
     const accountNames = nameMap(accountsRes.data, (row) => String(row.name || ""));
-    const supplierNames = nameMap(suppliersRes.data, supplierLabel);
+    const supplierNames = nameMap(
+      suppliersWithPartyNames(
+        (suppliersRes.data || []) as Array<Record<string, unknown>>,
+        rows,
+        (partiesRes.data || []) as Array<Record<string, unknown>>,
+        "supplier_id"
+      ),
+      supplierLabel
+    );
     const departmentNames = nameMap(departmentsRes.data, (row) => String(row.name || ""));
     const employeeNames = nameMap(employeesRes.data, (row) => String(row.full_name || ""));
     const creatorNames = nameMap(creatorsRes.data, (row) => String(row.full_name || "").trim());

@@ -16,6 +16,8 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getRequiredPermission } from "@/lib/auth/routePermissions";
+import { usePartyScreen } from "@/components/partners/PartyScreenFlag";
+import { canSeeParties } from "@/lib/partners/partyScreen";
 import { formatGridDate } from "@/lib/dates/localeDate";
 import type { PaletteAction } from "@/design-system/components";
 import type { PaletteGroup } from "@/design-system/logic";
@@ -63,6 +65,7 @@ export function useGlobalSearch(query: string): { groups: GlobalSearchResultGrou
   const enabled = useContext(GlobalSearchContext);
   const { t } = useI18n();
   const { can, isAdmin } = useAuth();
+  const partyScreen = usePartyScreen();
   const term = enabled ? globalSearchTerm(query) : null;
   const [found, setFound] = useState<{ term: string; hits: GlobalSearchHit[] } | null>(null);
 
@@ -83,8 +86,12 @@ export function useGlobalSearch(query: string): { groups: GlobalSearchResultGrou
 
   const groups = useMemo<GlobalSearchResultGroup[]>(() => {
     if (!term || !found || found.term !== term) return [];
-    const mayOpen = (href: string) => {
+    const mayOpen = (hit: GlobalSearchHit, href: string) => {
       if (isAdmin) return true;
+      // The new card opens with any of three permissions, which the route rules (one permission each) cannot say.
+      if (hit.kind === "partner" && partyScreen) {
+        return canSeeParties({ customers: can("can_view_customers"), suppliers: can("can_view_suppliers"), consignments: can("can_view_consignments") });
+      }
       const permission = getRequiredPermission(href.split("?")[0]);
       return !permission || can(permission);
     };
@@ -95,14 +102,14 @@ export function useGlobalSearch(query: string): { groups: GlobalSearchResultGrou
         items: g.hits
           .map((hit) => ({
             hit,
-            href: globalSearchHref(hit),
+            href: globalSearchHref(hit, partyScreen),
             label: hit.title,
             detail: [hit.subtitle, hit.date ? formatGridDate(hit.date) : null].filter(Boolean).join(" · "),
           }))
-          .filter((item) => mayOpen(item.href)),
+          .filter((item) => mayOpen(item.hit, item.href)),
       }))
       .filter((g) => g.items.length);
-  }, [term, found, t, can, isAdmin]);
+  }, [term, found, t, can, isAdmin, partyScreen]);
 
   return { groups, searching: Boolean(term) && (!found || found.term !== term) };
 }
