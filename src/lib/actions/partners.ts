@@ -6,6 +6,7 @@ import {
   requirePermissionAction,
 } from "@/lib/auth/serverActionAuth";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import { savePartner, type SavePartnerMessages } from "@/lib/partners/savePartner";
 import type { PartnerFormInput } from "@/lib/partners/types";
 
 export type PartnerActionResult<T = void> =
@@ -16,99 +17,12 @@ function trim(value: string | undefined | null): string {
   return (value || "").trim();
 }
 
-function partnerCode(input: PartnerFormInput): string {
-  return trim(input.code) || `PTR-${Date.now().toString(36).slice(-6).toUpperCase()}`;
-}
-
-async function syncCustomerRecord(
-  admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
-  input: PartnerFormInput,
-  existingCustomerId: string | null
-): Promise<string | null> {
-  if (!input.is_customer) return existingCustomerId;
-
-  const payload = {
-    code: partnerCode(input),
-    full_name: trim(input.name),
-    name: trim(input.name),
-    phone: trim(input.phone) || null,
-    company_name: trim(input.name),
-    address: trim(input.address) || null,
-    voen: trim(input.voen) || null,
-    entity_type: trim(input.voen) ? "legal" : "physical",
-  };
-
-  if (existingCustomerId) {
-    const { error } = await admin.from("customers").update(payload).eq("id", existingCustomerId);
-    if (error) throw new Error(error.message);
-    return existingCustomerId;
-  }
-
-  const { data, error } = await admin
-    .from("customers")
-    .insert([{ ...payload, balance: 0 }])
-    .select("id")
-    .single();
-  if (error || !data) throw new Error(error?.message || (await serverT())("customers.quickAdd.createFailed"));
-  return data.id as string;
-}
-
-async function syncSupplierRecord(
-  admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
-  input: PartnerFormInput,
-  existingSupplierId: string | null
-): Promise<string | null> {
-  if (!input.is_supplier) return existingSupplierId;
-
-  const payload = {
-    full_name: trim(input.name),
-    company_name: trim(input.name),
-    phone: trim(input.phone) || null,
-    address: trim(input.address) || null,
-    voen: trim(input.voen) || null,
-    entity_type: trim(input.voen) ? "legal" : "physical",
-    code: partnerCode(input),
-  };
-
-  if (existingSupplierId) {
-    const { error } = await admin.from("suppliers").update(payload).eq("id", existingSupplierId);
-    if (error) throw new Error(error.message);
-    return existingSupplierId;
-  }
-
-  const { data, error } = await admin
-    .from("suppliers")
-    .insert([{ ...payload, balance: 0 }])
-    .select("id")
-    .single();
-  if (error || !data) throw new Error(error?.message || (await serverT())("purchases.quickSupplier.createFailed"));
-  return data.id as string;
-}
-
-function buildPartnerPayload(
-  input: PartnerFormInput,
-  customerId: string | null,
-  supplierId: string | null
-) {
-  const name = trim(input.name);
+async function saveMessages(): Promise<SavePartnerMessages> {
+  const t = await serverT();
   return {
-    name,
-    full_name: name,
-    company_name: name,
-    code: partnerCode(input),
-    phone: trim(input.phone) || null,
-    email: trim(input.email) || null,
-    address: trim(input.address) || null,
-    voen: trim(input.voen) || null,
-    bank_name: trim(input.bank_name) || null,
-    iban: trim(input.iban) || null,
-    credit_limit: Math.max(0, Number(input.credit_limit) || 0),
-    is_customer: input.is_customer,
-    is_supplier: input.is_supplier,
-    customer_id: input.is_customer ? customerId : null,
-    supplier_id: input.is_supplier ? supplierId : null,
-    entity_type: trim(input.voen) ? "legal" : "physical",
-    is_deleted: false,
+    customerFailed: t("customers.quickAdd.createFailed"),
+    supplierFailed: t("purchases.quickSupplier.createFailed"),
+    partnerFailed: t("partners.errors.createFailed"),
   };
 }
 
@@ -123,17 +37,8 @@ export async function createPartnerAction(
     }
 
     const admin = await createSupabaseAdminClient();
-    const customerId = await syncCustomerRecord(admin, input, null);
-    const supplierId = await syncSupplierRecord(admin, input, null);
-
-    const { data, error } = await admin
-      .from("partners")
-      .insert([buildPartnerPayload(input, customerId, supplierId)])
-      .select("id")
-      .single();
-
-    if (error || !data) return { success: false, error: error?.message || (await serverT())("partners.errors.createFailed") };
-    return { success: true, data: { id: data.id as string } };
+    const id = await savePartner(admin, input, null, await saveMessages());
+    return { success: true, data: { id } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return { success: false, error: err instanceof Error ? err.message : (await serverT())("partners.errors.generic") };
@@ -161,23 +66,12 @@ export async function updatePartnerAction(
 
     if (fetchError || !existing) return { success: false, error: (await serverT())("partners.errors.notFound") };
 
-    const customerId = await syncCustomerRecord(
+    await savePartner(
       admin,
       input,
-      (existing.customer_id as string) || null
+      { id: partnerId, customerId: (existing.customer_id as string) || null, supplierId: (existing.supplier_id as string) || null },
+      await saveMessages()
     );
-    const supplierId = await syncSupplierRecord(
-      admin,
-      input,
-      (existing.supplier_id as string) || null
-    );
-
-    const { error } = await admin
-      .from("partners")
-      .update(buildPartnerPayload(input, customerId, supplierId))
-      .eq("id", partnerId);
-
-    if (error) return { success: false, error: error.message };
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
