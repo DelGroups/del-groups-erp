@@ -9,7 +9,9 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
 import type { PermissionKey } from "@/types/database.types";
 import { isBarcodeLike } from "@/components/line-grid/logic";
-import { fetchLookupById, fetchLookupByIds, searchLookup } from "./data";
+import { addPartyRole, fetchLookupById, fetchLookupByIds, searchLookup, searchOtherParties } from "./data";
+import { otherPartyOption, parseOtherPartyValue, partyRoleOf, searchesOtherParties } from "./partyLookup";
+import { usePartyLookupEnabled } from "./PartyLookupProvider";
 import { orderWithRecent, parseRecent, pushRecent, recentStorageKey, restrictToIds } from "./logic";
 import { LookupScope } from "./LookupScope";
 import { QuickCreateDialog, type QuickCreateDefaults } from "./QuickCreateDialog";
@@ -122,6 +124,11 @@ export function EntityLookup({
   // A label known from the last pick or create, until the form passes its own.
   const [pickedLabel, setPickedLabel] = useState<{ id: string; label: string } | null>(null);
   const mayCreate = !disabled && canQuickCreate(entity, { isAdmin, can: (p) => can(p as PermissionKey) }, allowCreate);
+  // PARTY-7 (PARTY_LOOKUP): counterparties without this role are listed too; picking one adds the role.
+  // Only for users who may create the record, and not in filtered fields (official mode, scopes).
+  const partyLookupOn = usePartyLookupEnabled();
+  const partyRole = partyLookupOn && mayCreate && !where && allowedIds == null ? partyRoleOf(entity) : null;
+  const [partyNote, setPartyNote] = useState<{ tone: "status" | "alert"; text: string } | null>(null);
 
   const known = current && pickedLabel?.id === current ? pickedLabel.label : selectedLabel;
   const label = useQuery({
@@ -152,12 +159,39 @@ export function EntityLookup({
       for (const row of [...rows, ...recentRows]) merged.set(row.id, row);
       const ordered = restrictToIds(orderWithRecent([...merged.values()], recent), allowed);
       for (const row of ordered) records.current.set(row.id, row);
-      return ordered.map((row) => ({ value: row.id, label: def.label(row) || "—", hint: def.hint(row) }));
+      const options: ComboOption[] = ordered.map((row) => ({ value: row.id, label: def.label(row) || "—", hint: def.hint(row) }));
+      if (!partyRole || !searchesOtherParties(query)) return options;
+      // "Other counterparties" come after the records that already have the role.
+      const others = await searchOtherParties(partyRole, query, signal).catch(() => []);
+      const labels = {
+        other: t("lookup.party.other"),
+        role: (role: string) => t(`lookup.party.roles.${role}`),
+        addAs: t(`lookup.party.addAs.${partyRole}`),
+      };
+      return [...options, ...others.map((party) => otherPartyOption(party, labels))];
     },
-    [entity, whereKey, allowedKey, def]
+    [entity, whereKey, allowedKey, def, partyRole, t]
   );
 
+  const addRole = (partnerId: string) => {
+    if (!partyRole) return;
+    setPartyNote(null);
+    void addPartyRole(entity, partyRole, partnerId).then((result) => {
+      if (!result.ok) {
+        setPartyNote({ tone: "alert", text: t("lookup.party.failed", { error: result.error }) });
+        return;
+      }
+      setPartyNote({ tone: "status", text: t("lookup.party.added", { name: def.label(result.record) }) });
+      created(result.record);
+    });
+  };
+
   const pick = (nextId: string | null) => {
+    const otherParty = parseOtherPartyValue(nextId);
+    if (otherParty) {
+      addRole(otherParty);
+      return;
+    }
     if (!nextId) {
       setPickedLabel(null);
       onChange(null, null);
@@ -227,6 +261,11 @@ export function EntityLookup({
         aria-label={aria["aria-label"]}
         aria-describedby={aria["aria-describedby"]}
       />
+      {partyNote ? (
+        <p role={partyNote.tone} className="ds-lookup-note text-[length:var(--ds-text-xs)]" data-party-lookup-note="">
+          {partyNote.text}
+        </p>
+      ) : null}
       {mayCreate ? (
         <QuickCreateDialog
           entity={entity}

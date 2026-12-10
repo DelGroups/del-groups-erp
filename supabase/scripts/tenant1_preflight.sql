@@ -380,6 +380,10 @@ select 'pending', '20261231120000_party_merge: merge two counterparties with a p
        case when to_regprocedure('public.merge_parties(uuid,uuid,boolean)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231130000_party_lookup: customer / supplier lookups find other counterparties and add the role (PARTY-7)',
+       case when to_regprocedure('public.party_add_role(uuid,text)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)

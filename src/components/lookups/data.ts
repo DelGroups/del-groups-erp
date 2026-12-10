@@ -15,6 +15,7 @@ import { buildProductInsert } from "@/lib/products/api";
 import { toEmployeeDbRow } from "@/types/database.types";
 import { buildSearchFilter, LOOKUP_LIMIT, partyPayload, type PartyDraft } from "./logic";
 import { lookupDef, type LookupEntity, type LookupRecord, type LookupWhere } from "./registry";
+import { mapOtherParty, type OtherParty, type PartyLookupRole } from "./partyLookup";
 
 // The generated table types do not cover every table the registry reads; the lookups only need
 // the untyped builder (filters by column name, rows as records).
@@ -224,4 +225,21 @@ export async function findProductsByName(name: string): Promise<LookupRecord[]> 
     .ilike("name", trimmed.replace(/[%_\\]/g, (c: string) => `\\${c}`))
     .limit(5);
   return (data ?? []) as LookupRecord[];
+}
+
+/** PARTY-7: counterparties that match the text and lack the role (empty without the right to add it). */
+export async function searchOtherParties(role: PartyLookupRole, query: string, signal?: AbortSignal): Promise<OtherParty[]> {
+  let q = db().rpc("party_lookup_others", { p_role: role, p_query: query.trim(), p_limit: 8 });
+  if (signal) q = q.abortSignal(signal);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Record<string, unknown>[]).map(mapOtherParty).filter((p): p is OtherParty => p !== null);
+}
+
+/** PARTY-7: gives the counterparty the role and returns its new (or existing) customer / supplier record. */
+export async function addPartyRole(entity: LookupEntity, role: PartyLookupRole, partnerId: string): Promise<CreateResult> {
+  const { data, error } = await db().rpc("party_add_role", { p_partner: partnerId, p_role: role });
+  if (error || !data) return { ok: false, error: error?.message ?? "party" };
+  const record = await fetchLookupById(entity, String(data));
+  return record ? { ok: true, record } : { ok: false, error: "party" };
 }
