@@ -53,6 +53,8 @@ export interface SaleRecord {
   grand_total?: number | null;
   /** VAT-U1: why lines carry less VAT than the company rate. */
   vat_override_reason?: string | null;
+  /** VAT-INCL-1: set when the prices were entered with VAT (the lines are net). */
+  vat_inclusive?: unknown;
   additional_expenses?: unknown;
   additional_expenses_total?: number;
   payment_type?: string | null;
@@ -212,6 +214,7 @@ function mapSaleRow(row: SalesListRow): SaleRecord | null {
     vat_amount: row.vat_amount != null ? toAmount(row.vat_amount) : null,
     grand_total: row.grand_total != null ? toAmount(row.grand_total) : null,
     vat_override_reason: typeof row.vat_override_reason === "string" ? row.vat_override_reason : null,
+    vat_inclusive: (row as { vat_inclusive?: unknown }).vat_inclusive ?? null,
     additional_expenses: row.additional_expenses,
     additional_expenses_total: toAmount(row.additional_expenses_total),
     payment_type: typeof row.payment_type === "string" ? row.payment_type : null,

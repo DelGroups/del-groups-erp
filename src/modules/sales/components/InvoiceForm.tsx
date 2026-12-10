@@ -106,10 +106,18 @@ import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
 import {
+  calcVatInclusiveTotals,
   calcVatUnifiedTotals,
   hasReducedVat,
   savedInvoiceVatRate,
+  linesForVatSwitch,
+  linesFromSavedVatInclusive,
+  unsettleVatInLine,
   savedPricesIncludeVat,
+  settleVatInLine,
+  typedNetPricePatch,
+  vatInclusiveForSave,
+  type VatInMark,
   vatUnifiedProblem,
   withInvoiceVatRate,
 } from "@/lib/finance/vatUnified";
@@ -366,6 +374,9 @@ function BottomTabsWrap({
 
 type InvoiceBottomTab = "delivery" | "expenses" | "notes" | "payments";
 
+/** A line with its total redone (VAT-INCL-1). */
+const saleLineWithTotal = (row: SaleItem): SaleItem => applySaleLinePatch(row, {});
+
 export default function UniversalInvoiceForm({
   isOpen,
   onClose,
@@ -476,6 +487,33 @@ export default function UniversalInvoiceForm({
   const [pricesIncludeChoice, setPricesIncludeChoice] = useState<boolean | null>(null);
   const invoiceVatRate = invoiceVatChoice ?? vatUnified.rate;
   const pricesIncludeVat = pricesIncludeChoice ?? vatUnified.priceIncludesVat;
+  // VAT-INCL-1: with "prices include VAT" on the lines hold net prices; off, the entered ones. Adjusted while
+  // rendering (both directions return the same array when there is nothing to do), so every way a price gets
+  // on a line ends up right.
+  /** The same for a discount on the whole invoice in AZN. */
+  const [globalVatIn, setGlobalVatIn] = useState<VatInMark | null>(null);
+  if (unifiedVat) {
+    const nextItems = linesForVatSwitch(items, pricesIncludeVat, invoiceVatRate, saleLineWithTotal);
+    if (nextItems !== items) setItems(nextItems);
+    if (globalDiscountMode === "amount") {
+      const discount = { quantity: 1, unit_price: globalDiscountValue, vat_in: globalVatIn };
+      const next = pricesIncludeVat ? settleVatInLine(discount, invoiceVatRate) : unsettleVatInLine(discount);
+      if (next !== discount) {
+        setGlobalDiscountValue(Number(next.unit_price) || 0);
+        setGlobalVatIn(next.vat_in ?? null);
+      }
+    }
+  }
+  /** A discount typed while the prices include VAT is net, like the prices. */
+  const changeGlobalDiscount = (mode: GlobalDiscountMode, value: number) => {
+    setGlobalDiscountMode(mode);
+    setGlobalDiscountValue(value);
+    setGlobalVatIn(
+      unifiedVat && pricesIncludeVat && mode === "amount"
+        ? { net: value, entered: null, disc: 0, discEntered: null, rate: invoiceVatRate }
+        : null
+    );
+  };
   /** The reason dialog is open; apply runs once a reason is given. */
   const [vatReasonPrompt, setVatReasonPrompt] = useState<{ apply: () => void } | null>(null);
   const canSaveInvoice = can("can_create_invoice");
@@ -641,7 +679,7 @@ export default function UniversalInvoiceForm({
     setDueDate(sale.due_date ? sale.due_date.slice(0, 10) : "");
     setAdditionalExpenses(parseDocumentAdditionalExpenses(sale.additional_expenses));
     if (sale.items.length > 0) {
-      setItems(sale.items);
+      setItems(unifiedVat ? linesFromSavedVatInclusive(sale.items, sale.vat_inclusive, Number(sale.vat_rate) || 0) : sale.items);
       setSelectedRowIds(new Set());
     }
     if (unifiedVat) {
@@ -652,7 +690,7 @@ export default function UniversalInvoiceForm({
       // VAT-U5: one rate per invoice. An invoice saved under VAT_UNIFIED (inclusive / exclusive) keeps its rate
       // (the header, else its highest line) and its price mode; one saved before it gets the company rate and
       // the company default.
-      const unifiedBefore = sale.vat_mode === "inclusive" || sale.vat_mode === "exclusive" || Boolean(sale.vat_override_reason);
+      const unifiedBefore = sale.vat_mode === "inclusive" || sale.vat_mode === "exclusive" || Boolean(sale.vat_override_reason) || Boolean(sale.vat_inclusive);
       setInvoiceVatChoice(
         unifiedBefore
           ? savedInvoiceVatRate({
@@ -662,7 +700,7 @@ export default function UniversalInvoiceForm({
             })
           : null
       );
-      setPricesIncludeChoice(unifiedBefore ? savedPricesIncludeVat(sale.vat_mode) : null);
+      setPricesIncludeChoice(sale.vat_inclusive ? true : unifiedBefore ? savedPricesIncludeVat(sale.vat_mode) : null);
     }
     if (sale.payments.length > 0) {
       setPayments(sale.payments);
@@ -731,6 +769,7 @@ export default function UniversalInvoiceForm({
     setProductSelectorTargetRowId(null);
     setGlobalDiscountMode("percent");
     setGlobalDiscountValue(0);
+    setGlobalVatIn(null);
     setVatMode(defaultVatMode(taxConfig.default_vat_rate));
     setInvoiceVatChoice(null);
     setPricesIncludeChoice(null);
@@ -838,6 +877,12 @@ export default function UniversalInvoiceForm({
       // GRID-2: the same rule for the old table and the LineGrid (saleLineEdits).
       prev.map((row) => (row.id === id ? applySaleLinePatch(row, patch) : row))
     );
+  };
+
+  /** A line edited by hand: a price typed while the prices include VAT is the net price (VAT-INCL-1). */
+  const handleLineEdit = (id: string, patch: Partial<SaleItem>) => {
+    const row = unifiedVat && pricesIncludeVat ? items.find((item) => item.id === id) : undefined;
+    handleItemChange(id, row ? typedNetPricePatch(row, patch, invoiceVatRate) : patch);
   };
 
   // GRID-2: line edits shared by the old table and SalesLinesGrid (rules in saleLineEdits).
@@ -1507,19 +1552,24 @@ export default function UniversalInvoiceForm({
     [itemsNetTotal, isOfficial, vatMode, defaultVatRate, deliveryCost, additionalExpensesTotal]
   );
 
-  // VAT-U1: VAT inside the line prices (company default), on each line's share after discounts.
-  const unifiedTotals = useMemo(
-    () =>
-      calcVatUnifiedTotals(
-        withInvoiceVatRate(items.filter((i) => i.product_id || i.product_name.trim()), invoiceVatRate),
-        {
-          globalDiscount: globalDiscountAmount,
-          extras: deliveryCost + additionalExpensesTotal,
-          inclusive: pricesIncludeVat,
-        }
-      ),
-    [items, invoiceVatRate, globalDiscountAmount, deliveryCost, additionalExpensesTotal, pricesIncludeVat]
-  );
+  // VAT-U1: VAT on top of the line prices, on each line's share after discounts. VAT-INCL-1: with "prices
+  // include VAT" the lines are net already and the total stays what the entered prices come to.
+  const unifiedTotals = useMemo(() => {
+    const lines = withInvoiceVatRate(items.filter((i) => i.product_id || i.product_name.trim()), invoiceVatRate);
+    const extras = deliveryCost + additionalExpensesTotal;
+    if (!pricesIncludeVat) {
+      return calcVatUnifiedTotals(lines, { globalDiscount: globalDiscountAmount, extras, inclusive: false });
+    }
+    const discountWithVat =
+      globalDiscountMode === "percent"
+        ? globalDiscountValue
+        : globalVatIn?.entered ?? globalDiscountValue * (1 + invoiceVatRate / 100);
+    return calcVatInclusiveTotals(lines, {
+      globalDiscount: globalDiscountAmount,
+      globalDiscountWithVat: (sum) => calcGlobalDiscountAmount(sum, globalDiscountMode, discountWithVat),
+      extras,
+    });
+  }, [items, invoiceVatRate, globalDiscountAmount, globalDiscountMode, globalDiscountValue, globalVatIn, deliveryCost, additionalExpensesTotal, pricesIncludeVat]);
   const vatReduced = unifiedVat && hasReducedVat(withInvoiceVatRate(items, invoiceVatRate), vatUnified.rate);
 
   const displayTotals = useMemo(() => {
@@ -1629,7 +1679,7 @@ export default function UniversalInvoiceForm({
         return;
       }
       const row = items[patch.index];
-      if (row) handleItemChange(row.id, formLinePatch(patch) as Partial<SaleItem>);
+      if (row) handleLineEdit(row.id, formLinePatch(patch) as Partial<SaleItem>);
     },
   });
   useSavedDocumentWatch({ entityType: "sale", entityId: justPostedId, docNo, href: justPostedId ? `/sales/${justPostedId}` : "/sales" });
@@ -1811,11 +1861,13 @@ export default function UniversalInvoiceForm({
       created_at: new Date().toISOString(),
       // VAT-U1: the database recomputes the totals from the lines; the reason travels with the header.
       // VAT-U4: the contract travels with the draft; '' / null clears it (the database checks it is this customer's).
-      // VAT-U5: one rate for the invoice and whether the line prices include it; the database applies both.
+      // VAT-U5: one rate for the invoice; the database applies it to every line.
       ...(unifiedVat
         ? {
             vat_rate: invoiceVatRate,
-            prices_include_vat: pricesIncludeVat,
+            // VAT-INCL-1: the lines are net either way; vat_inclusive carries the exact total of the entered prices.
+            prices_include_vat: false,
+            vat_inclusive: pricesIncludeVat ? vatInclusiveForSave(saleItems, unifiedTotals.total) : null,
             vat_override_reason: vatReduced ? vatReason : null,
             contract_id: contractId,
           }
@@ -1910,7 +1962,7 @@ export default function UniversalInvoiceForm({
         status: documentStatus,
         is_official: isOfficial,
         // VAT-U3: the print shows "ƏDV (rate%)" and why VAT is lower.
-        ...(unifiedVat ? { vat_rate: invoiceVatRate, vat_mode: pricesIncludeVat ? "inclusive" : "exclusive", vat_override_reason: vatReduced ? vatReason : null, contract_id: contractId } : {}),
+        ...(unifiedVat ? { vat_rate: invoiceVatRate, vat_mode: "exclusive", vat_override_reason: vatReduced ? vatReason : null, contract_id: contractId } : {}),
         items: saleItems,
         payments,
       }),
@@ -2426,7 +2478,7 @@ export default function UniversalInvoiceForm({
                 unitOptions={gridUnitOptions}
                 canCut={gridCanCut}
                 metricHint={gridMetricHint}
-                onUpdate={handleItemChange}
+                onUpdate={handleLineEdit}
                 onProduct={handleGridProduct}
                 onBarcodeHit={handleGridBarcodeHit}
                 onBarcodeMiss={(barcode) => showToastError(t("invoice.barcodeNotFound", { barcode }))}
@@ -2855,7 +2907,7 @@ export default function UniversalInvoiceForm({
                           step="0.01"
                           value={row.unit_price}
                           onChange={(e) =>
-                            handleItemChange(row.id, { unit_price: Number(e.target.value) || 0 })
+                            handleLineEdit(row.id, { unit_price: Number(e.target.value) || 0 })
                           }
                           className={cn(formTableCompactControlClass, "w-24 min-w-[96px] shrink-0 font-mono")}
                         />
@@ -3045,7 +3097,7 @@ export default function UniversalInvoiceForm({
                         <select
                           value={globalDiscountMode}
                           onChange={(e) =>
-                            setGlobalDiscountMode(e.target.value as GlobalDiscountMode)
+                            changeGlobalDiscount(e.target.value as GlobalDiscountMode, globalDiscountValue)
                           }
                           className="w-1/3 rounded-lg border border-[color:var(--gt-border-color)] bg-[color:var(--gt-panel-bg)] px-2 py-1.5 text-xs text-[color:var(--gt-text-dark)]"
                         >
@@ -3057,7 +3109,7 @@ export default function UniversalInvoiceForm({
                           min="0"
                           step="0.01"
                           value={globalDiscountValue}
-                          onChange={(e) => setGlobalDiscountValue(Number(e.target.value) || 0)}
+                          onChange={(e) => changeGlobalDiscount(globalDiscountMode, Number(e.target.value) || 0)}
                           className="w-2/3 rounded-lg border border-[color:var(--gt-border-color)] bg-[color:var(--gt-panel-bg)] px-2 py-1.5 text-right font-mono text-sm text-[color:var(--gt-text-dark)]"
                         />
                       </div>
@@ -3408,7 +3460,7 @@ export default function UniversalInvoiceForm({
                     <select
                       value={globalDiscountMode}
                       onChange={(e) =>
-                        setGlobalDiscountMode(e.target.value as GlobalDiscountMode)
+                        changeGlobalDiscount(e.target.value as GlobalDiscountMode, globalDiscountValue)
                       }
                       className="w-1/3 rounded-md border border-white/30 bg-white/20 px-2 py-1 text-[11px] text-white focus:bg-white focus:text-slate-900"
                     >
@@ -3424,7 +3476,7 @@ export default function UniversalInvoiceForm({
                       min="0"
                       step="0.01"
                       value={globalDiscountValue}
-                      onChange={(e) => setGlobalDiscountValue(Number(e.target.value) || 0)}
+                      onChange={(e) => changeGlobalDiscount(globalDiscountMode, Number(e.target.value) || 0)}
                       className="w-2/3 rounded-md border border-white/30 bg-white/20 px-2 py-1 text-right font-mono text-white placeholder:text-white/70 focus:bg-white focus:text-slate-900"
                     />
                   </div>

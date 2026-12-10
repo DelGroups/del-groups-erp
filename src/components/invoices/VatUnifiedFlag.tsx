@@ -20,7 +20,7 @@ export interface VatUnifiedState {
   on: boolean;
   /** The company VAT rate the database uses (18, or 0 for a company outside VAT). */
   rate: number;
-  /** Prices are entered with VAT included (company default true). */
+  /** Prices are entered with VAT included (company default; false until the database answers). */
   priceIncludesVat: boolean;
   /** Supplier prices on purchases are entered with VAT included (company default true, VAT-U2). */
   purchasePriceIncludesVat: boolean;
@@ -64,8 +64,8 @@ export function useVatUnified(fallbackRate: number): VatUnifiedState {
   return {
     on,
     rate: settings?.rate ?? fallbackRate,
-    priceIncludesVat: settings?.priceIncludesVat ?? true,
-    purchasePriceIncludesVat: settings?.purchasePriceIncludesVat ?? true,
+    priceIncludesVat: settings?.priceIncludesVat ?? false,
+    purchasePriceIncludesVat: settings?.purchasePriceIncludesVat ?? false,
     canChangeVat: settings?.canChangeVat ?? false,
     loading: on && settings === null,
   };

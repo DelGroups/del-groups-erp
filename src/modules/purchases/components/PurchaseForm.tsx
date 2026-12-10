@@ -99,10 +99,15 @@ import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
 import {
+  calcVatInclusiveTotals,
   calcVatUnifiedTotals,
   hasReducedVat,
   savedInvoiceVatRate,
+  linesForVatSwitch,
+  linesFromSavedVatInclusive,
   savedPricesIncludeVat,
+  typedNetPricePatch,
+  vatInclusiveForSave,
   vatUnifiedProblem,
 } from "@/lib/finance/vatUnified";
 import {
@@ -165,6 +170,16 @@ interface PurchaseFormProps {
   onCancel?: () => void;
   onDraftSaved?: (purchaseId: string) => void;
 }
+
+/** A line with its total redone (VAT-INCL-1). */
+const purchaseLineWithTotal = (row: PurchaseLineItem): PurchaseLineItem => ({
+  ...row,
+  total: calcPurchaseLineTotal(row.quantity, row.unit_price),
+});
+
+/** The lines of a saved purchase, with the entered prices when they included VAT (VAT-INCL-1). */
+const savedPurchaseLines = (purchase: PurchaseRecord): PurchaseLineItem[] =>
+  linesFromSavedVatInclusive(purchase.items, purchase.vat_inclusive, Number(purchase.vat_rate) || 0);
 
 export default function PurchaseForm({
   suppliers: suppliersProp,
@@ -235,7 +250,7 @@ export default function PurchaseForm({
   const [additionalExpenses, setAdditionalExpenses] = useState<DocumentAdditionalExpense[]>([]);
   const [items, setItems] = useState<PurchaseLineItem[]>(
     initialPurchase?.items?.length
-      ? initialPurchase.items
+      ? savedPurchaseLines(initialPurchase)
       : createEmptyPurchaseLineItems(DEFAULT_INVOICE_ROW_COUNT)
   );
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
@@ -249,7 +264,7 @@ export default function PurchaseForm({
   );
   const [contractId, setContractId] = useState<string | null>(initialPurchase?.contract_id || null);
   // VAT-U4: the plain contract field (no official section); header contract_id carries it as before.
-  const handleContractChange = useCallback((id: string | null) => setContractId(id), []);
+  const handleContractChange = useCallback((id: string | null) => setContractId(id), [setContractId]);
   const [voenVerification, setVoenVerification] = useState("");
   const [ratingTarget, setRatingTarget] = useState<{
     purchaseId: string;
@@ -282,7 +297,7 @@ export default function PurchaseForm({
   // company default). A saved invoice keeps its rate (header, else its highest line) and its price mode.
   const savedUnified =
     initialPurchase != null &&
-    (initialPurchase.vat_mode === "inclusive" || initialPurchase.vat_mode === "exclusive" || Boolean(initialPurchase.vat_override_reason));
+    (initialPurchase.vat_mode === "inclusive" || initialPurchase.vat_mode === "exclusive" || Boolean(initialPurchase.vat_override_reason) || Boolean(initialPurchase.vat_inclusive));
   const [invoiceVatChoice, setInvoiceVatChoice] = useState<number | null>(() =>
     savedUnified && initialPurchase
       ? savedInvoiceVatRate({
@@ -293,10 +308,16 @@ export default function PurchaseForm({
       : null
   );
   const [pricesIncludeChoice, setPricesIncludeChoice] = useState<boolean | null>(
-    savedUnified ? savedPricesIncludeVat(initialPurchase?.vat_mode) : null
+    initialPurchase?.vat_inclusive ? true : savedUnified ? savedPricesIncludeVat(initialPurchase?.vat_mode) : null
   );
   const invoiceVatRate = invoiceVatChoice ?? vatUnified.rate;
   const pricesIncludeVat = pricesIncludeChoice ?? vatUnified.purchasePriceIncludesVat;
+  // VAT-INCL-1: with "prices include VAT" on the lines hold net prices; off, the entered ones. Adjusted while
+  // rendering (the same array comes back when there is nothing to do).
+  if (unifiedVat) {
+    const nextItems = linesForVatSwitch(items, pricesIncludeVat, invoiceVatRate, purchaseLineWithTotal);
+    if (nextItems !== items) setItems(nextItems);
+  }
   const {
     containerRef: gridContainerRef,
     tableProps: gridTableProps,
@@ -344,7 +365,7 @@ export default function PurchaseForm({
     setWarehouseId(initialPurchase.warehouse_id || warehouses[0]?.id || "");
     setNotes(initialPurchase.notes || "");
     if (initialPurchase.items?.length) {
-      setItems(initialPurchase.items);
+      setItems(savedPurchaseLines(initialPurchase));
       setSelectedRowIds(new Set());
     }
     const rawExpenses = (initialPurchase as PurchaseRecord & { additional_expenses?: unknown })
@@ -442,16 +463,15 @@ export default function PurchaseForm({
           currency: row.currency,
           exchange_rate: row.exchange_rate,
           vat_rate: invoiceVatRate,
+          vat_in: row.vat_in,
         })),
     [items, invoiceVatRate]
   );
   const unifiedTotals = useMemo(
     () =>
-      calcVatUnifiedTotals(unifiedLines, {
-        extras: additionalExpensesTotal,
-        inclusive: pricesIncludeVat,
-        extrasVat: false,
-      }),
+      pricesIncludeVat
+        ? calcVatInclusiveTotals(unifiedLines, { extras: additionalExpensesTotal, extrasVat: false })
+        : calcVatUnifiedTotals(unifiedLines, { extras: additionalExpensesTotal, inclusive: false, extrasVat: false }),
     [unifiedLines, additionalExpensesTotal, pricesIncludeVat]
   );
   const vatReduced = unifiedVat && hasReducedVat(unifiedLines, vatUnified.rate);
@@ -478,7 +498,7 @@ export default function PurchaseForm({
         return;
       }
       const row = items[patch.index];
-      if (row) updateItem(row.id, formLinePatch(patch) as Partial<PurchaseLineItem>);
+      if (row) handleLineEdit(row.id, formLinePatch(patch) as Partial<PurchaseLineItem>);
     },
   });
   useSavedDocumentWatch({ entityType: "purchase", entityId: justPostedId, docNo: invoiceNumber, href: "/purchases" });
@@ -565,6 +585,12 @@ export default function PurchaseForm({
         return updated;
       })
     );
+  };
+
+  /** A line edited by hand: a price typed while the prices include VAT is the net price (VAT-INCL-1). */
+  const handleLineEdit = (id: string, patch: Partial<PurchaseLineItem>) => {
+    const row = unifiedVat && pricesIncludeVat ? items.find((item) => item.id === id) : undefined;
+    updateItem(id, row ? typedNetPricePatch(row, patch, invoiceVatRate) : patch);
   };
 
   const handleMetricIntakeChange = (
@@ -899,12 +925,14 @@ export default function PurchaseForm({
       // VAT-U2: the server recomputes these (_vat_unified_purchase_apply); sent for the same picture.
       ...(unifiedVat
         ? {
-            vat_mode: unifiedTotals.vat_total > 0 ? (pricesIncludeVat ? "inclusive" : "exclusive") : "none",
+            vat_mode: unifiedTotals.vat_total > 0 ? "exclusive" : "none",
             subtotal_amount: unifiedTotals.net_total - additionalExpensesTotal,
             vat_rate: invoiceVatRate,
             vat_amount: unifiedTotals.vat_total,
             grand_total: unifiedTotals.total,
-            prices_include_vat: pricesIncludeVat,
+            // VAT-INCL-1: the lines are net either way; vat_inclusive carries the exact total of the entered prices.
+            prices_include_vat: false,
+            vat_inclusive: pricesIncludeVat ? vatInclusiveForSave(items, unifiedTotals.total) : null,
             vat_override_reason: vatReduced ? vatReason : null,
           }
         : {}),
@@ -1306,7 +1334,7 @@ export default function PurchaseForm({
                 locked={documentLocked}
                 isOfficial={isOfficial}
                 saving={saving}
-                onUpdate={updateItem}
+                onUpdate={handleLineEdit}
                 onProduct={handleProductRecord}
                 onMetricChange={handleMetricIntakeChange}
                 onAdd={addRow}
@@ -1458,7 +1486,7 @@ export default function PurchaseForm({
                           min="0"
                           value={row.unit_price}
                           onChange={(e) =>
-                            updateItem(row.id, { unit_price: Number(e.target.value) || 0 })
+                            handleLineEdit(row.id, { unit_price: Number(e.target.value) || 0 })
                           }
                           className={cn(formTableCompactControlClass, "w-24 min-w-[96px] shrink-0 font-mono")}
                         />

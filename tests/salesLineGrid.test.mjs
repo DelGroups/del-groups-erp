@@ -153,7 +153,7 @@ test("both editors call the same line-edit handlers; the grid adds no field of i
   assert.match(form, /onBlur=\{\(\) => handleQuantityBlur\(row\)\}/);
   assert.match(form, /onChange=\{\(e\) => handlePriceTierChange\(row, e\.target\.value as PriceTier\)\}/);
   assert.match(form, /onChange=\{\(e\) => handleCurrencyChange\(row, e\.target\.value as InvoiceCurrency\)\}/);
-  for (const prop of ["onQuantity={handleQuantityChange}", "onQuantityCommit={handleQuantityBlur}", "onPriceTier={handlePriceTierChange}", "onCurrency={handleCurrencyChange}", "onUpdate={handleItemChange}", "onWarehouse={handleWarehouseSelect}", "onUnit={handleUnitChange}"]) {
+  for (const prop of ["onQuantity={handleQuantityChange}", "onQuantityCommit={handleQuantityBlur}", "onPriceTier={handlePriceTierChange}", "onCurrency={handleCurrencyChange}", "onUpdate={handleLineEdit}", "onWarehouse={handleWarehouseSelect}", "onUnit={handleUnitChange}"]) {
     assert.ok(form.includes(prop), prop);
   }
   // The payload is still built from the same items state.

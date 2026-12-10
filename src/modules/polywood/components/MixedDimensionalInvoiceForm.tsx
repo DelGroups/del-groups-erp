@@ -57,7 +57,17 @@ import { DEFAULT_INVOICE_ROW_COUNT } from "@/lib/forms/invoiceDefaults";
 import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
-import { calcVatUnifiedTotals, hasReducedVat, vatUnifiedProblem } from "@/lib/finance/vatUnified";
+import {
+  calcVatInclusiveTotals,
+  calcVatUnifiedTotals,
+  hasReducedVat,
+  unsettleVatInLine,
+  settleVatInLine,
+  typedNetPricePatch,
+  vatInclusiveForSave,
+  vatUnifiedProblem,
+  type VatInMark,
+} from "@/lib/finance/vatUnified";
 import ProductCombobox from "@/components/products/ProductCombobox";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { useUiStandard } from "@/design-system/components";
@@ -92,6 +102,8 @@ interface GridRow {
   /** Number of identical cuts requested (meter mode only) */
   pieceCount: number;
   unitPrice: number;
+  /** VAT-INCL-1: the price with VAT while "prices include VAT" is on (unitPrice is then net). */
+  vatIn?: VatInMark | null;
   discountPercent: number;
   vatRate: number;
   /** Free-text service name when no catalog service is selected */
@@ -210,6 +222,24 @@ export default function MixedDimensionalInvoiceForm({
   const [notes, setNotes] = useState("");
 
   const [rows, setRows] = useState<GridRow[]>(() => createInitialRows());
+  // VAT-INCL-1: with "prices include VAT" on the rows hold net prices; off, the entered ones. Adjusted while
+  // rendering (nothing is set when no row changes).
+  if (unifiedVat) {
+    const nextRows = rows.map((row) => {
+      const line = { quantity: 1, unit_price: row.unitPrice, vat_in: row.vatIn };
+      const next = pricesIncludeVat ? settleVatInLine(line, invoiceVatRate) : unsettleVatInLine(line);
+      return next === line ? row : { ...row, unitPrice: next.unit_price, vatIn: next.vat_in };
+    });
+    if (nextRows.some((row, index) => row !== rows[index])) setRows(nextRows);
+  }
+  /** A price typed while the prices include VAT is the net price. */
+  const handlePriceTyped = (row: GridRow, unitPrice: number) => {
+    const typed =
+      unifiedVat && pricesIncludeVat
+        ? typedNetPricePatch({ quantity: 1, unit_price: row.unitPrice, vat_in: row.vatIn }, { unit_price: unitPrice }, invoiceVatRate)
+        : null;
+    updateRow(row.id, typed?.vat_in ? { unitPrice, vatIn: typed.vat_in } : { unitPrice });
+  };
   const [additionalExpenses, setAdditionalExpenses] = useState<DocumentAdditionalExpense[]>([]);
   const [payments, setPayments] = useState<SalePayment[]>([]);
   const [isOfficialChoice, setIsOfficial] = useState(false);
@@ -402,6 +432,7 @@ export default function MixedDimensionalInvoiceForm({
                   ? product?.unit || t("polywood.unit.service")
                   : product?.unit || t("polywood.unit.qty"),
             unit_price: row.unitPrice,
+            vat_in: row.vatIn,
             discount_percent: row.discountPercent,
             vat_rate: unifiedVat ? invoiceVatRate : row.vatRate,
             total: rowTotal(row),
@@ -440,9 +471,12 @@ export default function MixedDimensionalInvoiceForm({
     [itemsNetTotal, isOfficial, vatMode, defaultVatRate, additionalExpensesTotal]
   );
 
-  // VAT-U1: net / VAT / total with VAT inside the prices.
+  // VAT-U1: net / VAT / total; VAT-INCL-1: with "prices include VAT" the rows are net already.
   const unifiedTotals = useMemo(
-    () => calcVatUnifiedTotals(saleItems, { extras: additionalExpensesTotal, inclusive: pricesIncludeVat }),
+    () =>
+      pricesIncludeVat
+        ? calcVatInclusiveTotals(saleItems, { extras: additionalExpensesTotal })
+        : calcVatUnifiedTotals(saleItems, { extras: additionalExpensesTotal, inclusive: false }),
     [saleItems, additionalExpensesTotal, pricesIncludeVat]
   );
   const vatReduced = unifiedVat && hasReducedVat(saleItems, vatUnified.rate);
@@ -616,10 +650,9 @@ export default function MixedDimensionalInvoiceForm({
       vatRate: defaultVatRate,
       additionalExpensesTotal,
     });
-    const unifiedForSubmit = calcVatUnifiedTotals(itemsToSubmit, {
-      extras: additionalExpensesTotal,
-      inclusive: pricesIncludeVat,
-    });
+    const unifiedForSubmit = pricesIncludeVat
+      ? calcVatInclusiveTotals(itemsToSubmit, { extras: additionalExpensesTotal })
+      : calcVatUnifiedTotals(itemsToSubmit, { extras: additionalExpensesTotal, inclusive: false });
     const finalGrandTotal = unifiedVat
       ? unifiedForSubmit.total
       : isOfficial
@@ -710,7 +743,9 @@ export default function MixedDimensionalInvoiceForm({
       ...(unifiedVat
         ? {
             vat_rate: invoiceVatRate,
-            prices_include_vat: pricesIncludeVat,
+            // VAT-INCL-1: the lines are net either way; vat_inclusive carries the exact total of the entered prices.
+            prices_include_vat: false,
+            vat_inclusive: pricesIncludeVat ? vatInclusiveForSave(itemsToSubmit, unifiedForSubmit.total) : null,
             vat_override_reason: reducedForSubmit ? vatReason : null,
           }
         : {}),
@@ -1035,7 +1070,7 @@ export default function MixedDimensionalInvoiceForm({
                           step="0.01"
                           min="0"
                           value={row.unitPrice || ""}
-                          onChange={(e) => updateRow(row.id, { unitPrice: Number(e.target.value) || 0 })}
+                          onChange={(e) => handlePriceTyped(row, Number(e.target.value) || 0)}
                           className="app-table-input min-w-[6rem] text-right font-mono"
                         />
                       </td>
