@@ -154,6 +154,10 @@ export interface AccountRecord extends ViewRecord {
   mismatch: boolean;
   income_total: number;
   expense_total: number;
+  /** CUR-1: AZN unless MULTI_CURRENCY is on; balance_azn is null when the currency has no rate. */
+  currency: string;
+  balance_azn: number | null;
+  has_movements: boolean;
 }
 
 export function accountToRecord(row: Record<string, unknown>): AccountRecord {
@@ -169,6 +173,9 @@ export function accountToRecord(row: Record<string, unknown>): AccountRecord {
     mismatch: Math.abs(ledger - stored) > 0.004,
     income_total: num(row.income_total),
     expense_total: num(row.expense_total),
+    currency: str(row.currency) ?? "AZN",
+    balance_azn: row.balance_azn === undefined ? ledger : row.balance_azn === null ? null : num(row.balance_azn),
+    has_movements: row.has_movements !== false,
   };
 }
 
@@ -176,7 +183,10 @@ export function accountToRecord(row: Record<string, unknown>): AccountRecord {
 export const isCashAccount = (r: Pick<AccountRecord, "type">) => r.type === "Kassa";
 export const isBankAccount = (r: Pick<AccountRecord, "type">) => r.type === "Bank";
 
-export function accountsDefinition(fetchers: Fetchers): ViewDefinition<AccountRecord> {
+/** `multiCurrency` (CUR-1): amounts in the account's currency, its value in AZN next to it, and sums in AZN only. */
+export function accountsDefinition(fetchers: Fetchers, multiCurrency = false): ViewDefinition<AccountRecord> {
+  const currencyField = multiCurrency ? "currency" : undefined;
+  const total = multiCurrency ? "balance_azn" : "balance";
   return {
     model: { key: ACCOUNTS_VIEW_KEY, table: "accounts", module: "accounting", readPermission: "can_view_finance", writePermission: "can_manage_finance", select: "*", order: { field: "name", dir: "asc" }, toRecord: accountToRecord, ...fetchers },
     titleKey: "cashBank.pageTitle",
@@ -194,10 +204,16 @@ export function accountsDefinition(fetchers: Fetchers): ViewDefinition<AccountRe
           { value: "Bank", labelKey: "cashBank.typeBank", color: "#0ea5e9" },
         ],
       },
-      { name: "balance", labelKey: "cashBank.currentBalance", type: "monetary", readonly: true },
-      { name: "income_total", labelKey: "cashBank.ledgerIncome", type: "monetary", readonly: true },
-      { name: "expense_total", labelKey: "cashBank.ledgerExpense", type: "monetary", readonly: true },
-      { name: "stored_balance", labelKey: "accounting.engine.storedBalance", type: "monetary", readonly: true },
+      { name: "balance", labelKey: "cashBank.currentBalance", type: "monetary", readonly: true, currencyField },
+      ...(multiCurrency
+        ? ([
+            { name: "currency", labelKey: "currency.account.label", type: "char", groupable: true, searchable: true, readonly: true },
+            { name: "balance_azn", labelKey: "currency.account.azn", type: "monetary", readonly: true },
+          ] as const)
+        : []),
+      { name: "income_total", labelKey: "cashBank.ledgerIncome", type: "monetary", readonly: true, currencyField },
+      { name: "expense_total", labelKey: "cashBank.ledgerExpense", type: "monetary", readonly: true, currencyField },
+      { name: "stored_balance", labelKey: "accounting.engine.storedBalance", type: "monetary", readonly: true, currencyField },
       { name: "mismatch", labelKey: "accounting.engine.mismatch", type: "boolean", groupable: true, readonly: true },
     ],
     filters: [
@@ -205,25 +221,31 @@ export function accountsDefinition(fetchers: Fetchers): ViewDefinition<AccountRe
       { key: "bank", labelKey: "cashBank.typeBank", group: "type", conditions: () => [{ field: "type", op: "eq", value: "Bank" }] },
       { key: "negative", labelKey: "accounting.engine.negative", group: "balance", conditions: () => [{ field: "balance", op: "lt", value: 0 }] },
     ],
-    groupBys: ["type", "mismatch"],
+    groupBys: multiCurrency ? ["type", "currency", "mismatch"] : ["type", "mismatch"],
     views: ["list", "kanban", "graph"],
-    list: { columns: ["code", "name", "type", "income_total", "expense_total", "balance"], sums: ["income_total", "expense_total", "balance"] },
+    list: multiCurrency
+      ? { columns: ["code", "name", "type", "balance", "balance_azn", "income_total", "expense_total"], sums: ["balance_azn"] }
+      : { columns: ["code", "name", "type", "income_total", "expense_total", "balance"], sums: ["income_total", "expense_total", "balance"] },
     kanban: { groupBy: "type", title: "name", subtitle: "code", amount: "balance" },
-    form: { title: "name", fields: ["code", "type", "balance", "income_total", "expense_total", "stored_balance"] },
-    graph: { groupBy: "type", measure: "balance", type: "pie" },
+    form: { title: "name", fields: ["code", "type", ...(multiCurrency ? ["currency"] : []), "balance", ...(multiCurrency ? ["balance_azn"] : []), "income_total", "expense_total", "stored_balance"] },
+    graph: { groupBy: "type", measure: total, type: "pie" },
   };
 }
 
 /** The classic totals: cash, bank, all money; plus accounts below zero. */
 export function accountKpis(records: readonly AccountRecord[], fmt: Formatter): Kpi[] {
-  const cash = sumIf(records, (r) => r.balance, isCashAccount);
-  const bank = sumIf(records, (r) => r.balance, isBankAccount);
+  // In AZN (CUR-1); an account whose currency has no rate is counted below instead.
+  const azn = (r: AccountRecord) => (r.balance_azn === undefined ? r.balance : (r.balance_azn ?? 0));
+  const cash = sumIf(records, azn, isCashAccount);
+  const bank = sumIf(records, azn, isBankAccount);
+  const withoutRate = countIf(records, (r) => r.balance_azn === null);
   const negative = countIf(records, (r) => r.balance < 0);
   return [
     { key: "cash", label: fmt.t("cashBank.totalCash"), value: money(cash, fmt, 2), filters: ["cash"], filterLabel: fmt.t("accounting.engine.showCash") },
     { key: "bank", label: fmt.t("cashBank.totalBank"), value: money(bank, fmt, 2), filters: ["bank"], filterLabel: fmt.t("accounting.engine.showBank") },
     { key: "total", label: fmt.t("cashBank.totalFinance"), value: money(Math.round((cash + bank) * 100) / 100, fmt, 2), tone: "good" },
     { key: "negative", label: fmt.t("accounting.engine.negative"), value: figure(negative, fmt), filters: ["negative"], filterLabel: fmt.t("accounting.engine.showNegative"), tone: negative ? "attention" : undefined },
+    ...(withoutRate ? [{ key: "withoutRate", label: fmt.t("currency.account.withoutRate"), value: figure(withoutRate, fmt), tone: "attention" as const }] : []),
   ];
 }
 

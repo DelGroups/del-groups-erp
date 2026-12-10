@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { payableAccounts } from "@/lib/currency/rates";
 import type { Employee, EmployeeInsert } from "@/types/database.types";
 import type { TablesUpdate } from "@/types/supabase.generated";
 import { toJson } from "@/lib/supabase/json";
@@ -76,9 +77,9 @@ export async function deleteEmployee(id: string): Promise<{ ok: boolean; error?:
 }
 
 export async function fetchAccounts(): Promise<{ id: string; name: string; balance: number }[]> {
-  const { data, error } = await supabase.from("accounts").select("id, name, balance").order("name");
+  const { data, error } = await supabase.from("accounts").select("*").order("name");
   if (error) return [];
-  return (data || []).map((a) => ({
+  return payableAccounts(data).map((a) => ({
     id: a.id as string,
     name: a.name as string,
     balance: Number(a.balance) || 0,

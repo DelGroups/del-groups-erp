@@ -48,6 +48,7 @@ export type Database = {
           coa_id: string | null
           code: string
           created_at: string | null
+          currency_code: string
           id: string
           is_vat_account: boolean
           name: string
@@ -58,6 +59,7 @@ export type Database = {
           coa_id?: string | null
           code: string
           created_at?: string | null
+          currency_code?: string
           id?: string
           is_vat_account?: boolean
           name: string
@@ -68,6 +70,7 @@ export type Database = {
           coa_id?: string | null
           code?: string
           created_at?: string | null
+          currency_code?: string
           id?: string
           is_vat_account?: boolean
           name?: string
@@ -87,6 +90,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "gl_accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accounts_currency_code_fkey"
+            columns: ["currency_code"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -11626,6 +11636,15 @@ export type Database = {
           p_code: string
           p_name: string
           p_opening_balance?: number
+          p_type: string
+        }
+        Returns: string
+      }
+      create_account_currency: {
+        Args: {
+          p_code: string
+          p_currency: string
+          p_name: string
           p_type: string
         }
         Returns: string

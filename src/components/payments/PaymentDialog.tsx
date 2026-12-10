@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { payableAccounts } from "@/lib/currency/rates";
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { RefreshCw, X } from "lucide-react";
@@ -201,9 +202,9 @@ function PaymentDialogInner({
     if (givenAccounts) return;
     let alive = true;
     void (async () => {
-      const { data } = await getSupabaseClient().from("accounts").select("id, name, type, balance, is_vat_account").order("name");
+      const { data } = await getSupabaseClient().from("accounts").select("*").order("name");
       if (!alive) return;
-      const rows = ((data ?? []) as unknown as { id: string; name: string; type: string | null; balance: number | null; is_vat_account: boolean | null }[]).map((a) => ({
+      const rows = (payableAccounts(data) as unknown as { id: string; name: string; type: string | null; balance: number | null; is_vat_account: boolean | null }[]).map((a) => ({
         id: String(a.id),
         name: String(a.name ?? ""),
         type: a.type,

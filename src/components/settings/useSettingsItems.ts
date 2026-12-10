@@ -3,6 +3,7 @@
 import { useDocDateChangeFlag } from "@/components/documents/DocDateChangeFlag";
 import { useLotTracking } from "@/modules/inventory";
 import { useCoaSettingsFlag } from "@/modules/accounting";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useMemo } from "react";
 import {
   Barcode,
@@ -12,6 +13,7 @@ import {
   Building2,
   CalendarClock,
   ClipboardCheck,
+  Coins,
   CreditCard,
   Database,
   KanbanSquare,
@@ -48,6 +50,7 @@ const ICONS: Record<string, LucideIcon> = {
   Building2,
   CalendarClock,
   ClipboardCheck,
+  Coins,
   CreditCard,
   Database,
   KanbanSquare,
@@ -91,6 +94,7 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
   const lotTracking = useLotTracking();
   const assistantV2 = useAssistantUi().active;
   const coaSettings = useCoaSettingsFlag();
+  const multiCurrency = useMultiCurrency();
   const { t } = useI18n();
   const v2 = newUi && settingsV2;
 
@@ -101,7 +105,7 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
       isAdmin,
       isEnabled: (m) => isEnabled(m as ModuleId | undefined),
       newUi,
-      flags: { barcode: isBarcodeModuleEnabled(), billing: BILLING_PAGE, newImports, docDateChange, lotTracking, assistantV2, coaSettings },
+      flags: { barcode: isBarcodeModuleEnabled(), billing: BILLING_PAGE, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency },
       v2,
     }).map((item) => ({
       ...item,
@@ -110,7 +114,7 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
       groupTitle: groupTitle.get(item.group) ?? "",
       Icon: settingsIcon(item.icon),
     }));
-  }, [can, isAdmin, isEnabled, newUi, newImports, docDateChange, lotTracking, assistantV2, coaSettings, v2, t]);
+  }, [can, isAdmin, isEnabled, newUi, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency, v2, t]);
 
   return { items, v2 };
 }

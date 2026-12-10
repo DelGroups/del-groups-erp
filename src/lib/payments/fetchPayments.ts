@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { payableAccounts } from "@/lib/currency/rates";
 import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 import { partnerDisplayName } from "@/lib/partners/fetchPartners";
 import type { PartnerRecord } from "@/lib/partners/types";
@@ -55,7 +56,7 @@ export async function fetchPartnerPayments(): Promise<PartnerPaymentRecord[]> {
 export async function fetchCashAccountOptions(): Promise<CashAccountOption[]> {
   const { data, error } = await supabase
     .from("accounts")
-    .select("id, code, name, type")
+    .select("*")
     .order("name", { ascending: true });
 
   if (error) {
@@ -63,7 +64,7 @@ export async function fetchCashAccountOptions(): Promise<CashAccountOption[]> {
     return [];
   }
 
-  return (data || []).map((row) => ({
+  return payableAccounts(data).map((row) => ({
     id: String(row.id),
     code: String(row.code || ""),
     name: String(row.name || ""),

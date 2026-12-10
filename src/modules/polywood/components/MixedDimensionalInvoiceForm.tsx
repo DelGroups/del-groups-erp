@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { payableAccounts } from "@/lib/currency/rates";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -291,7 +292,7 @@ export default function MixedDimensionalInvoiceForm({
       setEmployees((emp as Employee[]) || []);
       setIssuerProfiles(prof || []);
       setWarehouses((wh as Warehouse[]) || []);
-      setAccounts(acc ?? []);
+      setAccounts(payableAccounts(acc));
       setProducts(productList);
       setCategories((cats as Category[]) || []);
 

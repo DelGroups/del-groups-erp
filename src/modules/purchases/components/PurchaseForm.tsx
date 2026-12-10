@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { payableAccounts } from "@/lib/currency/rates";
 import { CheckCircle2, CreditCard, FileText, Plus, Trash2, User, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { supabase } from "@/lib/supabase";
@@ -390,10 +391,10 @@ export default function PurchaseForm({
   useEffect(() => {
     void supabase
       .from("accounts")
-      .select("id, name, type, is_vat_account")
+      .select("*")
       .order("name")
       .then(({ data }) => {
-        const rows = (data as Account[]) || [];
+        const rows = payableAccounts(data) as unknown as Account[];
         setAccounts(rows);
         if (rows[0]) {
           setPayments((prev) =>

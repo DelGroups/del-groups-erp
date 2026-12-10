@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { payableAccounts } from "@/lib/currency/rates";
 import { CreditCard, Save, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -107,9 +108,9 @@ export default function DocumentPaymentModal({
     void (async () => {
       const { data } = await supabase
         .from("accounts")
-        .select("id, name, type, is_vat_account")
+        .select("*")
         .order("name");
-      const rows = (data as Account[]) || [];
+      const rows = payableAccounts(data) as unknown as Account[];
       setAccounts(rows);
       const mainAccount = rows.find((a) => !a.is_vat_account) ?? rows[0];
       const vatAccount = rows.find((a) => a.is_vat_account);

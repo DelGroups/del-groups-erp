@@ -355,6 +355,10 @@
       "permission": "can_manage_finance"
     },
     {
+      "prefix": "/settings/exchange-rates",
+      "permission": "can_manage_finance"
+    },
+    {
       "prefix": "/settings/date-changes",
       "permission": "can_manage_settings"
     },

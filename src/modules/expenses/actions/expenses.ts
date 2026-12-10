@@ -1,5 +1,6 @@
 "use server";
 import { serverT } from "@/i18n/server";
+import { payableAccounts } from "@/lib/currency/rates";
 
 import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
 import { partyIdsOf, suppliersWithPartyNames } from "@/lib/partners/partyDocuments";
@@ -118,7 +119,7 @@ export async function fetchExpenseFormOptionsAction(): Promise<ActionResult<Expe
     const admin = await createSupabaseAdminClient();
 
     const [accountsRes, categoriesRes, suppliersRes, departmentsRes, employeesRes] = await Promise.all([
-      admin.from("accounts").select("id,name,balance,is_vat_account").order("name"),
+      admin.from("accounts").select("*").order("name"),
       fetchFinancialCategoryRows(admin, { includeInactive: false }),
       admin.from("suppliers").select("id,code,full_name,company_name").order("full_name").limit(1000),
       admin
@@ -133,7 +134,7 @@ export async function fetchExpenseFormOptionsAction(): Promise<ActionResult<Expe
 
     const access = resolveEffectiveAccess(profile);
     const accounts = filterAccountsByScope(
-      ((accountsRes.data || []) as unknown as Array<Record<string, unknown>>).map((row) => ({
+      (payableAccounts(accountsRes.data) as unknown as Array<Record<string, unknown>>).map((row) => ({
         id: String(row.id),
         name: String(row.name || ""),
         balance: toNumber(row.balance),

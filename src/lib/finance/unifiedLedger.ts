@@ -49,6 +49,10 @@ export type AccountLedgerBalance = {
   /** TR-1: money moved in and out by transfers between accounts (part of ledger_balance, not of income / expense). */
   transfer_in_total: number;
   transfer_out_total: number;
+  /** CUR-1 (MULTI_CURRENCY on): the account's currency and its balance in AZN (null: no rate yet). */
+  currency?: string;
+  balance_azn?: number | null;
+  has_movements?: boolean;
 };
 
 function num(value: unknown): number {

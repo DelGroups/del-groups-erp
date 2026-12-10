@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { payableAccounts } from "@/lib/currency/rates";
 import { supabase } from "@/lib/supabase";
 import {
   calcCurrencyBreakdown,
@@ -624,7 +625,7 @@ export default function UniversalInvoiceForm({
     setItems(createEmptySaleItems(5, firstWh?.id || "", firstWh?.name || ""));
     setSelectedRowIds(new Set());
 
-    const accountRows = (acc ?? []) as unknown as Account[];
+    const accountRows = payableAccounts(acc) as unknown as Account[];
     setAccounts(accountRows);
     if (accountRows[0]) {
       setPayments([

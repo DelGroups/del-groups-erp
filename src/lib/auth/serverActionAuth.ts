@@ -66,6 +66,8 @@ export async function requirePermissionAction(
 
 /** RPC error codes and the i18n key of their text; the az texts are the old literals. */
 const RPC_ERROR_KEYS: ReadonlyArray<[codes: string[], key: string]> = [
+  [["foreign_account_blocked"], "rpcErrors.foreignAccountBlocked"],
+  [["account_currency_locked"], "rpcErrors.accountCurrencyLocked"],
   [["forbidden"], "auth.actionErrors.forbidden"],
   [["insufficient_balance"], "rpcErrors.insufficientBalance"],
   [["account_not_found"], "vatSettlement.errors.vat_account_not_found"],

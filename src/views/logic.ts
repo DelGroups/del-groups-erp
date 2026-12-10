@@ -525,7 +525,7 @@ export function displayValue(field: FieldDef, record: ViewRecord, fmt: Formatter
     case "float":
       return typeof v === "number" ? formatNumber(v, 2, fmt.locale) : "";
     case "monetary":
-      return typeof v === "number" ? `${formatNumber(v, 2, fmt.locale)} ${fmt.t("common.currency")}` : "";
+      return typeof v === "number" ? `${formatNumber(v, 2, fmt.locale)} ${(field.currencyField && record[field.currencyField]) || fmt.t("common.currency")}` : "";
     case "date":
     case "datetime": {
       // Grids and cells: numeric dd.mm.yyyy (HH:mm) in every language (docs/ui-standard.md).
