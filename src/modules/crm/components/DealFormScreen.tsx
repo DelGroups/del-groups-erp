@@ -9,6 +9,7 @@ import { StandardGrid } from "@/components/lists/StandardGrid";
 import { formatGridDate } from "@/lib/dates/localeDate";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
@@ -43,6 +44,8 @@ function DealForm({ id }: { id: string }) {
   const { toast } = useToast();
   // UI_STANDARD (UI-6): the quotations on the grid, their buttons in the row menu; old table with the flag off.
   const standard = useUiStandard();
+  // UI_UNIFIED: normal-case labels.
+  const unified = useUiUnified();
   const client = useQueryClient();
   const branding = useCompanyBranding();
   const { config: crmConfig } = useCrmConfig();
@@ -135,7 +138,7 @@ function DealForm({ id }: { id: string }) {
                 ...(canWrite && q.status !== "CONVERTED" ? [{ key: "open", label: t("crm.quote.open"), icon: <FileText className="h-4 w-4" />, onSelect: () => setQuote({ open: true, quotation: q }) }] : []),
                 { key: "print", label: t("common.print"), icon: <Printer className="h-4 w-4" />, onSelect: () => setPrintData({ quotation: q, deal, branding, crmConfig }) },
                 ...(canConvert && WON.includes(q.status) && !q.production_order_id && !quotations.some((x) => x.status === "CONVERTED")
-                  ? [{ key: "convert", label: t("crm.quote.convert"), icon: <Factory className="h-4 w-4" />, disabled: busy, onSelect: () => void convert(q) }]
+                  ? [{ key: "convert", label: t(unified ? "tradeUi.sendToProduction" : "crm.quote.convert"), icon: <Factory className="h-4 w-4" />, disabled: busy, onSelect: () => void convert(q) }]
                   : []),
                 ...(q.production_order_id ? [{ key: "order", label: t("crm.quote.viewOrder"), href: `/production/${q.production_order_id}` }] : []),
               ]}
@@ -174,7 +177,7 @@ function DealForm({ id }: { id: string }) {
                     {canConvert && WON.includes(q.status) && !q.production_order_id && !quotations.some((x) => x.status === "CONVERTED") ? (
                       <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" disabled={busy} onClick={() => void convert(q)}>
                         <Factory className="h-4 w-4" aria-hidden />
-                        {t("crm.quote.convert")}
+                        {t(unified ? "tradeUi.sendToProduction" : "crm.quote.convert")}
                       </button>
                     ) : null}
                     {q.production_order_id ? (
@@ -194,6 +197,7 @@ function DealForm({ id }: { id: string }) {
 
   return (
     <>
+      <div className={unified ? "ds-sentence-case" : undefined}>
       <FormView
         definition={data.definition}
         record={data.record}
@@ -226,6 +230,7 @@ function DealForm({ id }: { id: string }) {
           </section>
         }
       />
+      </div>
       <QuotationBuilderModal
         isOpen={quote.open}
         deal={deal}

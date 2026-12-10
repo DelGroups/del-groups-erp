@@ -9,7 +9,9 @@ import { TypeToConfirmDialog, useToast } from "@/design-system/components";
 import { formatFigure } from "@/design-system/logic";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
+import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
 import { deleteContractAction } from "@/lib/actions/entityDelete";
@@ -33,11 +35,14 @@ export default function ContractsScreen() {
   const { t } = useI18n();
   const { can } = useAuth();
   const multiCurrency = useMultiCurrency();
+  // UI_UNIFIED: the figure cards in a collapsible block.
+  const unified = useUiUnified();
   const canManage = can("can_create_invoice") || can("can_view_purchases");
   return (
     <EngineScreen
       definition={multiCurrency ? DEFINITION_MULTI : DEFINITION}
       title={t("official.contractsPageTitle")}
+      figuresKey={unified ? "contracts-figures-open" : undefined}
       kpis={(records, fmt, ctx) => contractKpis(records, fmt, ctx.now)}
       recordTitle={(r) => `${r.contract_number} · ${r.title}`}
       // UI-5: the row "…" menu, the same actions as the record's form (which runs them, ?do=).
@@ -60,6 +65,7 @@ function ContractRecordView({ record, close }: { record: ContractRecord; close: 
   const { can } = useAuth();
   const multiCurrency = useMultiCurrency();
   const { toast } = useToast();
+  const unified = useUiUnified();
   const branding = useCompanyBranding();
   const { printData, setPrintData } = useDocumentPrint<ContractPrintData>();
   const [confirm, setConfirm] = useState<"status" | "delete" | null>(null);
@@ -151,12 +157,13 @@ function ContractRecordView({ record, close }: { record: ContractRecord; close: 
 
   return (
     <>
+      <div className={unified ? "ds-sentence-case" : undefined}>
       <FormView
         definition={multiCurrency ? DEFINITION_MULTI : DEFINITION}
         record={record}
         canWrite={false}
         fmt={fmt}
-        actions={actions}
+        actions={unified ? arrangeDocumentActions(actions, { last: record.status === "cancelled" ? ["delete"] : ["status", "delete"] }) : actions}
         extraTabs={[
           { key: "linked", label: t("official.linkedInvoices"), content: linkedTab },
           ...(contract && canManage
@@ -177,6 +184,7 @@ function ContractRecordView({ record, close }: { record: ContractRecord; close: 
             : []),
         ]}
       />
+      </div>
       <TypeToConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => !open && setConfirm(null)}
