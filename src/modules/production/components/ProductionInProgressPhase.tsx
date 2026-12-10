@@ -644,7 +644,7 @@ export default function ProductionInProgressPhase({
               <label className="block text-sm">
                 <span className="text-app-muted">{t("production.warehouse")}</span>
                 <select
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={materialWarehouseId}
                   onChange={(e) => {
                     setMaterialWarehouseId(e.target.value);
@@ -660,7 +660,7 @@ export default function ProductionInProgressPhase({
               <label className="block text-sm">
                 <span className="text-app-muted">{t("production.workflow.selectProduct")}</span>
                 <select
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={materialOptionValue}
                   disabled={!materialWarehouseId || loadingWarehouseProducts}
                   onChange={(e) => handleMaterialProductChange(e.target.value)}
@@ -718,7 +718,7 @@ export default function ProductionInProgressPhase({
                   type="number"
                   min={0}
                   step="any"
-                  className={`input-field mt-1 w-full ${stockShortage ? "border-rose-500 ring-1 ring-rose-500/40" : ""}`}
+                  className={`app-input mt-1 w-full ${stockShortage ? "!border-[color:var(--app-error-text)] ring-1 ring-rose-500/40" : ""}`}
                   value={materialQty}
                   onChange={(e) => setMaterialQty(Number(e.target.value))}
                   disabled={!materialSelection?.productId}
@@ -943,7 +943,7 @@ export default function ProductionInProgressPhase({
               <label className="block text-sm md:col-span-2">
                 <span className="text-app-muted">{t("production.workflow.serviceDescription")}</span>
                 <input
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={expenseDescription}
                   onChange={(e) => setExpenseDescription(e.target.value)}
                   placeholder={t("production.expenseDescription")}
@@ -952,7 +952,7 @@ export default function ProductionInProgressPhase({
               <label className="block text-sm">
                 <span className="text-app-muted">{t("production.workflow.category")}</span>
                 <ExpenseCategorySelect
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   categories={expenseCategories}
                   value={expenseCategory}
                   onChange={setExpenseCategory}
@@ -962,7 +962,7 @@ export default function ProductionInProgressPhase({
               <label className="block text-sm">
                 <span className="text-app-muted">{t("production.workflow.contractor")}</span>
                 <select
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={expensePartyId}
                   onChange={(e) => setExpensePartyId(e.target.value)}
                 >
@@ -989,7 +989,7 @@ export default function ProductionInProgressPhase({
                   type="number"
                   min={0}
                   step="0.01"
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={expenseAmount > 0 ? String(expenseAmount) : ""}
                   onChange={(e) => {
                     const trimmed = e.target.value.trim();
@@ -1002,7 +1002,7 @@ export default function ProductionInProgressPhase({
                 <span className="text-app-muted">{t("production.workflow.date")}</span>
                 <input
                   type="date"
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={expenseDate}
                   onChange={(e) => setExpenseDate(e.target.value)}
                 />
@@ -1010,7 +1010,7 @@ export default function ProductionInProgressPhase({
               <label className="block text-sm md:col-span-2">
                 <span className="text-app-muted">{t("production.payFromAccount")}</span>
                 <select
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={expenseAccountId}
                   onChange={(e) => setExpenseAccountId(e.target.value)}
                 >

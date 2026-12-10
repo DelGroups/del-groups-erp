@@ -316,7 +316,7 @@ export default function ExpenseCategoriesManager({
               <label className="block text-sm">
                 <span className="text-app-muted">{t("expenses.categoryName")}</span>
                 <input
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -326,7 +326,7 @@ export default function ExpenseCategoriesManager({
                 <label className="block text-sm">
                   <span className="text-app-muted">{t("expenses.parentCategoryOptional")}</span>
                   <select
-                    className="input-field mt-1 w-full"
+                    className="app-input mt-1 w-full"
                     value={parentId}
                     onChange={(e) => setParentId(e.target.value)}
                   >
