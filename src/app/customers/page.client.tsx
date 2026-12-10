@@ -25,6 +25,7 @@ import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { deleteCustomerAction } from "@/lib/actions/entityDelete";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 import { usePartnerLedgers } from "@/components/reports/PartnerLedgersFlag";
+import { usePartyBalances } from "@/components/partners/PartyBalances";
 import { useRouter } from "next/navigation";
 import { ActionsTd, ActionsTh, Table, TableWrap, THead, Th, Td, Tr } from "@/components/ui/table";
 import CustomFieldsSection, { draftFromValues, type CustomFieldDraft } from "@/components/studio/CustomFieldsSection";
@@ -72,6 +73,8 @@ export default function CustomersPage() {
     default_price_tier: "retail" as PriceTier,
   });
   const [viewBalance, setViewBalance] = useState(0);
+  // PARTY-8 (PARTY_BALANCES): the receivable from the partner ledger; the stored balance while off.
+  const { customerBalance } = usePartyBalances();
 
   const fetchCustomers = async () => {
     setLoading(true);
@@ -232,7 +235,7 @@ export default function CustomersPage() {
   const openEditModal = (customer: Customer) => {
     if (!canManageCustomers) return;
     setEditingCustomerId(customer.id);
-    setViewBalance(customer.balance ?? 0);
+    setViewBalance(customerBalance(customer.id, customer.balance));
     setCustomDraft(draftFromValues(studioFields, customer.custom_fields));
     setFormData({
       code: customer.code || "",
@@ -319,10 +322,10 @@ export default function CustomersPage() {
         defaultVisible: true,
         numeric: true,
         cell: (c) =>
-          (c.balance ?? 0) > 0 ? (
-            <span className="font-semibold text-amber-600" title={t("common.debtor")}>{formatMoney(c.balance ?? 0, locale)}</span>
+          customerBalance(c.id, c.balance) > 0 ? (
+            <span className="font-semibold text-amber-600" title={t("common.debtor")}>{formatMoney(customerBalance(c.id, c.balance), locale)}</span>
           ) : (
-            <span className="font-semibold text-emerald-600">{formatMoney(c.balance ?? 0, locale)}</span>
+            <span className="font-semibold text-emerald-600">{formatMoney(customerBalance(c.id, c.balance), locale)}</span>
           ),
       },
       ...listStudioFields.map(
@@ -335,7 +338,7 @@ export default function CustomersPage() {
         })
       ),
     ],
-    [listStudioFields, t, locale]
+    [listStudioFields, t, locale, customerBalance]
   );
   const gridColumns = useTableColumns("customers", columnDefs);
 
@@ -451,7 +454,8 @@ export default function CustomersPage() {
                   </THead>
                   <tbody>
                     {filteredCustomers.map((c) => {
-                      const isDebtor = (c.balance ?? 0) > 0;
+                      const shown = customerBalance(c.id, c.balance);
+                      const isDebtor = shown > 0;
                       return (
                         <Tr key={c.id}>
                           <Td className="font-mono font-semibold text-app">
@@ -481,9 +485,9 @@ export default function CustomersPage() {
                           </Td>
                           <Td className="font-bold">
                             {isDebtor ? (
-                              <span className="text-amber-600">{(c.balance ?? 0).toFixed(2)} AZN ({t("common.debtor")})</span>
+                              <span className="text-amber-600">{shown.toFixed(2)} AZN ({t("common.debtor")})</span>
                             ) : (
-                              <span className="text-emerald-600">{(c.balance ?? 0).toFixed(2)} AZN</span>
+                              <span className="text-emerald-600">{shown.toFixed(2)} AZN</span>
                             )}
                           </Td>
                           {listStudioFields.map((field) => (
