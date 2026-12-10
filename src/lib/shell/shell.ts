@@ -112,10 +112,12 @@ export const SHELL_EXTRA_ITEMS = [
   { section: "finance", path: "/finance/vat", titleKey: "nav.items.vatSettlement", module: "accounting", icon: "Percent", flag: "vatGl" },
   // Stock transfer list (STK-1): only while STOCK_TRANSFERS_V2 is on; the route needs can_manage_warehouses.
   { section: "inventory", path: "/inventory/transfers", titleKey: "nav.items.stockTransferList", module: "inventory", icon: "ArrowRightLeft", flag: "stockTransfersV2" },
+  // Counterparties (party plan row 9): only while PARTY_SCREEN is on and the user may see one of its roles.
+  { section: "crm", path: "/partners", titleKey: "nav.items.parties", module: "core", icon: "Users", flag: "partyScreen" },
 ] as const;
 
 /** The extra items of the features that are on (items without a flag always). */
-export function extraItemsFor<E extends object>(extras: readonly E[], flags: { newCrm: boolean; newImports?: boolean; partnerLedgers?: boolean; lotTracking?: boolean; accountingGuard?: boolean; cashTransfers?: boolean; ownerFunds?: boolean; stockTransfersV2?: boolean; vatGl?: boolean }): E[] {
+export function extraItemsFor<E extends object>(extras: readonly E[], flags: { newCrm: boolean; newImports?: boolean; partnerLedgers?: boolean; lotTracking?: boolean; accountingGuard?: boolean; cashTransfers?: boolean; ownerFunds?: boolean; stockTransfersV2?: boolean; vatGl?: boolean; partyScreen?: boolean }): E[] {
   return extras.filter((e) => {
     const flag = "flag" in e ? (e as { flag?: string }).flag : undefined;
     return (
@@ -128,7 +130,8 @@ export function extraItemsFor<E extends object>(extras: readonly E[], flags: { n
       (flag === "cashTransfers" && flags.cashTransfers === true) ||
       (flag === "ownerFunds" && flags.ownerFunds === true) ||
       (flag === "stockTransfersV2" && flags.stockTransfersV2 === true) ||
-      (flag === "vatGl" && flags.vatGl === true)
+      (flag === "vatGl" && flags.vatGl === true) ||
+      (flag === "partyScreen" && flags.partyScreen === true)
     );
   });
 }
