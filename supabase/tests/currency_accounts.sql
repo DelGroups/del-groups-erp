@@ -67,10 +67,11 @@ select pg_temp.expect('currency locked', pg_temp.err(format($q$update public.acc
 select pg_temp.expect('moving a row to a foreign account refused', pg_temp.err(format($q$update public.transactions set account_id = %L where account_id = %L$q$, (select usd from ids), (select azn from ids))) like 'foreign_account_blocked%');
 update public.accounts set name = 'Cur1 Kassa 2', currency_code = 'AZN' where id = (select azn from ids);
 
--- Every column that names a cash account is guarded (not ledger lines, since CUR-2, and not revaluations, which are of foreign accounts).
+-- Every column that names a cash account is guarded (not ledger lines, since CUR-2, revaluations, which are of foreign accounts, or the account an expense is paid from, since CUR-6).
 select pg_temp.expect('guards', not exists (
   select 1 from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
    where c.contype = 'f' and c.confrelid = 'public.accounts'::regclass and c.conrelid not in ('public.journal_entry_lines'::regclass, 'public.currency_revaluation_lines'::regclass)
+     and not (c.conrelid = 'public.expenses'::regclass and a.attname = 'account_id')
      and not exists (select 1 from pg_trigger t where t.tgrelid = c.conrelid and t.tgname = 'trg_foreign_account_' || a.attname)));
 
 select pg_temp.expect('anon cannot call', not has_function_privilege('anon', 'public.create_account_currency(text, text, text, text)', 'execute'));

@@ -4,6 +4,7 @@
  * module's fetchExpensesAction; the figures use the module's own summarizeExpenses.
  */
 import { isOwedToEmployee, summarizeExpenses, type ExpenseDocument } from "../lib/expenseDocuments";
+import { documentTotalFc } from "../../../lib/currency/documentCurrency";
 import { money, weeklySeries, type Formatter } from "../../../views/logic";
 import type { Kpi } from "../../../views/components/KpiCards";
 import type { ModelDef, ViewDefinition, ViewRecord } from "../../../views/types";
@@ -29,6 +30,9 @@ export interface ExpenseRecord extends ViewRecord {
   net_amount: number;
   vat_amount: number;
   amount: number;
+  /** CUR-6: the document's currency and, for a foreign one, the total in it. */
+  currency: string;
+  total_fc: number | null;
   attachment_count: number;
   is_production: boolean;
   rejected_reason: string | null;
@@ -59,6 +63,8 @@ export function expenseToRecord(row: Record<string, unknown>): ExpenseRecord {
     net_amount: Number(doc.net_amount) || 0,
     vat_amount: Number(doc.vat_amount) || 0,
     amount: Number(doc.amount) || 0,
+    currency: doc.currency || "AZN",
+    total_fc: documentTotalFc(doc, Number(doc.amount) || 0),
     attachment_count: Number(doc.attachment_count) || 0,
     is_production: doc.is_production === true,
     rejected_reason: doc.rejected_reason,
@@ -70,7 +76,8 @@ export function expenseToRecord(row: Record<string, unknown>): ExpenseRecord {
 
 const monthStart = (d: Date, shift = 0) => new Date(d.getFullYear(), d.getMonth() + shift, 1);
 
-export function expensesDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchOne">): ViewDefinition<ExpenseRecord> {
+/** `multiCurrency` (CUR-6): the currency and the total in it, next to the AZN total. */
+export function expensesDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchOne">, multiCurrency = false): ViewDefinition<ExpenseRecord> {
   return {
     model: { key: EXPENSES_VIEW_KEY, table: "expenses", module: "expenses", readPermission: "can_view_expenses", writePermission: "can_manage_expenses", select: "*", order: { field: "expense_date", dir: "desc" }, toRecord: expenseToRecord, ...fetchers },
     titleKey: "expenses.pageTitle",
@@ -88,6 +95,12 @@ export function expensesDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchO
       { name: "net_amount", labelKey: "expenses.doc.net", type: "monetary", readonly: true },
       { name: "vat_amount", labelKey: "expenses.doc.vat", type: "monetary", readonly: true },
       { name: "amount", labelKey: "expenses.doc.total", type: "monetary", readonly: true },
+      ...(multiCurrency
+        ? ([
+            { name: "currency", labelKey: "currency.currency", type: "char", groupable: true, searchable: true, readonly: true },
+            { name: "total_fc", labelKey: "currency.document.total", type: "monetary", readonly: true, currencyField: "currency" },
+          ] as const)
+        : []),
       { name: "attachment_count", labelKey: "expenses.doc.attachments", type: "integer", readonly: true },
       { name: "rejected_reason", labelKey: "expenses.doc.rejectReason", type: "text", readonly: true },
       { name: "cancel_reason", labelKey: "expenses.doc.cancelReason", type: "text", readonly: true },
@@ -131,21 +144,21 @@ export function expensesDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchO
       { key: "last_month", labelKey: "expenses.doc.rangeLastMonth", group: "date", conditions: (ctx) => [{ field: "expense_date", op: "gte", value: monthStart(ctx.now, -1) }, { field: "expense_date", op: "lt", value: monthStart(ctx.now) }] },
       { key: "this_year", labelKey: "expenses.doc.rangeThisYear", group: "date", conditions: (ctx) => [{ field: "expense_date", op: "gte", value: new Date(ctx.now.getFullYear(), 0, 1) }] },
     ],
-    groupBys: ["stage", "category", "supplier_name", "department_name", "account_name", "payment_mode", "expense_date:month", "expense_date:quarter"],
+    groupBys: ["stage", "category", "supplier_name", "department_name", "account_name", "payment_mode", ...(multiCurrency ? ["currency"] : []), "expense_date:month", "expense_date:quarter"],
     views: ["list", "kanban", "pivot", "graph", "calendar"],
     list: {
-      columns: ["expense_date", "code", "category", "supplier_name", "description", "account_name", "vat_amount", "amount", "stage"],
+      columns: ["expense_date", "code", "category", "supplier_name", "description", "account_name", "vat_amount", "amount", ...(multiCurrency ? ["total_fc"] : []), "stage"],
       sums: ["net_amount", "vat_amount", "amount"],
       // Prompt 24c: expenses have no salesperson.
       standard: ["created_at", "created_by_name"],
-      optional: ["net_amount", "payment_mode", "employee_name", "department_name", "reference_no", "payee", "attachment_count"],
+      optional: [...(multiCurrency ? ["currency"] : []), "net_amount", "payment_mode", "employee_name", "department_name", "reference_no", "payee", "attachment_count"],
       standardLabels: { expense_date: "listColumns.documentDate", created_at: "listColumns.issuedAt", created_by_name: "listColumns.createdBy" },
     },
     kanban: { groupBy: "stage", title: "code", subtitle: "category", amount: "amount", fields: ["supplier_name", "expense_date"], folded: ["cancelled"] },
     form: {
       title: "code",
       statusField: "stage",
-      fields: ["expense_date", "category", "supplier_name", "payee", "payment_mode", "employee_name", "account_name", "department_name", "reference_no", "net_amount", "vat_amount", "amount"],
+      fields: ["expense_date", "category", "supplier_name", "payee", "payment_mode", "employee_name", "account_name", "department_name", "reference_no", "net_amount", "vat_amount", "amount", ...(multiCurrency ? ["currency", "total_fc"] : [])],
       tabs: [{ key: "notes", labelKey: "expenses.doc.description", fields: ["description", "attachment_count", "rejected_reason", "cancel_reason"] }],
     },
     // The classic monthly report (category by month) as a pivot.

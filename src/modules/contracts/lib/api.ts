@@ -1,3 +1,4 @@
+import { savedAmount } from "@/lib/currency/documentCurrency";
 import { supabase } from "@/lib/supabase";
 import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 
@@ -12,7 +13,11 @@ export interface Contract {
   party_name: string | null;
   type: ContractType;
   title: string;
+  /** AZN; CUR-6: at the contract's rate, with total_fc the amount in its currency. */
   total_amount: number | null;
+  currency?: string;
+  exchange_rate?: number;
+  total_fc?: number | null;
   status: ContractStatus;
   voen: string | null;
   advance_percentage: number | null;
@@ -34,6 +39,10 @@ export interface ContractInput {
   type: ContractType;
   title: string;
   total_amount?: number | null;
+  /** CUR-6: sent with MULTI_CURRENCY only. */
+  currency?: string;
+  exchange_rate?: number;
+  total_fc?: number | null;
   status?: ContractStatus;
   voen?: string | null;
   advance_percentage?: number | null;
@@ -62,6 +71,9 @@ function toContract(row: Record<string, unknown>): Contract {
       totalAmount == null || totalAmount === ""
         ? null
         : Number(totalAmount) || 0,
+    currency: row.currency != null ? String(row.currency) : "AZN",
+    exchange_rate: Number(row.exchange_rate) || 1,
+    total_fc: row.total_fc != null ? Number(row.total_fc) : null,
     status:
       row.status === "completed" || row.status === "cancelled"
         ? (row.status as ContractStatus)
@@ -180,6 +192,7 @@ export async function createContract(
       type: input.type,
       title: input.title.trim(),
       total_amount: input.total_amount ?? null,
+      ...(input.currency ? { currency: input.currency, exchange_rate: input.exchange_rate, total_fc: input.total_fc ?? null } : {}),
       status: input.status ?? "active",
       voen: input.voen?.trim() || null,
       advance_percentage: input.advance_percentage ?? null,
@@ -212,6 +225,22 @@ export async function updateContract(
     return { ok: false, error: error.message };
   }
   return { ok: true, contract: toContract(data as Record<string, unknown>) };
+}
+
+/** CUR-6: a contract amount typed in the document currency, as it is saved (MULTI_CURRENCY; nothing more without it). */
+export function contractAmountFields(
+  typed: string,
+  doc: { on: boolean; active: boolean; currency: string; rate: number | null }
+): Pick<ContractInput, "total_amount" | "currency" | "exchange_rate" | "total_fc"> {
+  const amount = typed.trim() ? Number(typed) : null;
+  if (!doc.on) return { total_amount: amount };
+  const saved = savedAmount(amount ?? 0, doc);
+  return {
+    total_amount: amount === null ? null : saved.azn,
+    currency: saved.currency,
+    exchange_rate: saved.exchange_rate,
+    total_fc: amount === null ? null : saved.total_fc,
+  };
 }
 
 export function generateContractNumber(type: ContractType): string {

@@ -25,6 +25,9 @@ import {
   type QuotationItem,
   type QuotationStatus,
 } from "@/types/database.types";
+import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
+import { isSystemCurrency } from "@/lib/currency/rates";
+import { quotationColumns } from "../lib/quotationCurrency";
 import type { TablesUpdate } from "@/types/supabase.generated";
 import { toJson } from "@/lib/supabase/json";
 
@@ -206,6 +209,9 @@ export async function saveQuotationAction(payload: {
   validUntil?: string | null;
   notes?: string;
   status?: QuotationStatus;
+  /** CUR-6: the currency of the lines and the discount, and AZN per unit of it (MULTI_CURRENCY). */
+  currency?: string;
+  exchangeRate?: number;
 }): Promise<ActionResult<{ id: string; quoteNumber: string }>> {
   try {
     const { user } = await requirePermissionAction("can_manage_crm", { module: "crm" });
@@ -220,6 +226,25 @@ export async function saveQuotationAction(payload: {
 
     const config = await loadCrmConfig(client);
 
+    // CUR-6: the lines are in the quotation's currency, the row's amounts in AZN at its rate. With the flag off
+    // nothing is sent about a currency, but a quotation that has one keeps it.
+    let currency = "AZN";
+    let rate = 1;
+    if (isMultiCurrencyEnabled()) {
+      currency = isSystemCurrency(payload.currency) ? payload.currency : "AZN";
+      rate = currency === "AZN" ? 1 : Number(payload.exchangeRate) || 0;
+    } else if (payload.quotationId && isValidUuid(payload.quotationId)) {
+      const { data: row } = await client.from("quotations").select("*").eq("id", payload.quotationId).maybeSingle();
+      if (row && isSystemCurrency(row.currency)) {
+        currency = row.currency;
+        rate = Number(row.exchange_rate) || 0;
+      }
+    }
+    if (!(rate > 0)) return { success: false, error: (await serverT())("currency.document.rateMissing") };
+    const inAzn = quotationColumns(totals, currency, rate);
+    const { total_amount, discount, tax, ...currencyColumns } = inAzn;
+    const amounts = { total_amount, discount, tax, ...(isMultiCurrencyEnabled() || currency !== "AZN" ? currencyColumns : {}) };
+
     if (payload.quotationId) {
       if (!isValidUuid(payload.quotationId)) {
         return { success: false, error: (await serverT())("crm.errors.validQuote") };
@@ -228,9 +253,7 @@ export async function saveQuotationAction(payload: {
         .from("quotations")
         .update({
           items_json: toJson(items),
-          discount: totals.discount,
-          tax: totals.tax,
-          total_amount: totals.total,
+          ...amounts,
           valid_until: payload.validUntil || null,
           notes: clampString(payload.notes || "", 2000) || null,
           status,
@@ -241,7 +264,7 @@ export async function saveQuotationAction(payload: {
         .single();
 
       if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
-      await syncDealFromQuotation(client, payload.dealId, status, totals.total, config);
+      await syncDealFromQuotation(client, payload.dealId, status, total_amount, config);
       return {
         success: true,
         data: { id: data.id as string, quoteNumber: data.quote_number as string },
@@ -261,9 +284,7 @@ export async function saveQuotationAction(payload: {
           deal_id: payload.dealId,
           quote_number: quoteNumber,
           items_json: toJson(items),
-          discount: totals.discount,
-          tax: totals.tax,
-          total_amount: totals.total,
+          ...amounts,
           valid_until: payload.validUntil || null,
           notes: clampString(payload.notes || "", 2000) || null,
           status,
@@ -275,7 +296,7 @@ export async function saveQuotationAction(payload: {
 
     if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
 
-    await syncDealFromQuotation(client, payload.dealId, status, totals.total, config);
+    await syncDealFromQuotation(client, payload.dealId, status, total_amount, config);
 
     return {
       success: true,
@@ -324,7 +345,8 @@ export async function convertQuotationToProductionAction(
       .map((item) => ({
         product_id: item.product_id as string,
         quantity: item.quantity,
-        unit_cost: item.cost_price,
+        // CUR-6: the cost is in the quotation's currency, the stock value in AZN.
+        unit_cost: item.cost_price * (isSystemCurrency(quote.currency) && quote.currency !== "AZN" ? Number(quote.exchange_rate) || 1 : 1),
       }));
 
     const customerName =

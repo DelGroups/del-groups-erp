@@ -3,6 +3,7 @@
  * dashboard cards (the classic stats plus contracts expiring soon). Pure: rows come from the
  * module's own fetchContracts (same data as the classic page).
  */
+import { documentTotalFc } from "../../../lib/currency/documentCurrency";
 import { countIf, figure, money, sumIf, type Formatter } from "../../../views/logic";
 import type { Kpi } from "../../../views/components/KpiCards";
 import type { ModelDef, ViewDefinition, ViewRecord } from "../../../views/types";
@@ -18,6 +19,9 @@ export interface ContractRecord extends ViewRecord {
   type: "sale" | "purchase" | "service";
   status: "active" | "completed" | "cancelled";
   total_amount: number | null;
+  /** CUR-6: the contract's currency and, for a foreign one, the amount in it. */
+  currency: string;
+  total_fc: number | null;
   advance_percentage: number | null;
   advance_amount: number | null;
   payment_stages: number | null;
@@ -46,6 +50,8 @@ export function contractToRecord(row: Record<string, unknown>): ContractRecord {
     type: row.type === "purchase" || row.type === "service" ? row.type : "sale",
     status: row.status === "completed" || row.status === "cancelled" ? row.status : "active",
     total_amount: total,
+    currency: str(row.currency) ?? "AZN",
+    total_fc: total === null ? null : documentTotalFc({ currency: str(row.currency), exchange_rate: num(row.exchange_rate), total_fc: num(row.total_fc) }, total),
     advance_percentage: advance,
     // As the classic "expected advance": amount × advance %.
     advance_amount: total != null && advance != null && advance > 0 ? Math.round(total * advance) / 100 : null,
@@ -63,7 +69,8 @@ export function contractToRecord(row: Record<string, unknown>): ContractRecord {
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-export function contractsDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchOne">): ViewDefinition<ContractRecord> {
+/** `multiCurrency` (CUR-6): the currency and the amount in it, next to the AZN amount. */
+export function contractsDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchOne">, multiCurrency = false): ViewDefinition<ContractRecord> {
   return {
     model: { key: CONTRACTS_VIEW_KEY, table: "contracts", module: "contracts", readPermission: "can_view_sales", select: "*", order: { field: "created_at", dir: "desc" }, toRecord: contractToRecord, ...fetchers },
     titleKey: "official.contractsPageTitle",
@@ -96,6 +103,12 @@ export function contractsDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetch
         ],
       },
       { name: "total_amount", labelKey: "official.contractAmount", type: "monetary", readonly: true },
+      ...(multiCurrency
+        ? ([
+            { name: "currency", labelKey: "currency.currency", type: "char", groupable: true, searchable: true, readonly: true },
+            { name: "total_fc", labelKey: "currency.document.total", type: "monetary", readonly: true, currencyField: "currency" },
+          ] as const)
+        : []),
       { name: "advance_percentage", labelKey: "official.advancePercentage", type: "float", readonly: true },
       { name: "advance_amount", labelKey: "contracts.engine.advanceAmount", type: "monetary", readonly: true },
       { name: "payment_stages", labelKey: "official.paymentStages", type: "integer", readonly: true },
@@ -127,21 +140,21 @@ export function contractsDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetch
       { key: "expired", labelKey: "contracts.engine.expired", group: "expiry", conditions: (ctx) => [{ field: "status", op: "eq", value: "active" }, { field: "expiry_date", op: "lt", value: dayStart(ctx.now) }] },
       { key: "no_attachment", labelKey: "contracts.engine.noAttachment", group: "attachment", conditions: () => [{ field: "has_attachment", op: "eq", value: false }] },
     ],
-    groupBys: ["status", "type", "party_id", "has_attachment", "contract_date:month", "expiry_date:month"],
+    groupBys: ["status", "type", "party_id", ...(multiCurrency ? ["currency"] : []), "has_attachment", "contract_date:month", "expiry_date:month"],
     views: ["list", "kanban", "pivot", "graph", "calendar"],
     list: {
-      columns: ["contract_number", "title", "party_id", "type", "total_amount", "advance_percentage", "contract_date", "expiry_date", "status"],
+      columns: ["contract_number", "title", "party_id", "type", "total_amount", ...(multiCurrency ? ["total_fc"] : []), "advance_percentage", "contract_date", "expiry_date", "status"],
       sums: ["total_amount", "advance_amount"],
       // Prompt 24c: contracts have no salesperson.
       standard: ["created_at", "created_by_name"],
-      optional: ["advance_amount", "payment_stages", "voen", "has_attachment", "payment_terms_notes"],
+      optional: [...(multiCurrency ? ["currency"] : []), "advance_amount", "payment_stages", "voen", "has_attachment", "payment_terms_notes"],
       standardLabels: { contract_date: "listColumns.documentDate", created_at: "listColumns.issuedAt", created_by_name: "listColumns.createdBy" },
     },
     kanban: { groupBy: "status", title: "title", subtitle: "party_id", amount: "total_amount", fields: ["contract_number", "expiry_date"] },
     form: {
       title: "title",
       statusField: "status",
-      fields: ["contract_number", "party_id", "type", "voen", "total_amount", "advance_percentage", "advance_amount", "payment_stages", "contract_date", "expiry_date"],
+      fields: ["contract_number", "party_id", "type", "voen", "total_amount", ...(multiCurrency ? ["currency", "total_fc"] : []), "advance_percentage", "advance_amount", "payment_stages", "contract_date", "expiry_date"],
       tabs: [{ key: "terms", labelKey: "official.paymentTerms", fields: ["payment_terms_notes", "has_attachment"] }],
     },
     pivot: { rows: "party_id", cols: "type", measure: "total_amount" },

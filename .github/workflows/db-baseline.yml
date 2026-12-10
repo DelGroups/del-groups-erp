@@ -587,6 +587,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/currency_partner_ledger.sql | tee "$RUNNER_TEMP/currency_partner_ledger.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/currency_partner_ledger.txt"
 
+      # CUR-6: the currency of expenses, contracts and quotations; expenses paid from a foreign-currency account.
+      - name: Currency of other documents checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/currency_other_documents.sql | tee "$RUNNER_TEMP/currency_other_documents.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/currency_other_documents.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.

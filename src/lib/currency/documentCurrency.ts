@@ -6,6 +6,7 @@
  * stays as it was. Line prices are in the document currency; header totals, payments and balances are AZN.
  */
 import { netOfVat, netPriceOfVat, type VatInMark } from "../finance/vatUnified";
+import { fcToAzn } from "./fx";
 import { BASE_CURRENCY, isSystemCurrency, type SystemCurrency } from "./rates";
 
 export interface CurrencyLine {
@@ -135,4 +136,32 @@ export function documentTotalText(
 ): string | null {
   const total = documentTotalFc(doc, totalAzn);
   return total === null ? null : `${format(total)} ${documentCurrency(doc).currency}`;
+}
+
+/** CUR-6: the currency fields a document's row saves with its AZN total. */
+export interface DocumentAmount {
+  currency: string;
+  exchange_rate: number;
+  total_fc: number | null;
+}
+
+/** An amount typed in the document currency, as it is saved: the AZN total and the currency fields. */
+export function savedAmount(amount: number, doc: { active: boolean; currency: string; rate: number | null }): { azn: number } & DocumentAmount {
+  if (!doc.active || !doc.rate) return { azn: amount, currency: BASE_CURRENCY, exchange_rate: 1, total_fc: null };
+  return { azn: fcToAzn(amount, doc.rate), currency: doc.currency, exchange_rate: doc.rate, total_fc: amount };
+}
+
+/** A quotation line whose catalogue cost was converted: back in AZN it gets exactly the cost it had. */
+export interface CostLine {
+  cost_price: number;
+  azn_cost?: { cost: number; converted: number } | null;
+}
+
+/** CUR-6: a quotation line's cost in a changed document currency; its prices follow from the cost. */
+export function convertLineCost<T extends CostLine>(line: T, factor: number, change: { from: string; to: string }): T {
+  if (change.to === BASE_CURRENCY && line.azn_cost && line.azn_cost.converted === line.cost_price) {
+    return { ...line, cost_price: line.azn_cost.cost, azn_cost: null };
+  }
+  const converted = fromAzn(line.cost_price * factor, 1);
+  return { ...line, cost_price: converted, azn_cost: change.from === BASE_CURRENCY ? { cost: line.cost_price, converted } : null };
 }

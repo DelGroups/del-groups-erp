@@ -7,6 +7,8 @@ import {
   type Contract,
 } from "../lib/api";
 import type { CompanyBranding } from "@/lib/print/types";
+import { documentCurrency, documentTotalFc } from "@/lib/currency/documentCurrency";
+import { quotedRate, quoteUnits } from "@/lib/currency/rates";
 import { useI18n } from "@/i18n/I18nProvider";
 
 export interface ContractPrintData {
@@ -31,9 +33,13 @@ function money(value: number | null | undefined, currency: string) {
 export default function ContractPrintTemplate({ data }: Props) {
   const { t, formatDate } = useI18n();
   const { contract, branding } = data;
+  // CUR-6: a foreign-currency contract prints in its currency, with the AZN amount under it.
+  const doc = documentCurrency(contract);
+  const currency = doc.foreign ? doc.currency : t("common.currency");
+  const total = contract.total_amount != null ? (documentTotalFc(contract, contract.total_amount) ?? contract.total_amount) : null;
   const advanceAmount =
-    contract.total_amount != null && contract.advance_percentage != null
-      ? contract.total_amount * (contract.advance_percentage / 100)
+    total != null && contract.advance_percentage != null
+      ? total * (contract.advance_percentage / 100)
       : null;
 
   return (
@@ -107,9 +113,17 @@ export default function ContractPrintTemplate({ data }: Props) {
             <tr>
               <td className="border p-2">{t("official.contractAmount")}</td>
               <td className="border p-2 text-right font-semibold">
-                {money(contract.total_amount, t("common.currency"))}
+                {money(total, currency)}
               </td>
             </tr>
+            {doc.foreign && contract.total_amount != null ? (
+              <tr>
+                <td className="border p-2">
+                  {t("currency.document.inAzn", { units: `${quoteUnits(doc.currency)} ${doc.currency}`, rate: quotedRate(doc.currency, doc.rate) })}
+                </td>
+                <td className="border p-2 text-right">{money(contract.total_amount, "AZN")}</td>
+              </tr>
+            ) : null}
             <tr>
               <td className="border p-2">{t("official.advancePercentage")}</td>
               <td className="border p-2 text-right">
@@ -121,7 +135,7 @@ export default function ContractPrintTemplate({ data }: Props) {
             <tr>
               <td className="border p-2">{t("official.advanceAmount")}</td>
               <td className="border p-2 text-right font-semibold">
-                {money(advanceAmount, t("common.currency"))}
+                {money(advanceAmount, currency)}
               </td>
             </tr>
             <tr>

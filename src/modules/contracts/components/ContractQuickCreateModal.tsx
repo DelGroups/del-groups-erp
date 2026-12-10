@@ -2,8 +2,12 @@
 
 import React, { useState } from "react";
 import { Save, X } from "lucide-react";
+import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
+import { fcToAzn } from "@/lib/currency/fx";
 import { useI18n } from "@/i18n/I18nProvider";
 import {
+  contractAmountFields,
   contractTypesForTransaction,
   createContract,
   generateContractNumber,
@@ -42,6 +46,9 @@ export default function ContractQuickCreateModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // CUR-6 (MULTI_CURRENCY): as on the contracts page.
+  const doc = useDocumentCurrency(contractDate);
+
   const availableTypes = contractTypesForTransaction(transactionType);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,6 +62,11 @@ export default function ContractQuickCreateModal({
       return;
     }
 
+    if (doc.rateMissing) {
+      setError(t("currency.document.rateMissing"));
+      return;
+    }
+
     setSaving(true);
     setError(null);
     const result = await createContract({
@@ -63,7 +75,7 @@ export default function ContractQuickCreateModal({
       party_name: partyName ?? null,
       type,
       title: title.trim(),
-      total_amount: totalAmount.trim() ? Number(totalAmount) : null,
+      ...contractAmountFields(totalAmount, doc),
       voen: partyVoen.trim(),
       advance_percentage: advancePercentage.trim() ? Number(advancePercentage) : null,
       payment_stages: paymentStages.trim() ? Number(paymentStages) : null,
@@ -164,6 +176,7 @@ export default function ContractQuickCreateModal({
                 className="app-input w-full"
               />
             </label>
+            <DocumentCurrencyFields doc={doc} labelClassName="mb-1 block font-semibold" />
           </div>
 
           <div className="rounded-lg border border-app bg-app-card-hover p-3 space-y-3">
@@ -195,7 +208,7 @@ export default function ContractQuickCreateModal({
             </label>
             <label className="block space-y-1">
               <span className="font-semibold">
-                {t("official.contractAmount")} ({t("official.optional")})
+                {t("official.contractAmount")} ({doc.active ? `${doc.currency}, ` : ""}{t("official.optional")})
               </span>
               <input
                 type="number"
@@ -206,6 +219,7 @@ export default function ContractQuickCreateModal({
                 className="app-input w-full"
               />
             </label>
+            <AznEquivalent doc={doc} azn={fcToAzn(Number(totalAmount), doc.rate)} />
           </div>
 
           <label className="block space-y-1">

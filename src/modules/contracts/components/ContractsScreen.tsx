@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Printer, RotateCcw, Trash2 } from "lucide-react";
 import { TypeToConfirmDialog, useToast } from "@/design-system/components";
 import { formatFigure } from "@/design-system/logic";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
@@ -24,15 +25,18 @@ import ContractPrintTemplate, { type ContractPrintData } from "./ContractPrintTe
 
 const fetchAll = async () => (await fetchContracts()) as unknown as Record<string, unknown>[];
 const DEFINITION = contractsDefinition({ fetchAll });
+/** MULTI_CURRENCY (CUR-6): with the amount in the contract's own currency. */
+const DEFINITION_MULTI = contractsDefinition({ fetchAll }, true);
 
 /** Contracts on the view engine (new UI). Creating and editing contracts stays in the classic page. */
 export default function ContractsScreen() {
   const { t } = useI18n();
   const { can } = useAuth();
+  const multiCurrency = useMultiCurrency();
   const canManage = can("can_create_invoice") || can("can_view_purchases");
   return (
     <EngineScreen
-      definition={DEFINITION}
+      definition={multiCurrency ? DEFINITION_MULTI : DEFINITION}
       title={t("official.contractsPageTitle")}
       kpis={(records, fmt, ctx) => contractKpis(records, fmt, ctx.now)}
       recordTitle={(r) => `${r.contract_number} · ${r.title}`}
@@ -54,6 +58,7 @@ function ContractRecordView({ record, close }: { record: ContractRecord; close: 
   const fmt = useFormatter();
   const client = useQueryClient();
   const { can } = useAuth();
+  const multiCurrency = useMultiCurrency();
   const { toast } = useToast();
   const branding = useCompanyBranding();
   const { printData, setPrintData } = useDocumentPrint<ContractPrintData>();
@@ -147,7 +152,7 @@ function ContractRecordView({ record, close }: { record: ContractRecord; close: 
   return (
     <>
       <FormView
-        definition={DEFINITION}
+        definition={multiCurrency ? DEFINITION_MULTI : DEFINITION}
         record={record}
         canWrite={false}
         fmt={fmt}

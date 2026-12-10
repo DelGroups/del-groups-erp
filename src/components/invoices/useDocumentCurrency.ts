@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { exchangeRateAction } from "@/lib/actions/currencyRate";
 import { fromAzn, linesCurrency, type CurrencyLine } from "@/lib/currency/documentCurrency";
-import { BASE_CURRENCY, type SystemCurrency } from "@/lib/currency/rates";
+import { BASE_CURRENCY, isSystemCurrency, type SystemCurrency } from "@/lib/currency/rates";
 
 interface DocCurrencyState {
   currency: SystemCurrency;
@@ -18,17 +18,29 @@ interface DocCurrencyState {
 
 const AZN: DocCurrencyState = { currency: BASE_CURRENCY, rate: 1, pricedAt: 1, pricedIn: BASE_CURRENCY, mixed: false };
 
+function savedState(saved?: { currency?: string | null; exchange_rate?: number | null } | null): DocCurrencyState {
+  const currency = saved?.currency;
+  if (!isSystemCurrency(currency) || currency === BASE_CURRENCY) return AZN;
+  const rate = Number(saved?.exchange_rate) > 0 ? Number(saved?.exchange_rate) : null;
+  return { currency, rate, pricedAt: rate ?? 1, pricedIn: currency, mixed: false };
+}
+
 /**
  * CUR-4 (MULTI_CURRENCY): the currency and rate of one invoice form. The rate of the document date fills in
  * by itself and can be typed over; another date takes that day's rate. `onReprice` converts the line prices
  * when the currency changes (a new rate alone keeps the prices in the document currency).
  */
-export function useDocumentCurrency(date: string, onReprice: (factor: number, change: { from: string; to: string }) => void) {
+export function useDocumentCurrency(
+  date: string,
+  onReprice?: (factor: number, change: { from: string; to: string }) => void,
+  /** CUR-6: the currency and rate a saved document opens with (else `load`). */
+  initial?: { currency?: string | null; exchange_rate?: number | null } | null
+) {
   const on = useMultiCurrency();
-  const [state, setState] = useState<DocCurrencyState>(AZN);
+  const [state, setState] = useState<DocCurrencyState>(() => savedState(initial));
   const latest = useRef(state);
   /** The currency and date the current rate is for: a loaded invoice keeps its own rate. */
-  const ratedFor = useRef("");
+  const ratedFor = useRef(state.rate && state.currency !== BASE_CURRENCY ? `${state.currency}|${date}` : "");
   const asked = useRef(0);
 
   const put = (next: DocCurrencyState) => {
@@ -42,7 +54,7 @@ export function useDocumentCurrency(date: string, onReprice: (factor: number, ch
       return;
     }
     // Prices already in this currency stay: only the AZN amounts follow a corrected rate.
-    if (prev.pricedIn !== currency) onReprice(prev.pricedAt / rate, { from: prev.pricedIn, to: currency });
+    if (prev.pricedIn !== currency) onReprice?.(prev.pricedAt / rate, { from: prev.pricedIn, to: currency });
     put({ currency, rate, pricedAt: rate, pricedIn: currency, mixed: false });
   };
 
@@ -99,6 +111,13 @@ export function useDocumentCurrency(date: string, onReprice: (factor: number, ch
       }
       ratedFor.current = `${found.currency}|${docDate}`;
       put({ currency: found.currency, rate: found.rate, pricedAt: found.rate, pricedIn: found.currency, mixed: false });
+    },
+    /** CUR-6: a saved document without priced lines (or with its rate on its own row). */
+    loadDocument: (saved: { currency?: string | null; exchange_rate?: number | null }, docDate: string) => {
+      asked.current += 1;
+      const next = savedState(saved);
+      ratedFor.current = next.rate && next.currency !== BASE_CURRENCY ? `${next.currency}|${docDate}` : "";
+      put(next);
     },
     reset: () => {
       asked.current += 1;

@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CalendarClock, Check, CheckCircle2, Paperclip, PencilLine, Plus, Send, Wallet, XCircle } from "lucide-react";
 import { useToast, useUiStandard } from "@/design-system/components";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
+import { documentSettlement } from "@/lib/payments/paymentLines";
 import { PaymentDialog } from "@/components/payments/PaymentDialog";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -36,6 +38,8 @@ const fetchAll = async () => {
   return (res.data?.rows ?? []) as unknown as Record<string, unknown>[];
 };
 const DEFINITION = expensesDefinition({ fetchAll });
+/** MULTI_CURRENCY (CUR-6): with the total in the document's own currency. */
+const DEFINITION_MULTI = expensesDefinition({ fetchAll }, true);
 
 /** Expense documents on the view engine (new UI), with the classic approval flow. */
 export default function ExpensesScreen() {
@@ -51,6 +55,7 @@ function ExpensesScreenBody() {
   const { t } = useI18n();
   const { can } = useAuth();
   const { toast } = useToast();
+  const multiCurrency = useMultiCurrency();
   const client = useQueryClient();
   // DOC_DATE_CHANGE (DATE-2): admins change a booked expense's date in place.
   const dateChangeOn = useDocDateChangeAllowed();
@@ -82,7 +87,7 @@ function ExpensesScreenBody() {
   return (
     <>
       <EngineScreen
-        definition={DEFINITION}
+        definition={multiCurrency ? DEFINITION_MULTI : DEFINITION}
         title={t("expenses.pageTitle")}
         kpis={(records, fmt, ctx) => expenseKpis(records, fmt, ctx.now)}
         actions={
@@ -154,6 +159,7 @@ function ExpenseRecordView({ record, options, onEdit }: { record: ExpenseRecord;
   const client = useQueryClient();
   const { can } = useAuth();
   const { toast } = useToast();
+  const multiCurrency = useMultiCurrency();
   const rows = useQuery({ queryKey: ROWS_KEY, queryFn: fetchAll });
   const doc = (rows.data as unknown as ExpenseDocument[] | undefined)?.find((d) => d.id === record.id) ?? null;
   const [busy, setBusy] = useState(false);
@@ -253,12 +259,14 @@ function ExpenseRecordView({ record, options, onEdit }: { record: ExpenseRecord;
         fixedAmount={record.amount}
         maxLines={1}
         minDate={record.expense_date ?? null}
-        accounts={(options?.accounts ?? []).map((a) => ({ id: a.id, name: a.name, balance: a.balance }))}
+        accounts={(options?.accounts ?? []).map((a) => ({ id: a.id, name: a.name, balance: a.balance_fc ?? a.balance, currency: a.currency ?? null }))}
+        foreignAccounts={multiCurrency}
+        settlement={multiCurrency ? documentSettlement(doc ?? {}, record.amount) : null}
         submitLabel={t("expenses.doc.reimburse")}
         onSubmit={async (p) => {
           const account = p.lines[0]?.account_id;
           if (!account) return { success: false, error: t("expenses.selectAccountAlert") };
-          const ok = await run(() => reimburseExpenseAction(record.id, account, p.paymentDate), "expenses.doc.reimbursedToast");
+          const ok = await run(() => reimburseExpenseAction(record.id, account, p.paymentDate, p.lines[0]?.rate), "expenses.doc.reimbursedToast");
           return ok ? { success: true } : { success: false };
         }}
       />
@@ -280,9 +288,9 @@ function ExpenseRecordView({ record, options, onEdit }: { record: ExpenseRecord;
           <span className="ds-label">{t("expenses.paymentAccountRequired")}</span>
           <select className="ds-input" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             <option value="">{t("expenses.selectAccount")}</option>
-            {(options?.accounts ?? []).map((a) => (
+            {(options?.accounts ?? []).filter((a) => !a.currency).map((a) => (
               <option key={a.id} value={a.id}>
-                {t("expenses.accountBalance", { name: a.name, balance: a.balance.toFixed(2) })}
+                {t("expenses.accountBalance", { name: a.name, balance: a.balance.toFixed(2), currency: "AZN" })}
               </option>
             ))}
           </select>
@@ -304,7 +312,7 @@ function ExpenseRecordView({ record, options, onEdit }: { record: ExpenseRecord;
 
   return (
     <>
-      <FormView definition={DEFINITION} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      <FormView definition={multiCurrency ? DEFINITION_MULTI : DEFINITION} record={record} canWrite={false} fmt={fmt} actions={actions} />
       {stepForm}
       {dateChange.dialog}
       {attachments && doc ? (

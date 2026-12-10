@@ -1,13 +1,20 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import ExpenseCategorySelect from "@/components/finance/ExpenseCategorySelect";
 import { EntityLookup } from "@/components/lookups";
+import { AznEquivalent, DocumentCurrencyFields, DocumentRateField } from "@/components/invoices/DocumentCurrencyFields";
+import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
+import { exchangeRateAction } from "@/lib/actions/currencyRate";
+import { documentTotalFc } from "@/lib/currency/documentCurrency";
+import { accountCurrency, type SystemCurrency } from "@/lib/currency/rates";
 import { useUiStandard } from "@/design-system/components";
 import type { ExpenseFormOptions } from "../actions/expenses";
 import {
+  accountOutflow,
+  aznAmounts,
   guessVatAccountId,
   roundMoney,
   splitGross,
@@ -36,26 +43,37 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
     expenseDate: initial?.expense_date || todayIsoDate(),
     categoryId: initial?.category_id || "",
     accountId: initial?.account_id || "",
-    vatAccountId: initial ? initial.vat_account_id || "" : guessVatAccountId(options.accounts),
+    vatAccountId: initial ? initial.vat_account_id || "" : guessVatAccountId(options.accounts.filter((a) => !a.currency)),
     supplierId: initial?.supplier_id || "",
     payee: initial?.payee || "",
     referenceNo: initial?.reference_no || "",
     description: initial?.description || "",
     notes: initial?.notes || "",
     departmentId: initial?.department_id || "",
-    amount: initial ? String(initial.amount) : "",
+    amount: initial ? String(documentTotalFc(initial, initial.amount) ?? initial.amount) : "",
     vatRate: initial ? String(initial.vat_rate || 0) : "0",
   }));
   const [error, setError] = useState<string | null>(null);
   // UI_STANDARD (UI-2 lookups): employee, category, supplier and accounts through EntityLookup.
   const uiStandard = useUiStandard();
   // Accounts this user may pay from (role scope), plus any created here a moment ago.
-  const [createdAccountIds, setCreatedAccountIds] = useState<string[]>([]);
-  const allowedAccountIds = useMemo(() => [...options.accounts.map((a) => a.id), ...createdAccountIds], [options.accounts, createdAccountIds]);
+  const [createdAccounts, setCreatedAccounts] = useState<{ id: string; currency: string }[]>([]);
+  const accountCreated = (row: { id: string }) => setCreatedAccounts((prev) => [...prev, { id: row.id, currency: accountCurrency(row) }]);
+  const allowedAccountIds = useMemo(() => [...options.accounts, ...createdAccounts].map((a) => a.id), [options.accounts, createdAccounts]);
+  // The VAT deposit account is always an AZN one.
+  const vatAccounts = options.accounts.filter((a) => !a.currency);
+  const vatAccountIds = useMemo(
+    () => [...options.accounts.filter((a) => !a.currency), ...createdAccounts.filter((a) => a.currency === "AZN")].map((a) => a.id),
+    [options.accounts, createdAccounts]
+  );
   const accountName = (id: string) => options.accounts.find((a) => a.id === id)?.name;
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
+
+  // CUR-6 (MULTI_CURRENCY): the amount is typed in the document's currency; the books take it in AZN at its rate.
+  const doc = useDocumentCurrency(form.expenseDate, undefined, initial);
+  const cur = doc.currency;
 
   // The amount typed is what was paid (VAT included); net and VAT are derived from it.
   const totals = useMemo(() => {
@@ -65,15 +83,42 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
     return { gross, rate, net, vat };
   }, [form.amount, form.vatRate]);
 
+  const azn = aznAmounts(totals.gross, totals.vat, doc.factor);
+  const payCurrency = (options.accounts.find((a) => a.id === form.accountId) ?? createdAccounts.find((a) => a.id === form.accountId))?.currency || "AZN";
+  const needsPayRate = form.paymentMode === "company" && payCurrency !== "AZN" && payCurrency !== cur;
+  const [payRate, setPayRate] = useState<{ key: string; rate: number | null } | null>(() =>
+    initial?.payment_rate ? { key: `${payCurrency}|${initial.expense_date}`, rate: initial.payment_rate } : null
+  );
+  const payRateKey = `${payCurrency}|${form.expenseDate}`;
+  const payRateKnown = payRate?.key === payRateKey ? payRate : null;
+  useEffect(() => {
+    if (!needsPayRate || payRateKnown) return;
+    let live = true;
+    const [currency, date] = payRateKey.split("|");
+    void exchangeRateAction(currency, date).then((rate) => {
+      if (live) setPayRate({ key: payRateKey, rate });
+    });
+    return () => {
+      live = false;
+    };
+  }, [needsPayRate, payRateKnown, payRateKey]);
+
   const selectedAccount = options.accounts.find((a) => a.id === form.accountId);
   const byEmployee = form.paymentMode === "employee";
   // VAT paid from the ƏDV deposit account, the rest from the main account.
   const splitVat = !byEmployee && totals.vat > 0 && Boolean(form.vatAccountId);
   const vatAccount = splitVat ? options.accounts.find((a) => a.id === form.vatAccountId) : undefined;
-  const mainOut = splitVat ? roundMoney(totals.gross - totals.vat) : totals.gross;
+  const mainOut = splitVat ? azn.net : azn.gross;
+  const accountOut = accountOutflow({
+    accountCurrency: payCurrency,
+    documentCurrency: cur,
+    amount: splitVat ? totals.net : totals.gross,
+    azn: mainOut,
+    accountRate: payRateKnown?.rate ?? null,
+  });
   const overdraft =
-    !byEmployee && selectedAccount ? mainOut > selectedAccount.balance + 0.0001 : false;
-  const vatOverdraft = vatAccount ? totals.vat > vatAccount.balance + 0.0001 : false;
+    !byEmployee && selectedAccount && accountOut !== null ? accountOut > (selectedAccount.balance_fc ?? selectedAccount.balance) + 0.0001 : false;
+  const vatOverdraft = vatAccount ? azn.vat > vatAccount.balance + 0.0001 : false;
 
   const submit = (action: "draft" | "submit" | "pay") => {
     const post = action === "pay";
@@ -86,6 +131,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
       return setError(t("expenses.selectAccountAlert"));
     }
     if (totals.gross <= 0 || totals.net <= 0) return setError(t("expenses.invalidAmount"));
+    if (doc.rateMissing || (needsPayRate && action !== "draft" && !payRateKnown?.rate)) return setError(t("currency.document.rateMissing"));
     if (splitVat && form.vatAccountId === form.accountId) return setError(t("expenses.doc.errVatAccount"));
 
     onSubmit({
@@ -102,9 +148,11 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
       description: form.description,
       notes: form.notes,
       departmentId: form.departmentId || undefined,
-      netAmount: totals.net,
+      netAmount: azn.net,
       vatRate: totals.rate,
-      vatAmount: totals.vat,
+      vatAmount: azn.vat,
+      ...(doc.active && doc.rate ? { currency: cur, exchangeRate: doc.rate, totalFc: totals.gross } : {}),
+      paymentRate: needsPayRate ? (payRateKnown?.rate ?? null) : null,
       post,
       submit: action === "submit",
     });
@@ -280,6 +328,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 ))}
               </select>
             </div>
+            <DocumentCurrencyFields doc={doc} labelClassName={label} />
           </div>
 
           <div>
@@ -296,7 +345,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
           <div className="rounded-xl border border-app p-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className={label}>{t("expenses.doc.amountPaid")}</label>
+                <label className={label}>{t("expenses.doc.amountPaid", { currency: cur })}</label>
                 <input
                   type="number"
                   step="0.01"
@@ -327,17 +376,22 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
             <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
               <div>
                 <div className="text-app-muted">{t("expenses.doc.net")}</div>
-                <div className="font-semibold text-app">{totals.net.toFixed(2)} AZN</div>
+                <div className="font-semibold text-app">{totals.net.toFixed(2)} {cur}</div>
               </div>
               <div>
                 <div className="text-app-muted">{t("expenses.doc.vat")}</div>
-                <div className="font-semibold text-app">{totals.vat.toFixed(2)} AZN</div>
+                <div className="font-semibold text-app">{totals.vat.toFixed(2)} {cur}</div>
               </div>
               <div>
                 <div className="text-app-muted">{t("expenses.doc.total")}</div>
-                <div className="font-bold text-rose-600">{totals.gross.toFixed(2)} AZN</div>
+                <div className="font-bold text-rose-600">{totals.gross.toFixed(2)} {cur}</div>
               </div>
             </div>
+            {doc.active ? (
+              <div className="mt-2">
+                <AznEquivalent doc={doc} azn={azn.gross} />
+              </div>
+            ) : null}
             {totals.rate > 0 && totals.gross > 0 ? (
               <p className="mt-2 text-[11px] text-app-muted">
                 {t("expenses.doc.vatIncludedHint")}
@@ -356,7 +410,8 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                   allowedIds={allowedAccountIds}
                   placeholder={t("expenses.selectAccount")}
                   aria-label={t("expenses.paymentAccountRequired")}
-                  onCreated={(row) => setCreatedAccountIds((prev) => [...prev, row.id])}
+                  allowForeign={doc.on}
+                  onCreated={accountCreated}
                   onChange={(id) => set("accountId", id ?? "")}
                 />
               ) : (
@@ -368,11 +423,29 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 <option value="">{t("expenses.selectAccount")}</option>
                 {options.accounts.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {t("expenses.accountBalance", { name: a.name, balance: a.balance.toFixed(2) })}
+                    {t("expenses.accountBalance", { name: a.name, balance: (a.balance_fc ?? a.balance).toFixed(2), currency: a.currency ?? "AZN" })}
                   </option>
                 ))}
               </select>
               )}
+              {needsPayRate ? (
+                <div className="mt-3">
+                  <DocumentRateField
+                    key={payCurrency}
+                    doc={{
+                      currency: payCurrency as SystemCurrency,
+                      rate: payRateKnown?.rate ?? null,
+                      rateMissing: payRateKnown !== null && !payRateKnown.rate,
+                      setRate: (rate) => setPayRate({ key: payRateKey, rate }),
+                    }}
+                    label={t("expenses.doc.accountRate")}
+                    labelClassName={label}
+                  />
+                </div>
+              ) : null}
+              {payCurrency !== "AZN" && accountOut !== null && totals.gross > 0 ? (
+                <p className="mt-1 text-xs text-app-muted">{t("expenses.doc.accountOut", { amount: accountOut.toFixed(2), currency: payCurrency })}</p>
+              ) : null}
               {overdraft ? (
                 <p className="mt-1 text-xs font-semibold text-rose-600">{t("expenses.doc.overdraft")}</p>
               ) : null}
@@ -384,10 +457,10 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                       entity="account"
                       value={form.vatAccountId}
                       selectedLabel={accountName(form.vatAccountId)}
-                      allowedIds={allowedAccountIds}
+                      allowedIds={vatAccountIds}
                       placeholder={t("expenses.doc.vatFromMain")}
                       aria-label={t("expenses.doc.vatAccount")}
-                      onCreated={(row) => setCreatedAccountIds((prev) => [...prev, row.id])}
+                      onCreated={accountCreated}
                       onChange={(id) => set("vatAccountId", id ?? "")}
                     />
                   ) : (
@@ -397,9 +470,9 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                     className={input}
                   >
                     <option value="">{t("expenses.doc.vatFromMain")}</option>
-                    {options.accounts.map((a) => (
+                    {vatAccounts.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {t("expenses.accountBalance", { name: a.name, balance: a.balance.toFixed(2) })}
+                        {t("expenses.accountBalance", { name: a.name, balance: a.balance.toFixed(2), currency: "AZN" })}
                       </option>
                     ))}
                   </select>
@@ -408,7 +481,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                     {splitVat
                       ? t("expenses.doc.vatSplitHint", {
                           main: mainOut.toFixed(2),
-                          vat: totals.vat.toFixed(2),
+                          vat: azn.vat.toFixed(2),
                         })
                       : t("expenses.doc.vatFromMainHint")}
                   </p>
