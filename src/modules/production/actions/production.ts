@@ -3023,6 +3023,13 @@ async function createPurchaseRequestInternal(
         })
         .eq("purchase_id", existing.purchase_id)
         .eq("product_id", input.product.id);
+      // PURCHASE-UNIT: that quantity is in the product's unit, whatever unit the draft's line was given.
+      await admin
+        .from("purchase_items")
+        .update({ stock_quantity: null, unit: input.product.unit || "Ədəd" })
+        .eq("purchase_id", existing.purchase_id)
+        .eq("product_id", input.product.id)
+        .not("stock_quantity", "is", null);
       await admin
         .from("purchases")
         .update({

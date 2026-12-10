@@ -9,6 +9,8 @@ import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatMoney, formatQuantity } from "@/lib/dates/localeDate";
 import MetricLinePriceHint from "@/components/polywood/MetricLinePriceHint";
 import MetricStockIntakeFields, { type MetricIntakeValue } from "@/components/polywood/MetricStockIntakeFields";
+import { unitChoices } from "@/lib/products/unitChoices";
+import { lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
 import { isMetricProduct, resolveStandardBarLengthM } from "@/lib/polywood/metricReceive";
 import type { InvoiceCurrency, Product, PurchaseLineItem } from "@/types/database.types";
 import { lotLineColumns, useLotTracking } from "@/modules/inventory";
@@ -30,6 +32,7 @@ export function PurchaseLinesGrid({
   locked,
   isOfficial,
   hideCurrency,
+  units,
   saving,
   onUpdate,
   onProduct,
@@ -46,6 +49,8 @@ export function PurchaseLinesGrid({
   isOfficial: boolean;
   /** CUR-4 (MULTI_CURRENCY): one currency in the header, so no currency columns on the lines. */
   hideCurrency?: boolean;
+  /** PURCHASE-UNIT: the unit of a line can be changed (usePurchaseLineUnits). */
+  units: boolean;
   saving: boolean;
   onUpdate: (id: string, patch: Partial<PurchaseLineItem>) => void;
   /** A product picked or created in a line's cell. */
@@ -65,8 +70,60 @@ export function PurchaseLinesGrid({
     const product = products.get(row.product_id);
     return product && isMetricProduct(product) ? product : null;
   };
+  const stockHint = (row: PurchaseLineItem) => {
+    const product = products.get(row.product_id);
+    return t("imports.stockUnitHint", { unit: row.unit, stock: product ? stockUnit(product) : "" });
+  };
   const singleCurrency = new Set(items.map((r) => r.currency || "AZN")).size <= 1;
   const currency = items[0]?.currency || "AZN";
+
+  // The line's unit; when one differs from its product's, also the quantity that goes into stock.
+  const unitColumns: LineColumn<PurchaseLineItem>[] = [
+    {
+      key: "unit",
+      header: t("imports.fields.purchaseUnit"),
+      type: "text",
+      width: 92,
+      cell: (row, ctx) => {
+        const product = products.get(row.product_id);
+        return (
+          <LineSelectCell
+            ctx={ctx}
+            value={row.unit}
+            options={unitChoices(product?.unit, row.unit).map((u) => ({ value: u, label: u }))}
+            typedLabel={(unit) => t("imports.useUnit", { unit })}
+            disabled={locked || !product || isMetricProduct(product)}
+            onChange={(unit) => product && onUpdate(row.id, lineUnitPatch(row, unit, product))}
+          />
+        );
+      },
+    },
+    ...(items.some((row) => row.stock_quantity != null)
+      ? [
+          {
+            key: "stock_quantity",
+            header: t("imports.fields.qtyStockShort"),
+            type: "number",
+            width: 96,
+            warning: (row) => (stockQuantityMissing(row) ? stockHint(row) : null),
+            cell: (row, ctx) => {
+              const product = products.get(row.product_id);
+              return row.stock_quantity == null ? (
+                <LineText muted>—</LineText>
+              ) : (
+                <LineNumberCell
+                  ctx={ctx}
+                  value={row.stock_quantity || null}
+                  suffix={product ? stockUnit(product) : undefined}
+                  disabled={locked}
+                  onChange={(v) => onUpdate(row.id, { stock_quantity: v ?? 0 })}
+                />
+              );
+            },
+          } satisfies LineColumn<PurchaseLineItem>,
+        ]
+      : []),
+  ];
 
   const columns: LineColumn<PurchaseLineItem>[] = [
     {
@@ -103,9 +160,10 @@ export function PurchaseLinesGrid({
             </button>
           );
         }
-        return <LineNumberCell ctx={ctx} value={row.quantity} suffix={row.unit} disabled={locked} onChange={(v) => onUpdate(row.id, { quantity: v ?? 0 })} />;
+        return <LineNumberCell ctx={ctx} value={row.quantity} suffix={units ? undefined : row.unit} disabled={locked} onChange={(v) => onUpdate(row.id, { quantity: v ?? 0 })} />;
       },
     },
+    ...(units ? unitColumns : []),
     {
       key: "unit_price",
       header: t("forms.buyPrice"),

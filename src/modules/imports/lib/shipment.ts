@@ -13,9 +13,11 @@ import {
   type LandedCostResult,
   type SplitMethod,
 } from "@/lib/imports/landedCost";
-import { IMPORT_UNITS } from "@/lib/products/productPriceUnits";
+import { unitChoices, unitKey } from "@/lib/products/unitChoices";
 import { checkSplit, parseSplits, type LineWarehouseSplit } from "./lineWarehouses";
 import type { LotFieldsValue } from "@/modules/inventory";
+
+export { unitChoices };
 
 export const SHIPMENT_STATUSES = ["draft", "confirmed", "cleared", "partially_received", "received", "closed", "cancelled"] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
@@ -159,23 +161,6 @@ export function newLine(product: ImportProduct, qty = 1): ShipmentLineDraft {
 /** The line with another product (line grid, UI-3): its purchase unit, stock quantity from the same purchase quantity. */
 export function changeLineProduct(line: ShipmentLineDraft, product: ImportProduct): ShipmentLineDraft {
   return { ...line, productId: product.id, purchaseUnit: product.unit, qtyStock: stockQuantity(line.qtyPurchase, product.sheetLengthM) };
-}
-
-/** One spelling per unit, to compare them ("Kvadrat Metr" is "m²"). */
-function unitKey(unit: string | null | undefined): string {
-  const u = (unit ?? "").trim().toLocaleLowerCase("az");
-  return u === "kvadrat metr" ? "m²" : u;
-}
-
-/** The unit choices of a line: its own unit, the product's, then the usual ones, without repeats. */
-export function unitChoices(productUnit: string | null | undefined, current: string | null | undefined): string[] {
-  const seen = new Set<string>();
-  return [current, productUnit, ...IMPORT_UNITS].flatMap((u) => {
-    const text = (u ?? "").trim();
-    if (!text || seen.has(unitKey(text))) return [];
-    seen.add(unitKey(text));
-    return [text];
-  });
 }
 
 /** The unit stock is kept in (not for sheet products, kept in metres): the product's, else the line's. */

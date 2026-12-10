@@ -25,6 +25,8 @@ function mapItemRow(row: {
   product_name?: string | null;
   quantity: number;
   unit?: string | null;
+  /** PURCHASE-UNIT (20261231230000). */
+  stock_quantity?: number | string | null;
   unit_price: number;
   total_price: number;
   id?: string;
@@ -45,6 +47,7 @@ function mapItemRow(row: {
     product_name: row.product_name || "",
     quantity: Number(row.quantity) || 0,
     unit: row.unit || "Ədəd",
+    stock_quantity: row.stock_quantity != null ? Number(row.stock_quantity) : null,
     unit_price: Number(row.unit_price) || 0,
     total: Number(row.total_price) || 0,
     lot: lotFromRow(row),
