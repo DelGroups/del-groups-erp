@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { Combobox, DateField, DateTimeField } from "@/design-system/components";
+import Select from "@/components/ui/select";
 import { LookupScope } from "@/components/lookups/LookupScope";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
@@ -13,6 +14,8 @@ interface NativeProps {
   type?: string;
   value?: string | number | readonly string[];
   disabled?: boolean;
+  readOnly?: boolean;
+  title?: string;
   required?: boolean;
   min?: string | number;
   max?: string | number;
@@ -32,7 +35,7 @@ export function UnifiedControl({ className, children }: { className?: string; ch
   const unified = useUiUnified();
   const props = children.props as NativeProps;
   if (!unified) return children;
-  if (children.type === "select") return <UnifiedList className={className} native={props} />;
+  if (children.type === "select" || children.type === Select) return <UnifiedList className={className} native={props} />;
   if (props.type === "date" || props.type === "datetime-local") return <UnifiedDate className={className} native={props} />;
   return children;
 }
@@ -42,9 +45,9 @@ const change = (native: NativeProps, value: string) => (native.onChange as ((e: 
 
 const common = (native: NativeProps) => ({
   id: native.id,
-  disabled: native.disabled,
+  disabled: native.disabled || native.readOnly,
   required: native.required,
-  "aria-label": native["aria-label"],
+  "aria-label": native["aria-label"] ?? native.title,
   "aria-describedby": native["aria-describedby"],
 });
 
