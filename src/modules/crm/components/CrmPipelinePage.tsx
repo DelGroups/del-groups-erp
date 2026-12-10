@@ -119,6 +119,8 @@ export default function CrmPipelinePage() {
     validUntil: string;
     notes: string;
     status: "DRAFT" | "SENT" | "WON";
+    currency?: string;
+    exchangeRate?: number;
   }) => {
     if (!quoteDeal) return;
     setSaving(true);
@@ -131,6 +133,8 @@ export default function CrmPipelinePage() {
       validUntil: payload.validUntil,
       notes: payload.notes,
       status: payload.status,
+      currency: payload.currency,
+      exchangeRate: payload.exchangeRate,
     });
     setSaving(false);
     if (!result.success) {

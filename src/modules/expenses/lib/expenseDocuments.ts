@@ -48,6 +48,12 @@ export interface ExpenseDocument {
   vat_rate: number;
   vat_amount: number;
   amount: number;
+  /** CUR-6 (MULTI_CURRENCY): the document's currency, its rate and the total in it; the amounts above are AZN. */
+  currency?: string;
+  exchange_rate?: number;
+  total_fc?: number | null;
+  /** AZN per unit of the paying account's currency, when that is not the document's. */
+  payment_rate?: number | null;
   cancel_reason: string | null;
   created_at: string | null;
   /** Prompt 24c: who entered the document and their name (null when unknown). */
@@ -85,9 +91,15 @@ export interface ExpenseSaveInput {
   departmentId?: string;
   paymentMode: ExpensePaymentMode;
   employeeId?: string;
+  /** AZN, as vatAmount (CUR-6: at the document's rate). */
   netAmount: number;
   vatRate?: number;
   vatAmount?: number;
+  /** CUR-6: a foreign-currency document, and the rate of a paying account in another currency. */
+  currency?: string;
+  exchangeRate?: number;
+  totalFc?: number | null;
+  paymentRate?: number | null;
   /** true: pay from kassa/bank and post to the ledger now (company-paid only). */
   post: boolean;
   /** true: send for approval after saving. */
@@ -132,6 +144,27 @@ export function splitGross(gross: number, ratePercent: number): { net: number; v
   if (!Number.isFinite(ratePercent) || ratePercent <= 0) return { net: roundMoney(gross), vat: 0 };
   const net = roundMoney(gross / (1 + ratePercent / 100));
   return { net, vat: roundMoney(gross - net) };
+}
+
+/**
+ * CUR-6: a VAT-inclusive total and its VAT in the document's currency, as AZN amounts at its rate. The net is
+ * the rest, so the three always add up.
+ */
+export function aznAmounts(gross: number, vat: number, rate: number): { gross: number; net: number; vat: number } {
+  if (rate === 1) return { gross, vat, net: roundMoney(gross - vat) };
+  const total = roundMoney(gross * rate);
+  const vatAzn = roundMoney(vat * rate);
+  return { gross: total, vat: vatAzn, net: roundMoney(total - vatAzn) };
+}
+
+/**
+ * CUR-6: what leaves the paying account, in its own currency: the document's amount when they share the currency,
+ * else the AZN at the account's rate (null without one).
+ */
+export function accountOutflow(input: { accountCurrency: string; documentCurrency: string; amount: number; azn: number; accountRate: number | null }): number | null {
+  if (input.accountCurrency === "AZN") return input.azn;
+  if (input.accountCurrency === input.documentCurrency) return input.amount;
+  return input.accountRate && input.accountRate > 0 ? roundMoney(input.azn / input.accountRate) : null;
 }
 
 /** True when an employee-paid expense is approved but not reimbursed yet. */

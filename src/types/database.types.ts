@@ -1800,6 +1800,12 @@ export interface CrmQuotation {
   production_order_id: string | null;
   /** Draft sales invoice made from the quotation (new CRM, prompt 21). */
   sale_id?: string | null;
+  /** CUR-6: the currency of the lines, discount_fc, tax_fc and total_fc; total_amount, discount and tax are AZN. */
+  currency?: string;
+  exchange_rate?: number;
+  total_fc?: number | null;
+  discount_fc?: number | null;
+  tax_fc?: number | null;
   created_at: string | null;
 }
 

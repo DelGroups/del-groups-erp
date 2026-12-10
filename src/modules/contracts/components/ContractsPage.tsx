@@ -22,12 +22,17 @@ import {
 } from "lucide-react";
 import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { deleteContractAction } from "@/lib/actions/entityDelete";
+import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
+import { fcToAzn } from "@/lib/currency/fx";
+import { documentTotalFc, documentTotalText } from "@/lib/currency/documentCurrency";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
 import {
+  contractAmountFields,
   createContract,
   fetchContracts,
   formatContractOptionLabel,
@@ -51,6 +56,7 @@ import { supabase } from "@/lib/supabase";
 import type { Customer, Supplier } from "@/types/database.types";
 import { ListGrid } from "@/components/lists/ListGrid";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useUiStandard } from "@/design-system/components";
 
 const TYPE_TABS: Array<"all" | ContractType> = ["all", "sale", "purchase", "service"];
@@ -65,6 +71,7 @@ export default function ContractsPageClient() {
   const { t, formatDateTime } = useI18n();
   // UI_STANDARD (UI-2 lookups): the contract party through EntityLookup (legal entities only).
   const uiStandard = useUiStandard();
+  const multiCurrency = useMultiCurrency();
   const { can } = useAuth();
   const canManage = can("can_create_invoice") || can("can_view_purchases");
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
@@ -112,6 +119,9 @@ export default function ContractsPageClient() {
     contract_date: new Date().toISOString().slice(0, 10),
     expiry_date: "",
   });
+
+  // CUR-6 (MULTI_CURRENCY): the contract's currency; the amount is typed in it and saved in AZN at the rate.
+  const doc = useDocumentCurrency(form.contract_date);
 
   const loadData = async () => {
     setLoading(true);
@@ -185,6 +195,21 @@ export default function ContractsPageClient() {
         ),
       },
       { key: "total_amount", labelKey: "official.contractAmount", defaultVisible: true, numeric: true, tdClassName: "font-mono", exportValue: (c) => c.total_amount, cell: (c) => (c.total_amount != null ? Number(c.total_amount).toFixed(2) : "—") },
+      // CUR-6: the amount in the contract's own currency.
+      ...(multiCurrency
+        ? ([
+            { key: "currency", labelKey: "currency.currency", defaultVisible: false, exportValue: (c) => c.currency ?? "AZN", cell: (c) => c.currency ?? "AZN" },
+            {
+              key: "total_fc",
+              labelKey: "currency.document.total",
+              defaultVisible: true,
+              numeric: true,
+              tdClassName: "font-mono",
+              exportValue: (c) => documentTotalFc(c, c.total_amount ?? 0),
+              cell: (c) => (c.total_amount != null && documentTotalText(c, c.total_amount)) || "—",
+            },
+          ] as TableColumn<Contract>[])
+        : []),
       { key: "payment_terms", labelKey: "official.paymentTerms", defaultVisible: true, tdClassName: "text-app-muted", cell: (c) => formatContractOptionLabel(c, t).split(" - ").slice(1).join(" - ") || "—" },
       {
         key: "status",
@@ -209,7 +234,7 @@ export default function ContractsPageClient() {
       { key: "voen", labelKey: "contracts.engine.voen", defaultVisible: false, cell: (c) => dash(c.voen) },
       { key: "notes", labelKey: "official.paymentTermsNotes", defaultVisible: false, tdClassName: "max-w-xs truncate", cell: (c) => dash(c.payment_terms_notes) },
     ],
-    [t, formatDateTime]
+    [t, formatDateTime, multiCurrency]
   );
   const columns = useTableColumns(CONTRACTS_LIST_KEY, columnDefs);
   const handleExport = () => {
@@ -234,23 +259,27 @@ export default function ContractsPageClient() {
   const openCreate = () => {
     setEditingId(null);
     setForm(resetForm("sale"));
+    doc.reset();
     setModalOpen(true);
   };
 
   const openEdit = (contract: Contract) => {
+    const contractDate = contract.contract_date || new Date().toISOString().slice(0, 10);
+    const ownAmount = doc.on && contract.total_amount != null ? documentTotalFc(contract, contract.total_amount) : null;
+    doc.loadDocument(contract, contractDate);
     setEditingId(contract.id);
     setForm({
       contract_number: contract.contract_number,
       type: contract.type,
       party_id: contract.party_id,
       title: contract.title,
-      total_amount: contract.total_amount != null ? String(contract.total_amount) : "",
+      total_amount: contract.total_amount != null ? String(ownAmount ?? contract.total_amount) : "",
       status: contract.status,
       advance_percentage:
         contract.advance_percentage != null ? String(contract.advance_percentage) : "",
       payment_stages: contract.payment_stages != null ? String(contract.payment_stages) : "",
       payment_terms_notes: contract.payment_terms_notes || "",
-      contract_date: contract.contract_date || new Date().toISOString().slice(0, 10),
+      contract_date: contractDate,
       expiry_date: contract.expiry_date || "",
     });
     setModalOpen(true);
@@ -273,6 +302,11 @@ export default function ContractsPageClient() {
       return;
     }
 
+    if (doc.rateMissing) {
+      showError(t("currency.document.rateMissing"));
+      return;
+    }
+
     setSaving(true);
     const payload = {
       contract_number: form.contract_number.trim(),
@@ -280,7 +314,7 @@ export default function ContractsPageClient() {
       party_name: party?.name ?? null,
       type: form.type,
       title: form.title.trim(),
-      total_amount: form.total_amount.trim() ? Number(form.total_amount) : null,
+      ...contractAmountFields(form.total_amount, doc),
       status: form.status,
       voen: party.voen.trim(),
       advance_percentage: form.advance_percentage.trim() ? Number(form.advance_percentage) : null,
@@ -666,6 +700,7 @@ export default function ContractsPageClient() {
                     className="app-input w-full"
                   />
                 </label>
+                <DocumentCurrencyFields doc={doc} labelClassName="mb-1 block font-semibold" />
               </div>
 
               <div className="rounded-lg border border-app bg-app-card-hover p-3 space-y-3">
@@ -695,7 +730,7 @@ export default function ContractsPageClient() {
                 </label>
                 <label className="block space-y-1">
                   <span className="font-semibold">
-                    {t("official.contractAmount")} ({t("official.optional")})
+                    {t("official.contractAmount")} ({doc.active ? `${doc.currency}, ` : ""}{t("official.optional")})
                   </span>
                   <input
                     type="number"
@@ -706,6 +741,7 @@ export default function ContractsPageClient() {
                     className="app-input w-full"
                   />
                 </label>
+                <AznEquivalent doc={doc} azn={fcToAzn(Number(form.total_amount), doc.rate)} />
               </div>
 
               <label className="block space-y-1">

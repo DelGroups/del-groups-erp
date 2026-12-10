@@ -11,6 +11,12 @@ import {
 } from "@/types/database.types";
 import { numberToFieldValue, parseFieldNumber } from "@/lib/forms/numericField";
 import { useI18n } from "@/i18n/I18nProvider";
+import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
+import { convertLineCost, fromAzn, type CostLine } from "@/lib/currency/documentCurrency";
+import { fcToAzn } from "@/lib/currency/fx";
+import { todayLocalDate } from "@/lib/forms/paymentDate";
+import { quotationAmounts } from "../lib/quotationCurrency";
 import { useUiStandard } from "@/design-system/components";
 import { LineGrid, LineNumberCell, LineSelectCell, LineText, LineTextCell } from "@/components/line-grid";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
@@ -40,10 +46,16 @@ interface QuotationBuilderModalProps {
     validUntil: string;
     notes: string;
     status: "DRAFT" | "SENT" | "WON";
+    /** CUR-6 (MULTI_CURRENCY): what the prices are in, and AZN per unit. */
+    currency?: string;
+    exchangeRate?: number;
   }) => void | Promise<void>;
 }
 
-function emptyItem(): QuotationItem {
+/** A line of the form: with the AZN cost it had before the currency changed (CUR-6). */
+type FormItem = QuotationItem & CostLine;
+
+function emptyItem(): FormItem {
   return {
     product_id: null,
     product_code: "",
@@ -57,7 +69,7 @@ function emptyItem(): QuotationItem {
   };
 }
 
-function withPricing(item: QuotationItem): QuotationItem {
+function withPricing(item: FormItem): FormItem {
   const priced = calcQuotationLine(item.quantity, item.cost_price, item.margin_percent);
   return { ...item, unit_price: priced.unitPrice, line_total: priced.lineTotal };
 }
@@ -75,26 +87,36 @@ export default function QuotationBuilderModal({
   const { t, locale } = useI18n();
   // UI_STANDARD (UI-6): the quotation lines on LineGrid (a custom item's name in its own column); old table with the flag off.
   const uiStandard = useUiStandard();
-  const [items, setItems] = useState<QuotationItem[]>([emptyItem()]);
+  const [items, setItems] = useState<FormItem[]>([emptyItem()]);
   const [discount, setDiscount] = useState("");
   const [taxRate, setTaxRate] = useState("");
   const [validUntil, setValidUntil] = useState("");
   const [notes, setNotes] = useState("");
 
+  // CUR-6 (MULTI_CURRENCY): the prices and the discount are in the quotation's currency, at the rate of its day.
+  const quoteDate = quotation?.created_at ? quotation.created_at.slice(0, 10) : todayLocalDate();
+  const doc = useDocumentCurrency(quoteDate, (factor, change) => {
+    setItems((prev) => prev.map((item) => withPricing(convertLineCost(item, factor, change))));
+    setDiscount((prev) => (parseFieldNumber(prev, 0) ? numberToFieldValue(fromAzn(parseFieldNumber(prev, 0) * factor, 1)) : prev));
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     if (quotation) {
+      const own = quotationAmounts(quotation);
+      doc.loadDocument(quotation, quoteDate);
       setItems(quotation.items_json.length ? quotation.items_json.map(withPricing) : [emptyItem()]);
-      setDiscount(numberToFieldValue(quotation.discount));
+      setDiscount(numberToFieldValue(own.discount));
       const subtotal = quotation.items_json.reduce((s, i) => s + i.line_total, 0);
-      const taxable = Math.max(0, subtotal - quotation.discount);
+      const taxable = Math.max(0, subtotal - own.discount);
       setTaxRate(
-        taxable > 0 ? numberToFieldValue((quotation.tax / taxable) * 100) : ""
+        taxable > 0 ? numberToFieldValue((own.tax / taxable) * 100) : ""
       );
       setValidUntil(quotation.valid_until || "");
       setNotes(quotation.notes || "");
       return;
     }
+    doc.reset();
     const until = new Date();
     until.setDate(until.getDate() + Math.max(1, defaultValidityDays));
     setItems([emptyItem()]);
@@ -102,6 +124,8 @@ export default function QuotationBuilderModal({
     setTaxRate("");
     setValidUntil(until.toISOString().slice(0, 10));
     setNotes("");
+    // The form loads when it opens or gets another quotation, not when its currency changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaultValidityDays, isOpen, quotation]);
 
   const totals = useMemo(
@@ -111,7 +135,9 @@ export default function QuotationBuilderModal({
 
   if (!isOpen || !deal) return null;
 
-  const updateItem = (index: number, patch: Partial<QuotationItem>) => {
+  const currencyFields = doc.on ? { currency: doc.currency, exchangeRate: doc.factor } : {};
+
+  const updateItem = (index: number, patch: Partial<FormItem>) => {
     setItems((prev) =>
       prev.map((item, i) => (i === index ? withPricing({ ...item, ...patch }) : item))
     );
@@ -131,7 +157,8 @@ export default function QuotationBuilderModal({
       product_code: product.code,
       product_name: product.name,
       unit: product.unit,
-      cost_price: cost,
+      cost_price: doc.price(cost),
+      azn_cost: doc.active ? { cost, converted: doc.price(cost) } : null,
       margin_percent: Number(margin.toFixed(1)),
     });
   };
@@ -334,6 +361,7 @@ export default function QuotationBuilderModal({
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
               />
             </label>
+            <DocumentCurrencyFields doc={doc} labelClassName="mb-1 block text-xs font-semibold" />
           </div>
 
           <label className="block text-xs font-semibold">
@@ -349,8 +377,9 @@ export default function QuotationBuilderModal({
           <div className="rounded-xl border border-app bg-app-card-hover p-4 text-right">
             <p className="text-[11px] text-app-muted">{t("crm.quote.total")}</p>
             <p className="font-mono text-xl font-bold text-app">
-              {totals.total.toFixed(2)} {t("common.currency")}
+              {totals.total.toFixed(2)} {doc.active ? doc.currency : t("common.currency")}
             </p>
+            <AznEquivalent doc={doc} azn={fcToAzn(fromAzn(totals.total, 1), doc.rate)} />
           </div>
 
           <div className="flex flex-wrap justify-end gap-2 border-t border-app pt-4">
@@ -359,7 +388,7 @@ export default function QuotationBuilderModal({
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || doc.rateMissing}
               onClick={() =>
                 void onSubmit({
                   items,
@@ -367,6 +396,7 @@ export default function QuotationBuilderModal({
                   taxRate: parseFieldNumber(taxRate, 0),
                   validUntil,
                   notes,
+                  ...currencyFields,
                   status: "DRAFT",
                 })
               }
@@ -376,7 +406,7 @@ export default function QuotationBuilderModal({
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || doc.rateMissing}
               onClick={() =>
                 void onSubmit({
                   items,
@@ -384,6 +414,7 @@ export default function QuotationBuilderModal({
                   taxRate: parseFieldNumber(taxRate, 0),
                   validUntil,
                   notes,
+                  ...currencyFields,
                   status: "SENT",
                 })
               }
@@ -393,7 +424,7 @@ export default function QuotationBuilderModal({
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || doc.rateMissing}
               onClick={() =>
                 void onSubmit({
                   items,
@@ -401,6 +432,7 @@ export default function QuotationBuilderModal({
                   taxRate: parseFieldNumber(taxRate, 0),
                   validUntil,
                   notes,
+                  ...currencyFields,
                   status: "WON",
                 })
               }

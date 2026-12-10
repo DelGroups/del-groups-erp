@@ -4,6 +4,8 @@ import React from "react";
 import type { CompanyBranding } from "@/lib/print/types";
 import type { CrmConfig } from "../lib/config";
 import type { CrmDeal, CrmQuotation } from "@/types/database.types";
+import { quotedRate, quoteUnits } from "@/lib/currency/rates";
+import { quotationAmounts } from "../lib/quotationCurrency";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 
@@ -23,6 +25,9 @@ export default function QuotationPrintTemplate({ data }: { data: QuotationPrintD
   const { quotation, deal, branding, crmConfig } = data;
   const customerName =
     deal.customers?.full_name || deal.customers?.company_name || t("crm.unnamedClient");
+  // CUR-6: a foreign-currency quotation prints in its currency, with the AZN total under it.
+  const own = quotationAmounts(quotation);
+  const currency = own.foreign ? own.currency : t("common.currency");
   const subtotal = quotation.items_json.reduce((sum, item) => sum + item.line_total, 0);
   const terms = crmConfig?.terms_and_conditions?.trim() || "";
   const showBank = Boolean(crmConfig?.show_bank_details_on_quote);
@@ -86,10 +91,10 @@ export default function QuotationPrintTemplate({ data }: { data: QuotationPrintD
                 {item.quantity} {item.unit}
               </td>
               <td className="border border-slate-300 px-2 py-2 text-right font-mono">
-                {money(item.unit_price, t("common.currency"))}
+                {money(item.unit_price, currency)}
               </td>
               <td className="border border-slate-300 px-2 py-2 text-right font-mono font-bold">
-                {money(item.line_total, t("common.currency"))}
+                {money(item.line_total, currency)}
               </td>
             </tr>
           ))}
@@ -97,14 +102,20 @@ export default function QuotationPrintTemplate({ data }: { data: QuotationPrintD
       </table>
 
       <div className="ml-auto w-64 space-y-1 text-sm">
-        <Row label={t("crm.print.subtotal")} value={money(subtotal, t("common.currency"))} />
-        <Row label={t("crm.print.discount")} value={money(quotation.discount, t("common.currency"))} />
-        <Row label={t("crm.print.tax")} value={money(quotation.tax, t("common.currency"))} />
+        <Row label={t("crm.print.subtotal")} value={money(subtotal, currency)} />
+        <Row label={t("crm.print.discount")} value={money(own.discount, currency)} />
+        <Row label={t("crm.print.tax")} value={money(own.tax, currency)} />
         <Row
           label={t("crm.print.total")}
-          value={money(quotation.total_amount, t("common.currency"))}
+          value={money(own.total, currency)}
           bold
         />
+        {own.foreign ? (
+          <Row
+            label={t("currency.document.inAzn", { units: `${quoteUnits(own.currency)} ${own.currency}`, rate: quotedRate(own.currency, own.rate) })}
+            value={money(quotation.total_amount, "AZN")}
+          />
+        ) : null}
       </div>
 
       {quotation.notes && (
@@ -145,7 +156,7 @@ export default function QuotationPrintTemplate({ data }: { data: QuotationPrintD
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
-    <div className={`flex justify-between ${bold ? "border-t border-slate-400 pt-1 font-bold" : ""}`}>
+    <div className={`flex justify-between gap-2 ${bold ? "border-t border-slate-400 pt-1 font-bold" : ""}`}>
       <span>{label}</span>
       <span className="font-mono">{value}</span>
     </div>

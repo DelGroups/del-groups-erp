@@ -290,7 +290,7 @@ function PaymentDialogInner({
   const ctx = { currency, openBalance: open, allowAdvance: allowAdvance || free, amountFc, rate, maxLines, settlement };
   const check = checkPayment(lines, ctx);
   const dateIssue = validatePaymentDate(paymentDate, maxDate ?? todayLocalDate(), minDate ?? undefined);
-  const fixedMismatch = fixedAmount != null && Math.abs(check.totals.totalAzn - fixedAmount) > 0.005;
+  const fixedMismatch = fixedAmount != null && Math.abs((settlement ? check.totals.settledAzn : check.totals.totalAzn) - fixedAmount) > 0.005;
   const canSubmit = !busy && !check.issues.length && !dateIssue && !fixedMismatch && lines.length > 0;
   const showProblems = attempted || lines.some((l) => l.amount > 0 || l.accountId);
   const money = (n: number, cur: string | null = "AZN") => formatMoney(n, locale, { currency: cur });

@@ -38,6 +38,11 @@ function mapQuotation(row: Record<string, unknown>): CrmQuotation {
     notes: (row.notes as string) || null,
     production_order_id: (row.production_order_id as string) || null,
     sale_id: (row.sale_id as string) || null,
+    currency: (row.currency as string) || "AZN",
+    exchange_rate: Number(row.exchange_rate) || 1,
+    total_fc: row.total_fc == null ? null : Number(row.total_fc),
+    discount_fc: row.discount_fc == null ? null : Number(row.discount_fc),
+    tax_fc: row.tax_fc == null ? null : Number(row.tax_fc),
     created_at: (row.created_at as string) || null,
   };
 }

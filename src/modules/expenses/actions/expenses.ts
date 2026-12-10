@@ -1,6 +1,7 @@
 "use server";
 import { serverT } from "@/i18n/server";
-import { payableAccounts } from "@/lib/currency/rates";
+import { accountCurrency, isSystemCurrency, payableAccounts } from "@/lib/currency/rates";
+import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
 
 import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
 import { partyIdsOf, suppliersWithPartyNames } from "@/lib/partners/partyDocuments";
@@ -39,6 +40,9 @@ export interface ExpenseAccountOption {
   name: string;
   balance: number;
   is_vat_account: boolean;
+  /** CUR-6: set (with its balance in it) on a foreign-currency account. */
+  currency?: string;
+  balance_fc?: number;
 }
 
 export interface ExpenseNamedOption {
@@ -134,12 +138,17 @@ export async function fetchExpenseFormOptionsAction(): Promise<ActionResult<Expe
 
     const access = resolveEffectiveAccess(profile);
     const accounts = filterAccountsByScope(
-      (payableAccounts(accountsRes.data) as unknown as Array<Record<string, unknown>>).map((row) => ({
-        id: String(row.id),
-        name: String(row.name || ""),
-        balance: toNumber(row.balance),
-        is_vat_account: row.is_vat_account === true,
-      })),
+      // CUR-6 (MULTI_CURRENCY): an expense can be paid from a foreign-currency account.
+      ((isMultiCurrencyEnabled() ? accountsRes.data : payableAccounts(accountsRes.data)) as unknown as Array<Record<string, unknown>>).map((row) => {
+        const currency = accountCurrency(row);
+        return {
+          id: String(row.id),
+          name: String(row.name || ""),
+          balance: toNumber(row.balance),
+          is_vat_account: row.is_vat_account === true,
+          ...(currency !== "AZN" ? { currency, balance_fc: toNumber(row.balance_fc) } : {}),
+        };
+      }),
       access.scopes
     );
 
@@ -180,6 +189,7 @@ export async function fetchExpensesAction(
     const client = await createSupabaseServerClient();
     // PARTY-9 (PARTY_DOCUMENTS): the supplier name of the counterparty the expense points at.
     const fromParty = isPartyDocumentsEnabled();
+    const multiCurrency = isMultiCurrencyEnabled();
 
     let query = client
       .from("expenses")
@@ -187,7 +197,8 @@ export async function fetchExpensesAction(
         "id,code,expense_date,status,category_id,category,account_id,supplier_id,payee,reference_no," +
           "description,notes,department_id,production_order_id,net_amount,vat_rate,vat_amount,amount," +
           "cancel_reason,created_at,transaction_id,payment_mode,employee_id,rejected_reason,vat_account_id,created_by" +
-          (fromParty ? ",party_id" : "")
+          (fromParty ? ",party_id" : "") +
+          (multiCurrency ? ",currency,exchange_rate,total_fc,payment_rate" : "")
       )
       .order("expense_date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -307,6 +318,14 @@ export async function fetchExpensesAction(
         vat_rate: toNumber(row.vat_rate),
         vat_amount: vat,
         amount,
+        ...(multiCurrency
+          ? {
+              currency: String(row.currency || "AZN"),
+              exchange_rate: toNumber(row.exchange_rate) || 1,
+              total_fc: row.total_fc == null ? null : toNumber(row.total_fc),
+              payment_rate: row.payment_rate == null ? null : toNumber(row.payment_rate),
+            }
+          : {}),
         cancel_reason: (row.cancel_reason as string) || null,
         created_at: (row.created_at as string) || null,
         created_by: (row.created_by as string) || null,
@@ -378,6 +397,10 @@ export async function saveExpenseAction(
       return { success: false, error: (await serverT())("expenses.errors.vatAmountNegative") };
     }
 
+    // CUR-6: the database checks the rate again (record_expense_atomic).
+    const foreign = isMultiCurrencyEnabled() && isSystemCurrency(input.currency) && input.currency !== "AZN";
+    const positive = (value: unknown) => (Number(value) > 0 ? Number(value) : null);
+
     const optionalUuid = (value?: string) => (value && isValidUuid(value) ? value : null);
 
     const client = await createSupabaseServerClient();
@@ -402,6 +425,8 @@ export async function saveExpenseAction(
         net_amount: net,
         vat_rate: vatRate,
         vat_amount: vatAmount,
+        ...(foreign ? { currency: input.currency, exchange_rate: positive(input.exchangeRate), total_fc: positive(input.totalFc) } : {}),
+        ...(isMultiCurrencyEnabled() && positive(input.paymentRate) ? { payment_rate: positive(input.paymentRate) } : {}),
         post: paymentMode === "company" && Boolean(input.post),
         submit: Boolean(input.submit),
       },
@@ -503,7 +528,9 @@ export async function rejectExpenseAction(expenseId: string, reason?: string): P
 export async function reimburseExpenseAction(
   expenseId: string,
   accountId: string,
-  payDate: string
+  payDate: string,
+  /** CUR-6: AZN per unit of a foreign-currency account; without one, the rate of the day. */
+  rate?: number | null
 ): Promise<ActionResult> {
   if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
   if (!isValidUuid(accountId)) return { success: false, error: (await serverT())("payments.accountRequired") };
@@ -515,6 +542,7 @@ export async function reimburseExpenseAction(
         p_expense_id: expenseId,
         p_account_id: accountId,
         p_pay_date: payDate,
+        ...(isMultiCurrencyEnabled() && rate && rate > 0 ? { p_rate: rate } : {}),
       }),
     (await serverT())("expenses.errors.notReimbursed")
   );

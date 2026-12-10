@@ -14,6 +14,7 @@ import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
 import { FormView, invalidateModel, useFormatter, useRecordMutation, useViewRecord, ViewScope, type FormAction } from "@/views";
+import { documentTotalText } from "@/lib/currency/documentCurrency";
 import type { CrmQuotation, QuotationItem } from "@/types/database.types";
 import QuotationBuilderModal from "./QuotationBuilderModal";
 import QuotationPrintTemplate, { type QuotationPrintData } from "./QuotationPrintTemplate";
@@ -78,7 +79,7 @@ function DealForm({ id }: { id: string }) {
   const quotations = [...(deal.quotations ?? [])].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const latest = quotations[0] ?? null;
 
-  const saveQuote = async (payload: { items: QuotationItem[]; discount: number; taxRate: number; validUntil: string; notes: string; status: "DRAFT" | "SENT" | "WON" }) => {
+  const saveQuote = async (payload: { items: QuotationItem[]; discount: number; taxRate: number; validUntil: string; notes: string; status: "DRAFT" | "SENT" | "WON"; currency?: string; exchangeRate?: number }) => {
     setBusy(true);
     const result = await saveQuotationAction({ dealId: id, quotationId: quote.quotation?.id ?? null, ...payload });
     setBusy(false);
@@ -124,7 +125,7 @@ function DealForm({ id }: { id: string }) {
             { key: "number", header: t("crm.print.quoteNo"), type: "code", cell: (q) => <span className="ds-mono">{q.quote_number}</span>, sortValue: (q) => q.quote_number },
             { key: "status", header: t("crm.engine.fields.status"), type: "status", cell: (q) => <Chip>{t(`crm.quoteStatus.${q.status}`)}</Chip>, sortValue: (q) => q.status },
             { key: "validUntil", header: t("crm.quote.validUntil"), type: "date", cell: (q) => formatGridDate(q.valid_until), sortValue: (q) => q.valid_until },
-            { key: "total", header: t("crm.quote.total"), type: "money", cell: (q) => `${formatFigure(q.total_amount, 2, fmt.locale)} ${t("common.currency")}`, sortValue: (q) => q.total_amount },
+            { key: "total", header: t("crm.quote.total"), type: "money", cell: (q) => documentTotalText(q, q.total_amount, (n) => formatFigure(n, 2, fmt.locale)) ?? `${formatFigure(q.total_amount, 2, fmt.locale)} ${t("common.currency")}`, sortValue: (q) => q.total_amount },
           ]}
           rowActions={(q) => (
             <RowActionsMenu
@@ -158,7 +159,7 @@ function DealForm({ id }: { id: string }) {
                 <td className="px-2 py-1.5 ds-mono">{q.quote_number}</td>
                 <td className="px-2 py-1.5"><span className="ds-chip ds-chip-flat">{t(`crm.quoteStatus.${q.status}`)}</span></td>
                 <td className="px-2 py-1.5">{q.valid_until ? formatDate(q.valid_until) : "—"}</td>
-                <td className="px-2 py-1.5 text-right ds-mono">{`${formatFigure(q.total_amount, 2, fmt.locale)} ${t("common.currency")}`}</td>
+                <td className="px-2 py-1.5 text-right ds-mono">{documentTotalText(q, q.total_amount, (n) => formatFigure(n, 2, fmt.locale)) ?? `${formatFigure(q.total_amount, 2, fmt.locale)} ${t("common.currency")}`}</td>
                 <td className="px-2 py-1.5">
                   <div className="flex flex-wrap justify-end gap-1">
                     {canWrite && q.status !== "CONVERTED" ? (

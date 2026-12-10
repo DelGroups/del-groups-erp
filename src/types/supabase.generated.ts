@@ -1970,7 +1970,9 @@ export type Database = {
           counterparty_id: string | null
           created_at: string
           created_by: string | null
+          currency: string
           end_date: string | null
+          exchange_rate: number
           expiry_date: string | null
           id: string
           party_id: string
@@ -1980,6 +1982,7 @@ export type Database = {
           status: string
           title: string
           total_amount: number | null
+          total_fc: number | null
           type: string
           voen: string | null
         }
@@ -1991,7 +1994,9 @@ export type Database = {
           counterparty_id?: string | null
           created_at?: string
           created_by?: string | null
+          currency?: string
           end_date?: string | null
+          exchange_rate?: number
           expiry_date?: string | null
           id?: string
           party_id: string
@@ -2001,6 +2006,7 @@ export type Database = {
           status?: string
           title: string
           total_amount?: number | null
+          total_fc?: number | null
           type: string
           voen?: string | null
         }
@@ -2012,7 +2018,9 @@ export type Database = {
           counterparty_id?: string | null
           created_at?: string
           created_by?: string | null
+          currency?: string
           end_date?: string | null
+          exchange_rate?: number
           expiry_date?: string | null
           id?: string
           party_id?: string
@@ -2022,6 +2030,7 @@ export type Database = {
           status?: string
           title?: string
           total_amount?: number | null
+          total_fc?: number | null
           type?: string
           voen?: string | null
         }
@@ -3285,9 +3294,11 @@ export type Database = {
           code: string
           created_at: string | null
           created_by: string | null
+          currency: string
           department_id: string | null
           description: string | null
           employee_id: string | null
+          exchange_rate: number
           expense_date: string
           id: string
           journal_entry_id: string | null
@@ -3296,6 +3307,7 @@ export type Database = {
           party_id: string | null
           payee: string | null
           payment_mode: string
+          payment_rate: number | null
           posted_at: string | null
           posted_by: string | null
           production_order_id: string | null
@@ -3310,6 +3322,7 @@ export type Database = {
           submitted_at: string | null
           submitted_by: string | null
           supplier_id: string | null
+          total_fc: number | null
           transaction_id: string | null
           updated_at: string
           vat_account_id: string | null
@@ -3330,9 +3343,11 @@ export type Database = {
           code: string
           created_at?: string | null
           created_by?: string | null
+          currency?: string
           department_id?: string | null
           description?: string | null
           employee_id?: string | null
+          exchange_rate?: number
           expense_date?: string
           id?: string
           journal_entry_id?: string | null
@@ -3341,6 +3356,7 @@ export type Database = {
           party_id?: string | null
           payee?: string | null
           payment_mode?: string
+          payment_rate?: number | null
           posted_at?: string | null
           posted_by?: string | null
           production_order_id?: string | null
@@ -3355,6 +3371,7 @@ export type Database = {
           submitted_at?: string | null
           submitted_by?: string | null
           supplier_id?: string | null
+          total_fc?: number | null
           transaction_id?: string | null
           updated_at?: string
           vat_account_id?: string | null
@@ -3375,9 +3392,11 @@ export type Database = {
           code?: string
           created_at?: string | null
           created_by?: string | null
+          currency?: string
           department_id?: string | null
           description?: string | null
           employee_id?: string | null
+          exchange_rate?: number
           expense_date?: string
           id?: string
           journal_entry_id?: string | null
@@ -3386,6 +3405,7 @@ export type Database = {
           party_id?: string | null
           payee?: string | null
           payment_mode?: string
+          payment_rate?: number | null
           posted_at?: string | null
           posted_by?: string | null
           production_order_id?: string | null
@@ -3400,6 +3420,7 @@ export type Database = {
           submitted_at?: string | null
           submitted_by?: string | null
           supplier_id?: string | null
+          total_fc?: number | null
           transaction_id?: string | null
           updated_at?: string
           vat_account_id?: string | null
@@ -8515,8 +8536,11 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          currency: string
           deal_id: string
           discount: number
+          discount_fc: number | null
+          exchange_rate: number
           id: string
           items_json: Json
           notes: string | null
@@ -8525,15 +8549,20 @@ export type Database = {
           sale_id: string | null
           status: string
           tax: number
+          tax_fc: number | null
           total_amount: number
+          total_fc: number | null
           updated_at: string
           valid_until: string | null
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          currency?: string
           deal_id: string
           discount?: number
+          discount_fc?: number | null
+          exchange_rate?: number
           id?: string
           items_json?: Json
           notes?: string | null
@@ -8542,15 +8571,20 @@ export type Database = {
           sale_id?: string | null
           status?: string
           tax?: number
+          tax_fc?: number | null
           total_amount?: number
+          total_fc?: number | null
           updated_at?: string
           valid_until?: string | null
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          currency?: string
           deal_id?: string
           discount?: number
+          discount_fc?: number | null
+          exchange_rate?: number
           id?: string
           items_json?: Json
           notes?: string | null
@@ -8559,7 +8593,9 @@ export type Database = {
           sale_id?: string | null
           status?: string
           tax?: number
+          tax_fc?: number | null
           total_amount?: number
+          total_fc?: number | null
           updated_at?: string
           valid_until?: string | null
         }
@@ -10762,6 +10798,10 @@ export type Database = {
         }
         Returns: number
       }
+      _document_rate: {
+        Args: { p_currency: string; p_rate: number }
+        Returns: number
+      }
       _document_total_fc: {
         Args: {
           p_currency: string
@@ -10771,6 +10811,21 @@ export type Database = {
           p_total: number
         }
         Returns: number
+      }
+      _expense_account_amount: {
+        Args: {
+          p_account: string
+          p_azn: number
+          p_currency: string
+          p_date: string
+          p_doc_rate: number
+          p_rate: number
+          p_total_fc: number
+        }
+        Returns: {
+          amount_fc: number
+          rate: number
+        }[]
       }
       _fc_check: {
         Args: { p_account: string; p_azn: number; p_fc: number; p_rate: number }
@@ -12067,7 +12122,9 @@ export type Database = {
           p_amount: number
           p_date: string
           p_expense_id: string
+          p_fc?: number
           p_memo: string
+          p_rate?: number
         }
         Returns: string
       }
@@ -13617,6 +13674,7 @@ export type Database = {
           p_account_id: string
           p_expense_id: string
           p_pay_date?: string
+          p_rate?: number
         }
         Returns: string
       }

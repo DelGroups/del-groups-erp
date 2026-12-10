@@ -5,6 +5,9 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useUiStandard } from "@/design-system/components";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
+import { documentTotalFc, documentTotalText } from "@/lib/currency/documentCurrency";
+import { documentSettlement } from "@/lib/payments/paymentLines";
 import { PaymentDialog } from "@/components/payments/PaymentDialog";
 import { EntityLookup } from "@/components/lookups";
 import {
@@ -112,6 +115,7 @@ function formatDate(iso: string): string {
 export default function ExpensesPage() {
   const { t, formatDateTime } = useI18n();
   const uiStandard = useUiStandard();
+  const multiCurrency = useMultiCurrency();
   // Accounts created in the reimburse dialog: the user's account scope plus these.
   const [createdAccountIds, setCreatedAccountIds] = useState<string[]>([]);
   const { can } = useAuth();
@@ -371,6 +375,20 @@ export default function ExpensesPage() {
         exportValue: (r) => r.amount,
         cell: (r) => <span className={`font-bold ${r.status === "cancelled" ? "line-through text-app-muted" : "text-rose-600"}`}>{r.amount.toFixed(2)} AZN</span>,
       },
+      // CUR-6: the total in the document's own currency.
+      ...(multiCurrency
+        ? ([
+            { key: "currency", labelKey: "currency.currency", defaultVisible: false, exportValue: (r) => r.currency ?? "AZN", cell: (r) => r.currency ?? "AZN" },
+            {
+              key: "total_fc",
+              labelKey: "currency.document.total",
+              defaultVisible: true,
+              numeric: true,
+              exportValue: (r) => documentTotalFc(r, r.amount),
+              cell: (r) => documentTotalText(r, r.amount) ?? "—",
+            },
+          ] as TableColumn<ExpenseDocument>[])
+        : []),
       {
         key: "status",
         labelKey: "common.status",
@@ -394,7 +412,7 @@ export default function ExpensesPage() {
       { key: "department", labelKey: "expenses.doc.department", defaultVisible: false, cell: (r) => dash(r.department_name) },
       { key: "employee", labelKey: "expenses.engine.paidBy", defaultVisible: false, cell: (r) => (r.payment_mode === "employee" ? dash(r.employee_name) : t("expenses.engine.paidByCompany")) },
     ];
-  }, [t, formatDateTime]);
+  }, [t, formatDateTime, multiCurrency]);
   const columns = useTableColumns(EXPENSES_LIST_KEY, columnDefs);
 
   // Excel (prompt 24c, without the flag): today's export columns while LIST_COLUMNS is off,
@@ -411,6 +429,12 @@ export default function ExpensesPage() {
     { header: t("expenses.doc.net"), type: "money", value: (r) => r.net_amount },
     { header: t("expenses.doc.vat"), type: "money", value: (r) => r.vat_amount },
     { header: t("expenses.doc.total"), type: "money", value: (r) => r.amount },
+    ...(multiCurrency
+      ? ([
+          { header: t("currency.currency"), value: (r) => r.currency ?? "AZN" },
+          { header: t("currency.document.total"), type: "money", value: (r) => documentTotalFc(r, r.amount) },
+        ] as XlsxColumn<ExpenseDocument>[])
+      : []),
     { header: t("common.status"), value: (r) => rowStatusLabel(r) },
   ];
   const exportExcel = () => {
@@ -961,12 +985,14 @@ export default function ExpensesPage() {
           fixedAmount={reimburseTarget.amount}
           maxLines={1}
           minDate={reimburseTarget.expense_date}
-          accounts={options.accounts.map((a) => ({ id: a.id, name: a.name, balance: a.balance }))}
+          accounts={options.accounts.map((a) => ({ id: a.id, name: a.name, balance: a.balance_fc ?? a.balance, currency: a.currency ?? null }))}
+          foreignAccounts={multiCurrency}
+          settlement={multiCurrency ? documentSettlement(reimburseTarget, reimburseTarget.amount) : null}
           submitLabel={t("expenses.doc.reimburse")}
           onSubmit={async (p) => {
             const accountId = p.lines[0]?.account_id;
             if (!accountId) return { success: false, error: t("expenses.selectAccountAlert") };
-            const ok = await runRowAction(reimburseTarget, () => reimburseExpenseAction(reimburseTarget.id, accountId, p.paymentDate), "expenses.doc.reimbursedToast");
+            const ok = await runRowAction(reimburseTarget, () => reimburseExpenseAction(reimburseTarget.id, accountId, p.paymentDate, p.lines[0]?.rate), "expenses.doc.reimbursedToast");
             return ok ? { success: true } : { success: false };
           }}
         />
@@ -1010,9 +1036,9 @@ export default function ExpensesPage() {
                   className="app-input text-sm"
                 >
                   <option value="">{t("expenses.selectAccount")}</option>
-                  {options.accounts.map((a) => (
+                  {options.accounts.filter((a) => !a.currency).map((a) => (
                     <option key={a.id} value={a.id}>
-                      {t("expenses.accountBalance", { name: a.name, balance: a.balance.toFixed(2) })}
+                      {t("expenses.accountBalance", { name: a.name, balance: a.balance.toFixed(2), currency: "AZN" })}
                     </option>
                   ))}
                 </select>

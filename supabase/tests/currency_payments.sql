@@ -132,7 +132,7 @@ select pg_temp.expect('expense refused', pg_temp.err(format($q$select public.pos
 select pg_temp.expect('plain transfer refused', pg_temp.err(format($q$select public.post_cash_transfer(jsonb_build_object('from_account_id', %L, 'to_account_id', %L, 'amount', 10))$q$, azn, usd)) like 'foreign_account_blocked%') from ids;
 select pg_temp.expect('a currency row on an AZN account refused', pg_temp.err(format($q$insert into public.transactions (account_id, type, amount, amount_fc, rate, category) values (%L, 'Mədaxil', 17, 10, 1.7, 'Test')$q$, azn)) like 'foreign_account_blocked%') from ids;
 select pg_temp.expect('the AZN of a row cannot drift', pg_temp.err(format($q$update public.transactions set amount = 5 where account_id = %L and category = 'İlkin Qalıq'$q$, usd)) like 'fc_amount_mismatch%') from ids;
-select pg_temp.expect('other guards stay', exists (select 1 from pg_trigger where tgrelid = 'public.expenses'::regclass and tgname = 'trg_foreign_account_account_id'));
+select pg_temp.expect('other guards stay', exists (select 1 from pg_trigger where tgrelid = 'public.expenses'::regclass and tgname = 'trg_foreign_account_vat_account_id'));
 
 -- ─── Transfers ───────────────────────────────────────────────────────────────
 
