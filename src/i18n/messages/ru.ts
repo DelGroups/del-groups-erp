@@ -162,6 +162,7 @@ export const ruMessages: Messages = {
     polywoodImport: "Импорт Polywood",
   },
   common: {
+    importDigitsLost: "В этих ячейках код длиннее 15 цифр сохранён как число: {cells}. Excel теряет последние цифры. Задайте столбцу текстовый формат, введите коды заново и загрузите файл ещё раз.",
     loading: "Загрузка...",
     refresh: "Обновить",
     search: "Поиск...",

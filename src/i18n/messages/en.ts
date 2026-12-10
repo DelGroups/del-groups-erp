@@ -162,6 +162,7 @@ export const enMessages: Messages = {
     polywoodImport: "Polywood import",
   },
   common: {
+    importDigitsLost: "These cells hold a code of more than 15 digits as a number: {cells}. Excel loses the last digits. Format the column as text, type the codes again and upload the file again.",
     loading: "Loading...",
     refresh: "Refresh",
     search: "Search...",

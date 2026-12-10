@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import FileDropzone from "@/components/settings/FileDropzone";
 import { importPolywoodStockAction } from "../actions/polywood";
-import { readSpreadsheetRows, downloadTextFile } from "@/lib/csv/csvUtils";
+import { cellList, downloadTextFile, readSpreadsheet } from "@/lib/csv/csvUtils";
 import {
   buildPolywoodImportTemplateCsv,
   downloadPolywoodImportTemplateXlsx,
@@ -33,8 +33,9 @@ export default function PolywoodImportPanel({ onImported, initialProductId }: Po
 
   const handleFile = async (file: File) => {
     setMessage(null);
-    const spreadsheetRows = await readSpreadsheetRows(file);
+    const { rows: spreadsheetRows, lostDigits } = await readSpreadsheet(file);
     const parsed = parsePolywoodImportRows(spreadsheetRows);
+    if (lostDigits.length) setMessage(t("common.importDigitsLost", { cells: cellList(lostDigits) }));
     setRows(parsed);
   };
 
