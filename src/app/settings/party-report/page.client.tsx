@@ -11,6 +11,7 @@ import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/Settings
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Chip, MoneyCell, PageHeader, RowActionsMenu } from "@/design-system/components";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
+import { usePartyScreen } from "@/components/partners/PartyScreenFlag";
 import { useI18n } from "@/i18n/I18nProvider";
 import { fetchPartyReportAction } from "@/lib/actions/partyReport";
 import {
@@ -35,6 +36,7 @@ export default function PartyReportPage({ mergeEnabled = false, balancesEnabled 
   const { t, locale } = useI18n();
   const { isAdmin } = useAuth();
   const settingsV2 = useSettingsV2();
+  const partyScreen = usePartyScreen();
 
   const query = useQuery({
     queryKey: ["party_unification_report"],
@@ -83,7 +85,7 @@ export default function PartyReportPage({ mergeEnabled = false, balancesEnabled 
   );
 
   const nameCell = (row: PartyReportRow) => (
-    <Link href={partyHref(row)} className="font-medium underline-offset-2 hover:underline">
+    <Link href={partyHref(row, partyScreen)} className="font-medium underline-offset-2 hover:underline">
       {row.name || "—"}
     </Link>
   );

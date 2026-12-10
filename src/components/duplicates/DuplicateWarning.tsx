@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
+import { usePartyScreen } from "@/components/partners/PartyScreenFlag";
 import { useI18n } from "@/i18n/I18nProvider";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/cn";
@@ -117,6 +118,7 @@ export interface DuplicateCandidatesPanelProps {
  */
 export function DuplicateCandidatesPanel({ entity, check, onUse, usingId, className }: DuplicateCandidatesPanelProps) {
   const { t } = useI18n();
+  const partyScreen = usePartyScreen();
   const [dismissed, setDismissed] = useState<string | null>(null);
   if (!check.enabled || check.candidates.length === 0 || dismissed === check.dismissKey) return null;
   const strong = hasStrongDuplicate(check.candidates);
@@ -144,7 +146,7 @@ export function DuplicateCandidatesPanel({ entity, check, onUse, usingId, classN
       <ul className="mt-1.5 space-y-1.5 ps-5">
         {check.candidates.map((candidate) => {
           const amount = formatDuplicateAmount(candidate.amount);
-          const href = onUse ? null : duplicateCandidateHref(entity, candidate.id);
+          const href = onUse ? null : duplicateCandidateHref(entity, candidate.id, partyScreen);
           return (
             <li key={candidate.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-semibold">{candidate.name}</span>

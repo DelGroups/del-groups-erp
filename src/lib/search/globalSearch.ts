@@ -3,6 +3,7 @@
  * partners and products — and where each hit opens. The search itself is public.global_search()
  * (supabase/migrations/20261221100000_global_search.sql); searchKey mirrors public.search_key there.
  */
+import { partnerCardHref } from "../partners/partnerCardHref";
 
 export const GLOBAL_SEARCH_KINDS = [
   "sale",
@@ -50,8 +51,8 @@ export function globalSearchTerm(raw: string | null | undefined): string | null 
   return searchKey(text).length >= 2 ? text : null;
 }
 
-/** Where a hit opens. */
-export function globalSearchHref(hit: Pick<GlobalSearchHit, "kind" | "id">): string {
+/** Where a hit opens; `partyScreen`: PARTY_SCREEN is on, so a partner opens its new card. */
+export function globalSearchHref(hit: Pick<GlobalSearchHit, "kind" | "id">, partyScreen = false): string {
   const id = encodeURIComponent(hit.id);
   switch (hit.kind) {
     case "sale":
@@ -67,7 +68,7 @@ export function globalSearchHref(hit: Pick<GlobalSearchHit, "kind" | "id">): str
     case "cash_transfer":
       return `/cash-bank/transfers/${id}`;
     case "partner":
-      return `/dashboard/partners/${id}`;
+      return partnerCardHref(hit.id, partyScreen);
     case "product":
       return `/products?highlight=${id}`;
   }
