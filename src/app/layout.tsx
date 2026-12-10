@@ -71,7 +71,7 @@ import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
 import { StockTransfersV2Provider } from "@/modules/inventory";
 import { GlobalSearchProvider } from "@/components/search/GlobalSearch";
-import { isGlobalSearchEnabled } from "@/lib/features/globalSearch";
+import { isGlobalSearchDocsEnabled, isGlobalSearchEnabled } from "@/lib/features/globalSearch";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -179,7 +179,7 @@ export default async function RootLayout({
                           {/* OWNER_FUNDS (OWN-1): owner / founder money. */}
                           <OwnerFundsProvider enabled={isOwnerFundsEnabled()}>
                           {/* GLOBAL_SEARCH (SEARCH-1): the command palette also finds documents, partners and products. */}
-                          <GlobalSearchProvider enabled={isGlobalSearchEnabled()}>
+                          <GlobalSearchProvider enabled={isGlobalSearchEnabled()} docs={isGlobalSearchDocsEnabled()}>
                           {/* STOCK_TRANSFERS_V2 (STK-1): transfer list, document page and cancel. */}
                           <StockTransfersV2Provider enabled={isStockTransfersV2Enabled()}>
                           {/* COA_SETTINGS (COA-4): the chart of accounts settings page. */}

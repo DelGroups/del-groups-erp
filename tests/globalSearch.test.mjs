@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
+  GLOBAL_SEARCH_DOC_KINDS,
   GLOBAL_SEARCH_KINDS,
   globalSearchHref,
   globalSearchTerm,
@@ -12,9 +13,10 @@ import {
   parseGlobalSearchHits,
   searchKey,
 } from "../src/lib/search/globalSearch.ts";
-import { isGlobalSearchEnabled } from "../src/lib/features/globalSearch.ts";
+import { isGlobalSearchDocsEnabled, isGlobalSearchEnabled } from "../src/lib/features/globalSearch.ts";
 
 const MIGRATION = "supabase/migrations/20261221100000_global_search.sql";
+const DOCS_MIGRATION = "supabase/migrations/20270101100000_global_search_docs.sql";
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("GLOBAL_SEARCH is off unless exactly true", () => {
@@ -47,6 +49,11 @@ test("every kind opens an existing screen", () => {
     inventory_count: ["/inventory/counts/abc", "src/app/inventory/counts/[id]/page.tsx"],
     stock_transfer: ["/inventory/transfers/abc", "src/app/inventory/transfers/[id]/page.tsx"],
     cash_transfer: ["/cash-bank/transfers/abc", "src/app/cash-bank/transfers/[id]/page.tsx"],
+    quotation: ["/crm", "src/app/crm/page.tsx"],
+    contract: ["/contracts?record=abc", "src/app/contracts/page.tsx"],
+    expense: ["/expenses?record=abc", "src/app/expenses/page.tsx"],
+    payment: ["/dashboard/payments?record=abc", "src/app/dashboard/payments/page.tsx"],
+    journal_entry: ["/dashboard/reports/financial", "src/app/dashboard/reports/financial/page.tsx"],
     partner: ["/dashboard/partners/abc", "src/app/dashboard/partners/[id]/page.tsx"],
     product: ["/products?highlight=abc", "src/app/products/page.tsx"],
   };
@@ -83,11 +90,38 @@ test("migration: invoker rights, signed-in users only, folding matches the clien
   assert.ok(!/SECURITY DEFINER/.test(sql));
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.global_search\(text, integer\) FROM PUBLIC, anon;/);
   assert.match(sql, /translate\(coalesce\(p_text, ''\), 'ƏəİIıÖöÜüĞğŞşÇç', 'eeiiioouuggsscc'\)/);
-  for (const kind of GLOBAL_SEARCH_KINDS) assert.ok(sql.includes(`'kind', '${kind}'`), kind);
+  const docs = read(DOCS_MIGRATION);
+  assert.match(docs, /SECURITY INVOKER\nSET search_path/);
+  assert.ok(!/SECURITY DEFINER/.test(docs));
+  assert.match(docs, /REVOKE ALL ON FUNCTION public\.global_search\(text, integer\) FROM PUBLIC, anon;/);
+  for (const kind of GLOBAL_SEARCH_KINDS) {
+    assert.ok(docs.includes(`'kind', '${kind}'`), kind);
+    assert.equal(sql.includes(`'kind', '${kind}'`), !GLOBAL_SEARCH_DOC_KINDS.includes(kind), kind);
+  }
+  assert.ok(read(".github/workflows/db-baseline.yml").includes("supabase/tests/global_search_docs.sql"));
   assert.ok(read(".github/workflows/db-baseline.yml").includes("supabase/tests/global_search.sql"));
 });
 
 test("both palettes use the search", () => {
   assert.match(read("src/components/shell/NewShell.tsx"), /useGlobalSearchPaletteGroups\(paletteQuery, navigateTo\)/);
   assert.match(read("src/components/layout/CommandPalette.tsx"), /useGlobalSearch\(open \? query : ""\)/);
+});
+
+test("GLOBAL_SEARCH_DOCS turns the search and its extra kinds on; GLOBAL_SEARCH alone does not", () => {
+  assert.equal(isGlobalSearchDocsEnabled({ GLOBAL_SEARCH: "true" }), false);
+  assert.equal(isGlobalSearchDocsEnabled({ GLOBAL_SEARCH_DOCS: "1" }), false);
+  assert.equal(isGlobalSearchDocsEnabled({ GLOBAL_SEARCH_DOCS: "true" }), true);
+  assert.equal(isGlobalSearchEnabled({ GLOBAL_SEARCH_DOCS: "true" }), true);
+  assert.match(read("src/components/search/GlobalSearch.tsx"), /docs \? found\.hits : found\.hits\.filter\(\(h\) => !GLOBAL_SEARCH_DOC_KINDS\.includes\(h\.kind\)\)/);
+});
+
+test("a quotation opens its deal, a journal entry the document it was posted for", () => {
+  const [quote, entry, manual] = parseGlobalSearchHits([
+    { kind: "quotation", id: "q1", title: "Q-1", open_id: "d1" },
+    { kind: "journal_entry", id: "j1", title: "JE-1", open_kind: "expense", open_id: "e1" },
+    { kind: "journal_entry", id: "j2", title: "JE-2", open_kind: "journal_entry", open_id: "j2" },
+  ]);
+  assert.equal(globalSearchHref(quote), "/crm/d1");
+  assert.equal(globalSearchHref(entry), "/expenses?record=e1");
+  assert.equal(globalSearchHref(manual), "/dashboard/reports/financial");
 });

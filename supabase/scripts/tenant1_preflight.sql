@@ -408,6 +408,11 @@ select 'pending', '20261231210000_currency_partner_ledger: partner balances per 
        case when to_regprocedure('public.party_currency_balances(uuid, date)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20270101100000_global_search_docs: quotations, contracts, expenses, payments and journal entries in the search (GLOBAL_SEARCH_DOCS)',
+       case when coalesce((select position('journal_entry' in p.prosrc) from pg_proc p
+                           where p.oid = to_regprocedure('public.global_search(text,integer)')), 0) = 0
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261231230000_purchase_line_unit: the unit of a purchase line (PURCHASE-UNIT)',
        case when to_regclass('public.purchase_items') is not null
               and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'purchase_items' and column_name = 'stock_quantity')
