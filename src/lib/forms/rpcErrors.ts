@@ -43,9 +43,13 @@ type RpcErrorRule = {
 };
 
 const RPC_ERROR_RULES: RpcErrorRule[] = [
-  // CUR-1: accounts in another currency cannot be posted to yet; a used account keeps its currency.
+  // CUR-1: only some forms post to accounts in another currency; a used account keeps its currency.
   { match: (raw) => raw.includes("foreign_account_blocked"), key: "rpcErrors.foreignAccountBlocked" },
   { match: (raw) => raw.includes("account_currency_locked"), key: "rpcErrors.accountCurrencyLocked" },
+  // CUR-2: an amount in another currency.
+  { match: (raw) => raw.includes("fc_rate_required"), key: "rpcErrors.fcRateRequired" },
+  { match: (raw) => raw.includes("fc_amount_mismatch"), key: "rpcErrors.fcAmountMismatch" },
+  { match: (raw) => raw.includes("fc_same_currency"), key: "rpcErrors.fcSameCurrency" },
   // KIT-2: stock_move refuses a combined product (kit); it names the kit.
   {
     match: (raw) => raw.includes(`${KIT_NOT_STOCKED_CODE}:`),

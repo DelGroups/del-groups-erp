@@ -392,6 +392,10 @@ select 'pending', '20261231170000_currency_accounts: the currency of cash and ba
        case when to_regprocedure('public.create_account_currency(text,text,text,text)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231180000_currency_payments: payments, transfers and opening balances on foreign-currency accounts (CUR-2)',
+       case when to_regprocedure('public.post_cash_transfer_fc(jsonb)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261231150000_party_documents: expenses, imports, production, deals, contracts and consignment documents point at their counterparty (PARTY-9)',
        case when to_regprocedure('public.party_fill_documents(boolean)') is null
             then 'missing' else 'present' end

@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
+import { exchangeRatesAction } from "@/lib/actions/currencyRate";
+import { transferAmountIn, transferFx } from "@/lib/currency/fx";
+import { accountCurrency } from "@/lib/currency/rates";
 import { bakuToday } from "@/lib/documents/dateChange";
 import { Button, DateField, Dialog, Field, useToast } from "@/design-system/components";
 import { EntityLookup } from "@/components/lookups";
@@ -13,7 +17,10 @@ import { createCashTransferAction } from "../../actions/cashTransfers";
 export interface TransferAccountOption {
   id: string;
   name: string;
+  /** In the account's currency. */
   balance: number;
+  /** CUR-2: AZN when not given. */
+  currency?: string;
 }
 
 function newKey(): string {
@@ -52,6 +59,10 @@ export default function CashTransferDialog({
   const [amount, setAmount] = useState("");
   const [fee, setFee] = useState("");
   const [date, setDate] = useState(today);
+  // CUR-2: what arrives in another currency; null = not typed, so it follows the day's rates.
+  const multiCurrency = useMultiCurrency();
+  const [typedIn, setTypedIn] = useState<string | null>(null);
+  const [rates, setRates] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState("");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,15 +70,35 @@ export default function CashTransferDialog({
 
   const from = known.find((a) => a.id === fromId) ?? null;
   const to = known.find((a) => a.id === toId) ?? null;
-  const errors: TransferFieldErrors = validateTransferForm({ fromAccountId: fromId, toAccountId: toId, amount, fee, date }, { sourceBalance: from ? from.balance : null, today });
+  const fromCur = from?.currency ?? "AZN";
+  const toCur = to?.currency ?? "AZN";
+  const foreign = fromCur !== "AZN" || toCur !== "AZN";
+  const twoCurrencies = fromCur !== toCur;
+  useEffect(() => {
+    if (!multiCurrency || !date) return;
+    let alive = true;
+    void exchangeRatesAction(date).then((r) => {
+      if (alive) setRates(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [multiCurrency, date]);
+  const sideFrom = { currency: fromCur, rate: rates[fromCur] ?? null };
+  const sideTo = { currency: toCur, rate: rates[toCur] ?? null };
+  const suggestedIn = transferAmountIn(parseTransferMoney(amount), sideFrom, sideTo);
+  const amountIn = typedIn ?? (suggestedIn === null ? "" : suggestedIn.toFixed(2));
+  const fx = twoCurrencies && from && to ? transferFx({ ...sideFrom, amount: parseTransferMoney(amount) }, { ...sideTo, amount: parseTransferMoney(amountIn) }) : null;
+  const errors: TransferFieldErrors = validateTransferForm({ fromAccountId: fromId, toAccountId: toId, amount, fee, date, amountTo: from && to && twoCurrencies ? amountIn : null }, { sourceBalance: from ? from.balance : null, today });
   // Errors show after the first Save, or live where the user already typed (amount against the balance, same account).
   const shown = (field: keyof TransferFieldErrors) => {
-    const live = (field === "amount" && amount !== "") || (field === "to" && !!toId) || (field === "fee" && fee !== "");
+    const live = (field === "amount" && amount !== "") || (field === "to" && !!toId) || (field === "fee" && fee !== "") || (field === "amountTo" && !!typedIn);
     return touched || live ? errors[field] : undefined;
   };
   const remember = (row: Record<string, unknown> | null) => {
     if (!row || typeof row.id !== "string") return;
-    const option = { id: row.id, name: String(row.name ?? ""), balance: Number(row.balance ?? 0) || 0 };
+    const currency = accountCurrency(row);
+    const option = { id: row.id, name: String(row.name ?? ""), balance: Number((currency === "AZN" ? row.balance : row.balance_fc) ?? 0) || 0, currency };
     setKnown((prev) => [...prev.filter((a) => a.id !== option.id), option]);
   };
 
@@ -81,6 +112,7 @@ export default function CashTransferDialog({
       toAccountId: toId as string,
       amount: parseTransferMoney(amount),
       fee: parseTransferMoney(fee),
+      ...(foreign ? { amountTo: parseTransferMoney(twoCurrencies ? amountIn : amount) } : {}),
       date,
       notes,
       idempotencyKey: key,
@@ -126,6 +158,7 @@ export default function CashTransferDialog({
               <EntityLookup
                 id={id}
                 entity="account"
+                allowForeign={multiCurrency}
                 value={fromId}
                 selectedLabel={from?.name}
                 required
@@ -134,6 +167,7 @@ export default function CashTransferDialog({
                 onChange={(next, row) => {
                   remember(row as Record<string, unknown> | null);
                   setFromId(next);
+                  setTypedIn(null);
                 }}
               />
             )}
@@ -143,6 +177,7 @@ export default function CashTransferDialog({
               <EntityLookup
                 id={id}
                 entity="account"
+                allowForeign={multiCurrency}
                 value={toId}
                 selectedLabel={to?.name}
                 required
@@ -151,13 +186,19 @@ export default function CashTransferDialog({
                 onChange={(next, row) => {
                   remember(row as Record<string, unknown> | null);
                   setToId(next);
+                  setTypedIn(null);
                 }}
               />
             )}
           </Field>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label={g("amount")} required error={err("amount")} hint={from ? g("available", { amount: formatMoney(from.balance, locale) }) : undefined}>
+          <Field
+            label={foreign ? g("amountOut", { currency: fromCur }) : g("amount")}
+            required
+            error={err("amount")}
+            hint={from ? g("available", { amount: formatMoney(from.balance, locale, { currency: fromCur }) }) : undefined}
+          >
             {({ id, describedBy, invalid }) => (
               <input
                 id={id}
@@ -171,7 +212,23 @@ export default function CashTransferDialog({
               />
             )}
           </Field>
-          <Field label={g("fee")} error={err("fee")} hint={g("feeHint")}>
+          {twoCurrencies && from && to ? (
+            <Field label={g("amountIn", { currency: toCur })} required error={err("amountTo")} hint={suggestedIn === null && parseTransferMoney(amount) > 0 ? g("noDayRate") : g("dayRateHint")}>
+              {({ id, describedBy, invalid }) => (
+                <input
+                  id={id}
+                  className="ds-input ds-mono w-full tabular-nums"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={amountIn}
+                  aria-describedby={describedBy}
+                  aria-invalid={invalid || undefined}
+                  onChange={(e) => setTypedIn(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
+          <Field label={foreign ? `${g("fee")}, ${fromCur}` : g("fee")} error={err("fee")} hint={g("feeHint")}>
             {({ id, describedBy, invalid }) => (
               <input
                 id={id}
@@ -186,6 +243,26 @@ export default function CashTransferDialog({
             )}
           </Field>
         </div>
+        {fx?.quote ? (
+          <dl className="ds-stat-strip" aria-live="polite">
+            <div>
+              <dt>{g("rate")}</dt>
+              <dd>{`${fx.quote.units} ${fx.quote.base} = ${formatMoney(fx.quote.value, locale, { currency: fx.quote.other, decimals: 4 })}`}</dd>
+            </div>
+            {fx.aznIn !== null && fx.aznOut !== null ? (
+              <div>
+                <dt>{g("valueAzn")}</dt>
+                <dd>{`${formatMoney(fx.aznOut, locale, { currency: null })} → ${formatMoney(fx.aznIn, locale)}`}</dd>
+              </div>
+            ) : null}
+            {fx.difference ? (
+              <div data-emphasis="">
+                <dt>{fx.difference > 0 ? t("paymentDialog.fxGain") : t("paymentDialog.fxLoss")}</dt>
+                <dd>{formatMoney(Math.abs(fx.difference), locale)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
         <Field label={g("date")} required error={err("date")}>
           {({ id, describedBy, invalid }) => (
             <DateField id={id} value={date} locale={locale} labels={dateFieldLabels(t)} invalid={invalid} aria-describedby={describedBy} onChange={(v) => setDate(v || "")} />

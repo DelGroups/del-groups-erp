@@ -25,6 +25,7 @@ import {
   type ExpenseCategoryOption,
   type FinancialCategoryTreeNode,
 } from "@/lib/finance/financialCategories";
+import { accountStatement, type StatementRow } from "@/lib/currency/fx";
 import { fetchTransactionsRaw } from "@/lib/finance/transactionQueries";
 import type { ActionResult } from "@/lib/supabase/actionResult";
 import type { TablesInsert, TablesUpdate } from "@/types/supabase.generated";
@@ -111,6 +112,8 @@ export interface CreateAccountInput {
   balance?: number;
   /** CUR-1: AZN unless MULTI_CURRENCY is on. */
   currency?: string;
+  /** CUR-2: AZN per unit, for the opening balance of a foreign-currency account. */
+  rate?: number | null;
 }
 
 export interface UpdateAccountInput {
@@ -549,8 +552,9 @@ export async function createAccountAction(
 
     const currency = isMultiCurrencyEnabled() ? (input.currency ?? BASE_CURRENCY) : BASE_CURRENCY;
     if (!isSystemCurrency(currency)) return { success: false, error: (await serverT())("currency.errors.currency") };
-    // CUR-1: an opening balance posts to the ledger in AZN, so a foreign-currency account starts at zero.
-    if (currency !== BASE_CURRENCY && balance > 0) return { success: false, error: (await serverT())("currency.errors.openingBalance") };
+    // CUR-2: an opening balance posts to the ledger in AZN, so a foreign-currency one needs its rate.
+    const rate = Number(input.rate ?? 0);
+    if (currency !== BASE_CURRENCY && balance > 0 && !(rate > 0)) return { success: false, error: (await serverT())("currency.errors.rate") };
 
     const client = await createSupabaseServerClient();
     const { data, error } =
@@ -561,7 +565,9 @@ export async function createAccountAction(
             p_type: type,
             p_opening_balance: balance,
           })
-        : await client.rpc("create_account_currency", { p_code: code, p_name: name, p_type: type, p_currency: currency });
+        : balance > 0
+          ? await client.rpc("create_account_currency", { p_code: code, p_name: name, p_type: type, p_currency: currency, p_opening: balance, p_rate: rate })
+          : await client.rpc("create_account_currency", { p_code: code, p_name: name, p_type: type, p_currency: currency });
 
     if (error || !data) {
       return { success: false, error: error?.message || (await serverT())("finance.actionErrors.accountNotCreated") };
@@ -764,5 +770,32 @@ export async function deleteTransactionAction(transactionId: string): Promise<Ac
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.transactionNotDeleted") };
+  }
+}
+
+/**
+ * CUR-2: one account's movements in its currency and in AZN, newest first. Read as the ledger is: with the
+ * finance permission and only the accounts of the user's scope.
+ */
+export async function fetchAccountStatementAction(accountId: string): Promise<ActionResult<{ currency: string; rows: StatementRow[] }>> {
+  try {
+    const { profile } = await requirePermissionAction("can_view_finance");
+    if (!isMultiCurrencyEnabled()) return { success: false, error: (await serverT())("currency.errors.disabled") };
+    if (!isValidUuid(accountId)) return { success: false, error: (await serverT())("finance.actionErrors.validAccount") };
+    const access = resolveEffectiveAccess(profile);
+    const scope = access.scopes.allowed_financial_accounts;
+    if (!access.isAdmin && scope.length > 0 && !scope.includes(accountId)) throw await actionAuthError("forbidden");
+    const admin = await createSupabaseAdminClient();
+    const [account, list] = await Promise.all([
+      admin.from("accounts").select("*").eq("id", accountId).maybeSingle(),
+      admin.from("transactions").select("*").eq("account_id", accountId).order("created_at", { ascending: false }).limit(5000),
+    ]);
+    const error = account.error ?? list.error;
+    if (error) return { success: false, error: error.message };
+    const currency = accountCurrency(account.data);
+    return { success: true, data: { currency, rows: accountStatement((list.data ?? []) as Record<string, unknown>[], currency) } };
+  } catch (err) {
+    if (err instanceof ActionAuthError) return { success: false, error: err.message };
+    return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.ledgerNotLoaded") };
   }
 }

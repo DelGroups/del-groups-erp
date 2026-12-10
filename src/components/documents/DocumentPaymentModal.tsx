@@ -21,6 +21,7 @@ import type { TreasuryPaymentSplit } from "@/lib/finance/officialTransaction";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useUiStandard } from "@/design-system/components";
 import { PaymentDialog } from "@/components/payments/PaymentDialog";
 import { methodForAccount } from "@/lib/payments/paymentLines";
@@ -87,6 +88,7 @@ export default function DocumentPaymentModal({
   // UI_STANDARD (UI-2 lookups): the payment account through EntityLookup (the VAT split keeps its
   // two filtered lists: main and VAT accounts are chosen from the accounts already set up).
   const uiStandard = useUiStandard();
+  const multiCurrency = useMultiCurrency();
   const { message: toastMessage, variant: toastVariant, showError: showToastError } = useToast();
   const resolvedTitle = title ?? t("modals.payment.title");
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -199,6 +201,7 @@ export default function DocumentPaymentModal({
         documentLabel={documentLabel}
         documentNumber={documentNumber}
         openBalance={remainingAmount}
+        foreignAccounts={multiCurrency}
         minDate={minDate ?? null}
         presets={
           canSplitTreasury
@@ -229,8 +232,8 @@ export default function DocumentPaymentModal({
             notes: p.note ?? undefined,
             paymentDate: p.paymentDate,
             treasurySplits:
-              p.lines.length > 1
-                ? p.lines.map((l) => ({ amount: l.amount, accountId: l.account_id, method: label(l.method), label: l.note || label(l.method), notes: l.note || undefined }))
+              p.lines.length > 1 || p.lines.some((l) => l.amount_fc)
+                ? p.lines.map((l) => ({ ...(l.amount_fc ? { amountFc: l.amount_fc, rate: l.rate } : {}), amount: l.amount, accountId: l.account_id, method: label(l.method), label: l.note || label(l.method), notes: l.note || undefined }))
                 : undefined,
           });
           return result.success ? result : { success: false, error: formatRpcError(result.error || t("modals.payment.paymentFailed"), t) };

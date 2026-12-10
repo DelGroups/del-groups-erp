@@ -15,12 +15,15 @@ import { formatRpcError } from "@/lib/forms/rpcErrors";
 import ToastMessage from "@/components/ui/ToastMessage";
 import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { useToast } from "@/hooks/useToast";
-import { ArrowLeftRight, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { ArrowLeftRight, List as ListIcon, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { AccountCurrencyField } from "./currency/AccountCurrencyField";
 import { CashTransferHeaderActions, CashTransferLauncher } from "./cashTransfers/CashTransferLauncher";
 import { useCashTransfersFlag } from "./cashTransfers/CashTransfersFlag";
-import { Chip, useUiStandard } from "@/design-system/components";
+import { LookupScope } from "@/components/lookups";
+import { AccountStatement } from "./currency/AccountStatement";
+import { OpeningRateField } from "./currency/RateInput";
+import { Chip, Dialog, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 import { formatMoney } from "@/lib/dates/localeDate";
@@ -45,6 +48,9 @@ export default function CashBankPage() {
   const transfersOn = useCashTransfersFlag();
   // CUR-1 (MULTI_CURRENCY): accounts in their own currency.
   const multiCurrency = useMultiCurrency();
+  // CUR-2: the movements of one account, and the rate of a new foreign account's opening balance.
+  const [statementOf, setStatementOf] = useState<AccountLedgerBalance | null>(null);
+  const [openingRate, setOpeningRate] = useState<number | null>(null);
 
   const [formData, setFormData] = useState(EMPTY_FORM);
   const foreign = multiCurrency && formData.currency !== "AZN";
@@ -101,8 +107,9 @@ export default function CashBankPage() {
       code: formData.code,
       name: formData.name,
       type: formData.type,
-      balance: foreign ? 0 : parseFloat(formData.balance) || 0,
+      balance: parseFloat(formData.balance) || 0,
       currency: formData.currency,
+      rate: foreign ? openingRate : null,
     });
 
     if (!result.success) {
@@ -177,7 +184,7 @@ export default function CashBankPage() {
       <CashTransferLauncher
         open={transferFrom !== null}
         fromId={transferFrom?.id ?? null}
-        accounts={accounts.filter((a) => (a.currency ?? "AZN") === "AZN").map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance }))}
+        accounts={accounts.map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance, currency: a.currency }))}
         onClose={() => setTransferFrom(null)}
         onDone={() => {
           setTransferFrom(null);
@@ -246,7 +253,8 @@ export default function CashBankPage() {
                   ? (a) => (
                       <TableRowActionsMenu
                         items={[
-                          ...(transfersOn && (a.currency ?? "AZN") === "AZN"
+                          ...(multiCurrency ? [{ key: "statement", label: t("currency.statement.title"), icon: <ListIcon className="h-4 w-4" />, onClick: () => setStatementOf(a) }] : []),
+                          ...(transfersOn
                             ? [{ key: "transfer", label: t("cashTransfers.fromThisAccount"), icon: <ArrowLeftRight className="h-4 w-4" />, onClick: () => setTransferFrom({ id: a.account_id }) }]
                             : []),
                           { key: "edit", label: t("common.edit"), icon: <Pencil className="h-4 w-4" />, onClick: () => openEditAccount(a) },
@@ -394,17 +402,22 @@ export default function CashBankPage() {
                 <input
                   type="number"
                   step="0.01"
-                  value={foreign && !editingAccount ? "0.00" : formData.balance}
+                  value={formData.balance}
                   onChange={(e) => setFormData({ ...formData, balance: e.target.value })}
-                  disabled={Boolean(editingAccount) || foreign}
+                  disabled={Boolean(editingAccount)}
                   className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-[color:var(--app-accent-ring)] disabled:bg-app-card-hover disabled:text-app-muted"
                 />
                 {editingAccount ? (
                   <p className="mt-1 text-[11px] text-app-muted">{t("cashBank.balanceEditHint")}</p>
                 ) : foreign ? (
-                  <p className="mt-1 text-xs text-app-muted">{t("currency.account.noOpening")}</p>
+                  <p className="mt-1 text-xs text-app-muted">{t("currency.account.openingIn", { currency: formData.currency })}</p>
                 ) : null}
               </div>
+              {foreign && !editingAccount ? (
+                <LookupScope>
+                  <OpeningRateField currency={formData.currency} amount={parseFloat(formData.balance) || 0} rate={openingRate} onRate={setOpeningRate} />
+                </LookupScope>
+              ) : null}
               <div className="flex justify-end space-x-2 pt-2">
                 <button
                   type="button"
@@ -425,6 +438,13 @@ export default function CashBankPage() {
           </div>
         </div>
       )}
+      {statementOf ? (
+        <LookupScope>
+          <Dialog open onOpenChange={(next) => (next ? undefined : setStatementOf(null))} size="lg" title={`${t("currency.statement.title")}: ${statementOf.name}`} labels={{ close: t("common.close") }}>
+            <AccountStatement accountId={statementOf.account_id} />
+          </Dialog>
+        </LookupScope>
+      ) : null}
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
         itemName={deleteTarget?.name}

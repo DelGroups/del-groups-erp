@@ -6,6 +6,9 @@ export interface TreasuryPaymentSplit {
   method: string;
   label: string;
   notes?: string;
+  /** CUR-2: on a foreign-currency account, the amount in it and AZN per unit (amount stays AZN). */
+  amountFc?: number;
+  rate?: number;
 }
 
 export interface OfficialTransactionState {

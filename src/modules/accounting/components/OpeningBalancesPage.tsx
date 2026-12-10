@@ -11,6 +11,8 @@ import ToastMessage from "@/components/ui/ToastMessage";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { cn } from "@/lib/cn";
 import { useUiStandard } from "@/design-system/components";
+import { LookupScope } from "@/components/lookups";
+import { OpeningRateField } from "./currency/RateInput";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { formatMoney } from "@/lib/dates/localeDate";
 import {
@@ -193,6 +195,7 @@ export default function OpeningBalancesPage() {
 
   const [accounts, setAccounts] = useState<AccountSetupRow[]>([]);
   const [balances, setBalances] = useState<Record<string, string>>({});
+  const [openingRates, setOpeningRates] = useState<Record<string, number | null>>({});
   const [loadingAccounts, setLoadingAccounts] = useState(true);
   const [savingBalances, setSavingBalances] = useState(false);
   const [newAccount, setNewAccount] = useState({ name: "", type: "Kassa" as "Kassa" | "Bank", balance: "0" });
@@ -206,8 +209,13 @@ export default function OpeningBalancesPage() {
 
   const totalCashBankBalance = useMemo(
     () =>
-      accounts.reduce((sum, acc) => sum + (Number(balances[acc.id] ?? acc.balance) || 0), 0),
-    [accounts, balances]
+      accounts.reduce((sum, acc) => {
+        const balance = Number(balances[acc.id] ?? acc.balance) || 0;
+        // A foreign-currency account counts in AZN: its book value, or the new balance at the typed rate.
+        if (!acc.currency) return sum + balance;
+        return sum + (balance === acc.balance ? (acc.balanceAzn ?? 0) : balance * (openingRates[acc.id] ?? 0));
+      }, 0),
+    [accounts, balances, openingRates]
   );
 
   const loadAccounts = useCallback(async () => {
@@ -247,10 +255,14 @@ export default function OpeningBalancesPage() {
   const handleSaveBalances = async () => {
     if (!canManage) return;
     setSavingBalances(true);
-    const payload = accounts.map((acc) => ({
-      accountId: acc.id,
-      balance: Number(balances[acc.id] ?? acc.balance) || 0,
-    }));
+    // CUR-2: a foreign-currency account goes only when it was changed, with its rate.
+    const payload = accounts.flatMap((acc) => {
+      const balance = Number(balances[acc.id] ?? acc.balance) || 0;
+      if (!acc.currency) return [{ accountId: acc.id, balance }];
+      const rate = openingRates[acc.id];
+      // No rate goes as 0, and the database says that one is needed.
+      return balance === acc.balance ? [] : [{ accountId: acc.id, balance, rate: rate ?? 0 }];
+    });
     const result = await saveInitialBalancesAction(payload);
     setSavingBalances(false);
     if (!result.success) {
@@ -361,8 +373,13 @@ export default function OpeningBalancesPage() {
                       }
                       className="app-input w-36 text-right text-sm"
                     />
-                    <span className="text-xs text-app-muted">AZN</span>
+                    <span className="text-xs text-app-muted">{acc.currency ?? "AZN"}</span>
                   </div>
+                  {acc.currency && (Number(balances[acc.id]) || 0) !== acc.balance ? (
+                    <LookupScope>
+                      <OpeningRateField currency={acc.currency} amount={Number(balances[acc.id]) || 0} rate={openingRates[acc.id] ?? null} onRate={(rate) => setOpeningRates((prev) => ({ ...prev, [acc.id]: rate }))} />
+                    </LookupScope>
+                  ) : null}
                 </div>
               ))}
               <div className="flex items-center justify-between rounded-xl border border-app-accent/20 bg-app-accent/5 px-4 py-3">

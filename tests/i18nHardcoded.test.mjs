@@ -311,8 +311,11 @@ test("I18N-3: mapRpcError keeps its Azerbaijani texts and takes the user's trans
   assert.deepEqual(
     keys.map((key) => translate(azMessages, key)),
     [
-      "Valyuta hesabı ilə hələ ödəniş və köçürmə etmək olmur. AZN hesabı seçin.",
+      "Bu əməliyyat valyuta hesabı ilə hələ aparılmır. AZN hesabı seçin.",
       "Hesabda əməliyyat var, valyutası dəyişdirilə bilməz.",
+      "Valyutanın məzənnəsini yazın (bu tarix üçün məzənnə yoxdur).",
+      "AZN məbləği valyuta məbləği və məzənnəyə uyğun deyil.",
+      "Eyni valyutalı hesablar arasında çıxan və daxil olan məbləğ bərabər olmalıdır.",
       "İcazəniz yoxdur",
       "Hesab balansı kifayət etmir",
       "Hesab tapılmadı",

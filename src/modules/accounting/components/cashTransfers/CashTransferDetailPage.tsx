@@ -111,8 +111,22 @@ function Body({ id }: { id: string }) {
             <Fact label={g("colDate")}>{formatGridDate(tr.transferDate)}</Fact>
             <Fact label={g("from")}>{tr.fromAccountName}</Fact>
             <Fact label={g("to")}>{tr.toAccountName}</Fact>
-            <Fact label={g("amount")}>{formatMoney(tr.amount, locale)}</Fact>
-            <Fact label={g("fee")}>{tr.fee ? formatMoney(tr.fee, locale) : "—"}</Fact>
+            {tr.fx ? (
+              <>
+                <Fact label={g("amountOut", { currency: tr.fx.fromCurrency })}>{formatMoney(tr.fx.amountFrom, locale, { currency: tr.fx.fromCurrency })}</Fact>
+                <Fact label={g("amountIn", { currency: tr.fx.toCurrency })}>{formatMoney(tr.fx.amountTo, locale, { currency: tr.fx.toCurrency })}</Fact>
+                <Fact label={g("valueAzn")}>{`${formatMoney(tr.amount, locale, { currency: null })} → ${formatMoney(tr.fx.aznIn, locale)}`}</Fact>
+                {tr.fx.aznIn !== tr.amount ? (
+                  <Fact label={tr.fx.aznIn > tr.amount ? t("paymentDialog.fxGain") : t("paymentDialog.fxLoss")}>{formatMoney(Math.abs(tr.fx.aznIn - tr.amount), locale)}</Fact>
+                ) : null}
+                <Fact label={g("fee")}>{tr.fx.feeFrom ? formatMoney(tr.fx.feeFrom, locale, { currency: tr.fx.fromCurrency }) : "—"}</Fact>
+              </>
+            ) : (
+              <>
+                <Fact label={g("amount")}>{formatMoney(tr.amount, locale)}</Fact>
+                <Fact label={g("fee")}>{tr.fee ? formatMoney(tr.fee, locale) : "—"}</Fact>
+              </>
+            )}
             <Fact label={g("colCreatedBy")}>{tr.createdByName ?? "—"}</Fact>
             <Fact label={g("createdAt")}>{formatGridDateTime(tr.createdAt)}</Fact>
             <Fact label={g("notes")}>{tr.notes ?? "—"}</Fact>
@@ -136,6 +150,7 @@ function Body({ id }: { id: string }) {
               { key: "account", header: g("account"), width: 220, cell: (l) => l.accountName },
               { key: "direction", header: g("direction"), width: 140, cell: (l) => (l.isStorno ? g("storno") : l.type === "Mədaxil" ? g("dirIn") : g("dirOut")) },
               { key: "amount", header: g("amount"), type: "money", cell: (l) => formatMoney(l.amount, locale) },
+              ...(tr.fx ? [{ key: "fx", header: g("inCurrency"), width: 160, cell: (l: CashTransferLeg) => (l.amountFc === null ? "—" : formatMoney(l.amountFc, locale, { currency: l.currency })) }] : []),
               { key: "category", header: g("category"), width: 200, cell: (l) => l.category },
               { key: "date", header: g("colDate"), type: "date", cell: (l) => formatGridDate(l.date) },
             ]}

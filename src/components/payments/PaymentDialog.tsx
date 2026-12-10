@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { payableAccounts } from "@/lib/currency/rates";
+import { exchangeRateAction } from "@/lib/actions/currencyRate";
+import { rateFromQuote } from "@/lib/currency/fx";
+import { accountCurrency, payableAccounts, quotedRate, quoteUnits } from "@/lib/currency/rates";
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { RefreshCw, X } from "lucide-react";
@@ -22,12 +24,15 @@ import {
   addPaymentLine,
   checkPayment,
   entryPreview,
+  foreignCurrency,
   initialPaymentLines,
   lastAccountStorageKey,
+  lineTarget,
   paymentLinesPayload,
   PAYMENT_METHODS,
   previewText,
   setLineAccount,
+  setLineForeign,
   type PaymentAccountOption,
   type PaymentDirection,
   type PaymentLine,
@@ -92,6 +97,11 @@ export interface PaymentDialogProps {
   maxLines?: number;
   /** Accounts to pay from; loaded from the database when not given. */
   accounts?: readonly PaymentAccountOption[];
+  /**
+   * CUR-2 (MULTI_CURRENCY): foreign-currency accounts can be picked; their lines ask for the amount in that
+   * currency and the rate, and post in AZN. Only for an AZN document whose database takes them.
+   */
+  foreignAccounts?: boolean;
   /** Line presets (the official base / VAT split); `initialPreset` starts with one. */
   presets?: readonly PaymentPreset[];
   initialPreset?: string | null;
@@ -153,6 +163,7 @@ function PaymentDialogInner({
   bookingRate,
   maxLines,
   accounts: givenAccounts,
+  foreignAccounts = false,
   presets,
   initialPreset,
   fixedAmount,
@@ -166,6 +177,7 @@ function PaymentDialogInner({
   const { portalContainer } = useDesignScope();
   const reduced = useReducedMotion();
   const foreign = currency !== "AZN";
+  const allowForeign = foreignAccounts && !foreign;
   const storageKeyFirst = lastAccountStorageKey(user?.id, direction);
   const firstAmount = foreign ? Math.round(openBalanceFc(openBalance) * (defaultRate ?? 0) * 100) / 100 : Math.max(0, Math.round((fixedAmount ?? openBalance ?? 0) * 100) / 100);
   /** The first line(s): the open balance from the user's last account, or the starting preset. */
@@ -177,7 +189,7 @@ function PaymentDialogInner({
       last = null;
     }
     const chosen = presets?.find((p) => p.key === (initialPreset ?? null));
-    return initialPaymentLines({ amount: firstAmount, accounts: list, lastAccountId: last, preset: chosen ? chosen.build(firstAmount, list) : null });
+    return initialPaymentLines({ amount: firstAmount, accounts: list, lastAccountId: last, preset: chosen ? chosen.build(firstAmount, list.filter((a) => !foreignCurrency(a))) : null });
   }
   const [accounts, setAccounts] = useState<readonly PaymentAccountOption[]>(givenAccounts ?? []);
   const [paymentDate, setPaymentDate] = useState(() => defaultPaymentDate(minDate ?? null));
@@ -204,12 +216,13 @@ function PaymentDialogInner({
     void (async () => {
       const { data } = await getSupabaseClient().from("accounts").select("*").order("name");
       if (!alive) return;
-      const rows = (payableAccounts(data) as unknown as { id: string; name: string; type: string | null; balance: number | null; is_vat_account: boolean | null }[]).map((a) => ({
+      const rows = ((allowForeign ? (data ?? []) : payableAccounts(data)) as unknown as { id: string; name: string; type: string | null; balance: number | null; is_vat_account: boolean | null }[]).map((a) => ({
         id: String(a.id),
         name: String(a.name ?? ""),
         type: a.type,
         balance: a.balance,
         isVatAccount: a.is_vat_account,
+        currency: accountCurrency(a),
       }));
       setAccounts(rows);
       setLines((ls) => (ls.length ? ls : firstLines(rows)));
@@ -220,6 +233,19 @@ function PaymentDialogInner({
     // Loaded once per dialog; firstLines reads the props the dialog opened with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [givenAccounts]);
+
+  // CUR-2: the rate of a foreign-currency account's line, until the user types one.
+  const [rateTouched, setRateTouched] = useState<ReadonlySet<string>>(new Set());
+  const loadLineRate = async (key: string, cur: string, date: string) => {
+    const r = await exchangeRateAction(cur, date);
+    if (!r) return;
+    const balance = free ? null : open;
+    setLines((ls) => ls.map((x) => (x.key === key && x.currency === cur ? setLineForeign(x, { rate: r }, lineTarget(ls, key, balance)) : x)));
+  };
+  const changeLine = (key: string, patch: { amountFc?: number | null; rate?: number | null }) => {
+    const balance = free ? null : open;
+    setLines((ls) => ls.map((x) => (x.key === key ? setLineForeign(x, patch, lineTarget(ls, key, balance)) : x)));
+  };
 
   // Another currency: a single line follows amount × rate.
   const follow = (fc: number | null, r: number | null) => {
@@ -279,13 +305,15 @@ function PaymentDialogInner({
   });
 
   const badKey = check.badLines.join(",");
+  const hasForeign = lines.some((l) => l.currency);
+  const aznTotal = <span className="ds-line-text">{money(check.totals.totalAzn)}</span>;
   const columns = useMemo<LineColumn<PaymentLine>[]>(
     () => [
       {
         key: "account",
         header: t("paymentDialog.account"),
         type: "text",
-        width: 220,
+        width: hasForeign ? 180 : 220,
         error: (l) => (check.badLines.includes(l.key) && !l.accountId ? t("paymentDialog.issues.account_required") : null),
         cell: (l, c) => (
           <span className="ds-line-lookup">
@@ -293,6 +321,7 @@ function PaymentDialogInner({
               entity="account"
               size="sm"
               width="full"
+              allowForeign={allowForeign}
               // Del: a bank account is never created from a payment.
               allowCreate={false}
               inlineAdd={false}
@@ -302,8 +331,13 @@ function PaymentDialogInner({
               selectedLabel={accounts.find((a) => a.id === l.accountId)?.name}
               invalid={c.invalid}
               onChange={(id, row) => {
-                const acc = accounts.find((a) => a.id === id) ?? (row ? { id: row.id, name: String(row.name ?? ""), type: (row.type as string | null) ?? null } : null);
-                if (row && !accounts.some((a) => a.id === row.id)) setAccounts((as) => [...as, { id: row.id, name: String(row.name ?? ""), type: (row.type as string | null) ?? null, balance: (row.balance as number | null) ?? null }]);
+                const acc = accounts.find((a) => a.id === id) ?? (row ? { id: row.id, name: String(row.name ?? ""), type: (row.type as string | null) ?? null, currency: accountCurrency(row) } : null);
+                if (row && !accounts.some((a) => a.id === row.id)) setAccounts((as) => [...as, { id: row.id, name: String(row.name ?? ""), type: (row.type as string | null) ?? null, balance: (row.balance as number | null) ?? null, currency: accountCurrency(row) }]);
+                const cur = foreignCurrency(acc);
+                if (cur) {
+                  setRateTouched((s) => new Set([...s].filter((k) => k !== l.key)));
+                  void loadLineRate(l.key, cur, paymentDate);
+                }
                 setLines((ls) => ls.map((x) => (x.key === l.key ? setLineAccount(x, acc, methodTouched.has(l.key)) : x)));
               }}
               aria-label={c.label}
@@ -330,23 +364,64 @@ function PaymentDialogInner({
       },
       {
         key: "amount",
-        header: `${t("paymentDialog.amount")}, AZN`,
+        header: hasForeign ? t("paymentDialog.amount") : `${t("paymentDialog.amount")}, AZN`,
         type: "money",
-        width: 120,
-        error: (l) => (check.badLines.includes(l.key) && !(l.amount > 0) ? t("paymentDialog.issues.amount_positive") : null),
-        cell: (l, c) => <LineNumberCell ctx={c} value={l.amount} onChange={(v) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, amount: v ?? 0 } : x)))} />,
-        total: <span className="ds-line-text">{money(check.totals.totalAzn)}</span>,
+        width: hasForeign ? 130 : 120,
+        error: (l) => (check.badLines.includes(l.key) && !((l.currency ? (l.amountFc ?? 0) : l.amount) > 0) ? t("paymentDialog.issues.amount_positive") : null),
+        cell: (l, c) =>
+          l.currency ? (
+            <LineNumberCell ctx={c} value={l.amountFc ?? null} suffix={l.currency} onChange={(v) => changeLine(l.key, { amountFc: v })} />
+          ) : (
+            <LineNumberCell ctx={c} value={l.amount} suffix={hasForeign ? "AZN" : undefined} onChange={(v) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, amount: v ?? 0 } : x)))} />
+          ),
+        total: hasForeign ? undefined : aznTotal,
       },
+      ...(hasForeign
+        ? ([
+            {
+              key: "rate",
+              header: t("currency.payment.rate"),
+              hint: t("currency.payment.rateHint"),
+              type: "number",
+              width: 110,
+              error: (l) => (l.currency && check.badLines.includes(l.key) && !(Number(l.rate) > 0) ? t("paymentDialog.issues.rate_required") : null),
+              cell: (l, c) =>
+                l.currency ? (
+                  <LineNumberCell
+                    ctx={c}
+                    value={l.rate ? quotedRate(l.currency, l.rate) : null}
+                    suffix={quoteUnits(l.currency) === 1 ? undefined : `/ ${formatMoney(quoteUnits(l.currency), locale, { currency: null, decimals: 0 })}`}
+                    onChange={(v) => {
+                      setRateTouched((s) => new Set(s).add(l.key));
+                      changeLine(l.key, { rate: rateFromQuote(l.currency as string, v) });
+                    }}
+                  />
+                ) : (
+                  <span className="ds-line-text">—</span>
+                ),
+            },
+            {
+              key: "azn",
+              header: t("paymentDialog.inAzn"),
+              type: "money",
+              width: 110,
+              cell: (l) => <span className="ds-line-text">{money(l.amount, null)}</span>,
+              total: aznTotal,
+            },
+          ] satisfies LineColumn<PaymentLine>[])
+        : []),
       {
         key: "note",
         header: t("paymentDialog.lineNote"),
+        // The rate and the AZN take its place (it stays in the line's details).
+        optional: hasForeign,
         type: "text",
         width: 160,
         cell: (l, c) => <LineTextCell ctx={c} maxLength={200} value={l.note} placeholder={t("paymentDialog.lineNotePlaceholder")} onChange={(v) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, note: v } : x)))} />,
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [accounts, badKey, check.totals.totalAzn, methodTouched, t, locale]
+    [accounts, badKey, check.totals.totalAzn, methodTouched, hasForeign, allowForeign, paymentDate, open, t, locale]
   );
 
   const submit = async () => {
@@ -465,6 +540,7 @@ function PaymentDialogInner({
                       onChange={(v) => {
                         setPaymentDate(v ?? "");
                         if (v) void fetchRate(v);
+                        if (v) for (const l of lines) if (l.currency && !rateTouched.has(l.key)) void loadLineRate(l.key, l.currency, v);
                       }}
                       locale={locale}
                       labels={dateFieldLabels(t)}
@@ -518,7 +594,7 @@ function PaymentDialogInner({
                       aria-pressed={preset === p.key}
                       onClick={() => {
                         setPreset(p.key);
-                        setLines(initialPaymentLines({ amount: check.totals.totalAzn || startAmount, accounts, preset: p.build(check.totals.totalAzn || startAmount, accounts) }));
+                        setLines(initialPaymentLines({ amount: check.totals.totalAzn || startAmount, accounts, preset: p.build(check.totals.totalAzn || startAmount, accounts.filter((a) => !foreignCurrency(a))) }));
                       }}
                     >
                       {p.label}
