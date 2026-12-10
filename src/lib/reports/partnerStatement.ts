@@ -54,6 +54,11 @@ export interface CurrencySubtotal {
   credit: number;
   /** Signed foreign amount: + raises what the partner owes, − lowers it. */
   netFc: number;
+  /** CUR-5: the balance before and after the period, in AZN and in the currency (same sign as netFc). */
+  opening: number;
+  openingFc: number;
+  closing: number;
+  closingFc: number;
 }
 
 export interface PartnerStatement {
@@ -147,6 +152,10 @@ export function mapPartnerStatement(payload: unknown): PartnerStatement {
       debit: cents(num(c.debit)),
       credit: cents(num(c.credit)),
       netFc: cents(num(c.net_fc)),
+      opening: cents(num(c.opening)),
+      openingFc: cents(num(c.opening_fc)),
+      closing: cents(num(c.closing)),
+      closingFc: cents(num(c.closing_fc)),
     })),
   };
 }
@@ -163,8 +172,12 @@ export function hasForeignCurrency(lines: readonly Pick<StatementLine, "currency
   return lines.some((l) => l.currencyCode.toUpperCase() !== "AZN");
 }
 
-/** Per-currency subtotals show only when the period has more than one currency. */
-export function visibleSubtotals(statement: Pick<PartnerStatement, "currencies">): CurrencySubtotal[] {
+/**
+ * Per-currency subtotals show only when there is more than one currency; with `balances` (MULTI_CURRENCY)
+ * also when the only one is foreign.
+ */
+export function visibleSubtotals(statement: Pick<PartnerStatement, "currencies">, balances = false): CurrencySubtotal[] {
+  if (balances) return hasForeignCurrency(statement.currencies) ? statement.currencies : [];
   return statement.currencies.length > 1 ? statement.currencies : [];
 }
 
@@ -172,10 +185,12 @@ export function visibleSubtotals(statement: Pick<PartnerStatement, "currencies">
 export function currencySubtotals(lines: readonly StatementLine[]): CurrencySubtotal[] {
   const by = new Map<string, CurrencySubtotal>();
   for (const l of lines) {
-    const c = by.get(l.currencyCode) ?? { currencyCode: l.currencyCode, debit: 0, credit: 0, netFc: 0 };
+    const c = by.get(l.currencyCode) ?? { currencyCode: l.currencyCode, debit: 0, credit: 0, netFc: 0, opening: 0, openingFc: 0, closing: 0, closingFc: 0 };
     c.debit = cents(c.debit + l.debit);
     c.credit = cents(c.credit + l.credit);
     c.netFc = cents(c.netFc + (l.debit >= l.credit ? Math.abs(l.amountFc) : -Math.abs(l.amountFc)));
+    c.closing = cents(c.debit - c.credit);
+    c.closingFc = c.netFc;
     by.set(l.currencyCode, c);
   }
   return [...by.values()].sort((a, b) => a.currencyCode.localeCompare(b.currencyCode));
@@ -379,6 +394,8 @@ export interface StatementSheetLabels {
   cols: { date: string; type: string; docNo: string; description: string; debit: string; credit: string; balance: string; currency: string; amountFc: string; createdBy: string };
   typeName: (sourceType: string) => string;
   subtotals: string;
+  /** CUR-5 (MULTI_CURRENCY): the balance before and after the period, per currency. */
+  currencyBalances?: { opening: string; closing: string; closingAzn: string };
 }
 
 export interface StatementSheet {
@@ -434,12 +451,13 @@ export function buildStatementSheet(s: PartnerStatement, l: StatementSheetLabels
   }
   push([toXlsxCell("date", s.to), text(l.totals), ...blank(2), money(s.periodDebit), money(s.periodCredit), money(s.closingBalance), ...blank(foreign ? 3 : 1)], true);
 
-  const subtotals = visibleSubtotals(s);
+  const cb = l.currencyBalances;
+  const subtotals = visibleSubtotals(s, !!cb);
   if (subtotals.length) {
     push([]);
     push([text(l.subtotals)], true);
-    push([text(c.currency), { t: "z" }, { t: "z" }, { t: "z" }, text(c.debit), text(c.credit), text(c.amountFc)], true);
-    for (const st of subtotals) push([text(st.currencyCode), { t: "z" }, { t: "z" }, { t: "z" }, money(st.debit), money(st.credit), { t: "n", v: st.netFc, z: XLSX_FORMATS.money }]);
+    push([text(c.currency), { t: "z" }, { t: "z" }, { t: "z" }, text(c.debit), text(c.credit), text(c.amountFc), ...(cb ? [text(cb.opening), text(cb.closing), text(cb.closingAzn)] : [])], true);
+    for (const st of subtotals) push([text(st.currencyCode), { t: "z" }, { t: "z" }, { t: "z" }, money(st.debit), money(st.credit), { t: "n", v: st.netFc, z: XLSX_FORMATS.money }, ...(cb ? [money(st.openingFc), money(st.closingFc), money(st.closing)] : [])]);
   }
   push([]);
   field(l.closing, money(s.closingBalance));

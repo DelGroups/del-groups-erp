@@ -9,6 +9,8 @@ export interface Kpi {
   /** Already formatted figure. */
   value: string;
   hint?: string;
+  /** Part of the figure (its currencies): unlike the hint it stays on a narrow card. */
+  detail?: string;
   /** Recent periods for a sparkline (the last one is the current period). */
   series?: readonly number[];
   seriesLabel?: string;
@@ -41,6 +43,7 @@ export function KpiCards({ kpis, onFilter, label }: { kpis: readonly Kpi[]; onFi
             >
               {k.value}
             </span>
+            {k.detail ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{k.detail}</span> : null}
             {k.hint ? <span className="ds-kpi-hint mt-auto ds-subtle text-[length:var(--ds-text-xs)]">{k.hint}</span> : null}
           </div>
         );

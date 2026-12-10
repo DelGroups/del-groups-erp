@@ -332,6 +332,7 @@ function SaleForm({ id }: { id: string }) {
           documentSubtotalAmount={Number(sale.subtotal_amount ?? sale.subtotal ?? 0)}
           documentVatAmount={Number(sale.vat_amount ?? sale.vat_total ?? 0)}
           documentDate={sale.doc_date}
+          documentCurrency={sale}
           onSubmit={async (payload) => {
             const result = await recordSalePaymentAction({
               saleId: sale.id,

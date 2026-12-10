@@ -14,7 +14,7 @@ import {
 type T = (key: string, params?: Record<string, string | number>) => string;
 
 /** The Excel labels in the user's language. */
-export function statementSheetLabels(t: T, s: PartnerStatement, companyName: string): StatementSheetLabels {
+export function statementSheetLabels(t: T, s: PartnerStatement, companyName: string, multiCurrency = false): StatementSheetLabels {
   const k = (key: string) => t(`partnerStatement.${key}`);
   return {
     title: t("nav.items.partnerStatement"),
@@ -35,6 +35,7 @@ export function statementSheetLabels(t: T, s: PartnerStatement, companyName: str
     statusName: k(`status.${statementStatus(s.closingBalance)}`),
     totals: k("totalsRow"),
     subtotals: k("subtotals"),
+    ...(multiCurrency ? { currencyBalances: { opening: k("opening"), closing: k("closing"), closingAzn: `${k("closing")}, AZN` } } : {}),
     cols: {
       date: k("cols.date"),
       type: k("cols.type"),

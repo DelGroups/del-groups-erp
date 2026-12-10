@@ -1,3 +1,4 @@
+import { lineAznMultiplier } from "@/types/database.types";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -135,7 +136,7 @@ export async function readLines(db: InsightDb, saleIds: string[]): Promise<SaleL
   let withCogs = true;
   for (let i = 0; i < saleIds.length; i += 200) {
     const chunk = saleIds.slice(i, i + 200);
-    const cols: string = "sale_id, product_id, product_name, quantity, unit_price, line_total, total_price";
+    const cols: string = "sale_id, product_id, product_name, quantity, unit_price, line_total, total_price, currency, exchange_rate";
     type Res = { data: unknown; error: { message: string } | null };
     const read = (columns: string) => db.from("sale_items").select(columns).in("sale_id", chunk).limit(10_000) as unknown as PromiseLike<Res>;
     let res = await read(withCogs ? `${cols}, cogs_amount` : cols);
@@ -145,13 +146,15 @@ export async function readLines(db: InsightDb, saleIds: string[]): Promise<SaleL
     }
     if (res.error) throw new InsightError(res.error.message);
     for (const r of (res.data ?? []) as unknown as Array<Record<string, unknown>>) {
+      // A line of a foreign-currency invoice is in its currency: the insights count in AZN.
+      const rate = lineAznMultiplier(r as { currency?: string | null; exchange_rate?: number | null });
       out.push({
         sale_id: String(r.sale_id),
         product_id: (r.product_id as string) ?? null,
         product_name: (r.product_name as string) ?? null,
         quantity: Number(r.quantity) || 0,
-        unit_price: Number(r.unit_price) || 0,
-        line_total: Number(r.line_total ?? r.total_price) || 0,
+        unit_price: (Number(r.unit_price) || 0) * rate,
+        line_total: (Number(r.line_total ?? r.total_price) || 0) * rate,
         cogs_amount: withCogs && r.cogs_amount !== undefined && r.cogs_amount !== null ? Number(r.cogs_amount) : null,
       });
     }

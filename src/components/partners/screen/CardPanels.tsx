@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Star, Trash2 } from "lucide-react";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { usePartnerLedgers } from "@/components/reports/PartnerLedgersFlag";
 import { Button, ConfirmDialog, LoadingState, RowActionsMenu, Section, useToast } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -11,11 +12,11 @@ import { confirmDialogLabels } from "@/i18n/uiUnifiedLabels";
 import { listPartyMergeRunsAction } from "@/lib/actions/partyMerge";
 import { partyAgingAction } from "@/lib/actions/partyScreen";
 import { formatGridDate, formatMoney } from "@/lib/dates/localeDate";
-import type { PartyBalanceRow } from "@/lib/partners/partyBalances";
+import { foreignBalanceText, type PartyBalanceRow } from "@/lib/partners/partyBalances";
 import { isRunUndone } from "@/lib/partners/partyMerge";
 import { identityLocked, MONEY_EPSILON, type Party } from "@/lib/partners/partyScreen";
 import { KpiCards } from "@/views";
-import { deletePartyContact, fetchPartyContacts, makePrimaryContact, partyKeys, type PartyContact } from "./data";
+import { deletePartyContact, fetchPartyContacts, fetchPartyCurrencies, makePrimaryContact, partyKeys, type PartyContact } from "./data";
 import { AddContactDialog } from "./PartyDialogs";
 
 /** What they owe, what we owe and the net, from the ledger; a side the user may not see is left out. */
@@ -31,7 +32,13 @@ export function BalanceTiles({ party, balance, loading, today }: { party: Party;
       return r.success ? r.data : null;
     },
   });
+  const multi = useMultiCurrency();
+  const currencies = useQuery({ queryKey: partyKeys.currencies(party.id), enabled: multi && balance !== null, staleTime: 30_000, queryFn: () => fetchPartyCurrencies(party.id) });
   if (!loading && !balance) return null;
+  const foreign = (side: "receivableFc" | "payableFc") => {
+    const amounts = foreignBalanceText(currencies.data ?? [], side, (n, currency) => formatMoney(n, locale, { currency }));
+    return amounts ? t("partyScreen.card.inCurrency", { amounts }) : undefined;
+  };
   const money = (n: number | null | undefined) => (loading ? "…" : formatMoney(n, locale));
   const overdue = aging.data?.overdue ?? 0;
   const dso = aging.data?.dso ?? null;
@@ -42,9 +49,9 @@ export function BalanceTiles({ party, balance, loading, today }: { party: Party;
   const shows = (n: number | null | undefined) => loading || (n !== null && n !== undefined);
   const kpis = [
     ...(shows(balance?.receivable)
-      ? [{ key: "receivable", label: t("partyScreen.card.receivable"), value: money(balance?.receivable), hint: owed.join(" · ") || undefined, tone: overdue > MONEY_EPSILON ? ("attention" as const) : undefined }]
+      ? [{ key: "receivable", label: t("partyScreen.card.receivable"), value: money(balance?.receivable), detail: foreign("receivableFc"), hint: owed.join(" · ") || undefined, tone: overdue > MONEY_EPSILON ? ("attention" as const) : undefined }]
       : []),
-    ...(shows(balance?.payable) ? [{ key: "payable", label: t("partyScreen.card.payable"), value: money(balance?.payable), hint: t("partyScreen.card.importsIncluded") }] : []),
+    ...(shows(balance?.payable) ? [{ key: "payable", label: t("partyScreen.card.payable"), value: money(balance?.payable), detail: foreign("payableFc"), hint: t("partyScreen.card.importsIncluded") }] : []),
     ...(shows(balance?.net) ? [{ key: "net", label: t("partyScreen.card.net"), value: money(balance?.net), hint: t("partyScreen.card.source", { date: formatGridDate(balance?.asOf ?? today) }) }] : []),
   ];
   return <KpiCards kpis={kpis} label={t("partyScreen.card.balances")} />;

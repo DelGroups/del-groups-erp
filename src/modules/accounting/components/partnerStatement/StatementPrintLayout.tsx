@@ -1,5 +1,6 @@
 "use client";
 
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { formatGridDate, formatMoney } from "@/lib/dates/localeDate";
@@ -20,7 +21,8 @@ export default function StatementPrintLayout({ statement }: { statement: Partner
   const c = company.profile;
   const s = statement;
   const foreign = hasForeignCurrency(s.lines);
-  const subtotals = visibleSubtotals(s);
+  const multi = useMultiCurrency();
+  const subtotals = visibleSubtotals(s, multi);
   const period = `${s.from ? formatGridDate(s.from) : t("partnerStatement.allTime")} — ${formatGridDate(s.to)}`;
   const cols = 7 + (foreign ? 2 : 0);
 
@@ -126,8 +128,21 @@ export default function StatementPrintLayout({ statement }: { statement: Partner
         </table>
 
         {subtotals.length ? (
-          <table className="mt-3 w-1/2 border-collapse">
+          <table className={`mt-3 border-collapse ${multi ? "w-full" : "w-1/2"}`}>
             <caption className="mb-1 text-left font-semibold">{t("partnerStatement.subtotals")}</caption>
+            {multi ? (
+              <thead>
+                <tr className="border-b border-slate-300">
+                  <th className="p-1 text-left">{t("partnerStatement.cols.currency")}</th>
+                  <th className="p-1 text-right">{t("partnerStatement.cols.debit")}</th>
+                  <th className="p-1 text-right">{t("partnerStatement.cols.credit")}</th>
+                  <th className="p-1 text-right">{t("partnerStatement.cols.amountFc")}</th>
+                  <th className="p-1 text-right">{t("partnerStatement.opening")}</th>
+                  <th className="p-1 text-right">{t("partnerStatement.closing")}</th>
+                  <th className="p-1 text-right">{t("partnerStatement.closing")}, AZN</th>
+                </tr>
+              </thead>
+            ) : null}
             <tbody>
               {subtotals.map((st) => (
                 <tr key={st.currencyCode} className="border-b border-slate-200">
@@ -135,6 +150,9 @@ export default function StatementPrintLayout({ statement }: { statement: Partner
                   <td className="p-1 text-right tabular-nums">{fig(st.debit)}</td>
                   <td className="p-1 text-right tabular-nums">{fig(st.credit)}</td>
                   <td className="p-1 text-right tabular-nums">{fig(st.netFc, st.currencyCode)}</td>
+                  {multi ? <td className="p-1 text-right tabular-nums">{fig(st.openingFc, st.currencyCode)}</td> : null}
+                  {multi ? <td className="p-1 text-right font-semibold tabular-nums">{fig(st.closingFc, st.currencyCode)}</td> : null}
+                  {multi ? <td className="p-1 text-right tabular-nums">{fig(st.closing)}</td> : null}
                 </tr>
               ))}
             </tbody>

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { mapPartyBalanceRow, type PartyBalanceRow } from "@/lib/partners/partyBalances";
+import { mapPartyBalanceRow, mapPartyCurrencyBalance, type PartyBalanceRow, type PartyCurrencyBalance } from "@/lib/partners/partyBalances";
 import { mapParty, mapPartyDoc, PARTY_COLUMNS, sortPartyDocs, type Party, type PartyDoc, type PartyDocKind } from "@/lib/partners/partyScreen";
 
 /** Reads of the counterparty screen (PARTY_SCREEN). Every read runs as the user, under the row policies. */
@@ -19,6 +19,7 @@ export const partyKeys = {
   all: ["party-screen"] as const,
   list: ["party-screen", "list"] as const,
   balances: ["party-screen", "balances"] as const,
+  currencies: (id: string) => ["party-screen", "currencies", id] as const,
   card: (id: string) => ["party-screen", "card", id] as const,
   docs: (id: string) => ["party-screen", "docs", id] as const,
   payments: (id: string) => ["party-screen", "payments", id] as const,
@@ -50,6 +51,13 @@ export async function fetchParties(): Promise<Party[]> {
 export async function fetchPartyBalances(): Promise<PartyBalanceRow[]> {
   const rows = await allPages((a, b) => supabase.rpc("party_balances", {}).order("party_id").range(a, b));
   return rows.map(mapPartyBalanceRow).filter(notNull);
+}
+
+/** CUR-5: one party's balances per currency. */
+export async function fetchPartyCurrencies(id: string): Promise<PartyCurrencyBalance[]> {
+  const { data, error } = await supabase.rpc("party_currency_balances", { p_party_id: id });
+  if (error) throw new Error(error.message);
+  return ((data as Raw[] | null) ?? []).map(mapPartyCurrencyBalance).filter(notNull);
 }
 
 export async function fetchParty(id: string): Promise<Party | null> {

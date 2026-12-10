@@ -113,8 +113,8 @@ test("per-currency subtotals: only with more than one currency, same rule as the
   assert.equal(hasForeignCurrency(s.lines), true);
   assert.equal(visibleSubtotals(s).length, 2);
   assert.deepEqual(currencySubtotals(s.lines), [
-    { currencyCode: "AZN", debit: 70.2, credit: 30.1, netFc: 40.1 },
-    { currencyCode: "USD", debit: 0, credit: 170, netFc: -100 },
+    { currencyCode: "AZN", debit: 70.2, credit: 30.1, netFc: 40.1, opening: 0, openingFc: 0, closing: 40.1, closingFc: 40.1 },
+    { currencyCode: "USD", debit: 0, credit: 170, netFc: -100, opening: 0, openingFc: 0, closing: -170, closingFc: -100 },
   ]);
   const azn = mapPartnerStatement({ ...payload, lines: payload.lines.slice(0, 2), currencies: [payload.currencies[0]] });
   assert.equal(hasForeignCurrency(azn.lines), false);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FileText } from "lucide-react";
 import { Chip, EmptyState, ErrorState, MoneyCell, type ChipTone } from "@/design-system/components";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useI18n } from "@/i18n/I18nProvider";
 import { stateLabels } from "@/i18n/uiUnifiedLabels";
 import { formatGridDate, formatMoney } from "@/lib/dates/localeDate";
@@ -142,7 +143,8 @@ export function StatementGrid({ statement, loading, gridId }: { statement: Partn
     { key: "createdBy", header: t("partnerStatement.cols.createdBy"), cell: (r) => (r.kind === "opening" ? "" : r.line.createdByName || "—") },
   ];
 
-  const subtotals = visibleSubtotals(statement);
+  const multi = useMultiCurrency();
+  const subtotals = visibleSubtotals(statement, multi);
   return (
     <div className="flex flex-col gap-3">
       <StandardGrid<Row>
@@ -167,7 +169,7 @@ export function StatementGrid({ statement, loading, gridId }: { statement: Partn
           <ul className="flex flex-col gap-2 text-[length:var(--ds-text-sm)]">
             {subtotals.map((s) => (
               <li key={s.currencyCode} className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[color:var(--ds-border)] pt-2 sm:grid-cols-4">
-                <span className="font-medium">{s.currencyCode}</span>
+                <span className={`font-medium ${multi ? "sm:row-span-2" : ""}`}>{s.currencyCode}</span>
                 <span className="tabular-nums sm:text-end">
                   <span className="ds-muted">{t("partnerStatement.cols.debit")}: </span>
                   {formatMoney(s.debit, locale, { currency: "AZN" })}
@@ -180,6 +182,24 @@ export function StatementGrid({ statement, loading, gridId }: { statement: Partn
                   <span className="ds-muted">{t("partnerStatement.cols.amountFc")}: </span>
                   {formatMoney(s.netFc, locale, { currency: s.currencyCode })}
                 </span>
+                {multi ? (
+                  <>
+                    <span className="tabular-nums sm:text-end">
+                      <span className="ds-muted">{t("partnerStatement.opening")}: </span>
+                      {formatMoney(s.openingFc, locale, { currency: s.currencyCode })}
+                    </span>
+                    <span className="tabular-nums font-semibold sm:text-end">
+                      <span className="ds-muted font-normal">{t("partnerStatement.closing")}: </span>
+                      {formatMoney(s.closingFc, locale, { currency: s.currencyCode })}
+                    </span>
+                    {s.currencyCode === "AZN" ? null : (
+                      <span className="tabular-nums sm:text-end">
+                        <span className="ds-muted">{t("partnerStatement.closing")}: </span>
+                        {formatMoney(s.closing, locale, { currency: "AZN" })}
+                      </span>
+                    )}
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>

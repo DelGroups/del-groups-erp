@@ -24,7 +24,7 @@ import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useUiStandard } from "@/design-system/components";
 import { PaymentDialog } from "@/components/payments/PaymentDialog";
-import { methodForAccount } from "@/lib/payments/paymentLines";
+import { documentSettlement, methodForAccount } from "@/lib/payments/paymentLines";
 
 interface Account {
   id: string;
@@ -63,6 +63,8 @@ interface DocumentPaymentModalProps {
   documentDate?: string | null;
   /** IMP-5: money in (a sale, default) or out (a purchase); the entry preview follows it. */
   direction?: "in" | "out";
+  /** CUR-5: the invoice's currency, rate and total in it. */
+  documentCurrency?: { currency?: string | null; exchange_rate?: number | null; total_fc?: number | null };
   onSubmit: (payload: DocumentPaymentPayload) => Promise<{ success: boolean; error?: string }>;
 }
 
@@ -82,6 +84,7 @@ export default function DocumentPaymentModal({
   documentVatAmount = 0,
   documentDate = null,
   direction: paymentDirection = "in",
+  documentCurrency,
   onSubmit,
 }: DocumentPaymentModalProps) {
   const { t } = useI18n();
@@ -202,6 +205,7 @@ export default function DocumentPaymentModal({
         documentNumber={documentNumber}
         openBalance={remainingAmount}
         foreignAccounts={multiCurrency}
+        settlement={multiCurrency && documentCurrency ? documentSettlement(documentCurrency, totalAmount) : null}
         minDate={minDate ?? null}
         presets={
           canSplitTreasury

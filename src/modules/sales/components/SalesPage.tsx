@@ -587,6 +587,7 @@ export default function SalesPage() {
           documentSubtotalAmount={Number(paymentSale.subtotal_amount ?? paymentSale.subtotal ?? 0)}
           documentVatAmount={Number(paymentSale.vat_amount ?? paymentSale.vat_total ?? 0)}
           documentDate={paymentSale.doc_date}
+          documentCurrency={paymentSale}
           onSubmit={async (payload) => {
             const result = await recordSalePaymentAction({
               saleId: paymentSale.id,

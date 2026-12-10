@@ -4906,6 +4906,7 @@ export const enMessages: Messages = {
       net: "Net balance",
       overdue: "Overdue: {amount}",
       paymentDays: "Pays in {days} days on average",
+      inCurrency: "including {amounts}",
       importsIncluded: "Import debts included",
       source: "Source: general ledger · {date}",
     },

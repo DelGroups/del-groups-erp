@@ -92,7 +92,8 @@ export async function recordSalePaymentWithClient(
     if (input.amount <= 0) {
       return { success: false, error: (await serverT())("payments.serverErrors.amountPositive") };
     }
-    if (input.amount > remaining + 0.001) {
+    // A payment in the invoice's currency counts at the invoice's rate (CUR-5): the database checks it.
+    if (!input.treasurySplits?.some((s) => s.amountFc) && input.amount > remaining + 0.001) {
       return { success: false, error: `Qalan borc: ${remaining.toFixed(2)} AZN` };
     }
 

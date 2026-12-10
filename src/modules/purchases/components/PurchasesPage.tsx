@@ -536,6 +536,7 @@ export default function PurchasesPage() {
           )}
           documentVatAmount={Number(paymentPurchase.vat_amount ?? 0)}
           documentDate={purchaseDocumentDate(paymentPurchase)}
+          documentCurrency={paymentPurchase}
           onSubmit={async (payload) => {
             const result = await recordPurchasePaymentAction({
               purchaseId: paymentPurchase.id,

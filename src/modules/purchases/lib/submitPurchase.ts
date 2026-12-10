@@ -113,6 +113,10 @@ function buildCreatePurchasePayload(payload: SubmitPurchasePayload, validItems: 
       debt_amount: payload.header.debt_amount,
       status: payload.header.status ?? null,
       notes: payload.header.notes ?? null,
+      // CUR-5: the invoice's currency, its rate and its total in that currency.
+      currency: payload.header.currency || "AZN",
+      exchange_rate: payload.header.exchange_rate || 1,
+      ...(payload.header.total_fc != null ? { total_fc: payload.header.total_fc } : {}),
       // FIX-3: stored by the RPC in the same INSERT as the posting (no second write after it).
       ...(payload.officialFields ? purchaseOfficialHeaderFields(payload.officialFields) : {}),
     },
@@ -124,6 +128,8 @@ function buildCreatePurchasePayload(payload: SubmitPurchasePayload, validItems: 
       unit: item.unit || "Ədəd",
       unit_price: item.unit_price,
       total_price: item.total,
+      currency: item.currency || "AZN",
+      exchange_rate: item.exchange_rate || 1,
       ...lotPayloadKeys(item.lot),
     })),
     payments: (payload.payments || []).map((pay) => ({

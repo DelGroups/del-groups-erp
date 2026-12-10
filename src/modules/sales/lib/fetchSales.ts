@@ -69,7 +69,7 @@ export interface SaleRecord {
 }
 
 const SALES_LIST_SELECT =
-  "id, doc_no, doc_date, customer_id, customer_name, seller_id, seller_name, created_by, issued_by, warehouse_name, subtotal, discount_total, vat_total, total_amount, paid_amount, remaining_balance, delivery_address, delivery_type, delivery_fee, note, notes, created_at, warehouse_sent, warehouse_slip_status, status, payments, is_official, contract_id, vat_mode, subtotal_amount, vat_rate, vat_amount, grand_total, payment_type, due_date, currency, exchange_rate, additional_expenses, additional_expenses_total, sale_items (warehouse_name)";
+  "id, doc_no, doc_date, customer_id, customer_name, seller_id, seller_name, created_by, issued_by, warehouse_name, subtotal, discount_total, vat_total, total_amount, paid_amount, remaining_balance, delivery_address, delivery_type, delivery_fee, note, notes, created_at, warehouse_sent, warehouse_slip_status, status, payments, is_official, contract_id, vat_mode, subtotal_amount, vat_rate, vat_amount, grand_total, payment_type, due_date, currency, exchange_rate, total_fc, additional_expenses, additional_expenses_total, sale_items (warehouse_name)";
 
 const SALES_LIST_SELECT_NO_ITEMS =
   "id, doc_no, doc_date, customer_id, customer_name, seller_name, warehouse_name, subtotal, discount_total, vat_total, total_amount, paid_amount, remaining_balance, delivery_address, delivery_type, delivery_fee, note, notes, created_at, warehouse_sent, warehouse_slip_status, status, payments, is_official, contract_id, vat_mode, subtotal_amount, vat_rate, vat_amount, grand_total";

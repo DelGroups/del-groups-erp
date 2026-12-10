@@ -33,6 +33,7 @@ import {
   previewText,
   setLineAccount,
   setLineForeign,
+  type Settlement,
   type PaymentAccountOption,
   type PaymentDirection,
   type PaymentLine,
@@ -102,6 +103,8 @@ export interface PaymentDialogProps {
    * currency and the rate, and post in AZN. Only for an AZN document whose database takes them.
    */
   foreignAccounts?: boolean;
+  /** CUR-5: the invoice's own currency and booking rate; a line in it pays the invoice at that rate. */
+  settlement?: Settlement | null;
   /** Line presets (the official base / VAT split); `initialPreset` starts with one. */
   presets?: readonly PaymentPreset[];
   initialPreset?: string | null;
@@ -164,6 +167,7 @@ function PaymentDialogInner({
   maxLines,
   accounts: givenAccounts,
   foreignAccounts = false,
+  settlement = null,
   presets,
   initialPreset,
   fixedAmount,
@@ -240,11 +244,11 @@ function PaymentDialogInner({
     const r = await exchangeRateAction(cur, date);
     if (!r) return;
     const balance = free ? null : open;
-    setLines((ls) => ls.map((x) => (x.key === key && x.currency === cur ? setLineForeign(x, { rate: r }, lineTarget(ls, key, balance)) : x)));
+    setLines((ls) => ls.map((x) => (x.key === key && x.currency === cur ? setLineForeign(x, { rate: r }, lineTarget(ls, key, balance, settlement), settlement) : x)));
   };
   const changeLine = (key: string, patch: { amountFc?: number | null; rate?: number | null }) => {
     const balance = free ? null : open;
-    setLines((ls) => ls.map((x) => (x.key === key ? setLineForeign(x, patch, lineTarget(ls, key, balance)) : x)));
+    setLines((ls) => ls.map((x) => (x.key === key ? setLineForeign(x, patch, lineTarget(ls, key, balance, settlement), settlement) : x)));
   };
 
   // Another currency: a single line follows amount × rate.
@@ -283,7 +287,7 @@ function PaymentDialogInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const ctx = { currency, openBalance: open, allowAdvance: allowAdvance || free, amountFc, rate, maxLines };
+  const ctx = { currency, openBalance: open, allowAdvance: allowAdvance || free, amountFc, rate, maxLines, settlement };
   const check = checkPayment(lines, ctx);
   const dateIssue = validatePaymentDate(paymentDate, maxDate ?? todayLocalDate(), minDate ?? undefined);
   const fixedMismatch = fixedAmount != null && Math.abs(check.totals.totalAzn - fixedAmount) > 0.005;
@@ -292,7 +296,7 @@ function PaymentDialogInner({
   const money = (n: number, cur: string | null = "AZN") => formatMoney(n, locale, { currency: cur });
   const methodLabel = (m: PaymentMethod) => t(`paymentDialog.methods.${m}`);
 
-  const settled = foreign && bookingRate ? Math.round((amountFc ?? 0) * bookingRate * 100) / 100 : null;
+  const settled = foreign ? (bookingRate ? Math.round((amountFc ?? 0) * bookingRate * 100) / 100 : null) : settlement && !free ? check.totals.settledAzn : null;
   const preview = entryPreview({
     direction,
     counterpartyCode: counterpartyPreviewCode(roleCodes, direction, counterpartyRole, counterpartyCode),
@@ -504,7 +508,7 @@ function PaymentDialogInner({
                     ) : null}
                     {free ? null : (
                       <span>
-                        {t("paymentDialog.openBalance")}: <strong className="ds-mono tabular-nums text-[color:var(--ds-text)]">{money(open, currency)}</strong>
+                        {t("paymentDialog.openBalance")}: <strong className="ds-mono tabular-nums text-[color:var(--ds-text)]">{money(open, currency)}{settlement && open > 0 ? ` (${money(open / settlement.rate, settlement.currency)})` : ""}</strong>
                       </span>
                     )}
                   </p>

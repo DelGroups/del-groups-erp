@@ -15,6 +15,24 @@ export interface PartyBalanceRow {
   asOf: string | null;
 }
 
+/** CUR-5: a party's balance in one currency (public.party_currency_balances); null: a side the user may not see. */
+export interface PartyCurrencyBalance {
+  currency: string;
+  receivableFc: number | null;
+  payableFc: number | null;
+}
+
+export function mapPartyCurrencyBalance(raw: Record<string, unknown>): PartyCurrencyBalance | null {
+  const currency = text(raw.currency_code);
+  return currency ? { currency, receivableFc: num(raw.receivable_fc), payableFc: num(raw.payable_fc) } : null;
+}
+
+/** "118.00 USD, 50.00 EUR": the foreign part of one side; null when there is none. */
+export function foreignBalanceText(rows: readonly PartyCurrencyBalance[], side: "receivableFc" | "payableFc", money: (value: number, currency: string) => string): string | null {
+  const shown = rows.filter((r) => r.currency !== "AZN" && r[side]);
+  return shown.length ? shown.map((r) => money(r[side] ?? 0, r.currency)).join(", ") : null;
+}
+
 export interface PartyBalanceDifference {
   partyId: string;
   name: string;
