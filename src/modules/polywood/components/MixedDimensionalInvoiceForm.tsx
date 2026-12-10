@@ -2,6 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { payableAccounts } from "@/lib/currency/rates";
+import { convertLinePrice, inDocumentCurrency, type AznBefore } from "@/lib/currency/documentCurrency";
+import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -106,6 +109,8 @@ interface GridRow {
   unitPrice: number;
   /** VAT-INCL-1: the price with VAT while "prices include VAT" is on (unitPrice is then net). */
   vatIn?: VatInMark | null;
+  /** CUR-4: the AZN price before the document currency was changed. */
+  aznBefore?: AznBefore | null;
   discountPercent: number;
   vatRate: number;
   /** Free-text service name when no catalog service is selected */
@@ -226,6 +231,15 @@ export default function MixedDimensionalInvoiceForm({
   const [notes, setNotes] = useState("");
 
   const [rows, setRows] = useState<GridRow[]>(() => createInitialRows());
+  // MULTI_CURRENCY (CUR-4): one currency and rate for the invoice; the row prices are in it.
+  const doc = useDocumentCurrency(docDate, (factor, change) =>
+    setRows((prev) =>
+      prev.map((row) => {
+        const next = convertLinePrice({ unit_price: row.unitPrice, vat_in: row.vatIn, azn_before: row.aznBefore }, factor, change);
+        return { ...row, unitPrice: next.unit_price, vatIn: next.vat_in, aznBefore: next.azn_before };
+      })
+    )
+  );
   // VAT-INCL-1: with "prices include VAT" on the rows hold net prices; off, the entered ones. Adjusted while
   // rendering (nothing is set when no row changes).
   if (unifiedVat) {
@@ -391,7 +405,7 @@ export default function MixedDimensionalInvoiceForm({
     updateRow(id, {
       productId,
       customServiceName: "",
-      unitPrice: product ? Number(product.sell_price) || 0 : 0,
+      unitPrice: product ? doc.price(Number(product.sell_price) || 0) : 0,
     });
   };
 
@@ -436,6 +450,8 @@ export default function MixedDimensionalInvoiceForm({
                   ? product?.unit || t("polywood.unit.service")
                   : product?.unit || t("polywood.unit.qty"),
             unit_price: row.unitPrice,
+            currency: doc.currency,
+            exchange_rate: doc.factor,
             vat_in: row.vatIn,
             discount_percent: row.discountPercent,
             vat_rate: unifiedVat ? invoiceVatRate : row.vatRate,
@@ -448,7 +464,7 @@ export default function MixedDimensionalInvoiceForm({
           } as SaleItem;
         });
     },
-    [products, warehouses, warehouseId, t, unifiedVat, invoiceVatRate]
+    [products, warehouses, warehouseId, t, unifiedVat, invoiceVatRate, doc.currency, doc.factor]
   );
 
   const saleItems = useMemo(() => buildSaleItems(rows), [buildSaleItems, rows]);
@@ -579,7 +595,24 @@ export default function MixedDimensionalInvoiceForm({
   };
   const removePayment = (id: string) => setPayments((prev) => prev.filter((p) => p.id !== id));
 
+  /** CUR-4: the totals in the document currency; everything saved and paid stays in AZN. */
+  const fcTotals = (lines: SaleItem[]) => {
+    if (!doc.active) return null;
+    const fcLines = inDocumentCurrency(lines);
+    const extras = additionalExpensesTotal / doc.factor;
+    const plain = calcSaleTotals(fcLines, [], "free", 0, extras);
+    const vat = pricesIncludeVat
+      ? calcVatInclusiveTotals(fcLines, { extras })
+      : calcVatUnifiedTotals(fcLines, { extras, inclusive: false });
+    return { vat, subtotal: plain.subtotal, extras, total: Math.round((unifiedVat ? vat.total : plain.grand_total) * 100) / 100 };
+  };
+  const shownFc = fcTotals(saleItems);
+
   const handleSubmit = async () => {
+    if (doc.rateMissing) {
+      showError(t("rpcErrors.fcRateRequired"));
+      return;
+    }
     if (saleItems.length === 0) {
       showError(t("invoice.addProductAlert"));
       return;
@@ -613,7 +646,7 @@ export default function MixedDimensionalInvoiceForm({
         const serviceName = row.customServiceName.trim();
         if (!serviceName) continue;
 
-        const created = await findOrCreateServiceProduct(serviceName, row.unitPrice, categories);
+        const created = await findOrCreateServiceProduct(serviceName, Math.round(row.unitPrice * doc.factor * 100) / 100, categories);
         if (!created.ok || !created.product) {
           showError(
             formatRpcError(created.error, t) ??
@@ -761,6 +794,7 @@ export default function MixedDimensionalInvoiceForm({
       payments,
       docNo,
       additionalExpenses,
+      ...(doc.active ? { currency: doc.currency, exchangeRate: doc.factor, totalFc: fcTotals(itemsToSubmit)?.total } : {}),
       officialFields: unifiedVat ? undefined : officialFields,
     });
     setSaving(false);
@@ -911,6 +945,7 @@ export default function MixedDimensionalInvoiceForm({
             </select>
             )}
           </label>
+          <DocumentCurrencyFields doc={doc} disabled={saving || isOfficial} />
         </div>
 
         {unifiedVat ? (
@@ -927,7 +962,10 @@ export default function MixedDimensionalInvoiceForm({
             partyName={customerName}
             partyVoen={selectedCustomer?.voen}
             isOfficial={isOfficial}
-            onIsOfficialChange={setIsOfficial}
+            onIsOfficialChange={(next) => {
+              setIsOfficial(next);
+              if (next) doc.setCurrency("AZN");
+            }}
             vatMode={vatMode}
             onVatModeChange={setVatMode}
             contractId={contractId}
@@ -1210,7 +1248,8 @@ export default function MixedDimensionalInvoiceForm({
             {unifiedVat ? (
               <VatUnifiedSummary
                 className="min-w-[16rem]"
-                totals={unifiedTotals}
+                totals={shownFc?.vat ?? unifiedTotals}
+                currency={doc.active ? doc.currency : undefined}
                 companyRate={vatUnified.rate}
                 rate={invoiceVatRate}
                 onRateChange={handleInvoiceVatRateChange}
@@ -1228,21 +1267,26 @@ export default function MixedDimensionalInvoiceForm({
               <>
                 <span>
                   {t("common.total")}:{" "}
-                  <span className="font-mono font-bold text-app">{displayTotals.subtotal.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-app">{(shownFc?.subtotal ?? displayTotals.subtotal).toFixed(2)}</span>
                 </span>
                 <span>
                   {t("forms.additionalExpenses")}:{" "}
-                  <span className="font-mono font-bold text-app">{additionalExpensesTotal.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-app">{(shownFc?.extras ?? additionalExpensesTotal).toFixed(2)}</span>
                 </span>
                 <span>
                   {t("invoice.grandTotal")}:{" "}
-                  <span className="font-mono font-bold text-app-accent">{displayTotals.grand_total.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-app-accent">{(shownFc?.total ?? displayTotals.grand_total).toFixed(2)}
+                    {doc.active ? ` ${doc.currency}` : null}
+                  </span>
                 </span>
               </>
             )}
+            <AznEquivalent doc={doc} azn={displayTotals.grand_total} />
             <span>
               {t("invoice.remainingBalance")}:{" "}
-              <span className="font-mono font-bold text-app">{displayTotals.remaining_balance.toFixed(2)}</span>
+              <span className="font-mono font-bold text-app">{displayTotals.remaining_balance.toFixed(2)}
+                {doc.active ? " AZN" : null}
+              </span>
             </span>
           </div>
           <button

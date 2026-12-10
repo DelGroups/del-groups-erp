@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
+import { isSystemCurrency } from "@/lib/currency/rates";
 import { isInvoiceCancelled } from "@/lib/invoices/invoiceStatus";
 import type { SaleItem, SalePayment, WarehouseSlipStatus } from "@/types/database.types";
 
@@ -61,6 +62,8 @@ export interface SaleRecord {
   due_date?: string | null;
   currency?: string | null;
   exchange_rate?: number | null;
+  /** CUR-4: the invoice total in its currency; null for an AZN invoice. */
+  total_fc?: number | null;
   items: SaleItem[];
   payments: SalePayment[];
 }
@@ -221,6 +224,7 @@ function mapSaleRow(row: SalesListRow): SaleRecord | null {
     due_date: typeof row.due_date === "string" ? row.due_date : null,
     currency: typeof row.currency === "string" ? row.currency : null,
     exchange_rate: row.exchange_rate != null ? toAmount(row.exchange_rate) : null,
+    total_fc: row.total_fc != null ? toAmount(row.total_fc) : null,
     items: [],
     payments: normalizePayments(row.payments),
   };
@@ -258,7 +262,7 @@ function mapSaleItemRow(row: Record<string, unknown>): SaleItem {
         ? row.price_tier
         : "retail",
     currency:
-      row.currency === "USD" || row.currency === "EUR" ? row.currency : "AZN",
+      isSystemCurrency(row.currency) ? row.currency : "AZN",
     exchange_rate: row.exchange_rate != null ? Number(row.exchange_rate) || 1 : 1,
   };
 }

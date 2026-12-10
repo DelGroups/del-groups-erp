@@ -1,3 +1,5 @@
+import type { InvoiceCurrency } from "@/types/database.types";
+
 const CANCELLED_STATUSES = new Set([
   "cancelled",
   "ləğv edildi",
@@ -8,7 +10,7 @@ const CANCELLED_STATUSES = new Set([
 
 export type SalesDocumentStatus = "draft" | "posted" | "cancelled";
 export type SalesPaymentType = "cash" | "credit" | "bank_transfer";
-export type SalesCurrency = "AZN" | "USD" | "EUR";
+export type SalesCurrency = InvoiceCurrency;
 
 export function isInvoiceCancelled(status: string | null | undefined): boolean {
   if (!status) return false;

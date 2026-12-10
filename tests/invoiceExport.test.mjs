@@ -57,6 +57,7 @@ const fieldValue = (sheet, label) => {
 test("a sale uses the print mapping: header, lines and totals match the printed invoice", () => {
   const sale = saleFixture();
   const doc = saleToExportDoc(sale, ctx);
+  // CUR-4: the header amounts are AZN; the invoice is in USD at 1.7.
   const print = mapSaleToInvoicePrint(sale, { additionalExpenses: 40 });
   assert.equal(doc.kind, "sale");
   assert.equal(doc.docNo, print.docNo);
@@ -70,10 +71,11 @@ test("a sale uses the print mapping: header, lines and totals match the printed 
     subtotal: print.subtotal,
     discount: print.discountTotal,
     vat: print.vatTotal,
-    extraCosts: 40,
+    extraCosts: print.additionalExpenses,
     grandTotal: print.grandTotal,
     paid: print.paidAmount,
     remaining: print.remainingBalance,
+    azn: 1426.5,
   });
 });
 
@@ -103,7 +105,7 @@ test("foreign currency: invoice currency and rate; AZN has rate 1", () => {
 
 test("payments are listed with their date (the invoice date when missing)", () => {
   const doc = saleToExportDoc(saleFixture({ payments: [{ id: "x", account_id: "a", method: "Nağd", amount: 50 }, { id: "y", account_id: "a", method: "", amount: 0 }] }), ctx);
-  assert.deepEqual(doc.payments, [{ date: "2026-11-09", method: "Nağd", amount: 50 }]);
+  assert.deepEqual(doc.payments, [{ date: "2026-11-09", method: "Nağd", amount: 29.41 }], "50 AZN in the invoice's dollars");
 });
 
 test("status: draft, posted, cancelled (also the old Azerbaijani cancelled label)", () => {
@@ -166,15 +168,17 @@ test("layout: the fields, the line order and the totals of the invoice", () => {
   assert.deepEqual(layout.lines.map((l) => l.no.value), [1, 2, 3], "line order kept");
   assert.deepEqual(layout.lines.map((l) => l.total.value), [807.5, 208.5, 159]);
   assert.deepEqual(layout.totals.map((t) => [t.key, t.value.value, t.emphasis]), [
-    ["subtotal", 1250, "normal"],
-    ["discount", 75, "normal"],
-    ["vat", 211.5, "normal"],
-    ["extraCosts", 40, "normal"],
-    ["grandTotal", saleFixture().total_amount, "grand"],
-    ["paid", 1000, "normal"],
-    ["remaining", 426.5, "strong"],
+    ["subtotal", 735.29, "normal"],
+    ["discount", 44.12, "normal"],
+    ["vat", 124.41, "normal"],
+    ["extraCosts", 23.53, "normal"],
+    ["grandTotal", 839.12, "grand"],
+    ["azn", saleFixture().total_amount, "normal"],
+    ["paid", 588.24, "normal"],
+    ["remaining", 250.88, "strong"],
   ]);
-  assert.equal(layout.totals[1].value.text, "-75.00 USD");
+  assert.equal(layout.totals[1].value.text, "-44.12 USD");
+  assert.equal(layout.totals[5].value.text, "1,426.50 AZN");
   assert.ok(layout.company?.name === BRANDING.companyName);
 });
 
@@ -312,13 +316,13 @@ test("xlsx: totals under the table on the right, values not formulas, bold Yekun
     assert.equal(cell.numFmt, currencyFormat("USD"));
     return cell.value;
   };
-  assert.equal(value(en.totals.subtotal), 1250);
-  assert.equal(value(en.totals.discount), -75);
-  assert.equal(value(en.totals.vat), 211.5);
-  assert.equal(value(en.totals.extraCosts), 40);
-  assert.equal(value(en.totals.grandTotal), sale.total_amount);
-  assert.equal(value(en.totals.paid), 1000);
-  assert.equal(value(en.totals.remaining), 426.5);
+  assert.equal(value(en.totals.subtotal), 735.29);
+  assert.equal(value(en.totals.discount), -44.12);
+  assert.equal(value(en.totals.vat), 124.41);
+  assert.equal(value(en.totals.extraCosts), 23.53);
+  assert.equal(value(en.totals.grandTotal), 839.12);
+  assert.equal(value(en.totals.paid), 588.24);
+  assert.equal(value(en.totals.remaining), 250.88);
   const grand = findRow(sheet, "G", en.totals.grandTotal, below);
   assert.equal(sheet.getCell(`G${grand}`).font.bold, true);
   assert.equal(sheet.getCell(`I${grand}`).font.bold, true);
@@ -428,7 +432,7 @@ test("pdf: draft and cancelled get a watermark and a mark; posted has none", () 
 
 test("pdf: totals, payments and foreign currency appear with 2 decimals", () => {
   const text = flat(buildInvoicePdfDefinition(saleToExportDoc(saleFixture(), ctx), en, { mode: "official", locale: "en-GB" }));
-  for (const s of ["1,426.50 USD", "426.50 USD", "40.00 USD", "-75.00 USD", "600.00 USD", "Exchange rate", "1.70", "09.11.2026", "Price, USD", "Payments"]) assert.ok(text.includes(s), s);
+  for (const s of ["839.12 USD", "1,426.50 AZN", "250.88 USD", "23.53 USD", "-44.12 USD", "352.94 USD", "Exchange rate", "1.70", "09.11.2026", "Price, USD", "Payments"]) assert.ok(text.includes(s), s);
 });
 
 test("pdf: quantities show 3 decimals; a foreign line names its currency on price and total", () => {

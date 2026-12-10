@@ -400,6 +400,10 @@ select 'pending', '20261231190000_currency_revaluation: revaluation of foreign-c
        case when to_regprocedure('public.post_revaluation(date, numeric)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231200000_currency_documents: the currency of sales and purchase invoices (CUR-4)',
+       case when to_regprocedure('public._document_total_fc(text, numeric, numeric, text, integer)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261231150000_party_documents: expenses, imports, production, deals, contracts and consignment documents point at their counterparty (PARTY-9)',
        case when to_regprocedure('public.party_fill_documents(boolean)') is null
             then 'missing' else 'present' end

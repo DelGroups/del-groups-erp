@@ -26,6 +26,10 @@ export interface SubmitPurchasePayload {
     vat_amount?: number | null;
     grand_total?: number | null;
     currency_breakdown?: Record<string, number> | null;
+    /** CUR-4: the invoice's currency, its rate and its total in that currency. */
+    currency?: string;
+    exchange_rate?: number;
+    total_fc?: number;
   };
   items: PurchaseLineItem[];
   invoiceNumber: string;

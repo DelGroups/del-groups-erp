@@ -1,5 +1,6 @@
 "use client";
 
+import { documentTotalText } from "@/lib/currency/documentCurrency";
 import { unitPriceDecimals } from "@/lib/finance/unitPrice";
 import React, { useState } from "react";
 import Link from "next/link";
@@ -115,6 +116,9 @@ function SaleForm({ id }: { id: string }) {
 
   const record = data.record;
   const money = (n: number) => `${formatFigure(n, 2, fmt.locale)} ${t("common.currency")}`;
+  // CUR-4: the lines of a foreign-currency invoice are in its currency.
+  const totalFc = documentTotalText(sale, sale.total_amount, (n) => formatFigure(n, 2, fmt.locale));
+  const lineSumText = [totalFc, money(sale.total_amount)].filter(Boolean).join(" = ");
   const debt = computeInvoiceDebtBreakdown(
     {
       isOfficial: !vatUnified && sale.is_official,
@@ -197,7 +201,7 @@ function SaleForm({ id }: { id: string }) {
         },
         { key: "total", header: t("modals.salesView.lineTotal"), type: "money", className: "font-semibold", cell: (item) => formatFigure(item.total, 2, fmt.locale), sortValue: (item) => item.total },
       ]}
-      totals={{ product: t("modals.salesView.total"), total: money(sale.total_amount) }}
+      totals={{ product: t("modals.salesView.total"), total: lineSumText }}
     />
   ) : (
     <div className="overflow-x-auto">
@@ -231,7 +235,7 @@ function SaleForm({ id }: { id: string }) {
         <tfoot>
           <tr style={{ borderTop: "2px solid var(--ds-border-strong)" }}>
             <th scope="row" colSpan={5} className="px-2 py-2 text-left">{t("modals.salesView.total")}</th>
-            <td className="px-2 py-2 text-right ds-mono font-semibold">{money(sale.total_amount)}</td>
+            <td className="px-2 py-2 text-right ds-mono font-semibold">{lineSumText}</td>
           </tr>
         </tfoot>
       </table>

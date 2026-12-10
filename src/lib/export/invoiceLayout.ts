@@ -4,6 +4,7 @@
  * with which label, alignment and number format; a renderer only draws it. Pure: no libraries.
  */
 import { unitPriceDecimals } from "@/lib/finance/unitPrice";
+import { quotedRate, quoteUnits } from "@/lib/currency/rates";
 import type { PrintMode } from "@/lib/print/types";
 import type { InvoiceExportDoc, InvoiceExportKind, InvoiceExportLabels } from "./invoiceExport";
 
@@ -50,7 +51,7 @@ export interface LayoutColumn {
 }
 
 export interface LayoutTotal {
-  key: "subtotal" | "discount" | "vat" | "net" | "extraCosts" | "grandTotal" | "paid" | "remaining";
+  key: "subtotal" | "discount" | "vat" | "net" | "extraCosts" | "grandTotal" | "azn" | "paid" | "remaining";
   label: string;
   value: Extract<LayoutValue, { type: "number" }>;
   /** grand: the "Yekun" line (bold, top border); strong: bold amount only. */
@@ -162,7 +163,7 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
     { key: "responsible", label: labels.responsible[doc.kind], value: text(doc.responsible) },
     { key: "currency", label: labels.currency, value: text(doc.currency) },
     { key: "createdBy", label: labels.createdBy, value: text(doc.createdBy) },
-    ...(doc.exchangeRate !== 1 ? [{ key: "rate", label: labels.rate, value: number(doc.exchangeRate, "rate") }] : []),
+    ...(doc.exchangeRate !== 1 ? [{ key: "rate", label: labels.rate, value: quoteUnits(doc.currency) === 1 ? number(doc.exchangeRate, "rate") : text(`${quoteUnits(doc.currency)} ${doc.currency} = ${quotedRate(doc.currency, doc.exchangeRate)} AZN`) }] : []),
     { key: "status", label: labels.statusLabel, value: text(labels.status[doc.status]) },
     // VAT-U4: the contract the invoice is linked to (no official section any more); last, so the pairs stay.
     ...(doc.vatUnified && doc.contract?.trim() ? [{ key: "contract", label: labels.contract, value: text(doc.contract) }] : []),
@@ -215,6 +216,7 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
     totals.push({ key: "vat", label: vatLabel, value: sum(doc.totals.vat), emphasis: "normal" });
   }
   totals.push({ key: "grandTotal", label: tl.grandTotal, value: sum(doc.totals.grandTotal), emphasis: "grand" });
+  if (doc.totals.azn !== undefined) totals.push({ key: "azn", label: tl.azn, value: number(doc.totals.azn, "money", "AZN"), emphasis: "normal" });
   totals.push({ key: "paid", label: tl.paid, value: sum(doc.totals.paid), emphasis: "normal" });
   totals.push({ key: "remaining", label: tl.remaining, value: sum(doc.totals.remaining), emphasis: "strong" });
 

@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { payableAccounts } from "@/lib/currency/rates";
+import { convertLinePrice, inDocumentCurrency, withDocumentCurrency } from "@/lib/currency/documentCurrency";
 import { supabase } from "@/lib/supabase";
 import {
   calcCurrencyBreakdown,
   calcDiscountTotal,
   calcLineTotal,
   calcSaleTotals,
+  calcSubtotal,
   createEmptySaleItem,
   type Customer,
   type DiscountType,
@@ -105,6 +107,8 @@ import {
 } from "@/lib/customers/entityType";
 import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
+import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
 import {
   calcVatInclusiveTotals,
@@ -478,7 +482,7 @@ export default function UniversalInvoiceForm({
   const invoicePrint = useInvoicePrintSystem();
   const { can, profile } = useAuth();
   // Fix F1: only admins (or a role granted it) change a posted invoice; the database checks it too.
-  const canEditPosted = can("can_edit_posted_sales");
+  const mayEditPosted = can("can_edit_posted_sales");
   const [amendDialogOpen, setAmendDialogOpen] = useState(false);
   /** Reason of the admin change in progress; null = not amending. */
   const [amendReason, setAmendReason] = useState<string | null>(null);
@@ -509,6 +513,19 @@ export default function UniversalInvoiceForm({
   // on a line ends up right.
   /** The same for a discount on the whole invoice in AZN. */
   const [globalVatIn, setGlobalVatIn] = useState<VatInMark | null>(null);
+  // MULTI_CURRENCY (CUR-4): one currency and rate in the header, carried by every line.
+  const doc = useDocumentCurrency(docDate, (factor, change) => {
+    setItems((prev) => prev.map((row) => saleLineWithTotal(convertLinePrice(row, factor, change))));
+    if (globalDiscountMode === "amount") {
+      const next = convertLinePrice({ unit_price: globalDiscountValue, vat_in: globalVatIn }, factor, change);
+      setGlobalDiscountValue(next.unit_price);
+      setGlobalVatIn(next.vat_in ?? null);
+    }
+  });
+  if (doc.on) {
+    const nextItems = withDocumentCurrency(items, doc.currency, doc.factor);
+    if (nextItems !== items) setItems(nextItems);
+  }
   if (unifiedVat) {
     const nextItems = linesForVatSwitch(items, pricesIncludeVat, invoiceVatRate, saleLineWithTotal);
     if (nextItems !== items) setItems(nextItems);
@@ -531,6 +548,8 @@ export default function UniversalInvoiceForm({
         : null
     );
   };
+  // An old invoice with a currency per line is read only (CUR-4).
+  const canEditPosted = mayEditPosted && !doc.mixed;
   /** The reason dialog is open; apply runs once a reason is given. */
   const [vatReasonPrompt, setVatReasonPrompt] = useState<{ apply: () => void } | null>(null);
   const canSaveInvoice = can("can_create_invoice");
@@ -695,6 +714,7 @@ export default function UniversalInvoiceForm({
     );
     setDueDate(sale.due_date ? sale.due_date.slice(0, 10) : "");
     setAdditionalExpenses(parseDocumentAdditionalExpenses(sale.additional_expenses));
+    doc.load(sale.items, sale.doc_date || new Date().toISOString().slice(0, 10));
     if (sale.items.length > 0) {
       setItems(unifiedVat ? linesFromSavedVatInclusive(sale.items, sale.vat_inclusive, Number(sale.vat_rate) || 0) : sale.items);
       setSelectedRowIds(new Set());
@@ -788,6 +808,7 @@ export default function UniversalInvoiceForm({
     setGlobalDiscountValue(0);
     setGlobalVatIn(null);
     setVatMode(defaultVatMode(taxConfig.default_vat_rate));
+    doc.reset();
     setInvoiceVatChoice(null);
     setPricesIncludeChoice(null);
     setVatReason(null);
@@ -905,16 +926,19 @@ export default function UniversalInvoiceForm({
   // GRID-2: line edits shared by the old table and SalesLinesGrid (rules in saleLineEdits).
   const productById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const productOfRow = (row: SaleItem) => productById.get(row.product_id);
+  /** CUR-4: a price from the catalogue (AZN) in the document currency. */
+  const cataloguePrice = (patch: Partial<SaleItem>): Partial<SaleItem> =>
+    patch.unit_price === undefined ? patch : { ...patch, unit_price: doc.price(patch.unit_price) };
   const handleQuantityChange = (row: SaleItem, nextQuantity: number) =>
-    handleItemChange(row.id, saleQuantityPatch(row, productOfRow(row), nextQuantity));
+    handleItemChange(row.id, cataloguePrice(saleQuantityPatch(row, productOfRow(row), nextQuantity)));
   const handleQuantityBlur = (row: SaleItem) => {
     const patch = saleQuantityBlurPatch(row, productOfRow(row));
     if (!patch) return;
-    handleItemChange(row.id, patch);
+    handleItemChange(row.id, cataloguePrice(patch));
     void handlePolywoodQuantityBlur(row.id);
   };
   const handlePriceTierChange = (row: SaleItem, nextTier: PriceTier) =>
-    handleItemChange(row.id, salePriceTierPatch(row, productOfRow(row), nextTier));
+    handleItemChange(row.id, cataloguePrice(salePriceTierPatch(row, productOfRow(row), nextTier)));
   const handleCurrencyChange = (row: SaleItem, nextCurrency: InvoiceCurrency) =>
     handleItemChange(row.id, saleCurrencyPatch(row, nextCurrency));
 
@@ -946,7 +970,7 @@ export default function UniversalInvoiceForm({
       polywood_full_sheet_length_m: fullSheetLengthM,
       priceTier: row.price_tier,
     });
-    handleItemChange(rowId, patch);
+    handleItemChange(rowId, cataloguePrice(patch));
   };
 
   const handleCutPieceApply = (result: InvoiceCutPieceResult) => {
@@ -971,7 +995,7 @@ export default function UniversalInvoiceForm({
     handleItemChange(cutPieceModal.rowId, {
       unit: result.unit,
       quantity: result.quantity,
-      unit_price: unitPrice,
+      unit_price: doc.price(unitPrice),
       polywood_length_m: isLinear ? meterLengthForPricing : result.lengthM,
       polywood_width_m: result.widthM > 0 ? result.widthM : null,
       polywood_pieces: result.pieces,
@@ -1017,12 +1041,14 @@ export default function UniversalInvoiceForm({
             polywood_length_m: requestedM,
             polywood_cut_confirmed: true,
             polywood_sale_mode: "linear_m",
-            unit_price: resolvePolywoodRowUnitPrice(product, {
-              polywood_sale_mode: "linear_m",
-              polywood_length_m: requestedM,
-              quantity: requestedM,
-              polywood_full_sheet_length_m: fullSheetLengthM,
-            }),
+            unit_price: doc.price(
+              resolvePolywoodRowUnitPrice(product, {
+                polywood_sale_mode: "linear_m",
+                polywood_length_m: requestedM,
+                quantity: requestedM,
+                polywood_full_sheet_length_m: fullSheetLengthM,
+              })
+            ),
           });
           return;
         }
@@ -1038,7 +1064,7 @@ export default function UniversalInvoiceForm({
         showToastError(error instanceof Error ? error.message : t("common.error"));
       }
     },
-    [handleItemChange, items, products, showToastError, t, warehouses]
+    [handleItemChange, items, products, showToastError, t, warehouses, doc]
   );
 
   const resolveProductAvailableStock = async (
@@ -1174,9 +1200,9 @@ export default function UniversalInvoiceForm({
       quantity: nextQuantity,
       unit: polywoodRow ? "Metr" : prod.unit || "Ədəd",
       price_tier: rowPriceTier,
-      unit_price: polywoodRow
-        ? resolvePolywoodRowUnitPrice(prod, polywoodDraftRow)
-        : productPrice(prod, rowPriceTier),
+      unit_price: doc.price(
+        polywoodRow ? resolvePolywoodRowUnitPrice(prod, polywoodDraftRow) : productPrice(prod, rowPriceTier)
+      ),
       discount_percent: 0,
       vat_rate: resolveLineVatRate(),
       available_stock: stockResult.availableStock,
@@ -1299,14 +1325,16 @@ export default function UniversalInvoiceForm({
         isPolywoodProd && polywoodWarehouse ? polywoodWarehouse.name : row.warehouse_name,
       unit: defaultUnit,
       price_tier: priceTier,
-      unit_price: resolveInvoiceLineUnitPrice(prod, {
-        unit: defaultUnit,
-        quantity: nextQuantity,
-        polywood_sale_mode: mode,
-        polywood_length_m: mode === "linear_m" ? nextQuantity : null,
-        polywood_full_sheet_length_m: fullSheetLengthM,
-        priceTier,
-      }),
+      unit_price: doc.price(
+        resolveInvoiceLineUnitPrice(prod, {
+          unit: defaultUnit,
+          quantity: nextQuantity,
+          polywood_sale_mode: mode,
+          polywood_length_m: mode === "linear_m" ? nextQuantity : null,
+          polywood_full_sheet_length_m: fullSheetLengthM,
+          priceTier,
+        })
+      ),
       discount_percent: 0,
       vat_rate: resolveLineVatRate(),
       available_stock: availableStock ?? (Number(prod.stock) || 0),
@@ -1534,6 +1562,7 @@ export default function UniversalInvoiceForm({
   const handleIsOfficialChange = (next: boolean) => {
     setIsOfficial(next);
     if (!next) return;
+    if (doc.on) doc.setCurrency("AZN");
     setItems((prev) =>
       prev.map((row) =>
         (row.currency && row.currency !== "AZN") || (row.price_tier && row.price_tier !== "retail")
@@ -1548,9 +1577,10 @@ export default function UniversalInvoiceForm({
       calcGlobalDiscountAmount(
         totals.subtotal - lineDiscountTotal,
         globalDiscountMode,
-        globalDiscountValue
+        // CUR-4: a fixed discount is typed in the document currency.
+        globalDiscountMode === "amount" ? globalDiscountValue * doc.factor : globalDiscountValue
       ),
-    [totals.subtotal, lineDiscountTotal, globalDiscountMode, globalDiscountValue]
+    [totals.subtotal, lineDiscountTotal, globalDiscountMode, globalDiscountValue, doc.factor]
   );
 
   const totalDiscountAmount = lineDiscountTotal + globalDiscountAmount;
@@ -1571,22 +1601,32 @@ export default function UniversalInvoiceForm({
 
   // VAT-U1: VAT on top of the line prices, on each line's share after discounts. VAT-INCL-1: with "prices
   // include VAT" the lines are net already and the total stays what the entered prices come to.
-  const unifiedTotals = useMemo(() => {
+  const { unifiedTotals, fcUnifiedTotals } = useMemo(() => {
     const lines = withInvoiceVatRate(items.filter((i) => i.product_id || i.product_name.trim()), invoiceVatRate);
+    /** `factor`: what one unit of the line currency is worth in the currency of these sums. */
+    const sums = (rows: SaleItem[], globalDiscount: number, extras: number, factor: number) => {
+      if (!pricesIncludeVat) {
+        return calcVatUnifiedTotals(rows, { globalDiscount, extras, inclusive: false });
+      }
+      const discountWithVat =
+        globalDiscountMode === "percent"
+          ? globalDiscountValue
+          : (globalVatIn?.entered ?? globalDiscountValue * (1 + invoiceVatRate / 100)) * factor;
+      return calcVatInclusiveTotals(rows, {
+        globalDiscount,
+        globalDiscountWithVat: (sum) => calcGlobalDiscountAmount(sum, globalDiscountMode, discountWithVat),
+        extras,
+      });
+    };
     const extras = deliveryCost + additionalExpensesTotal;
-    if (!pricesIncludeVat) {
-      return calcVatUnifiedTotals(lines, { globalDiscount: globalDiscountAmount, extras, inclusive: false });
-    }
-    const discountWithVat =
-      globalDiscountMode === "percent"
-        ? globalDiscountValue
-        : globalVatIn?.entered ?? globalDiscountValue * (1 + invoiceVatRate / 100);
-    return calcVatInclusiveTotals(lines, {
-      globalDiscount: globalDiscountAmount,
-      globalDiscountWithVat: (sum) => calcGlobalDiscountAmount(sum, globalDiscountMode, discountWithVat),
-      extras,
-    });
-  }, [items, invoiceVatRate, globalDiscountAmount, globalDiscountMode, globalDiscountValue, globalVatIn, deliveryCost, additionalExpensesTotal, pricesIncludeVat]);
+    return {
+      unifiedTotals: sums(lines, globalDiscountAmount, extras, doc.factor),
+      // CUR-4: the same sums in the document currency.
+      fcUnifiedTotals: doc.active
+        ? sums(inDocumentCurrency(lines), globalDiscountAmount / doc.factor, extras / doc.factor, 1)
+        : null,
+    };
+  }, [items, invoiceVatRate, globalDiscountAmount, globalDiscountMode, globalDiscountValue, globalVatIn, deliveryCost, additionalExpensesTotal, pricesIncludeVat, doc.active, doc.factor]);
   const vatReduced = unifiedVat && hasReducedVat(withInvoiceVatRate(items, invoiceVatRate), vatUnified.rate);
 
   const displayTotals = useMemo(() => {
@@ -1628,6 +1668,25 @@ export default function UniversalInvoiceForm({
     globalDiscountAmount,
     additionalExpensesTotal,
   ]);
+
+  /** CUR-4: the totals box is in the document currency; everything saved and paid stays in AZN. */
+  const shownTotals = useMemo(() => {
+    if (!doc.active) return displayTotals;
+    const fcLines = inDocumentCurrency(items);
+    const subtotal = fcUnifiedTotals && unifiedVat && pricesIncludeVat ? fcUnifiedTotals.subtotal : calcSubtotal(fcLines);
+    const lineDiscount = calcDiscountTotal(fcLines);
+    const globalDiscount = globalDiscountAmount / doc.factor;
+    const extras = (totals.delivery_cost + additionalExpensesTotal) / doc.factor;
+    return {
+      ...displayTotals,
+      subtotal,
+      line_discount_total: lineDiscount,
+      global_discount_total: globalDiscount,
+      discount_total: fcUnifiedTotals && unifiedVat && pricesIncludeVat ? fcUnifiedTotals.discount_total : lineDiscount + globalDiscount,
+      grand_total: fcUnifiedTotals && unifiedVat ? fcUnifiedTotals.total : subtotal - lineDiscount - globalDiscount + extras,
+    };
+  }, [doc.active, doc.factor, displayTotals, items, fcUnifiedTotals, unifiedVat, pricesIncludeVat, globalDiscountAmount, totals.delivery_cost, additionalExpensesTotal]);
+  const shownCurrency = doc.active ? doc.currency : t("common.currency");
 
   const handleAccountChange = (paymentId: string, accountId: string) => {
     const patch = buildOfficialPaymentAccountPatch(
@@ -1681,7 +1740,8 @@ export default function UniversalInvoiceForm({
     docType: "sale",
     date: docDate,
     partnerId: selectedCustomerId || null,
-    lines: items,
+    // The assistant compares prices with AZN ones.
+    lines: doc.active ? items.map((row) => ({ ...row, unit_price: row.unit_price * doc.factor })) : items,
     total: displayTotals.grand_total,
     paid: totals.paid_amount,
     payments,
@@ -1699,7 +1759,7 @@ export default function UniversalInvoiceForm({
         return;
       }
       const row = items[patch.index];
-      if (row) handleLineEdit(row.id, formLinePatch(patch) as Partial<SaleItem>);
+      if (row) handleLineEdit(row.id, cataloguePrice(formLinePatch(patch) as Partial<SaleItem>));
     },
   });
   useSavedDocumentWatch({ entityType: "sale", entityId: justPostedId, docNo, href: justPostedId ? `/sales/${justPostedId}` : "/sales" });
@@ -1731,7 +1791,7 @@ export default function UniversalInvoiceForm({
   };
 
   const amending = amendReason !== null;
-  const documentLocked = Boolean(savedSaleId) && documentStatus === "posted" && !amending;
+  const documentLocked = (Boolean(savedSaleId) && documentStatus === "posted" && !amending) || doc.mixed;
   // DATE-1 (DOC_DATE_CHANGE, admins): an amendment that changes only the date is a date change in
   // place (the rows move, nothing is reversed or posted again). The fingerprint is everything the
   // amendment saves except the date (the values persistDocument builds the payload from).
@@ -1743,7 +1803,7 @@ export default function UniversalInvoiceForm({
   const amendFingerprint = JSON.stringify({
     items, payments, selectedCustomerId, effectiveSellerId, effectiveSellerName, totals, displayTotals, officialAmounts,
     deliveryAddress, deliveryType, notes, additionalExpenses, paymentType, dueDate, isOfficial, vatMode, contractId, voenVerification,
-    vatReason, invoiceVatRate, pricesIncludeVat,
+    vatReason, invoiceVatRate, pricesIncludeVat, docCurrency: doc.currency, docRate: doc.rate,
   });
   const dateOnlyAmend =
     amending && dateChange.allowed && amendBaseline !== null &&
@@ -1763,6 +1823,10 @@ export default function UniversalInvoiceForm({
     }
     if (!selectedCustomerId) {
       showToastError(t("invoice.selectCustomerAlert"));
+      return;
+    }
+    if (doc.rateMissing) {
+      showToastError(t("rpcErrors.fcRateRequired"));
       return;
     }
 
@@ -1921,6 +1985,7 @@ export default function UniversalInvoiceForm({
       paymentType,
       dueDate: dueDate || null,
       currencyBreakdown: calcCurrencyBreakdown(saleItems),
+      ...(doc.active ? { currency: doc.currency, exchangeRate: doc.factor, totalFc: Math.round(shownTotals.grand_total * 100) / 100 } : {}),
       afterSave: afterSaleSaved,
     });
 
@@ -1985,6 +2050,7 @@ export default function UniversalInvoiceForm({
         ...(unifiedVat ? { vat_rate: invoiceVatRate, vat_mode: "exclusive", vat_override_reason: vatReduced ? vatReason : null, contract_id: contractId } : {}),
         items: saleItems,
         payments,
+        ...(doc.active ? { currency: doc.currency, exchange_rate: doc.factor, total_fc: Math.round(shownTotals.grand_total * 100) / 100 } : {}),
       }),
       // VAT-U4: the contract picked here prints as is; a loaded one is looked up by the print.
       ...(unifiedVat && contractId && contractRef ? { contractRef } : {}),
@@ -2489,6 +2555,7 @@ export default function UniversalInvoiceForm({
               ) : null}
             </div>
           ) : null}
+          <DocumentCurrencyFields doc={doc} disabled={documentLocked || isOfficial} labelClassName={INVOICE_LABEL} />
         </InvoiceDetailCard>
 
         {unifiedVat ? (
@@ -2617,6 +2684,7 @@ export default function UniversalInvoiceForm({
                 saving={saving}
                 isOfficial={isOfficial}
                 hideVat={unifiedVat}
+                hideCurrency={doc.on}
                 stockWarning={gridStockWarning}
                 productWhere={gridProductWhere}
                 unitOptions={gridUnitOptions}
@@ -3066,6 +3134,7 @@ export default function UniversalInvoiceForm({
                           <option value="wholesale">{t("invoice.priceTierWholesale")}</option>
                           <option value="distributor">{t("invoice.priceTierDistributor")}</option>
                         </select>
+                        {doc.on ? null : (
                         <select
                           value={row.currency || "AZN"}
                           disabled={documentLocked || isOfficial || !row.product_id}
@@ -3077,8 +3146,9 @@ export default function UniversalInvoiceForm({
                           <option value="USD">USD</option>
                           <option value="EUR">EUR</option>
                         </select>
+                        )}
                       </div>
-                      {row.currency && row.currency !== "AZN" ? (
+                      {!doc.on && row.currency && row.currency !== "AZN" ? (
                         <input
                           type="number"
                           min="0"
@@ -3225,12 +3295,12 @@ export default function UniversalInvoiceForm({
                   <div className="space-y-2">
                     <div className={summaryRowClass}>
                       <span className="min-w-0 truncate">{t("invoice.subtotal")}</span>
-                      <span className={summaryValueClass}>{displayTotals.subtotal.toFixed(2)}</span>
+                      <span className={summaryValueClass}>{shownTotals.subtotal.toFixed(2)}</span>
                     </div>
                     <div className={cn(summaryRowClass, "text-rose-600")}>
                       <span className="min-w-0 truncate">{t("invoice.lineDiscountTotal")}</span>
                       <span className={cn(summaryValueClass, "text-rose-600")}>
-                        -{displayTotals.line_discount_total.toFixed(2)}
+                        -{shownTotals.line_discount_total.toFixed(2)}
                       </span>
                     </div>
                     <div className="space-y-2 rounded-lg border border-[color:var(--gt-border-color)] bg-[color:var(--gt-bg-main)] p-3">
@@ -3246,7 +3316,7 @@ export default function UniversalInvoiceForm({
                             onValueChange={(next) => changeGlobalDiscount(next as GlobalDiscountMode, globalDiscountValue)}
                             options={[
                               { id: "percent", label: "%" },
-                              { id: "amount", label: "AZN" },
+                              { id: "amount", label: shownCurrency },
                             ]}
                           />
                         ) : (
@@ -3258,7 +3328,7 @@ export default function UniversalInvoiceForm({
                           className="w-1/3 rounded-lg border border-[color:var(--gt-border-color)] bg-[color:var(--gt-panel-bg)] px-2 py-1.5 text-xs text-[color:var(--gt-text-dark)]"
                         >
                           <option value="percent">%</option>
-                          <option value="amount">AZN</option>
+                          <option value="amount">{shownCurrency}</option>
                         </select>
                         )}
                         <input
@@ -3270,11 +3340,11 @@ export default function UniversalInvoiceForm({
                           className="w-2/3 rounded-lg border border-[color:var(--gt-border-color)] bg-[color:var(--gt-panel-bg)] px-2 py-1.5 text-right font-mono text-sm text-[color:var(--gt-text-dark)]"
                         />
                       </div>
-                      {displayTotals.global_discount_total > 0 ? (
+                      {shownTotals.global_discount_total > 0 ? (
                         <div className={cn(summaryRowClass, "text-rose-600")}>
                           <span className="min-w-0 truncate">{t("invoice.globalDiscountApplied")}</span>
                           <span className={cn(summaryValueClass, "text-rose-600")}>
-                            -{displayTotals.global_discount_total.toFixed(2)}
+                            -{shownTotals.global_discount_total.toFixed(2)}
                           </span>
                         </div>
                       ) : null}
@@ -3282,7 +3352,7 @@ export default function UniversalInvoiceForm({
                     <div className={cn(summaryRowClass, "text-rose-600")}>
                       <span className="min-w-0 truncate">{t("invoice.discountTotal")}</span>
                       <span className={cn(summaryValueClass, "text-rose-600")}>
-                        -{displayTotals.discount_total.toFixed(2)}
+                        -{shownTotals.discount_total.toFixed(2)}
                       </span>
                     </div>
                     {isOfficial ? (
@@ -3321,12 +3391,12 @@ export default function UniversalInvoiceForm({
                     {totals.delivery_cost > 0 && (
                       <div className={summaryRowClass}>
                         <span className="min-w-0 truncate">{t("invoice.deliveryCost")}</span>
-                        <span className={summaryValueClass}>+{totals.delivery_cost.toFixed(2)}</span>
+                        <span className={summaryValueClass}>+{(totals.delivery_cost / doc.factor).toFixed(2)}</span>
                       </div>
                     )}
                     <div className={summaryRowClass}>
                       <span className="min-w-0 truncate">{t("forms.additionalExpenses")}</span>
-                      <span className={summaryValueClass}>+{additionalExpensesTotal.toFixed(2)}</span>
+                      <span className={summaryValueClass}>+{(additionalExpensesTotal / doc.factor).toFixed(2)}</span>
                     </div>
                   </div>
                   {hasMixedCurrency ? (
@@ -3340,7 +3410,8 @@ export default function UniversalInvoiceForm({
                   <div className="border-t border-[color:var(--gt-border-color)] pt-4">
                     {unifiedVat ? (
                       <VatUnifiedSummary
-                        totals={unifiedTotals}
+                        totals={fcUnifiedTotals ?? unifiedTotals}
+                        currency={doc.active ? doc.currency : undefined}
                         companyRate={vatUnified.rate}
                     rate={invoiceVatRate}
                     onRateChange={handleInvoiceVatRateChange}
@@ -3360,10 +3431,11 @@ export default function UniversalInvoiceForm({
                           {t("invoice.grandTotal")}
                         </span>
                         <span className="shrink-0 font-mono text-2xl font-bold tabular-nums text-[color:var(--gt-accent-green)]">
-                          {displayTotals.grand_total.toFixed(2)} {t("common.currency")}
+                          {shownTotals.grand_total.toFixed(2)} {shownCurrency}
                         </span>
                       </div>
                     )}
+                    <AznEquivalent doc={doc} azn={displayTotals.grand_total} />
                   </div>
                 </CardContent>
               </Card>
@@ -3630,13 +3702,13 @@ export default function UniversalInvoiceForm({
                 <div className="flex items-baseline justify-between gap-4 text-slate-100">
                   <span className="min-w-0 truncate">{t("invoice.subtotal")}</span>
                   <span className="shrink-0 font-mono text-sm tabular-nums">
-                    {displayTotals.subtotal.toFixed(2)}
+                    {shownTotals.subtotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 text-rose-200">
                   <span className="min-w-0 truncate">{t("invoice.lineDiscountTotal")}</span>
                   <span className="shrink-0 font-mono text-sm tabular-nums">
-                    -{displayTotals.line_discount_total.toFixed(2)}
+                    -{shownTotals.line_discount_total.toFixed(2)}
                   </span>
                 </div>
                 <div className="space-y-1 rounded-lg border border-white/10 bg-white/5 p-2">
@@ -3655,7 +3727,7 @@ export default function UniversalInvoiceForm({
                         %
                       </option>
                       <option value="amount" className="bg-white font-medium text-slate-900">
-                        AZN
+                        {shownCurrency}
                       </option>
                     </select>
                     <input
@@ -3667,11 +3739,11 @@ export default function UniversalInvoiceForm({
                       className="w-2/3 rounded-md border border-white/30 bg-white/20 px-2 py-1 text-right font-mono text-white placeholder:text-white/70 focus:bg-white focus:text-slate-900"
                     />
                   </div>
-                  {displayTotals.global_discount_total > 0 ? (
+                  {shownTotals.global_discount_total > 0 ? (
                     <div className="flex items-baseline justify-between gap-4 text-rose-200">
                       <span className="min-w-0 truncate">{t("invoice.globalDiscountApplied")}</span>
                       <span className="shrink-0 font-mono tabular-nums">
-                        -{displayTotals.global_discount_total.toFixed(2)}
+                        -{shownTotals.global_discount_total.toFixed(2)}
                       </span>
                     </div>
                   ) : null}
@@ -3679,7 +3751,7 @@ export default function UniversalInvoiceForm({
                 <div className="flex items-baseline justify-between gap-4 text-rose-200">
                   <span className="min-w-0 truncate">{t("invoice.discountTotal")}</span>
                   <span className="shrink-0 font-mono text-sm tabular-nums">
-                    -{displayTotals.discount_total.toFixed(2)}
+                    -{shownTotals.discount_total.toFixed(2)}
                   </span>
                 </div>
                 {isOfficial ? (
@@ -3713,14 +3785,14 @@ export default function UniversalInvoiceForm({
                   <div className="flex items-baseline justify-between gap-4 text-blue-200">
                     <span className="min-w-0 truncate">{t("invoice.deliveryCost")}</span>
                     <span className="shrink-0 font-mono text-sm tabular-nums">
-                      +{totals.delivery_cost.toFixed(2)}
+                      +{(totals.delivery_cost / doc.factor).toFixed(2)}
                     </span>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between gap-4 text-amber-200">
                   <span className="min-w-0 truncate">{t("forms.additionalExpenses")}</span>
                   <span className="shrink-0 font-mono text-sm tabular-nums">
-                    +{additionalExpensesTotal.toFixed(2)}
+                    +{(additionalExpensesTotal / doc.factor).toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -3736,7 +3808,8 @@ export default function UniversalInvoiceForm({
                 ) : null}
                 {unifiedVat ? (
                   <VatUnifiedSummary
-                    totals={unifiedTotals}
+                    totals={fcUnifiedTotals ?? unifiedTotals}
+                    currency={doc.active ? doc.currency : undefined}
                     companyRate={vatUnified.rate}
                     rate={invoiceVatRate}
                     onRateChange={handleInvoiceVatRateChange}
@@ -3759,10 +3832,11 @@ export default function UniversalInvoiceForm({
                   <div className="flex items-baseline justify-between gap-4">
                     <span className="text-base font-bold text-white">{t("invoice.grandTotal")}</span>
                     <span className="shrink-0 font-mono text-2xl font-bold tabular-nums text-emerald-300">
-                      {displayTotals.grand_total.toFixed(2)} {t("common.currency")}
+                      {shownTotals.grand_total.toFixed(2)} {shownCurrency}
                     </span>
                   </div>
                 )}
+                <AznEquivalent doc={doc} azn={displayTotals.grand_total} dark />
               </div>
             </div>
           </div>
@@ -3817,12 +3891,14 @@ export default function UniversalInvoiceForm({
             quantity: cutConfirmState.requestedM,
             polywood_sale_mode: "linear_m",
             polywood_cut_confirmed: true,
-            unit_price: resolvePolywoodRowUnitPrice(rowProduct, {
-              polywood_sale_mode: "linear_m",
-              polywood_length_m: cutConfirmState.requestedM,
-              quantity: cutConfirmState.requestedM,
-              polywood_full_sheet_length_m: row?.polywood_full_sheet_length_m,
-            }),
+            unit_price: doc.price(
+              resolvePolywoodRowUnitPrice(rowProduct, {
+                polywood_sale_mode: "linear_m",
+                polywood_length_m: cutConfirmState.requestedM,
+                quantity: cutConfirmState.requestedM,
+                polywood_full_sheet_length_m: row?.polywood_full_sheet_length_m,
+              })
+            ),
           });
           setCutConfirmState(null);
         }}

@@ -1,7 +1,10 @@
 "use client";
 
+import { AznEquivalent } from "@/components/invoices/DocumentCurrencyFields";
+import { documentCurrency, documentTotalFc, totalFromAzn } from "@/lib/currency/documentCurrency";
 import { unitPriceText } from "@/lib/finance/unitPrice";
 import React from "react";
+import type { SystemCurrency } from "@/lib/currency/rates";
 import type { PurchaseRecord } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
@@ -21,7 +24,12 @@ export default function PurchasePrintTemplate({
   const { t } = useI18n();
   // VAT-U3 (VAT_UNIFIED): net / input VAT / total, and why VAT is lower when it is.
   const vatUnified = useVatUnifiedOn();
-  const vat = Number(purchase.vat_amount) || 0;
+  // CUR-4: a foreign-currency purchase prints in its currency, with the AZN total under it.
+  const doc = documentCurrency(purchase);
+  const fc = (azn: number) => (doc.foreign ? totalFromAzn(azn, doc.rate) : azn);
+  const currency = doc.foreign ? doc.currency : t("common.currency");
+  const total = documentTotalFc(purchase, purchase.total_amount) ?? purchase.total_amount;
+  const vat = fc(Number(purchase.vat_amount) || 0);
   const vatRate = Number(purchase.vat_rate) || 0;
 
   return (
@@ -85,17 +93,18 @@ export default function PurchasePrintTemplate({
         {vatUnified ? (
           <>
             <p>
-              {t("print.totals.net")}: {(purchase.total_amount - vat).toFixed(2)} {t("common.currency")}
+              {t("print.totals.net")}: {(total - vat).toFixed(2)} {currency}
             </p>
             <p>
               {vat > 0 && vatRate > 0 ? t("print.totals.vatRate", { rate: vatRate }) : t("print.totals.vatPlain")}:{" "}
-              {vat.toFixed(2)} {t("common.currency")}
+              {vat.toFixed(2)} {currency}
             </p>
           </>
         ) : null}
-        <p>{t("print.total")}: {purchase.total_amount.toFixed(2)} {t("common.currency")}</p>
-        <p>{t("print.paid")}: {purchase.paid_amount.toFixed(2)} {t("common.currency")}</p>
-        <p>{t("print.remainingDebt")}: {purchase.debt_amount.toFixed(2)} {t("common.currency")}</p>
+        <p>{t("print.total")}: {total.toFixed(2)} {currency}</p>
+        <AznEquivalent doc={{ active: doc.foreign, currency: doc.currency as SystemCurrency, rate: doc.rate }} azn={purchase.total_amount} />
+        <p>{t("print.paid")}: {fc(purchase.paid_amount).toFixed(2)} {currency}</p>
+        <p>{t("print.remainingDebt")}: {(doc.foreign && !purchase.paid_amount ? total : fc(purchase.debt_amount)).toFixed(2)} {currency}</p>
       </div>
       {vatUnified && purchase.vat_override_reason ? (
         <p className="mt-3 text-sm" data-testid="purchase-print-vat-reason">

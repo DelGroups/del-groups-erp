@@ -1,6 +1,7 @@
 "use client";
 
 import { unitPriceText } from "@/lib/finance/unitPrice";
+import { quotedRate, quoteUnits } from "@/lib/currency/rates";
 import React from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type {
@@ -472,10 +473,10 @@ export default function InvoicePrintLayout({ data, mode, branding }: InvoicePrin
                     {t("print.cols.quantityUnit")}
                   </th>
                   <th className="invoice-print-th" style={{ ...thStyle, textAlign: "right" }}>
-                    {t("print.cols.unitPriceAzn")}
+                    {t("print.cols.unitPriceAzn").replace("AZN", data.currency)}
                   </th>
                   <th className="invoice-print-th" style={{ ...thStyle, textAlign: "right" }}>
-                    {t("print.cols.lineTotalAzn")}
+                    {t("print.cols.lineTotalAzn").replace("AZN", data.currency)}
                   </th>
                 </tr>
               </thead>
@@ -557,6 +558,14 @@ export default function InvoicePrintLayout({ data, mode, branding }: InvoicePrin
                 {formatMoney(data.grandTotal, data.currency)}
               </span>
             </div>
+            {data.aznTotal != null && data.exchangeRate ? (
+              <div style={{ display: "flex", justifyContent: "space-between", padding: "0 0 5px", fontSize: "10px" }}>
+                <span style={{ color: SLATE }}>
+                  {t("currency.document.inAzn", { units: `${quoteUnits(data.currency)} ${data.currency}`, rate: quotedRate(data.currency, data.exchangeRate) })}
+                </span>
+                <span style={{ fontVariantNumeric: "tabular-nums", color: SLATE }}>{formatMoney(data.aznTotal, "AZN")}</span>
+              </div>
+            ) : null}
             <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderTop: `1px solid ${BORDER}`, fontSize: "10px" }}>
               <span style={{ color: SLATE }}>{t("print.paidAmount")}</span>
               <span style={{ fontWeight: 800, fontVariantNumeric: "tabular-nums", color: PAID_GREEN }}>

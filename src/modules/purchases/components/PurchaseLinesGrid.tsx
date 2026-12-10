@@ -14,6 +14,7 @@ import type { InvoiceCurrency, Product, PurchaseLineItem } from "@/types/databas
 import { lotLineColumns, useLotTracking } from "@/modules/inventory";
 
 const CURRENCIES: readonly InvoiceCurrency[] = ["AZN", "USD", "EUR"];
+const CURRENCY_COLUMNS: readonly string[] = ["currency", "exchange_rate"];
 /** KIT-2: combined products (kits) are not offered: a purchase brings in their components. */
 const PURCHASABLE_PRODUCTS = { is_composite: false } as const;
 
@@ -28,6 +29,7 @@ export function PurchaseLinesGrid({
   productList,
   locked,
   isOfficial,
+  hideCurrency,
   saving,
   onUpdate,
   onProduct,
@@ -42,6 +44,8 @@ export function PurchaseLinesGrid({
   productList: readonly Product[];
   locked: boolean;
   isOfficial: boolean;
+  /** CUR-4 (MULTI_CURRENCY): one currency in the header, so no currency columns on the lines. */
+  hideCurrency?: boolean;
   saving: boolean;
   onUpdate: (id: string, patch: Partial<PurchaseLineItem>) => void;
   /** A product picked or created in a line's cell. */
@@ -158,7 +162,7 @@ export function PurchaseLinesGrid({
       lines={items}
       lineKey={(row) => row.id}
       lineLabel={(row, index) => row.product_name || `#${index + 1}`}
-      columns={columns}
+      columns={hideCurrency ? columns.filter((c) => !CURRENCY_COLUMNS.includes(c.key)) : columns}
       labels={lineGridLabels(t)}
       editable={!locked && !saving}
       onAddLine={onAdd}

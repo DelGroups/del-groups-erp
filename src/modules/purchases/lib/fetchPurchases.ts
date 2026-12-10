@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { isSystemCurrency } from "@/lib/currency/rates";
 import { lotFromRow } from "@/modules/inventory";
 import { withProfileNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 import { isInvoiceCancelled } from "@/lib/invoices/invoiceStatus";
@@ -34,6 +35,8 @@ function mapItemRow(row: {
   exp_date?: string | null;
   /** VAT-U2 (20261222100000). */
   vat_rate?: number | string | null;
+  currency?: string | null;
+  exchange_rate?: number | string | null;
 }): PurchaseLineItem {
   return {
     id: row.id || `${row.product_id}-${row.quantity}`,
@@ -46,6 +49,8 @@ function mapItemRow(row: {
     total: Number(row.total_price) || 0,
     lot: lotFromRow(row),
     vat_rate: row.vat_rate != null ? Number(row.vat_rate) : null,
+    currency: isSystemCurrency(row.currency) ? row.currency : "AZN",
+    exchange_rate: Number(row.exchange_rate) || 1,
   };
 }
 
@@ -155,6 +160,10 @@ export async function fetchPurchaseById(id: string): Promise<PurchaseRecord | nu
     vat_amount: purchase.vat_amount != null ? Number(purchase.vat_amount) : null,
     grand_total: purchase.grand_total != null ? Number(purchase.grand_total) : null,
     vat_override_reason: (purchase as { vat_override_reason?: string | null }).vat_override_reason ?? null,
+    // CUR-4 (20261231200000).
+    currency: (purchase as { currency?: string | null }).currency ?? null,
+    exchange_rate: Number((purchase as { exchange_rate?: unknown }).exchange_rate) || null,
+    total_fc: Number((purchase as { total_fc?: unknown }).total_fc) || null,
     vat_inclusive: (purchase as { vat_inclusive?: unknown }).vat_inclusive ?? null,
     supplier_name: (purchase.suppliers as Supplier | null)?.full_name || undefined,
     supplier_company: (purchase.suppliers as Supplier | null)?.company_name || undefined,

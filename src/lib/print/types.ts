@@ -37,6 +37,9 @@ export interface InvoicePrintData {
   paidAmount: number;
   remainingBalance: number;
   currency: string;
+  /** CUR-4: for a foreign-currency invoice, its total in AZN and the rate (AZN per unit). */
+  aznTotal?: number | null;
+  exchangeRate?: number | null;
   lines: InvoicePrintLine[];
   notes?: string | null;
   variant?: "standard" | "polywood" | "consignment";

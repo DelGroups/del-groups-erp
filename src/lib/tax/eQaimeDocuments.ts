@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { loadCompanyProfile } from "@/lib/company/loadCompanyProfile";
 import { fetchProfileDisplayNames, profileName, type ProfileNamesClient } from "@/lib/profiles/displayNames";
+import { lineAznMultiplier } from "@/types/database.types";
 import type { CompanyBranding } from "@/lib/print/types";
 import type { SaleRecord } from "@/modules/sales";
 import type { PurchaseRecord } from "@/types/database.types";
@@ -91,7 +92,9 @@ export function saleToEQaime(
   const parsed = parseInvoiceSerial(sale.doc_no);
   const headerRate = Number(sale.vat_rate) || 0;
   const lines: EQaimeLine[] = (sale.items || []).map((item) => {
-    const net = money(Number(item.total) || Number(item.quantity) * Number(item.unit_price) || 0);
+    // CUR-4: the e-Qaimə format has no other currency than AZN, so a foreign line goes in AZN at its rate.
+    const rate = lineAznMultiplier(item);
+    const net = money((Number(item.total) || Number(item.quantity) * Number(item.unit_price) || 0) * rate);
     const vatRate = Number(item.vat_rate) || headerRate;
     const { vatAmount } = lineVat(vatRate, net);
     return {
@@ -99,7 +102,7 @@ export function saleToEQaime(
       name: item.product_name || "",
       unit: item.unit || "Ədəd",
       quantity: Number(item.quantity) || 0,
-      unitPrice: Number(item.unit_price) || 0,
+      unitPrice: rate === 1 ? Number(item.unit_price) || 0 : Math.round((Number(item.unit_price) || 0) * rate * 10000) / 10000,
       lineNet: net,
       vatRate,
       vatAmount,
@@ -142,14 +145,16 @@ export function purchaseToEQaime(
   const parsed = parseInvoiceSerial(purchase.invoice_number);
   const headerRate = Number(purchase.vat_rate) || 0;
   const lines: EQaimeLine[] = (purchase.items || []).map((item) => {
-    const net = money(Number(item.total) || Number(item.quantity) * Number(item.unit_price) || 0);
+    // CUR-4: the e-Qaimə format has no other currency than AZN, so a foreign line goes in AZN at its rate.
+    const rate = lineAznMultiplier(item);
+    const net = money((Number(item.total) || Number(item.quantity) * Number(item.unit_price) || 0) * rate);
     const { vatAmount } = lineVat(headerRate, net);
     return {
       code: item.product_code || "",
       name: item.product_name || "",
       unit: item.unit || "Ədəd",
       quantity: Number(item.quantity) || 0,
-      unitPrice: Number(item.unit_price) || 0,
+      unitPrice: rate === 1 ? Number(item.unit_price) || 0 : Math.round((Number(item.unit_price) || 0) * rate * 10000) / 10000,
       lineNet: net,
       vatRate: headerRate,
       vatAmount,

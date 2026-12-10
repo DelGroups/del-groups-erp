@@ -12,6 +12,7 @@ import type { DiscountType, InvoiceCurrency, PriceTier, SaleItem } from "@/types
 import { LotAutoText, LotPicker, useLotTracking } from "@/modules/inventory";
 
 const CURRENCIES: readonly InvoiceCurrency[] = ["AZN", "USD", "EUR"];
+const CURRENCY_COLUMNS: readonly string[] = ["currency", "exchange_rate"];
 const PRICE_TIERS: readonly PriceTier[] = ["retail", "wholesale", "distributor"];
 const FORCE_WAREHOUSE: readonly string[] = ["warehouse"];
 const NONE: readonly string[] = [];
@@ -25,6 +26,8 @@ export interface SalesLinesGridProps {
   isOfficial: boolean;
   /** VAT-U5 (VAT_UNIFIED): no line VAT column; the invoice rate sits in the totals box. */
   hideVat?: boolean;
+  /** CUR-4 (MULTI_CURRENCY): one currency in the header, so no currency columns on the lines. */
+  hideCurrency?: boolean;
   /** The line's stock message (out of stock / short): an amber note on the quantity, as before. */
   stockWarning: (row: SaleItem) => string | null;
   /** Search filter of a line's product cell (a Polywood warehouse row: Polywood products only). */
@@ -301,7 +304,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       lines={items}
       lineKey={(row) => row.id}
       lineLabel={(row, index) => row.product_name || `#${index + 1}`}
-      columns={columns}
+      columns={props.hideCurrency ? columns.filter((c) => !CURRENCY_COLUMNS.includes(c.key)) : columns}
       labels={lineGridLabels(t)}
       editable={!locked && !saving}
       onAddLine={props.onAdd}

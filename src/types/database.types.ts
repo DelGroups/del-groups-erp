@@ -11,6 +11,8 @@ export type {
 import type { Database, Json, Tables, TablesInsert } from "./supabase.generated";
 import { toJson } from "@/lib/supabase/json";
 import type { SavedVatInclusive, VatInMark } from "@/lib/finance/vatUnified";
+import type { AznBefore } from "@/lib/currency/documentCurrency";
+import type { SystemCurrency } from "@/lib/currency/rates";
 
 type PublicTable = keyof Database["public"]["Tables"];
 
@@ -23,7 +25,7 @@ type RowOf<T extends PublicTable, Req extends keyof Tables<T>, Opt extends keyof
   Pick<Tables<T>, Req> & { [K in Opt]?: Tables<T>[K] | null };
 
 /** Form line item (UI) — persisted in sale_items table */
-export type InvoiceCurrency = "AZN" | "USD" | "EUR";
+export type InvoiceCurrency = SystemCurrency;
 
 /** Whether a line's discount value is a percentage of the line, or a flat currency amount. */
 export type DiscountType = "percentage" | "fixed";
@@ -72,6 +74,8 @@ export interface SaleItem {
   piece_count?: number;
   /** VAT-INCL-1, form only: the line's prices with VAT while "prices include VAT" is on (lib/finance/vatUnified). */
   vat_in?: VatInMark | null;
+  /** CUR-4, form only: the line's AZN price before the document currency was changed. */
+  azn_before?: AznBefore | null;
   /** LOT-3 (LOT_TRACKING): the lots chosen for the line, as stored (sale_items.lots); none = automatic (FEFO). */
   lots?: { lot_id: string; qty: number }[] | null;
 }
@@ -821,6 +825,8 @@ export interface PurchaseLineItem {
   vat_rate?: number | null;
   /** VAT-INCL-1, form only: the line's prices with VAT while "prices include VAT" is on (lib/finance/vatUnified). */
   vat_in?: VatInMark | null;
+  /** CUR-4, form only: the line's AZN price before the document currency was changed. */
+  azn_before?: AznBefore | null;
 }
 
 export interface PurchaseItemRow {
@@ -896,6 +902,10 @@ export interface PurchaseRecord extends Purchase {
   created_by_name?: string | null;
   /** VAT-U4: the linked contract as printed ("MQ-2026-001 · 04.12.2026"), read for the print only. */
   contract_ref?: string | null;
+  /** CUR-4: the invoice's currency, its rate (AZN per unit) and its total in that currency. */
+  currency?: string | null;
+  exchange_rate?: number | null;
+  total_fc?: number | null;
   items: PurchaseLineItem[];
 }
 

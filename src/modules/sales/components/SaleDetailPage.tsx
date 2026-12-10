@@ -1,5 +1,6 @@
 "use client";
 
+import { documentTotalText } from "@/lib/currency/documentCurrency";
 import { unitPriceText } from "@/lib/finance/unitPrice";
 import DocumentFindingsChip from "@/components/guard/DocumentFindingsChip";
 import React, { useEffect, useState } from "react";
@@ -215,6 +216,7 @@ export default function SaleDetailPage({ saleId }: SaleDetailPageClientProps) {
 
             <div className="flex flex-wrap gap-4 border-t border-app pt-4 font-bold">
               <span>{t("modals.salesView.total")}: {sale.total_amount.toFixed(2)} {t("common.currency")}</span>
+              {documentTotalText(sale, sale.total_amount) ? <span>{t("currency.document.total")}: {documentTotalText(sale, sale.total_amount)}</span> : null}
               <span className="text-emerald-600">{t("modals.salesView.paid")}: {sale.paid_amount.toFixed(2)}</span>
               <span className="text-rose-600">
                 {t("modals.salesView.remaining")}: {getSaleRemaining(sale).toFixed(2)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { documentTotalText } from "@/lib/currency/documentCurrency";
 import { unitPriceText } from "@/lib/finance/unitPrice";
 import DocumentFindingsChip from "@/components/guard/DocumentFindingsChip";
 import React from "react";
@@ -109,6 +110,7 @@ export default function PurchaseViewModal({ purchase, onClose, onChanged }: Purc
           <div className="flex items-center justify-between gap-4">
             <div className="flex justify-end gap-6 text-sm font-bold">
               <span>{t("print.total")}: {purchase.total_amount.toFixed(2)} {t("common.currency")}</span>
+              {documentTotalText(purchase, purchase.total_amount) ? <span>{t("currency.document.total")}: {documentTotalText(purchase, purchase.total_amount)}</span> : null}
               <span className="text-emerald-600">{t("print.paid")}: {purchase.paid_amount.toFixed(2)}</span>
               <span className="text-rose-600">{t("modals.purchaseView.debt")}: {purchase.debt_amount.toFixed(2)}</span>
             </div>
