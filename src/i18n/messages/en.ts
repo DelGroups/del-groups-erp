@@ -2051,6 +2051,14 @@ export const enMessages: Messages = {
       cbarEmpty: "The Central Bank bulletin has no rates.",
     },
   },
+  financeUi: {
+    accountCode: "Account code",
+    accountName: "Account / cash register name",
+    currentBalance: "Current balance",
+    typeCash: "Cash register",
+    typeBank: "Bank account",
+    paidAccount: "Paid from account",
+  },
   cashBank: {
     title: "Cash & Bank",
     description: "Accounts and balances",

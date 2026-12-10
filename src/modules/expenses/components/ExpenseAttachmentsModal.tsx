@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Image as ImageIcon, Loader2, Paperclip, Trash2, X } from "lucide-react";
+import { formatGridDate } from "@/lib/dates/localeDate";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { supabase } from "@/lib/supabase";
 import {
@@ -42,6 +44,8 @@ export default function ExpenseAttachmentsModal({
   onChanged,
 }: Props) {
   const { t } = useI18n();
+  // UI_UNIFIED: dates as dd.mm.yyyy.
+  const unified = useUiUnified();
   const [items, setItems] = useState<ExpenseAttachment[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -159,7 +163,7 @@ export default function ExpenseAttachmentsModal({
                       <span className="block truncate font-semibold text-app">{item.file_name}</span>
                     )}
                     <span className="text-[11px] text-app-muted">
-                      {formatSize(item.size_bytes)} · {item.created_at.slice(0, 10)}
+                      {formatSize(item.size_bytes)} · {unified ? formatGridDate(item.created_at.slice(0, 10)) : item.created_at.slice(0, 10)}
                     </span>
                   </div>
                   {canDelete ? (

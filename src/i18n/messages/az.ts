@@ -2049,6 +2049,14 @@ export const azMessages = {
       cbarEmpty: "Mərkəzi Bankın bülletenində məzənnə tapılmadı.",
     },
   },
+  financeUi: {
+    accountCode: "Hesab kodu",
+    accountName: "Hesab / kassa adı",
+    currentBalance: "Mövcud balans",
+    typeCash: "Nağd kassa",
+    typeBank: "Bank hesabı",
+    paidAccount: "Ödənilən hesab",
+  },
   cashBank: {
     title: "Kassa və Bank",
     description: "Hesablar və balanslar",

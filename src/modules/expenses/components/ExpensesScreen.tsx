@@ -3,6 +3,12 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CalendarClock, Check, CheckCircle2, Paperclip, PencilLine, Plus, Send, Wallet, XCircle } from "lucide-react";
+import { relabelKeys } from "@/lib/ui/relabelKeys";
+import { useSentenceLabels } from "@/components/ui/useSentenceLabels";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
+import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { useToast, useUiStandard } from "@/design-system/components";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { documentSettlement } from "@/lib/payments/paymentLines";
@@ -40,6 +46,11 @@ const fetchAll = async () => {
 const DEFINITION = expensesDefinition({ fetchAll });
 /** MULTI_CURRENCY (CUR-6): with the total in the document's own currency. */
 const DEFINITION_MULTI = expensesDefinition({ fetchAll }, true);
+/** UI_UNIFIED: the labels in sentence case. */
+const UNIFIED_LABELS = { "expenses.paidAccount": "financeUi.paidAccount" };
+const DEFINITION_UNIFIED = relabelKeys(DEFINITION, UNIFIED_LABELS);
+const DEFINITION_MULTI_UNIFIED = relabelKeys(DEFINITION_MULTI, UNIFIED_LABELS);
+const expensesView = (multiCurrency: boolean, unified: boolean) => (multiCurrency ? (unified ? DEFINITION_MULTI_UNIFIED : DEFINITION_MULTI) : unified ? DEFINITION_UNIFIED : DEFINITION);
 
 /** Expense documents on the view engine (new UI), with the classic approval flow. */
 export default function ExpensesScreen() {
@@ -52,7 +63,10 @@ export default function ExpensesScreen() {
 }
 
 function ExpensesScreenBody() {
+  const sentence = useSentenceLabels();
+  const unified = useUiUnified();
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const { can } = useAuth();
   const { toast } = useToast();
   const multiCurrency = useMultiCurrency();
@@ -87,14 +101,15 @@ function ExpensesScreenBody() {
   return (
     <>
       <EngineScreen
-        definition={multiCurrency ? DEFINITION_MULTI : DEFINITION}
-        title={t("expenses.pageTitle")}
-        kpis={(records, fmt, ctx) => expenseKpis(records, fmt, ctx.now)}
+        definition={expensesView(multiCurrency, unified)}
+        title={tt("expenses.pageTitle")}
+        figuresKey={unified ? "expenses-figures-open" : undefined}
+        kpis={(records, fmt, ctx) => sentence(expenseKpis(records, fmt, ctx.now))}
         actions={
           can("can_manage_expenses") ? (
             <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" disabled={!options.data} onClick={() => setForm({ initial: null })}>
               <Plus className="h-4 w-4" aria-hidden />
-              {t("expenses.createButton")}
+              {tt("expenses.createButton")}
             </button>
           ) : null
         }
@@ -154,6 +169,7 @@ function expenseIsBooked(status: string): boolean {
 type Step = "reject" | "cancel" | "reimburse" | null;
 
 function ExpenseRecordView({ record, options, onEdit }: { record: ExpenseRecord; options: ExpenseFormOptions | null; onEdit: (doc: ExpenseDocument) => void }) {
+  const unified = useUiUnified();
   const { t } = useI18n();
   const fmt = useFormatter();
   const client = useQueryClient();
@@ -312,7 +328,7 @@ function ExpenseRecordView({ record, options, onEdit }: { record: ExpenseRecord;
 
   return (
     <>
-      <FormView definition={multiCurrency ? DEFINITION_MULTI : DEFINITION} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      <UnifiedScope><FormView definition={expensesView(multiCurrency, unified)} record={record} canWrite={false} fmt={fmt} actions={unified ? arrangeDocumentActions(actions, { show: ["edit", "submit", "post", "approve", "reimburse"], last: ["cancel"] }) : actions} /></UnifiedScope>
       {stepForm}
       {dateChange.dialog}
       {attachments && doc ? (

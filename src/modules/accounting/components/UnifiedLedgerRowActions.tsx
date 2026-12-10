@@ -23,6 +23,9 @@ import {
 } from "@/lib/finance/unifiedLedger";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { CalendarClock, Eye, Pencil, Printer, Trash2, X } from "lucide-react";
+import { formatGridDate, formatGridDateTime } from "@/lib/dates/localeDate";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 import { useDocumentDateChange } from "@/components/documents/DocumentDateChange";
 
@@ -54,6 +57,8 @@ export default function UnifiedLedgerRowActions({
   onSuccess,
 }: Props) {
   const { t } = useI18n();
+  // UI_UNIFIED: normal-case labels, dates as dd.mm.yyyy, the app's own pickers.
+  const unified = useUiUnified();
   const companyName = useCompanyProfile().displayName;
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -227,7 +232,7 @@ export default function UnifiedLedgerRowActions({
       />
 
       {viewOpen ? (
-        <div className="app-modal-overlay">
+        <div className={unified ? "app-modal-overlay ds-sentence-case" : "app-modal-overlay"}>
           <div className="app-modal w-full max-w-lg">
             <div className="app-modal-header flex items-center justify-between">
               <h3 className="font-bold text-app">{t("finance.viewTitle")}</h3>
@@ -240,7 +245,11 @@ export default function UnifiedLedgerRowActions({
                 <div>
                   <p className="text-[10px] font-bold uppercase text-app-muted">{t("finance.columnDate")}</p>
                   <p className="font-medium">
-                    {(transaction.transaction_date || transaction.created_at)
+                    {unified
+                      ? (transaction.transaction_date || transaction.created_at).length > 10
+                        ? formatGridDateTime(transaction.transaction_date || transaction.created_at)
+                        : formatGridDate(transaction.transaction_date)
+                      : (transaction.transaction_date || transaction.created_at)
                       .slice(0, 16)
                       .replace("T", " ")}
                   </p>
@@ -285,7 +294,7 @@ export default function UnifiedLedgerRowActions({
       ) : null}
 
       {editOpen ? (
-        <div className="app-modal-overlay">
+        <div className={unified ? "app-modal-overlay ds-sentence-case" : "app-modal-overlay"}>
           <div className="app-modal w-full max-w-md">
             <div className="app-modal-header flex items-center justify-between">
               <h3 className="font-bold text-app">{t("finance.editTitle")}</h3>
@@ -302,6 +311,7 @@ export default function UnifiedLedgerRowActions({
                     categories={categories}
                     value={form.category_id}
                     onChange={(categoryId) => setForm({ ...form, category_id: categoryId })}
+                    picker
                     required
                   />
                 ) : (
@@ -327,16 +337,18 @@ export default function UnifiedLedgerRowActions({
               </label>
               <label className="block text-sm">
                 <span className="text-app-muted">{t("finance.columnAccount")}</span>
-                <select
-                  className="input-field mt-1 w-full"
-                  value={form.account_id}
-                  onChange={(e) => setForm({ ...form, account_id: e.target.value })}
-                >
-                  <option value="">{t("expenses.selectAccount")}</option>
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>{account.name}</option>
-                  ))}
-                </select>
+                <UnifiedControl className="mt-1">
+                  <select
+                    className="input-field mt-1 w-full"
+                    value={form.account_id}
+                    onChange={(e) => setForm({ ...form, account_id: e.target.value })}
+                  >
+                    <option value="">{t("expenses.selectAccount")}</option>
+                    {accounts.map((account) => (
+                      <option key={account.id} value={account.id}>{account.name}</option>
+                    ))}
+                  </select>
+                </UnifiedControl>
               </label>
               <label className="block text-sm">
                 <span className="text-app-muted">{t("finance.columnDescription")}</span>
