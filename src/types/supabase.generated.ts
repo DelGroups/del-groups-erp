@@ -12575,10 +12575,6 @@ export type Database = {
         Returns: Json
       }
       lots_can: { Args: { p_action: string }; Returns: boolean }
-      merge_partners: {
-        Args: { p_source_partner_id: string; p_target_partner_id: string }
-        Returns: Json
-      }
       merge_parties: {
         Args: { p_apply?: boolean; p_source: string; p_target: string }
         Returns: {
@@ -12590,6 +12586,10 @@ export type Database = {
           step: string
           table_name: string
         }[]
+      }
+      merge_partners: {
+        Args: { p_source_partner_id: string; p_target_partner_id: string }
+        Returns: Json
       }
       merge_stock_demand: {
         Args: { p_demand: Json; p_product_id: string; p_quantity: number }
