@@ -2085,6 +2085,7 @@ export const azMessages = {
       payee: "Alan",
       paidBy: "Ödəyən",
       paidByCompany: "Şirkət hesabı",
+      paidByEmployee: "Ödəyən işçi",
       booked: "Qeydə alınıb",
       notCancelled: "Ləğv edilməyən",
       noReceipt: "Qəbzi olmayan",
