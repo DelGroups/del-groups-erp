@@ -28,9 +28,9 @@ export function AccountStatement({ accountId }: { accountId: string }) {
   const own = (n: number) => formatMoney(n, locale, { currency: foreign ? currency : "AZN" });
   const columns: StandardColumn<StatementRow>[] = [
     { key: "date", header: t("common.date"), type: "date", cell: (r) => formatGridDate(r.date), sortValue: (r) => r.date },
-    { key: "category", header: t("finance.columnCategory"), width: 160, cell: (r) => r.category, sortValue: (r) => r.category },
+    { key: "category", header: t("finance.columnCategory"), width: 160, cell: (r) => (r.revaluation ? t("currency.revaluation.title") : r.category), sortValue: (r) => r.category },
     { key: "description", header: t("finance.columnDescription"), width: 220, cell: (r) => r.description || "—" },
-    { key: "amount", header: t("finance.columnAmount"), type: "money", className: "font-semibold", cell: (r) => own(r.amount), sortValue: (r) => r.amount },
+    { key: "amount", header: t("finance.columnAmount"), type: "money", className: "font-semibold", cell: (r) => (r.revaluation ? "—" : own(r.amount)), sortValue: (r) => r.amount },
     ...(foreign
       ? ([
           {

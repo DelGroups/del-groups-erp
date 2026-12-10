@@ -94,13 +94,25 @@ export interface StatementRow {
   /** After this row, in the account's currency and in AZN. */
   balance: number;
   balanceAzn: number;
+  /** CUR-3: a revaluation: only the AZN value changed. */
+  revaluation?: boolean;
+}
+
+/** A revaluation of the account (currency_revaluation_lines). */
+export interface StatementRevaluation {
+  id: string;
+  reval_date: string;
+  difference: number;
+  rate: number | null;
 }
 
 /** An account's movements, newest first, with the running balance in its own currency and in AZN. */
-export function accountStatement(rows: readonly Record<string, unknown>[], currency: string): StatementRow[] {
+export function accountStatement(movements: readonly Record<string, unknown>[], currency: string, revaluations: readonly StatementRevaluation[] = []): StatementRow[] {
   const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const day = (r: Record<string, unknown>) => String(r.transaction_date ?? r.created_at ?? "");
-  const sorted = [...rows].sort((a, b) => Date.parse(day(a)) - Date.parse(day(b)) || String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")));
+  // A revaluation is of the end of its day.
+  const extra = revaluations.map((v) => ({ id: v.id, transaction_date: `${v.reval_date}T23:59:59+04:00`, type: "Mədaxil", amount: v.difference, amount_fc: 0, rate: v.rate, revaluation: true }));
+  const sorted = ([...movements, ...extra] as Record<string, unknown>[]).sort((a, b) => Date.parse(day(a)) - Date.parse(day(b)) || String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")));
   let balance = 0;
   let balanceAzn = 0;
   return sorted
@@ -120,6 +132,7 @@ export function accountStatement(rows: readonly Record<string, unknown>[], curre
         azn,
         balance,
         balanceAzn,
+        ...(r.revaluation ? { revaluation: true } : {}),
       };
     })
     .reverse();

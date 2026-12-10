@@ -15,6 +15,7 @@ import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { formatGridDate, formatQuantity } from "@/lib/dates/localeDate";
 import { bakuToday } from "@/lib/documents/dateChange";
 import { CBAR_CURRENCIES, parseQuotedRate, quotedRate, quoteUnits, RATE_CURRENCIES, rateProblem } from "@/lib/currency/rates";
+import { RevaluationSection } from "./RevaluationSection";
 import { deleteManualRateAction, fetchRatesNowAction, loadExchangeRatesAction, saveManualRateAction, type ExchangeRateRow } from "../../actions/exchangeRates";
 
 const KEY = ["exchange-rates"] as const;
@@ -161,6 +162,7 @@ function Body() {
           ) : null
         }
       />
+      {isAdmin ? <RevaluationSection /> : null}
       {draft ? (
         <RateDialog
           draft={draft}

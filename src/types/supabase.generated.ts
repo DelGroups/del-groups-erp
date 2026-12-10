@@ -2227,6 +2227,144 @@ export type Database = {
         }
         Relationships: []
       }
+      currency_revaluation_lines: {
+        Row: {
+          account_id: string
+          azn_after: number
+          azn_before: number
+          balance_fc: number
+          cancelled: boolean
+          currency_code: string
+          difference: number
+          id: string
+          rate: number | null
+          reval_date: string
+          revaluation_id: string
+        }
+        Insert: {
+          account_id: string
+          azn_after: number
+          azn_before: number
+          balance_fc: number
+          cancelled?: boolean
+          currency_code: string
+          difference: number
+          id?: string
+          rate?: number | null
+          reval_date: string
+          revaluation_id: string
+        }
+        Update: {
+          account_id?: string
+          azn_after?: number
+          azn_before?: number
+          balance_fc?: number
+          cancelled?: boolean
+          currency_code?: string
+          difference?: number
+          id?: string
+          rate?: number | null
+          reval_date?: string
+          revaluation_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "currency_revaluation_lines_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "currency_revaluation_lines_currency_code_fkey"
+            columns: ["currency_code"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "currency_revaluation_lines_revaluation_id_fkey"
+            columns: ["revaluation_id"]
+            isOneToOne: false
+            referencedRelation: "currency_revaluations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      currency_revaluations: {
+        Row: {
+          cancel_journal_entry_id: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          journal_entry_id: string | null
+          reval_date: string
+          status: string
+          total_gain: number
+          total_loss: number
+        }
+        Insert: {
+          cancel_journal_entry_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          reval_date: string
+          status?: string
+          total_gain?: number
+          total_loss?: number
+        }
+        Update: {
+          cancel_journal_entry_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          reval_date?: string
+          status?: string
+          total_gain?: number
+          total_loss?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "currency_revaluations_cancel_journal_entry_id_fkey"
+            columns: ["cancel_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "gl_orphaned_document_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "currency_revaluations_cancel_journal_entry_id_fkey"
+            columns: ["cancel_journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "currency_revaluations_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "gl_orphaned_document_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "currency_revaluations_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string | null
@@ -10445,6 +10583,7 @@ export type Database = {
             }
             Returns: undefined
           }
+      _assert_revaluation_date: { Args: { p_date: string }; Returns: undefined }
       _assistant_memory_can_read: {
         Args: { p_scope: string }
         Returns: boolean
@@ -11216,6 +11355,10 @@ export type Database = {
         }
         Returns: Json
       }
+      _post_revaluation: {
+        Args: { p_date: string; p_expected: number }
+        Returns: Json
+      }
       _product_is_kit: { Args: { p_product_id: string }; Returns: boolean }
       _purchase_expense_totals: {
         Args: { p_expenses: Json }
@@ -11236,6 +11379,22 @@ export type Database = {
       _require_any_permission: {
         Args: { p_permissions: string[] }
         Returns: undefined
+      }
+      _revaluation_admin: { Args: never; Returns: undefined }
+      _revaluation_rows: {
+        Args: { p_date: string }
+        Returns: {
+          account_id: string
+          account_name: string
+          azn_after: number
+          azn_before: number
+          balance_fc: number
+          currency_code: string
+          difference: number
+          rate: number
+          rate_date: string
+          state: string
+        }[]
       }
       _reverse_purchase_invoice_posting: {
         Args: {
@@ -11583,6 +11742,10 @@ export type Database = {
       }
       cancel_purchase_invoice_atomic: {
         Args: { p_purchase_id: string; p_reason?: string }
+        Returns: Json
+      }
+      cancel_revaluation: {
+        Args: { p_id: string; p_reason: string }
         Returns: Json
       }
       cancel_sales_invoice_atomic: {
@@ -13236,6 +13399,10 @@ export type Database = {
         Args: { p_purchase_id: string }
         Returns: Json
       }
+      post_revaluation: {
+        Args: { p_date: string; p_expected: number }
+        Returns: Json
+      }
       post_sale_cogs_journal: {
         Args: {
           p_doc_no: string
@@ -13424,6 +13591,8 @@ export type Database = {
         Args: { p_material_id: string }
         Returns: number
       }
+      revaluation_preview: { Args: { p_date: string }; Returns: Json }
+      revaluation_scheduled: { Args: { p_date: string }; Returns: Json }
       reverse_document_cash_transactions: {
         Args: {
           p_doc_label: string
