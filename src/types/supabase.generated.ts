@@ -91,6 +91,13 @@ export type Database = {
             referencedRelation: "gl_accounts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "accounts_currency_code_fkey"
+            columns: ["currency_code"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["code"]
+          },
         ]
       }
       activities: {
