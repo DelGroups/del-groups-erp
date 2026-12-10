@@ -8,6 +8,8 @@ import PageHeader from "@/components/ui/page-header";
 interface DocumentPageHeaderProps {
   icon: React.ReactNode;
   title: string;
+  /** Status chips next to the title. */
+  badges?: React.ReactNode;
   description: string;
   createLabel?: string;
   onCreate?: () => void;
@@ -21,6 +23,7 @@ interface DocumentPageHeaderProps {
 export default function DocumentPageHeader({
   icon,
   title,
+  badges,
   description,
   createLabel,
   onCreate,
@@ -36,6 +39,7 @@ export default function DocumentPageHeader({
       variant={variant}
       icon={icon}
       title={title}
+      badges={badges}
       subtitle={description}
       breadcrumbs={backLink ? [{ href: backLink.href, label: backLink.label }] : undefined}
       actions={

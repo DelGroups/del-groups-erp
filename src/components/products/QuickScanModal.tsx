@@ -3,6 +3,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
 import { useToast } from "@/hooks/useToast";
@@ -56,6 +57,7 @@ export default function QuickScanModal({
   onExistingProduct,
 }: QuickScanModalProps) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const router = useRouter();
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
   const barcodeRef = useRef<HTMLInputElement>(null);
@@ -235,7 +237,7 @@ export default function QuickScanModal({
             disabled={!formUnlocked || saving || looking}
             loading={saving}
           >
-            {t("products.quickScan.confirmAdd")}
+            {tt("products.quickScan.confirmAdd")}
           </Button>
         </div>
       }

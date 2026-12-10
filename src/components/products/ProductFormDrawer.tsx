@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
 import type { Category, Product, Warehouse } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Drawer } from "@/components/ui/drawer";
@@ -56,6 +57,7 @@ export default function ProductFormDrawer({
         </>
       }
     >
+      <UnifiedScope>
       <ProductForm
         formId={PRODUCT_FORM_DRAWER_ID}
         categories={categories}
@@ -67,6 +69,7 @@ export default function ProductFormDrawer({
         embedded
         onSavingChange={setSaving}
       />
+      </UnifiedScope>
     </Drawer>
   );
 }

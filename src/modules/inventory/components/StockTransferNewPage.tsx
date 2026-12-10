@@ -33,6 +33,10 @@ import { useLotTracking } from "./LotTrackingFlag";
 import { useStockTransfersV2 } from "./stockTransfers/StockTransfersV2Flag";
 import { stockTransferHref } from "../lib/stockTransferList";
 import { useRouter } from "next/navigation";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { followQuantity, lotsPayload } from "../lib/lotPicker";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { codeName } from "@/components/lists/standardGridLogic";
@@ -58,6 +62,9 @@ function createEmptyLine(): StockTransferLineInput {
 
 export default function StockTransferNewPage() {
   const { t, locale } = useI18n();
+  const tt = useUnifiedText();
+  // UI_UNIFIED: what is wrong with the warehouses is said under the second one.
+  const unified = useUiUnified();
   // UI_STANDARD (UI-2 lookups): both warehouses through EntityLookup.
   const uiStandard = useUiStandard();
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
@@ -84,6 +91,8 @@ export default function StockTransferNewPage() {
   const [searchMatches, setSearchMatches] = useState<Product[]>([]);
   const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [warehouseChecked, setWarehouseChecked] = useState(false);
+  const warehouseError = !unified || !warehouseChecked ? null : !fromWarehouseId || !toWarehouseId ? t("stockTransfer.selectWarehouses") : fromWarehouseId === toWarehouseId ? t("stockTransfer.sameWarehouseError") : null;
   const barcodeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -218,12 +227,13 @@ export default function StockTransferNewPage() {
   }, [fromWarehouseId]);
 
   const handleConfirm = async () => {
+    setWarehouseChecked(true);
     if (!fromWarehouseId || !toWarehouseId) {
-      showError(t("stockTransfer.selectWarehouses"));
+      if (!unified) showError(t("stockTransfer.selectWarehouses"));
       return;
     }
     if (fromWarehouseId === toWarehouseId) {
-      showError(t("stockTransfer.sameWarehouseError"));
+      if (!unified) showError(t("stockTransfer.sameWarehouseError"));
       return;
     }
 
@@ -292,6 +302,7 @@ export default function StockTransferNewPage() {
 
   return (
     <PageLayout>
+      <UnifiedScope>
       <ERPPage
         pageTitle={t("stockTransfer.pageTitle")}
         subtitle={t("stockTransfer.pageDescription")}
@@ -335,6 +346,7 @@ export default function StockTransferNewPage() {
                     allowedIds={warehouses.map((w) => w.id)}
                     clearable={false}
                     aria-label={t("stockTransfer.destinationWarehouse")}
+                    invalid={warehouseError !== null}
                     onCreated={(row) => setWarehouses((prev) => mergeRecord(prev, row as unknown as Warehouse))}
                     onChange={(id) => setToWarehouseId(id ?? "")}
                   />
@@ -350,14 +362,21 @@ export default function StockTransferNewPage() {
                   ))}
                 </Select>
                 )}
+                {warehouseError ? (
+                  <p role="alert" className="text-sm text-[color:var(--erp-color-danger)]">
+                    {warehouseError}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-3">
                 <label className="erp-label">{t("stockTransfer.date")}</label>
-                <Input
-                  type="date"
-                  value={transferDate}
-                  onChange={(event) => setTransferDate(event.target.value)}
-                />
+                <UnifiedControl>
+                  <Input
+                    type="date"
+                    value={transferDate}
+                    onChange={(event) => setTransferDate(event.target.value)}
+                  />
+                </UnifiedControl>
               </div>
               <div className="space-y-3 lg:col-span-2">
                 <label className="erp-label">{t("stockTransfer.notes")}</label>
@@ -439,7 +458,7 @@ export default function StockTransferNewPage() {
             {uiStandard ? (
               <LineGrid<StockTransferLineInput>
                 id="stock-transfer-lines"
-                label={t("stockTransfer.colProduct")}
+                label={tt("stockTransfer.colProduct")}
                 lines={lines}
                 lineKey={(line) => line.id}
                 lineLabel={(line, index) => line.product_name || `#${index + 1}`}
@@ -449,7 +468,7 @@ export default function StockTransferNewPage() {
                 columns={[
                   {
                     key: "product",
-                    header: t("stockTransfer.colProduct"),
+                    header: tt("stockTransfer.colProduct"),
                     width: 280,
                     // STK-2: an empty line gets a product search; a filled line can change its product (offcut lines keep theirs).
                     error: (line) => (isLineMissingProduct(line) ? t("stockTransfer.lineNeedsProduct") : null),
@@ -511,7 +530,7 @@ export default function StockTransferNewPage() {
                 <thead className="bg-[color:var(--erp-bg-table-header)]">
                   <tr>
                     <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">{t("stockTransfer.colProduct")}</th>
+                    <th className="px-3 py-2">{tt("stockTransfer.colProduct")}</th>
                     <th className="px-3 py-2">{t("stockTransfer.colBarcode")}</th>
                     <th className="px-3 py-2">{t("stockTransfer.colUnit")}</th>
                     <th className="px-3 py-2 text-right">{t("stockTransfer.colAvailable")}</th>
@@ -542,7 +561,7 @@ export default function StockTransferNewPage() {
                               value={null}
                               where={TRANSFERABLE_PRODUCT_WHERE}
                               placeholder={t("stockTransfer.pickProduct")}
-                              aria-label={t("stockTransfer.colProduct")}
+                              aria-label={tt("stockTransfer.colProduct")}
                               invalid
                               onChange={(_id, record) => void pickOnLine(line.id, record as Record<string, unknown> | null)}
                             />
@@ -589,7 +608,7 @@ export default function StockTransferNewPage() {
 
           <div className="flex justify-end">
             <Button type="button" onClick={() => void handleConfirm()} loading={submitting}>
-              {t("stockTransfer.confirm")}
+              {tt("stockTransfer.confirm")}
             </Button>
           </div>
         </div>
@@ -610,6 +629,7 @@ export default function StockTransferNewPage() {
 
         <ToastMessage message={toastMessage} variant={toastVariant} />
       </ERPPage>
+      </UnifiedScope>
     </PageLayout>
   );
 }

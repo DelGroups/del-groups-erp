@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 import PriceInputWithBadge from "@/components/products/PriceInputWithBadge";
 import {
   entryPriceFromMeter,
@@ -151,12 +152,13 @@ export default function DualUnitPriceGroup({
   measureUnit,
 }: DualUnitPriceGroupProps) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const areaUnit: PriceEntryUnit = measureUnit === "Kvadrat Metr" ? "square_meter" : "meter";
   const areaBadge = areaUnit === "square_meter" ? t("forms.badgeAznSqm") : t("forms.badgeAznMeter");
   const pieceBadge = t("forms.badgeAznPiece");
   const canConvert = barLengthM > 0 && (areaUnit === "meter" || widthM > 0);
 
-  const sheetLabel = t("forms.sheetUnitPrice");
+  const sheetLabel = tt("forms.sheetUnitPrice");
   const areaLabel = t("forms.meterAreaPrice");
 
   const buy = useDualPrices(
@@ -196,7 +198,7 @@ export default function DualUnitPriceGroup({
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <PriceColumn
-        title={t("forms.purchasePriceColumn")}
+        title={tt("forms.purchasePriceColumn")}
         sheetLabel={sheetLabel}
         areaLabel={areaLabel}
         sheetValue={buy.pieceDisplay}
@@ -211,7 +213,7 @@ export default function DualUnitPriceGroup({
         canConvert={canConvert}
       />
       <PriceColumn
-        title={t("forms.sellingPriceColumn")}
+        title={tt("forms.sellingPriceColumn")}
         sheetLabel={sheetLabel}
         areaLabel={areaLabel}
         sheetValue={sell.pieceDisplay}

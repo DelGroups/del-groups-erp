@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { AlertTriangle, Copy, Pencil, Printer, Tags, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { lotsOfProductHref, useLotTracking } from "@/modules/inventory";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
@@ -162,6 +163,7 @@ export default function ProductTable({
   bulkSelection,
 }: ProductTableProps) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const standard = useUiStandard();
   const router = useRouter();
   const { can } = useAuth();
@@ -274,7 +276,7 @@ export default function ProductTable({
                   </Th>
                 ))}
                 <Th numeric>{t("products.stock")}</Th>
-                <Th numeric>{t("products.minStockLevel")}</Th>
+                <Th numeric>{tt("products.minStockLevel")}</Th>
                 <Th>{t("common.warehouse")}</Th>
                 <Th>{t("common.status")}</Th>
                 {canEdit || onPrintLabel || lotsMenu ? <ActionsTh>{t("common.actions")}</ActionsTh> : null}
@@ -313,7 +315,7 @@ export default function ProductTable({
                   </Th>
                 ))}
                 <Th numeric>{t("products.stock")}</Th>
-                <Th numeric>{t("products.minStockLevel")}</Th>
+                <Th numeric>{tt("products.minStockLevel")}</Th>
                 <Th>{t("common.warehouse")}</Th>
                 <Th>{t("common.status")}</Th>
                 {canEdit || onPrintLabel || lotsMenu ? (

@@ -45,6 +45,10 @@ import {
   ScanLine,
   Trash2,
 } from "lucide-react";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { useBarcodeLabelConfig } from "@/hooks/useBarcodeLabelConfig";
@@ -71,6 +75,9 @@ import DuplicateNamesButton from "@/components/guard/DuplicateNamesButton";
 export default function ProductsPage() {
   const router = useRouter();
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  // UI_UNIFIED: the approved look (normal-case labels, one primary button).
+  const unified = useUiUnified();
   const { can } = useAuth();
   const canManageProducts = can("can_manage_products");
   const barcodeModuleEnabled = isBarcodeModuleEnabled();
@@ -197,17 +204,18 @@ export default function ProductsPage() {
 
   return (
     <PageLayout>
+      <UnifiedScope>
       <ListPageChrome
         header={
           <PageHeader
             variant="chrome"
             icon={<Package className="h-6 w-6 text-app-accent" />}
-            title={t("products.titleWarehouse")}
+            title={tt("products.titleWarehouse")}
             subtitle={t("products.listSubtitle")}
             actions={
             <>
               {canManageProducts ? (
-                <Button type="button" variant="secondary" onClick={() => setCategoryModalOpen(true)}>
+                <Button type="button" variant={unified ? "outline" : "secondary"} onClick={() => setCategoryModalOpen(true)}>
                   <FolderPlus className="h-4 w-4" />
                   {t("products.categories")}
                 </Button>
@@ -215,18 +223,20 @@ export default function ProductsPage() {
 
               {barcodeModuleEnabled ? (
                 <>
-                  <Select
-                    value={paperSize}
-                    onChange={(e) => setPaperSize(e.target.value as BarcodePaperSize)}
-                    title={t("inventory.labelSize")}
-                    className="w-auto min-w-[9rem]"
-                  >
-                    {BARCODE_PAPER_SIZES.map((size) => (
-                      <option key={size} value={size}>
-                        {t(`barcodeSettings.paperSizes.${size}`)}
-                      </option>
-                    ))}
-                  </Select>
+                  <UnifiedControl className="w-36">
+                    <Select
+                      value={paperSize}
+                      onChange={(e) => setPaperSize(e.target.value as BarcodePaperSize)}
+                      title={t("inventory.labelSize")}
+                      className="w-auto min-w-[9rem]"
+                    >
+                      {BARCODE_PAPER_SIZES.map((size) => (
+                        <option key={size} value={size}>
+                          {t(`barcodeSettings.paperSizes.${size}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  </UnifiedControl>
 
                   <Button
                     type="button"
@@ -242,7 +252,7 @@ export default function ProductsPage() {
                 </>
               ) : null}
 
-              <Button href="/products/damaged-goods" variant="danger">
+              <Button href="/products/damaged-goods" variant={unified ? "outline" : "danger"}>
                 <Trash2 className="h-4 w-4" />
                 {t("products.damagedGoodsLink")}
               </Button>
@@ -262,7 +272,7 @@ export default function ProductsPage() {
                     },
                     {
                       key: "quick-scan",
-                      label: t("products.quickScanLabel"),
+                      label: tt("products.quickScanLabel"),
                       icon: <ScanLine className="h-4 w-4 text-app-accent" />,
                       onSelect: () => setIsScanModalOpen(true),
                     },
@@ -432,6 +442,7 @@ export default function ProductsPage() {
         onCancel={() => setDeleteQueue([])}
       />
       <ToastMessage message={toastMessage} variant={toastVariant} />
+      </UnifiedScope>
     </PageLayout>
   );
 }

@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarClock,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -21,6 +22,14 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
+import { RowActionsMenu, type RowMenuItem } from "@/design-system/components";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { useRecordCrumb } from "@/components/shell/useShell";
+import { formatGridDate } from "@/lib/dates/localeDate";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import PageLayout from "@/components/layout/PageLayout";
 import PageHeader from "@/components/ui/page-header";
 import { DateChangeButton, useDocumentDateChange } from "@/components/documents/DocumentDateChange";
@@ -335,6 +344,9 @@ type PendingConfirm = "post" | "resync" | "zero" | null;
 
 export default function InventoryCountDetailPage() {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  // UI_UNIFIED: number and status in one title, one primary button, the rest in the "⋯" menu.
+  const unified = useUiUnified();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const countId = params.id;
@@ -343,6 +355,7 @@ export default function InventoryCountDetailPage() {
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
 
   const [doc, setDoc] = useState<InventoryCountDetail | null>(null);
+  useRecordCrumb(unified ? doc?.document_number : null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<PendingConfirm>(null);
@@ -781,11 +794,31 @@ export default function InventoryCountDetailPage() {
     );
   }
 
+  // UI_UNIFIED: the actions that are not buttons; the same ones, with the same conditions, as below.
+  const menuActions: RowMenuItem[] = [
+    ...(dateChange.allowed && isPosted
+      ? [{ key: "date", label: t("dateChange.action"), icon: <CalendarClock className="h-4 w-4" />, disabled: busy, onSelect: () => dateChange.open({ type: "inventory_count", id: doc.id, label: doc.document_number, date: doc.count_date ?? null }) }]
+      : []),
+    ...(status === "in_progress" ? [{ key: "zero", label: t("inventoryCount.markUncountedZero"), icon: <Eraser className="h-4 w-4" />, disabled: busy || summary.uncounted === 0, onSelect: () => setConfirm("zero") }] : []),
+    ...(status === "review" ? [{ key: "reopen", label: t("inventoryCount.reopen"), icon: <Undo2 className="h-4 w-4" />, disabled: busy, onSelect: () => void run(() => reopenInventoryCountAction(countId), () => showSuccess(t("inventoryCount.reopened"))) }] : []),
+    ...(isPosted && isAdmin ? [{ key: "unpost", label: t("inventoryCount.unpost"), icon: <Undo2 className="h-4 w-4" />, destructive: true, disabled: busy, onSelect: () => setUnpostOpen(true) }] : []),
+    ...(status !== "posted" ? [{ key: "delete", label: t("common.delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, disabled: busy, onSelect: () => setDeleteOpen(true) }] : []),
+  ];
+  const badges = (
+    <>
+      <InventoryCountStatusBadge status={status} />
+      {doc.book_as_of ? <BackdatedBadge date={doc.count_date} /> : null}
+      {doc.post_revision > 0 ? (
+        <Badge variant="neutral">{t("inventoryCount.revisionBadge", { revision: doc.post_revision + 1 })}</Badge>
+      ) : null}
+    </>
+  );
+
   const stepIndex = INVENTORY_COUNT_STATUSES.indexOf(status);
 
   const headerActions = (
     <div className="flex flex-wrap items-center gap-2">
-      {dateChange.allowed && isPosted ? (
+      {!unified && dateChange.allowed && isPosted ? (
         <DateChangeButton
           disabled={busy}
           onClick={() => dateChange.open({ type: "inventory_count", id: doc.id, label: doc.document_number, date: doc.count_date ?? null })}
@@ -809,13 +842,13 @@ export default function InventoryCountDetailPage() {
           {canEditHeader ? t("inventoryCount.editHeader") : t("inventoryCount.team.edit")}
         </Button>
       ) : null}
-      {isPosted && isAdmin ? (
+      {!unified && isPosted && isAdmin ? (
         <Button appearance="outline" color="danger" onClick={() => setUnpostOpen(true)} disabled={busy}>
           <Undo2 className="h-4 w-4" />
           {t("inventoryCount.unpost")}
         </Button>
       ) : null}
-      {status !== "posted" ? (
+      {!unified && status !== "posted" ? (
         <Button appearance="outline" color="danger" onClick={() => setDeleteOpen(true)} disabled={busy}>
           <Trash2 className="h-4 w-4" />
           {t("common.delete")}
@@ -829,6 +862,8 @@ export default function InventoryCountDetailPage() {
       ) : null}
       {status === "in_progress" ? (
         <>
+          {unified ? null : (
+            <>
           <Button
             appearance="outline"
             color="secondary"
@@ -839,6 +874,8 @@ export default function InventoryCountDetailPage() {
             {t("inventoryCount.markUncountedZero")}
           </Button>
           <span className="mx-1 hidden h-6 w-px bg-[color:var(--erp-border-default)] sm:block" />
+            </>
+          )}
           <SaveIndicator state={saveState} onRetry={() => void flushAll()} />
           <Button
             appearance="outline"
@@ -852,13 +889,14 @@ export default function InventoryCountDetailPage() {
           </Button>
           <Button onClick={() => void handleSubmit()} loading={busy} disabled={summary.counted === 0}>
             <Flag className="h-4 w-4" />
-            {t("inventoryCount.submitForReview")}
+            {tt("inventoryCount.submitForReview")}
           </Button>
         </>
       ) : null}
       {status === "review" ? (
         <>
           {isAdmin ? <SaveIndicator state={saveState} onRetry={() => void flushAll()} /> : null}
+          {unified ? null : (
           <Button
             appearance="outline"
             color="secondary"
@@ -868,19 +906,26 @@ export default function InventoryCountDetailPage() {
             <Undo2 className="h-4 w-4" />
             {t("inventoryCount.reopen")}
           </Button>
+          )}
           {canPost ? (
-            <Button color="success" onClick={() => setConfirm("post")} disabled={busy}>
+            <Button color={unified ? "primary" : "success"} onClick={() => setConfirm("post")} disabled={busy}>
               <CheckCircle2 className="h-4 w-4" />
-              {t("inventoryCount.validateApply")}
+              {tt("inventoryCount.validateApply")}
             </Button>
           ) : null}
         </>
+      ) : null}
+      {unified && menuActions.length ? (
+        <LookupScope>
+          <RowActionsMenu label={t("tradeUi.moreActions")} items={menuActions} />
+        </LookupScope>
       ) : null}
     </div>
   );
 
   return (
     <PageLayout>
+      <UnifiedScope>
       <Link
         href="/inventory/counts"
         className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-app-muted hover:text-app"
@@ -888,22 +933,21 @@ export default function InventoryCountDetailPage() {
         <ArrowLeft className="h-3.5 w-3.5" />
         {t("inventoryCount.back")}
       </Link>
+      {unified ? null : (
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
-        <InventoryCountStatusBadge status={status} />
-        {doc.book_as_of ? <BackdatedBadge date={doc.count_date} /> : null}
-        {doc.post_revision > 0 ? (
-          <Badge variant="neutral">{t("inventoryCount.revisionBadge", { revision: doc.post_revision + 1 })}</Badge>
-        ) : null}
+        {badges}
       </div>
+      )}
 
       <PageHeader
         title={`${t("inventoryCount.listTitle")} — ${doc.document_number}`}
+        badges={unified ? badges : undefined}
         subtitle={[
           doc.warehouse_name,
           doc.category_name
             ? [doc.category_name, doc.subcategory_name].filter(Boolean).join(" › ")
             : t("inventoryCount.allCategories"),
-          doc.count_date,
+          unified ? formatGridDate(doc.count_date) : doc.count_date,
           doc.responsible_name,
         ]
           .filter(Boolean)
@@ -945,7 +989,7 @@ export default function InventoryCountDetailPage() {
         <div className="rounded-xl border border-dashed border-app bg-app-card p-8 text-center">
           <p className="text-sm text-app">{t("inventoryCount.draftInfo")}</p>
           <p className="mt-1 text-xs text-app-muted">{t("inventoryCount.startHint")}</p>
-          <Button className="mt-4" onClick={() => void handleStart()} loading={busy}>
+          <Button className="mt-4" appearance={unified ? "outline" : "solid"} onClick={() => void handleStart()} loading={busy}>
             <Play className="h-4 w-4" />
             {t("inventoryCount.startCounting")}
           </Button>
@@ -1159,16 +1203,16 @@ export default function InventoryCountDetailPage() {
                     {t("inventoryCount.colProduct")}
                   </ResizableTh>
                   <ResizableTh {...columnProps("expected")} className="px-3 py-2.5 text-right text-xs font-semibold uppercase text-app">
-                    {t("inventoryCount.colExpected")}
+                    {tt("inventoryCount.colExpected")}
                   </ResizableTh>
                   <ResizableTh {...columnProps("actual")} className="px-3 py-2.5 text-right text-xs font-semibold uppercase text-app">
-                    {t("inventoryCount.colActual")}
+                    {tt("inventoryCount.colActual")}
                   </ResizableTh>
                   <ResizableTh {...columnProps("difference")} className="px-3 py-2.5 text-right text-xs font-semibold uppercase text-app">
                     {t("inventoryCount.colDifference")}
                   </ResizableTh>
                   <ResizableTh {...columnProps("value")} className="px-3 py-2.5 text-right text-xs font-semibold uppercase text-app">
-                    {t("inventoryCount.colVarianceValue")}
+                    {tt("inventoryCount.colVarianceValue")}
                   </ResizableTh>
                 </tr>
               </thead>
@@ -1309,7 +1353,7 @@ export default function InventoryCountDetailPage() {
               {t("common.cancel")}
             </Button>
             <Button color={confirm === "post" ? "success" : "warning"} onClick={() => void handleConfirm()} loading={busy}>
-              {confirm === "post" ? t("inventoryCount.validateApply") : t("common.confirm")}
+              {confirm === "post" ? tt("inventoryCount.validateApply") : t("common.confirm")}
             </Button>
           </>
         }
@@ -1382,14 +1426,16 @@ export default function InventoryCountDetailPage() {
               <label className="erp-label" htmlFor="header-date">
                 {t("inventoryCount.countDate")}
               </label>
-              <Input
-                id="header-date"
-                type="date"
-                value={headerForm.count_date}
-                max={countToday()}
-                readOnly={!isAdmin}
-                onChange={(e) => setHeaderForm({ ...headerForm, count_date: e.target.value || headerForm.count_date })}
-              />
+              <UnifiedControl>
+                <Input
+                  id="header-date"
+                  type="date"
+                  value={headerForm.count_date}
+                  max={countToday()}
+                  readOnly={!isAdmin}
+                  onChange={(e) => setHeaderForm({ ...headerForm, count_date: e.target.value || headerForm.count_date })}
+                />
+              </UnifiedControl>
               {headerForm.count_date < countToday() ? (
                 <Alert variant="warning" className="mt-2">
                   {t("inventoryCount.backdatedConfirm", { date: headerForm.count_date })}
@@ -1451,6 +1497,7 @@ export default function InventoryCountDetailPage() {
       />
       <ToastMessage message={toastMessage} variant={toastVariant} />
       {dateChange.dialog}
+      </UnifiedScope>
     </PageLayout>
   );
 }

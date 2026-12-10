@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, ClipboardCheck, Eye, FileSpreadsheet, Plus, Trash2 } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { ListBodyCells, ListHeadCells, dash, useTableColumns, type TableColumn } from "@/components/lists/listTable";
 import { exportXlsx, xlsxFileName } from "@/lib/export/exportXlsx";
 import PageLayout from "@/components/layout/PageLayout";
@@ -185,62 +186,70 @@ export function CreateCountModal({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className="erp-label">{t("inventoryCount.warehouse")}</label>
-          <Select value={warehouseId} onChange={(e) => handleWarehouseChange(e.target.value)}>
-            {warehouses.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </Select>
+          <UnifiedControl>
+            <Select value={warehouseId} onChange={(e) => handleWarehouseChange(e.target.value)}>
+              {warehouses.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </Select>
+          </UnifiedControl>
         </div>
         <div>
           <label className="erp-label">{t("inventoryCount.category")}</label>
-          <Select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              setSubcategory("");
-            }}
-            disabled={pathsLoading || categories.length === 0}
-          >
-            <option value="">
-              {pathsLoading ? t("inventoryCount.loadingCategories") : t("inventoryCount.allCategories")}
-            </option>
-            {categories.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name} ({c.count})
+          <UnifiedControl>
+            <Select
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setSubcategory("");
+              }}
+              disabled={pathsLoading || categories.length === 0}
+            >
+              <option value="">
+                {pathsLoading ? t("inventoryCount.loadingCategories") : t("inventoryCount.allCategories")}
               </option>
-            ))}
-          </Select>
+              {categories.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name} ({c.count})
+                </option>
+              ))}
+            </Select>
+          </UnifiedControl>
         </div>
         <div>
           <label className="erp-label">{t("inventoryCount.subcategory")}</label>
-          <Select
-            value={subcategory}
-            onChange={(e) => setSubcategory(e.target.value)}
-            disabled={!category || subcategories.length === 0}
-          >
-            <option value="">{t("inventoryCount.allSubcategories")}</option>
-            {subcategories.map((sc) => (
-              <option key={sc.name} value={sc.name}>
-                {sc.name} ({sc.count})
-              </option>
-            ))}
-          </Select>
+          <UnifiedControl>
+            <Select
+              value={subcategory}
+              onChange={(e) => setSubcategory(e.target.value)}
+              disabled={!category || subcategories.length === 0}
+            >
+              <option value="">{t("inventoryCount.allSubcategories")}</option>
+              {subcategories.map((sc) => (
+                <option key={sc.name} value={sc.name}>
+                  {sc.name} ({sc.count})
+                </option>
+              ))}
+            </Select>
+          </UnifiedControl>
         </div>
         {!pathsLoading && warehouseId && categories.length === 0 ? (
           <p className="text-xs text-app-muted sm:col-span-2">{t("inventoryCount.noCategoriesInWarehouse")}</p>
         ) : null}
         <div>
           <label className="erp-label">{t("inventoryCount.countDate")}</label>
-          <Input
-            type="date"
-            value={countDate}
-            max={today}
-            readOnly={!isAdmin}
-            aria-describedby="count-date-hint"
-            onChange={(e) => setCountDate(e.target.value || today)}
-          />
+          <UnifiedControl>
+            <Input
+              type="date"
+              value={countDate}
+              max={today}
+              readOnly={!isAdmin}
+              aria-describedby="count-date-hint"
+              onChange={(e) => setCountDate(e.target.value || today)}
+            />
+          </UnifiedControl>
           {!isAdmin ? (
             <p id="count-date-hint" className="mt-1 text-xs text-app-muted">
               {t("inventoryCount.dateTodayOnly")}

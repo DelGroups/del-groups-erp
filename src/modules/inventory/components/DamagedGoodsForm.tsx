@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import type { DamagedGoodsItem, Product, Warehouse } from "@/types/database.types";
 import {
   createEmptyDamagedGoodsItem,
@@ -214,12 +215,14 @@ export default function DamagedGoodsForm({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <label className="block text-xs font-semibold text-app">
             {t("common.date")}
-            <input
-              type="date"
-              value={writeoffDate}
-              onChange={(e) => setWriteoffDate(e.target.value)}
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
-            />
+            <UnifiedControl className="mt-1">
+              <input
+                type="date"
+                value={writeoffDate}
+                onChange={(e) => setWriteoffDate(e.target.value)}
+                className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+              />
+            </UnifiedControl>
           </label>
 
           <label className="block text-xs font-semibold text-app">

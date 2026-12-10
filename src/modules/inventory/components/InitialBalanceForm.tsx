@@ -4,6 +4,8 @@ import { lotLineColumns } from "./LotFields";
 import { useLotTracking } from "./LotTrackingFlag";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, FileText, Layers, Plus, Save, Trash2 } from "lucide-react";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import ProductCombobox from "@/components/products/ProductCombobox";
 import { withoutKits } from "@/lib/products/kitStock";
 import BarcodeScanField from "@/components/documents/BarcodeScanField";
@@ -59,6 +61,7 @@ export default function InitialBalanceForm({
   onSuccess,
 }: InitialBalanceFormProps) {
   const { t, locale } = useI18n();
+  const tt = useUnifiedText();
   // KIT-2: a combined product (kit) has no stock of its own; its components get the opening balance.
   const products = useMemo(() => withoutKits(catalogProducts), [catalogProducts]);
   // UI_STANDARD (UI-2 lookups): the warehouse through EntityLookup; one created here joins the list.
@@ -323,7 +326,7 @@ export default function InitialBalanceForm({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-app pb-3">
           <div className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-app-accent" />
-            <h2 className="text-sm font-bold text-app">{t("initialBalance.formTitle")}</h2>
+            <h2 className="text-sm font-bold text-app">{tt("initialBalance.formTitle")}</h2>
           </div>
           {isPosted ? (
             <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700">
@@ -343,13 +346,15 @@ export default function InitialBalanceForm({
           </label>
           <label className="block text-xs font-semibold text-app">
             {t("common.date")}
-            <input
-              type="date"
-              value={docDate}
-              disabled={isLocked}
-              onChange={(event) => setDocDate(event.target.value)}
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
-            />
+            <UnifiedControl className="mt-1">
+              <input
+                type="date"
+                value={docDate}
+                disabled={isLocked}
+                onChange={(event) => setDocDate(event.target.value)}
+                className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+              />
+            </UnifiedControl>
           </label>
           <label className="block text-xs font-semibold text-app">
             {t("common.warehouse")}
@@ -383,16 +388,18 @@ export default function InitialBalanceForm({
             )}
           </label>
           <label className="block text-xs font-semibold text-app">
-            {t("initialBalance.entryType")}
-            <select
-              value={entryType}
-              disabled={isLocked || Boolean(initialDocument)}
-              onChange={(event) => setEntryType(event.target.value as InitialBalanceEntryType)}
-              className="app-input mt-1 text-sm"
-            >
-              <option value="opening_balance">{t("initialBalance.entryTypeOpeningBalance")}</option>
-              <option value="receipt">{t("initialBalance.entryTypeReceipt")}</option>
-            </select>
+            {tt("initialBalance.entryType")}
+            <UnifiedControl className="mt-1">
+              <select
+                value={entryType}
+                disabled={isLocked || Boolean(initialDocument)}
+                onChange={(event) => setEntryType(event.target.value as InitialBalanceEntryType)}
+                className="app-input mt-1 text-sm"
+              >
+                <option value="opening_balance">{tt("initialBalance.entryTypeOpeningBalance")}</option>
+                <option value="receipt">{t("initialBalance.entryTypeReceipt")}</option>
+              </select>
+            </UnifiedControl>
           </label>
           <label className="block text-xs font-semibold text-app md:col-span-1">
             {t("initialBalance.totalValue")}
@@ -461,13 +468,13 @@ export default function InitialBalanceForm({
               { key: "unit", header: t("forms.unitMeasure"), type: "code", width: 88, cell: (row) => <LineText muted>{row.unit || "—"}</LineText> },
               {
                 key: "available",
-                header: t("initialBalance.availableStock"),
+                header: tt("initialBalance.availableStock"),
                 type: "number",
                 cell: (row) => <LineText muted suffix={row.product_id ? row.unit || null : null}>{row.product_id ? formatQuantity(warehouseStock[row.product_id] ?? 0, locale) : "—"}</LineText>,
               },
               {
                 key: "quantity",
-                header: t("initialBalance.qtyOrBreakdown"),
+                header: tt("initialBalance.qtyOrBreakdown"),
                 type: "number",
                 width: 128,
                 cell: (row, ctx) =>
@@ -500,13 +507,13 @@ export default function InitialBalanceForm({
               },
               {
                 key: "unitCost",
-                header: t("initialBalance.unitCost"),
+                header: tt("initialBalance.unitCost"),
                 type: "money",
                 width: 120,
                 hint: t("forms.pricePerMeterShort"),
                 cell: (row, ctx) => <LineNumberCell ctx={ctx} value={row.unit_cost || null} placeholder="0.00" onChange={(value) => updateItem(row.id, { unit_cost: value ?? 0 })} />,
               },
-              { key: "lineTotal", header: t("initialBalance.lineTotal"), type: "money", cell: (row) => <LineText className="font-semibold">{formatFigure(row.line_total, 2, locale)}</LineText> },
+              { key: "lineTotal", header: tt("initialBalance.lineTotal"), type: "money", cell: (row) => <LineText className="font-semibold">{formatFigure(row.line_total, 2, locale)}</LineText> },
               ...(lotOn ? lotLineColumns<InitialBalanceLineItem>({ t, get: (row) => row.lot, set: (row, lot) => updateItem(row.id, { lot }), optional: true }) : []),
             ]}
             details={(row) =>
@@ -524,10 +531,10 @@ export default function InitialBalanceForm({
                 <th className="px-3 py-2 text-left">{t("products.bulkImport.colBarcode")}</th>
                 <th className="px-3 py-2 text-left">{t("forms.productName")}</th>
                 <th className="px-3 py-2 text-left">{t("forms.unitMeasure")}</th>
-                <th className="px-3 py-2 text-right">{t("initialBalance.availableStock")}</th>
-                <th className="px-3 py-2 text-left">{t("initialBalance.qtyOrBreakdown")}</th>
-                <th className="px-3 py-2 text-left">{t("initialBalance.unitCost")}</th>
-                <th className="px-3 py-2 text-right">{t("initialBalance.lineTotal")}</th>
+                <th className="px-3 py-2 text-right">{tt("initialBalance.availableStock")}</th>
+                <th className="px-3 py-2 text-left">{tt("initialBalance.qtyOrBreakdown")}</th>
+                <th className="px-3 py-2 text-left">{tt("initialBalance.unitCost")}</th>
+                <th className="px-3 py-2 text-right">{tt("initialBalance.lineTotal")}</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
