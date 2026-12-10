@@ -22,6 +22,7 @@ import {
   useUiStandard,
 } from "@/design-system/components";
 import { EntityLookup, type LookupRecord } from "@/components/lookups";
+import { LineSelectCell } from "@/components/line-grid";
 import { LookupScope } from "@/components/lookups/LookupScope";
 import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -46,13 +47,17 @@ import { plausibilityWarnings } from "../lib/landedChecks";
 import { applyHeaderWarehouse } from "../lib/lineWarehouses";
 import { cbarKey, customsRateState, rateTargets, setCurrency, setDeclarationDate, typeCustomsRate } from "../lib/rates";
 import {
+  batchEditable,
   draftIssues,
   emptyShipment,
   INCOTERMS,
   landedCostOf,
   newCost,
   newLine,
+  setLineBatch,
+  stockQtyToCheck,
   suggestedVat,
+  unitChoices,
   type CostLineDraft,
   type ShipmentDraft,
   type ShipmentLineDraft,
@@ -68,6 +73,7 @@ import { costPaymentState, payBlockedReason } from "../lib/costPayments";
 const STAGE_TABS: readonly ImportTab[] = ["general", "landed", "payments", "receipts", "journal", "history"];
 const opKeyNew = () => `ui-pay:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
 import CostSheet, { type CostSheetData } from "./CostSheet";
+import { LineBatchDrawer } from "./LineBatchDrawer";
 import { ImportLinesGrid } from "./ImportLinesGrid";
 import { ImportCostsGrid } from "./ImportCostsGrid";
 
@@ -224,6 +230,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
   const [payingCost, setPayingCost] = useState<CostLineDraft | null>(null);
   const [costBusy, setCostBusy] = useState<string | null>(null);
   const [costOpKey, setCostOpKey] = useState(() => opKeyNew());
+  const [batchOpen, setBatchOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(() => !!view.draft.notes);
   // CBAR rates seen this session (currency:date → rate), for the "rate is far from CBAR" warning.
   const [cbarSeen, setCbarSeen] = useState<Record<string, number>>({});
@@ -390,6 +397,16 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
   const costsEditable = postedShipment
     ? view.financials && can("can_manage_imports") && draft.status !== "closed" && draft.status !== "cancelled"
     : editable;
+  // The manufacturer batch numbers stay correctable after posting (nothing posted changes).
+  const canEditBatches = !!view.draft.id && view.financials && can("can_manage_imports") && batchEditable(draft.status) && draft.lines.length > 0;
+  const batchButton = (
+    <button type="button" className="ds-btn ds-btn-sm" onClick={() => setBatchOpen(true)}>
+      {t("imports.batch.edit")}
+    </button>
+  );
+  const batchDrawer = batchOpen ? (
+    <LineBatchDrawer draft={view.draft} products={products} onClose={() => setBatchOpen(false)} onSaved={() => void refreshPosting()} />
+  ) : null;
   const costPayments = view.financials
     ? {
         stateOf: payState,
@@ -676,6 +693,8 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                       <Warehouse className="h-4 w-4" aria-hidden />
                       {t("imports.applyWarehouse")}
                     </button>
+                  ) : canEditBatches ? (
+                    batchButton
                   ) : null
                 }
               >
@@ -815,6 +834,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
           {costPayDialog}
 
           {printOverlay}
+      {batchDrawer}
         </div>
       </LookupScope>
     );
@@ -850,6 +870,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
               {t("importReports.costSheet.print")}
             </button>
           ) : null}
+          {canEditBatches ? batchButton : null}
           {editable ? (
             <button type="button" className="ds-btn ds-btn-primary" onClick={() => void save()} disabled={saving}>
               <Save className="h-4 w-4" aria-hidden />
@@ -1006,12 +1027,12 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
             <p className="ds-muted">{t("imports.noLines")}</p>
           ) : (
             <div className="overflow-x-auto overscroll-x-contain">
-              <table className="w-full min-w-[60rem] border-collapse text-[length:var(--ds-text-sm)]">
+              <table className="w-full min-w-[72rem] border-collapse text-[length:var(--ds-text-sm)]">
                 <thead>
                   <tr>
-                    {["product", "qtyPurchase", "qtyStock", "unitPriceFc", "lineTotalFc", "weightKg", "volumeM3", "hsCode", "dutyRatePct", "warehouse"].map((k) => (
-                      <th key={k} scope="col" className={`px-2 py-1.5 font-semibold ${k === "product" || k === "warehouse" || k === "hsCode" ? "text-start" : "text-end"}`}>
-                        {k === "unitPriceFc" || k === "lineTotalFc" ? `${label(k)} (${draft.currencyCode})` : label(k)}
+                    {["product", "qtyPurchase", "purchaseUnit", "qtyStock", "unitPriceFc", "lineTotalFc", "weightKg", "volumeM3", "hsCode", "dutyRatePct", "warehouse", "supplierBatchNo"].map((k) => (
+                      <th key={k} scope="col" className={`px-2 py-1.5 font-semibold ${["product", "purchaseUnit", "warehouse", "hsCode", "supplierBatchNo"].includes(k) ? "text-start" : "text-end"}`}>
+                        {k === "unitPriceFc" || k === "lineTotalFc" ? `${label(k)} (${draft.currencyCode})` : k === "supplierBatchNo" ? t("lots.fields.supplierBatchNo") : label(k)}
                       </th>
                     ))}
                     <th scope="col"><span className="sr-only">{t("common.actions")}</span></th>
@@ -1030,8 +1051,16 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                         <td className="px-2 py-1.5 text-end">
                           <span className="inline-flex items-center gap-1">
                             <NumberField label={`${label("qtyPurchase")}: ${name}`} value={l.qtyPurchase} onChange={(v) => setLine(l.key, { qtyPurchase: v ?? 0, ...(p?.sheetLengthM ? { qtyStock: stockQuantity(v ?? 0, p.sheetLengthM) } : {}) })} disabled={!editable} />
-                            <span className="text-[length:var(--ds-text-xs)] ds-muted">{l.purchaseUnit ?? ""}</span>
                           </span>
+                        </td>
+                        <td className="min-w-[7rem] px-2 py-1.5">
+                          <LineSelectCell
+                            ctx={{ index: 0, label: `${label("purchaseUnit")}: ${name}`, invalid: false, editable, inDrawer: false }}
+                            value={l.purchaseUnit}
+                            options={unitChoices(p?.unit, l.purchaseUnit).map((u) => ({ value: u, label: u }))}
+                            typedLabel={(unit) => t("imports.useUnit", { unit })}
+                            onChange={(unit) => setLine(l.key, { purchaseUnit: unit.slice(0, 40) })}
+                          />
                         </td>
                         <td className="px-2 py-1.5 text-end">
                           {p?.sheetLengthM ? (
@@ -1041,6 +1070,9 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                           ) : (
                             <NumberField label={`${label("qtyStock")}: ${name}`} value={l.qtyStock} onChange={(v) => setLine(l.key, { qtyStock: v ?? 0 })} disabled={!editable} />
                           )}
+                          {stockQtyToCheck(l, p) ? (
+                            <span className="mt-1 block max-w-[14rem] text-[length:var(--ds-text-xs)] ds-muted">{t("imports.stockUnitHint", { unit: l.purchaseUnit ?? "", stock: p?.unit ?? "" })}</span>
+                          ) : null}
                         </td>
                         <td className="px-2 py-1.5 text-end">
                           <NumberField label={`${label("unitPriceFc")}: ${name}`} value={l.unitPriceFc} onChange={(v) => setLine(l.key, { unitPriceFc: v ?? 0 })} disabled={!editable} />
@@ -1079,6 +1111,16 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                               aria-label={`${label("warehouse")}: ${name}`}
                             />
                           )}
+                        </td>
+                        <td className="px-2 py-1.5">
+                          <input
+                            className="ds-input ds-mono w-28"
+                            aria-label={`${t("lots.fields.supplierBatchNo")}: ${name}`}
+                            value={l.lot?.supplierBatchNo ?? ""}
+                            maxLength={80}
+                            disabled={!editable}
+                            onChange={(e) => setLine(l.key, setLineBatch(l, e.target.value || null))}
+                          />
                         </td>
                         <td className="px-2 py-1.5 text-end">
                           {editable ? (
@@ -1158,6 +1200,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
       ) : null}
 
       {printOverlay}
+      {batchDrawer}
       {postingPanel}
       {chatter}
     </div>

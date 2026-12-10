@@ -53,6 +53,8 @@ export type { DocumentLotRow, LotChoice, LotChoiceIssue, LotExpiry, LotOption, L
 export { DocumentLotChips, LotAutoText, LotPicker, LotStatusBadge, useDocumentLots, useProductLots } from "./components/LotPicker";
 export type { LotPickerProps } from "./components/LotPicker";
 export { getLotPrintOnInvoice, listDocumentLots } from "./actions/lots";
+// The batch number of received lots, corrected from the import page.
+export { correctLotBatch } from "./actions/lotBatch";
 export { transferPath } from "./lib/stockTransferRpc";
 /** STOCK_TRANSFERS_V2 (STK-1): the flag's provider (root layout) and hook (shell menu). */
 export { StockTransfersV2Provider, useStockTransfersV2 } from "./components/stockTransfers/StockTransfersV2Flag";

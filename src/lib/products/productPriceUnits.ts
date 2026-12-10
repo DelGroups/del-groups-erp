@@ -5,6 +5,9 @@ export type PriceEntryUnit = "meter" | "piece" | "square_meter";
 export const PRODUCT_MEASURE_UNITS = ["Metr", "Ədəd", "Kvadrat Metr"] as const;
 export type ProductMeasureUnit = (typeof PRODUCT_MEASURE_UNITS)[number];
 
+/** The units offered on an import line (the product's own unit comes first; another can be typed). */
+export const IMPORT_UNITS = ["Ədəd", "Paket", "Dəst", "Kq", "Litr", "Metr", "m²", "Vərəq"] as const;
+
 export function measureUnitLabel(unit: string): string {
   if (unit === "Metr") return "Metr (m)";
   if (unit === "Kvadrat Metr") return "Kvadrat Metr (m²)";

@@ -1,3 +1,4 @@
+import { stockUnitName } from "../lib/shipment";
 import { AlertTriangle } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { ImportsConfig } from "@/lib/imports/config";
@@ -114,7 +115,7 @@ export function LandedCostPanel({
               {result.lines.map((line) => {
                 const draftLine = draft.lines.find((l) => l.key === line.id);
                 const product = draftLine ? products.get(draftLine.productId) : undefined;
-                const stockUnit = product?.sheetLengthM ? t("imports.units.metre") : draftLine?.purchaseUnit || t("imports.units.unit");
+                const stockUnit = product?.sheetLengthM ? t("imports.units.metre") : stockUnitName(draftLine, product) || t("imports.units.unit");
                 return (
                   <tr key={line.id} style={{ borderTop: "1px solid var(--ds-border)" }}>
                     <th scope="row" className="px-2 py-1.5 text-start font-medium">

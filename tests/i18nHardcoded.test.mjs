@@ -136,7 +136,7 @@ const ALLOW = {
   "src/lib/products/deleteProductService.ts": ["Satış sətri", "Alış sətri"],
   "src/lib/products/modularRoles.ts": ["üz", "təkər", "tekər", "Ədəd"],
   "src/lib/products/productOptionLabel.ts": ["Ədəd"],
-  "src/lib/products/productPriceUnits.ts": ["Ədəd"],
+  "src/lib/products/productPriceUnits.ts": ["Ədəd", "Dəst", "Vərəq"],
   "src/lib/products/serviceCategory.ts": ["xidmət"],
 };
 

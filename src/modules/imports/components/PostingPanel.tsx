@@ -1162,7 +1162,7 @@ function ReceiveDialog({
               const name = `${p?.code ?? ""} ${p?.name ?? ""}`.trim();
               const both = (qty: number) => {
                 const s = sheetsOf(qty, line.sheetLengthM);
-                return s !== null ? `${s} ${line.purchaseUnit ?? ""} · ${qty} ${t("imports.units.metre")}` : `${qty} ${line.purchaseUnit ?? ""}`;
+                return s !== null ? `${s} ${line.purchaseUnit ?? ""} · ${qty} ${t("imports.units.metre")}` : `${qty} ${line.stockUnitName ?? ""}`;
               };
               const rowIssues = check.issues.filter((i) => i.rowKey === row.key || (i.shipmentLineId === row.shipmentLineId && i.code === "over"));
               const diff = check.differences.find((d) => d.rowKey === row.key);
@@ -1230,7 +1230,7 @@ function ReceiveDialog({
                       <LotSplitEditor
                         rows={row.lots}
                         total={row.actual ?? row.expected}
-                        unitLabel={line.sheetLengthM ? t("imports.units.metre") : line.purchaseUnit}
+                        unitLabel={line.sheetLengthM ? t("imports.units.metre") : line.stockUnitName}
                         sheetLengthM={line.sheetLengthM}
                         name={name}
                         onChange={(lots) => set(row.key, { lots })}
