@@ -89,12 +89,49 @@ export async function readFileAsText(file: File): Promise<string> {
   return file.text();
 }
 
+export interface SpreadsheetContent {
+  /** Cells as text, the way Excel shows them; long whole numbers (barcodes) with all their digits. */
+  rows: string[][];
+  /** Cells ("B5") holding a whole number of more than 15 digits: Excel itself has lost the digits after the 15th. */
+  lostDigits: string[];
+}
+
+/** Excel keeps 15 digits of a number. */
+const EXCEL_MAX_NUMBER = 1e15;
+
+type SheetCell = { t?: string; v?: unknown; w?: string };
+
+/**
+ * A barcode typed in Excel as a number is shown, and so read, as 8.69E+11: its text becomes the whole
+ * number instead. Returns the cells whose digits Excel has already lost.
+ */
+export function showWholeNumbers(sheet: Record<string, unknown>): string[] {
+  const lost: string[] = [];
+  for (const [address, value] of Object.entries(sheet)) {
+    if (address.startsWith("!")) continue;
+    const cell = value as SheetCell;
+    if (cell.t !== "n" || typeof cell.v !== "number" || !Number.isInteger(cell.v)) continue;
+    if (/^-?\d+(\.\d+)?E\+\d+$/i.test((cell.w ?? "").trim())) cell.w = BigInt(cell.v).toString();
+    if (Math.abs(cell.v) >= EXCEL_MAX_NUMBER) lost.push(address);
+  }
+  return lost;
+}
+
+/** The cells in a message: the first few, then "…". */
+export function cellList(cells: readonly string[], max = 8): string {
+  return cells.length > max ? `${cells.slice(0, max).join(", ")}, …` : cells.join(", ");
+}
+
 export async function readSpreadsheetRows(file: File): Promise<string[][]> {
+  return (await readSpreadsheet(file)).rows;
+}
+
+export async function readSpreadsheet(file: File): Promise<SpreadsheetContent> {
   const ext = file.name.split(".").pop()?.toLowerCase();
 
   if (ext === "csv" || ext === "txt") {
     const text = await readFileAsText(file);
-    return parseCsvRows(text);
+    return { rows: parseCsvRows(text), lostDigits: [] };
   }
 
   if (ext === "xlsx" || ext === "xls") {
@@ -102,14 +139,15 @@ export async function readSpreadsheetRows(file: File): Promise<string[][]> {
     const buffer = await file.arrayBuffer();
     const workbook = XLSX.read(buffer, { type: "array" });
     const sheetName = workbook.SheetNames[0];
-    if (!sheetName) return [];
+    if (!sheetName) return { rows: [], lostDigits: [] };
     const sheet = workbook.Sheets[sheetName];
+    const lostDigits = showWholeNumbers(sheet);
     const rows = XLSX.utils.sheet_to_json<(string | number | null)[]>(sheet, {
       header: 1,
       defval: "",
       raw: false,
     });
-    return rows.map((row) => row.map((cell) => String(cell ?? "").trim()));
+    return { rows: rows.map((row) => row.map((cell) => String(cell ?? "").trim())), lostDigits };
   }
 
   throw new Error("Unsupported file type");

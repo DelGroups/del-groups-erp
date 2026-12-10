@@ -160,6 +160,7 @@ export const azMessages = {
     polywoodImport: "Polywood idxal",
   },
   common: {
+    importDigitsLost: "Bu xanalarda 15 rəqəmdən uzun kod rəqəm kimi saxlanılıb: {cells}. Excel son rəqəmləri itirir. Sütunu mətn formatına keçirin, kodları yenidən yazın və faylı təkrar yükləyin.",
     loading: "Yüklənir...",
     refresh: "Yenilə",
     search: "Axtar...",

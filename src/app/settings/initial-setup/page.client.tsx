@@ -18,7 +18,7 @@ import type { ProductImportRow } from "@/lib/initial-setup/types";
 import { useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { formatFigure, formatQuantity } from "@/lib/dates/localeDate";
-import { downloadTextFile, readSpreadsheetRows } from "@/lib/csv/csvUtils";
+import { cellList, downloadTextFile, readSpreadsheet } from "@/lib/csv/csvUtils";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
@@ -52,14 +52,13 @@ export default function InitialSetupPage() {
   const handleParseFile = async (file: File) => {
     setImportResult(null);
     try {
-      const rows = await readSpreadsheetRows(file);
+      const { rows, lostDigits } = await readSpreadsheet(file);
       const { items, errors } = parseProductImportRows(rows);
       setImportPreview(items);
-      setImportErrors(
-        errors.map((e) =>
-          t(`initialSetup.importErrors.${e.message}`, { row: e.row })
-        )
-      );
+      setImportErrors([
+        ...(lostDigits.length ? [t("common.importDigitsLost", { cells: cellList(lostDigits) })] : []),
+        ...errors.map((e) => t(`initialSetup.importErrors.${e.message}`, { row: e.row })),
+      ]);
     } catch (err) {
       setImportPreview([]);
       setImportErrors([
