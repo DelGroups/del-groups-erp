@@ -197,7 +197,7 @@ select pg_temp.as_user('00000000-0000-0000-01a1-00000000000f');
 do $$ begin
   if (select count(*) from public.import_shipments) <> 0 then raise exception 'FAIL a stranger read shipments'; end if;
   if (select count(*) from public.exchange_rates) <> 0 then raise exception 'FAIL a stranger read rates'; end if;
-  if (select count(*) from public.currencies) <> 6 then raise exception 'FAIL currencies hidden from a signed-in user'; end if;
+  if (select count(*) from public.currencies) <> 7 then raise exception 'FAIL currencies hidden from a signed-in user'; end if;
 end $$;
 
 select pg_temp.as_user('00000000-0000-0000-01a1-00000000000b');
