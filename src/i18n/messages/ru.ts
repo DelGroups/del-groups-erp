@@ -2087,6 +2087,7 @@ export const ruMessages: Messages = {
       payee: "Получатель",
       paidBy: "Оплатил",
       paidByCompany: "Счёт компании",
+      paidByEmployee: "Оплативший сотрудник",
       booked: "Учтённые",
       notCancelled: "Не отменённые",
       noReceipt: "Без чека",

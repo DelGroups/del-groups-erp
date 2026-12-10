@@ -87,7 +87,7 @@ export function expensesDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchO
       { name: "category", labelKey: "common.category", type: "char", searchable: true, groupable: true, readonly: true },
       { name: "supplier_name", labelKey: "expenses.doc.supplier", type: "char", searchable: true, groupable: true, readonly: true },
       { name: "payee", labelKey: "expenses.engine.payee", type: "char", searchable: true, readonly: true },
-      { name: "employee_name", labelKey: "expenses.doc.paidByEmployee", type: "char", searchable: true, groupable: true, readonly: true },
+      { name: "employee_name", labelKey: "expenses.engine.paidByEmployee", type: "char", searchable: true, groupable: true, readonly: true },
       { name: "account_name", labelKey: "expenses.paidAccount", type: "char", groupable: true, readonly: true },
       { name: "department_name", labelKey: "expenses.doc.department", type: "char", groupable: true, readonly: true },
       { name: "reference_no", labelKey: "expenses.doc.referenceNo", type: "char", searchable: true, readonly: true },
@@ -129,7 +129,7 @@ export function expensesDefinition(fetchers: Pick<ModelDef, "fetchAll" | "fetchO
         readonly: true,
         options: [
           { value: "company", labelKey: "expenses.engine.paidByCompany" },
-          { value: "employee", labelKey: "expenses.doc.paidByEmployee" },
+          { value: "employee", labelKey: "expenses.doc.modeEmployee" },
         ],
       },
     ],

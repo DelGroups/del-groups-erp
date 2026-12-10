@@ -2087,6 +2087,7 @@ export const enMessages: Messages = {
       payee: "Payee",
       paidBy: "Paid by",
       paidByCompany: "Company account",
+      paidByEmployee: "Employee who paid",
       booked: "Booked",
       notCancelled: "Not cancelled",
       noReceipt: "Without a receipt",
