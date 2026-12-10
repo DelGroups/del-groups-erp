@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/useToast";
 import ToastMessage from "@/components/ui/ToastMessage";
 import EQaimeExportButton from "@/components/tax/EQaimeExportButton";
 import { exportSaleEQaime } from "@/lib/tax/eQaimeDocuments";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { DeliveryActButton } from "@/components/deliveryAct/DeliveryActButton";
 import { canDelegateInvoiceIssuer } from "@/types/database.types";
@@ -40,6 +41,7 @@ export default function SaleDetailPage({ saleId }: SaleDetailPageClientProps) {
   const invoicePrint = useInvoicePrintSystem();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" next to Print.
   const invoiceExport = useInvoiceExport();
+  const fromParty = usePartyDocuments();
   const branding = useCompanyBranding();
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
   const [sale, setSale] = useState<SaleRecord | null>(null);
@@ -105,7 +107,7 @@ export default function SaleDetailPage({ saleId }: SaleDetailPageClientProps) {
               onExport={async (format) => {
                 if (!sale) return;
                 try {
-                  await exportSaleEQaime(sale, branding, format);
+                  await exportSaleEQaime(sale, branding, format, fromParty);
                   showSuccess(t("tax.exportSuccess"));
                 } catch (err) {
                   showError(err instanceof Error ? err.message : t("common.error"));

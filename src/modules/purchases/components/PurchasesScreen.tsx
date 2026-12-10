@@ -23,6 +23,7 @@ import { useWarehouseDocumentSend } from "@/hooks/useWarehouseDocumentSend";
 import { voidPurchaseAction } from "@/lib/actions/entityDelete";
 import { sendPurchaseToWarehouseAction } from "@/lib/actions/sendToWarehouse";
 import { exportPurchaseEQaime } from "@/lib/tax/eQaimeDocuments";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import type { PurchaseRecord } from "@/types/database.types";
 import { EngineScreen, FormView, invalidateModel, RECORD_PARAM, useFormatter, useViewRecord, ViewScope, type FormAction, type RowActionSpec } from "@/views";
 import { recordPurchasePaymentAction } from "../actions/payments";
@@ -148,6 +149,7 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
   const { printData, setPrintData } = useDocumentPrint<PurchaseRecord>();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" next to Print.
   const invoiceExport = useInvoiceExport();
+  const fromParty = usePartyDocuments();
   // DOC_DATE_CHANGE (DATE-1): "Tarixi dəyiş" for admins on a posted invoice.
   const dateChange = useDocumentDateChange(() => void invalidateModel(client, PURCHASES_VIEW_KEY));
   const formData = useQuery({ queryKey: ["purchases", "form-data"], queryFn: fetchPurchaseFormData, enabled: mode === "edit" });
@@ -186,7 +188,7 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
   const send = warehouseSend.getSendButtonProps(purchase);
   const eQaime = async (format: "xml" | "json") => {
     try {
-      await exportPurchaseEQaime(purchase, branding, format);
+      await exportPurchaseEQaime(purchase, branding, format, fromParty);
       toast(t("tax.exportSuccess"), undefined, "success");
     } catch (err) {
       toast(t("common.error"), err instanceof Error ? err.message : undefined, "error");

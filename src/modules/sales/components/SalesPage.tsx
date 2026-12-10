@@ -60,6 +60,7 @@ import { computeInvoiceDebtBreakdown } from "@/lib/finance/invoiceRemainingBalan
 import { useVatAccountIds } from "@/hooks/useVatAccountIds";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { exportSaleEQaime } from "@/lib/tax/eQaimeDocuments";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { ListBodyCells, ListHeadCells, dash, useTableColumns, type TableColumn } from "@/components/lists/listTable";
 import { ListGrid } from "@/components/lists/ListGrid";
 import { useUiStandard } from "@/design-system/components";
@@ -108,6 +109,7 @@ export default function SalesPage() {
   const vatUnified = useVatUnifiedOn();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" in the row menu.
   const invoiceExport = useInvoiceExport();
+  const fromParty = usePartyDocuments();
   // DOC_DATE_CHANGE (DATE-1): admins change a posted invoice's date in place.
   const dateChange = useDocumentDateChange(() => void refetch());
   const vatAccountIds = useVatAccountIds();
@@ -191,7 +193,7 @@ export default function SalesPage() {
   const exportEQaime = async (row: SaleRecord, format: "xml" | "json") => {
     try {
       const full = (await fetchSaleById(row.id)) || row;
-      await exportSaleEQaime(full, branding, format);
+      await exportSaleEQaime(full, branding, format, fromParty);
       showSuccess(t("tax.exportSuccess"));
     } catch (err) {
       showError(err instanceof Error ? err.message : t("common.error"));
