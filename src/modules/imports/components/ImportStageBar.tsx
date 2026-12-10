@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Check, PencilLine } from "lucide-react";
 import { Chip, IconButton, RowActionsMenu, type RowMenuItem } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -25,6 +26,7 @@ export function ImportStageBar({
   onNext,
   nextDisabled,
   nextHint,
+  nextPrimary = true,
   menu,
   facts,
   onEditTracking,
@@ -36,6 +38,8 @@ export function ImportStageBar({
   onNext?: () => void;
   nextDisabled?: boolean;
   nextHint?: string;
+  /** False: another button of the page is the primary one right now. */
+  nextPrimary?: boolean;
   menu?: readonly RowMenuItem[];
   facts?: readonly StageBarFact[];
   onEditTracking?: () => void;
@@ -83,11 +87,11 @@ export function ImportStageBar({
           <div className="flex flex-wrap items-center gap-2">
             {warning ? <span className="text-[length:var(--ds-text-xs)]" style={{ color: "var(--ds-warning)" }}>{warning}</span> : null}
             {nextLabel && onNext ? (
-              <button type="button" className="ds-btn ds-btn-primary" onClick={onNext} disabled={nextDisabled} title={nextHint}>
+              <button type="button" className={nextPrimary ? "ds-btn ds-btn-primary" : "ds-btn"} onClick={onNext} disabled={nextDisabled} title={nextHint}>
                 {nextLabel}
               </button>
             ) : null}
-            {menu?.length ? <RowActionsMenu label={t("imports.moreActions")} items={menu} /> : null}
+            {menu?.length ? <RowActionsMenu label={t("imports.moreActions")} items={menu} linkAs={Link} /> : null}
           </div>
         </div>
       ) : null}

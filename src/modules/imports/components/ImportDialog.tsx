@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import { useDesignScope } from "@/design-system/components";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { motionPreset, overlayVariants, panelVariants } from "@/design-system/motion";
 
 export interface ImportDialogProps {
@@ -30,6 +31,8 @@ export interface ImportDialogProps {
 export function ImportDialog({ open, onOpenChange, title, description, closeLabel, submitLabel, cancelLabel, busy, canSubmit = true, danger, wide, extraActions, onSubmit, children }: ImportDialogProps) {
   const { portalContainer } = useDesignScope();
   const reduced = useReducedMotion();
+  // UI_UNIFIED: normal-case labels.
+  const unified = useUiUnified();
   return (
     <Dialog.Root open={open} onOpenChange={(next) => (busy ? undefined : onOpenChange(next))}>
       <Dialog.Portal container={portalContainer ?? undefined}>
@@ -38,7 +41,7 @@ export function ImportDialog({ open, onOpenChange, title, description, closeLabe
         </Dialog.Overlay>
         <Dialog.Content asChild>
           <motion.div
-            className={`ds-panel fixed left-1/2 top-1/2 z-[var(--ds-z-modal-content)] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain p-6 ${wide ? "max-w-5xl" : "max-w-lg"}`}
+            className={`${unified ? "ds-sentence-case " : ""}ds-panel fixed left-1/2 top-1/2 z-[var(--ds-z-modal-content)] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain p-6 ${wide ? "max-w-5xl" : "max-w-lg"}`}
             variants={motionPreset(panelVariants, reduced)}
             initial="initial"
             animate="enter"

@@ -10,6 +10,8 @@ import { StandardGrid } from "@/components/lists/StandardGrid";
 import { formatGridDate } from "@/lib/dates/localeDate";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
@@ -72,6 +74,8 @@ function DealForm({ id }: { id: string }) {
   const { toast } = useToast();
   // UI_STANDARD (UI-6): the quotations on the grid, their buttons in the row menu; old table with the flag off.
   const standard = useUiStandard();
+  // UI_UNIFIED: at most three buttons and the "⋯" menu, normal-case labels.
+  const unified = useUiUnified();
   const client = useQueryClient();
   const branding = useCompanyBranding();
   const { config: crmConfig } = useCrmConfig();
@@ -274,6 +278,7 @@ function DealForm({ id }: { id: string }) {
 
   return (
     <>
+      <div className={unified ? "ds-sentence-case" : undefined}>
       <FormView
         definition={definition}
         record={record}
@@ -289,7 +294,7 @@ function DealForm({ id }: { id: string }) {
           }
         }}
         onStatusChange={isLead ? undefined : onStatusChange}
-        actions={actions}
+        actions={unified ? arrangeDocumentActions(actions, { show: ["quote", "print", "won", "convert"], last: ["lost"] }) : actions}
         extraTabs={isLead ? [] : [{ key: "quotations", label: t("crm.engine.quotations", { count: quotations.length }), content: quotationsTab }]}
         chatter={
           <section className="ds-card ds-card-pad flex flex-col gap-2" aria-labelledby="deal-summary">
@@ -321,6 +326,7 @@ function DealForm({ id }: { id: string }) {
           </section>
         }
       />
+      </div>
       <QuotationBuilderModal
         isOpen={quote.open}
         deal={deal}

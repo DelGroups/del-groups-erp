@@ -9225,6 +9225,9 @@ export const azMessages = {
   },
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
   tradeUi: {
+    dateTooEarly: "Tarix {date} tarixindən əvvəl ola bilməz.",
+    dateTooLate: "Tarix {date} tarixindən sonra ola bilməz.",
+    sendToProduction: "İstehsalata göndər",
     salesTitle: "Satış fakturaları",
     purchasesTitle: "Alış fakturaları",
     purchaseRequisitions: "Satın alma tələbləri",
