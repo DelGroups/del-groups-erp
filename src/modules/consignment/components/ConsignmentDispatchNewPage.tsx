@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PageLayout from "@/components/layout/PageLayout";
@@ -87,7 +88,7 @@ export default function ConsignmentDispatchNewPage() {
   const [partnerId, setPartnerId] = useState("");
   const [salesRepId, setSalesRepId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
-  const [dispatchDate, setDispatchDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dispatchDate, setDispatchDate] = useState(() => companyToday());
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<DispatchLine[]>([createEmptyLine()]);
   // LOT-3: lots per line (LOT_TRACKING); off = no column and no "lots" key.

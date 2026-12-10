@@ -26,6 +26,7 @@ import { CalendarClock, Eye, Pencil, Printer, Trash2, X } from "lucide-react";
 import { formatGridDate, formatGridDateTime } from "@/lib/dates/localeDate";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { UnifiedControl } from "@/components/ui/UnifiedControl";
+import { OverlayPortal } from "@/components/ui/OverlayPortal";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 import { useDocumentDateChange } from "@/components/documents/DocumentDateChange";
 
@@ -231,6 +232,7 @@ export default function UnifiedLedgerRowActions({
         ]}
       />
 
+      <OverlayPortal>
       {viewOpen ? (
         <div className={unified ? "app-modal-overlay ds-sentence-case" : "app-modal-overlay"}>
           <div className="app-modal w-full max-w-lg">
@@ -381,6 +383,7 @@ export default function UnifiedLedgerRowActions({
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}
       />
+      </OverlayPortal>
     </>
   );
 }

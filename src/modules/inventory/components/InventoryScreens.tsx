@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -184,7 +185,7 @@ function StockRecordView({ record, lots }: { record: StockRecord; lots: boolean 
 function StockLots({ productId, warehouseId, unit }: { productId: string; warehouseId: string; unit: string }) {
   const { t, locale, formatDate } = useI18n();
   const { lots, loading } = useProductLots(productId, warehouseId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = companyToday();
   const list = sortLotsFefo(lots.filter((l) => Math.abs(l.qty) > 0.0005));
   return (
     <section aria-label={t("lots.screens.stockLots")} className="flex flex-col gap-2" data-stock-lots="">

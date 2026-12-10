@@ -1,4 +1,5 @@
 "use server";
+import { companyToday } from "@/lib/dates/today";
 import { serverT } from "@/i18n/server";
 import { payableAccounts } from "@/lib/currency/rates";
 
@@ -2403,7 +2404,7 @@ async function postFinanceSideExpense(
     p_category: input.category,
     p_description: input.description,
     p_amount: input.amount,
-    p_expense_date: input.expenseDate || new Date().toISOString().slice(0, 10),
+    p_expense_date: input.expenseDate || companyToday(),
     p_account_id: input.accountId,
     p_account_name: input.accountName || undefined,
     p_notes: notes || undefined,
@@ -3076,7 +3077,7 @@ async function createPurchaseRequestInternal(
       invoice_number: invoiceNumber,
       supplier_id: null,
       warehouse_id: input.warehouseId,
-      doc_date: new Date().toISOString().slice(0, 10),
+      doc_date: companyToday(),
       total_amount: totalAmount,
       paid_amount: 0,
       debt_amount: totalAmount,
@@ -3407,7 +3408,7 @@ export async function updateProductionLogisticsAction(
         description: `Çatdırılma xərci — ${order.order_no}`,
         amount: shippingCost,
         account_id: order.advance_account_id || undefined,
-        expense_date: input.shipping_date || new Date().toISOString().slice(0, 10),
+        expense_date: input.shipping_date || companyToday(),
       });
     }
 
@@ -3417,7 +3418,7 @@ export async function updateProductionLogisticsAction(
         description: `Quraşdırma xərci — ${order.order_no}`,
         amount: installationCost,
         account_id: order.advance_account_id || undefined,
-        expense_date: input.installation_start_date || new Date().toISOString().slice(0, 10),
+        expense_date: input.installation_start_date || companyToday(),
       });
     }
 

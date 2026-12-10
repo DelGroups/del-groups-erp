@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { todayLocalDate, validatePaymentDate } from "../src/lib/forms/paymentDate.ts";
 
-test("todayLocalDate uses the local calendar day", () => {
-  assert.equal(todayLocalDate(new Date(2026, 9, 3, 0, 30)), "2026-10-03");
-  assert.equal(todayLocalDate(new Date(2026, 0, 31, 23, 59)), "2026-01-31");
+test("todayLocalDate is the company's calendar day (Baku), in any time zone", () => {
+  assert.equal(todayLocalDate(new Date("2026-10-02T20:30:00Z")), "2026-10-03");
+  assert.equal(todayLocalDate(new Date("2026-01-31T19:59:00Z")), "2026-01-31");
 });
 
 test("past dates and today are accepted, future dates are refused", () => {

@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 import type { ProductFacts, WatchContext, WatchDocType } from "@/lib/assistant/watch/rules";
 
 /**
@@ -56,5 +57,5 @@ export function contextKey(docType: WatchDocType, partnerId: string | null, prod
 
 /** Today in Baku (the ERP's dates), as YYYY-MM-DD. */
 export function bakuToday(now: Date = new Date()): string {
-  return new Date(now.getTime() + 4 * 3600_000).toISOString().slice(0, 10);
+  return companyToday(now);
 }

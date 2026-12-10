@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { payableAccounts } from "@/lib/currency/rates";
 import { CheckCircle2, CreditCard, FileText, Plus, Trash2, User, X } from "lucide-react";
@@ -252,7 +253,7 @@ export default function PurchaseForm({
   const [docDate, setDocDate] = useState(
     initialPurchase?.doc_date ||
       initialPurchase?.created_at?.slice(0, 10) ||
-      new Date().toISOString().slice(0, 10)
+      companyToday()
   );
   const [dueDate, setDueDate] = useState(
     (initialPurchase as PurchaseRecord & { due_date?: string | null })?.due_date?.slice(0, 10) ||
@@ -390,7 +391,7 @@ export default function PurchaseForm({
     setDocDate(
       initialPurchase.doc_date ||
         initialPurchase.created_at?.slice(0, 10) ||
-        new Date().toISOString().slice(0, 10)
+        companyToday()
     );
     setDueDate(
       (initialPurchase as PurchaseRecord & { due_date?: string | null }).due_date?.slice(0, 10) ||
@@ -401,7 +402,7 @@ export default function PurchaseForm({
     setNotes(initialPurchase.notes || "");
     doc.load(
       initialPurchase.items ?? [],
-      initialPurchase.doc_date || initialPurchase.created_at?.slice(0, 10) || new Date().toISOString().slice(0, 10)
+      initialPurchase.doc_date || initialPurchase.created_at?.slice(0, 10) || companyToday()
     );
     if (initialPurchase.items?.length) {
       setItems(savedPurchaseLines(initialPurchase));

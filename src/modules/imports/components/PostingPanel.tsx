@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -70,7 +71,7 @@ import { daysInTransit, etaOverdue, nextAction, stageViews } from "../lib/stages
 import { costTypeLabel } from "./LandedCostPanel";
 import ReceivingSheet, { type ReceivingSheetData } from "./ReceivingSheet";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => companyToday();
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 type Dialogs = "confirm" | "receive" | "addCost" | "close" | "cancel" | "prepay" | "delete" | "clear" | null;
@@ -266,7 +267,7 @@ export function PostingPanel({
       else if (next === "receive") open("receive");
       else if (next === "close") open("close");
     };
-    const today = new Date().toISOString().slice(0, 10);
+    const today = companyToday();
     const transit = tr ? daysInTransit({ ...tr, status: draft.status }, today) : null;
     const overdue = tr ? etaOverdue({ eta: tr.eta, status: draft.status, arrivedOn: tr.arrivedOn }, today) : false;
     const carrier = tr?.carrierId ? lookups.suppliers.find((s) => s.id === tr.carrierId)?.name ?? null : null;

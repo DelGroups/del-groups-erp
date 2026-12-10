@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useId, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -19,8 +20,7 @@ export const REPEAT_CHOICES = [
 ] as const;
 
 function today(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return companyToday();
 }
 
 /** The base rule of a stored rule (without COUNT/UNTIL), to pick its repeat choice. */

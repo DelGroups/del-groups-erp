@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { lotLineColumns } from "./LotFields";
 import { useLotTracking } from "./LotTrackingFlag";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -76,7 +77,7 @@ export default function InitialBalanceForm({
   );
   const [docNo, setDocNo] = useState(initialDocument?.document_number || "");
   const [docDate, setDocDate] = useState(
-    initialDocument?.doc_date || new Date().toISOString().slice(0, 10)
+    initialDocument?.doc_date || companyToday()
   );
   const [warehouseId, setWarehouseId] = useState(initialDocument?.warehouse_id || warehouses[0]?.id || "");
   const [notes, setNotes] = useState(initialDocument?.notes || "");

@@ -1,9 +1,7 @@
-/** Today's date in the user's local time zone, as YYYY-MM-DD (the value of an <input type="date">). */
+/** Today's date of the company (Baku), as YYYY-MM-DD (the value of an <input type="date">). */
+import { companyToday } from "@/lib/dates/today";
 export function todayLocalDate(now: Date = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return companyToday(now);
 }
 
 export type PaymentDateIssue = "date_required" | "date_in_future" | "before_document_date";

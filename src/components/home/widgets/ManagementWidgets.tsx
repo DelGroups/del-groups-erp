@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, BadgeCheck, Banknote, Boxes, ChartColumn, Minus, Scale, Target, Trophy, Wallet } from "lucide-react";
@@ -289,7 +290,7 @@ export function PayablesDueWidget(props: WidgetProps) {
   const { t, money, locale } = useFigures();
   const q = useWidgetData<{ due_total: number; overdue_total: number; items: { id: string; number: string; supplier: string | null; due_date: string; amount: number }[] }>("payables_due", {}, !props.preview);
   const d = q.data?.data;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = companyToday();
   const partnerLedgers = usePartnerLedgers();
   return (
     <WidgetFrame {...frameProps(props)} action={partnerLedgers ? <DebtorReportLink tab="creditors" /> : undefined}>

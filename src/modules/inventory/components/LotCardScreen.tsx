@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -55,7 +56,7 @@ type Card = LotCardData & { canManage: boolean; isAdmin: boolean };
 type StatusAction = "quarantine" | "release" | "close";
 type TabId = "trace" | "movements" | "history" | "chatter";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => companyToday();
 
 async function unwrap<T>(p: Promise<{ success: true; data: T } | { success: false; error: string }>): Promise<T> {
   const r = await p;

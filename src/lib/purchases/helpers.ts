@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 import type { PurchaseItemInsert, PurchaseLineItem, PurchasePaymentRow } from "@/types/database.types";
 
 export type { PurchasePaymentRow };
@@ -7,7 +8,7 @@ export function createEmptyPurchasePayment(): PurchasePaymentRow {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     account_id: "",
     amount: 0,
-    payment_date: new Date().toISOString().slice(0, 10),
+    payment_date: companyToday(),
     note: "",
   };
 }

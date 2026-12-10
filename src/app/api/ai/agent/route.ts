@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 import { type NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Anthropic from "@anthropic-ai/sdk";
@@ -131,7 +132,7 @@ export async function POST(request: NextRequest) {
       system: systemPrompt(language, company),
       history,
       userMessage: message,
-      today: new Date().toISOString().slice(0, 10),
+      today: companyToday(),
       ctx: { client, profile: auth.profile, enabledModules: await getEnabledModules() },
     });
     status = result.status;

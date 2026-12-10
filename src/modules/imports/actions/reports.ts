@@ -1,5 +1,6 @@
 "use server";
 
+import { companyToday } from "@/lib/dates/today";
 import { ActionAuthError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { canViewFinancials } from "@/lib/auth/permissionMatrix";
 import { isNewImportsEnabled } from "@/lib/features/newImports";
@@ -81,7 +82,7 @@ export async function importReportsAction(asOf: string | null): Promise<{ succes
     if (!isNewImportsEnabled()) throw new ActionAuthError("imports.errors.disabled");
     const ctx = await requirePermissionAction("can_view_imports", { module: "imports" });
     if (!canViewFinancials(ctx.profile)) throw new ActionAuthError("imports.errors.financialsRequired");
-    const day = typeof asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? asOf : new Date().toISOString().slice(0, 10);
+    const day = typeof asOf === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? asOf : companyToday();
     const admin = await createSupabaseAdminClient();
     const client = admin as unknown as Client;
 

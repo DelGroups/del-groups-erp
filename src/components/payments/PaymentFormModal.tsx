@@ -1,5 +1,6 @@
 "use client";
 
+import { companyDateTime, companyDateTimeToIso } from "@/lib/dates/today";
 import { useEffect, useMemo, useState } from "react";
 import { Save, X } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -43,7 +44,7 @@ export default function PaymentFormModal({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [cashAccountId, setCashAccountId] = useState("");
   const [amount, setAmount] = useState("");
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 16));
+  const [paymentDate, setPaymentDate] = useState(() => companyDateTime());
   const [referenceNote, setReferenceNote] = useState("");
   // UI_STANDARD (UI-2 lookups): partner and cash account through EntityLookup.
   const uiStandard = useUiStandard();
@@ -161,7 +162,7 @@ export default function PaymentFormModal({
       amount: parsedAmount,
       paymentType,
       paymentMethod,
-      paymentDate,
+      paymentDate: companyDateTimeToIso(paymentDate),
       referenceNote: referenceNote.trim() || null,
       cashAccountId,
       idempotencyKey: `ui-payment:${Date.now()}:${Math.random().toString(36).slice(2)}`,

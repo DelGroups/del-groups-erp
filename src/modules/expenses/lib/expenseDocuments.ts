@@ -1,4 +1,4 @@
-import { dateFormat } from "@/lib/dates/localeDate";
+import { companyToday } from "@/lib/dates/today";
 import { azMessages } from "@/i18n/messages";
 import { translate } from "@/i18n/translate";
 /**
@@ -223,12 +223,7 @@ export function summarizeExpenses(rows: ExpenseDocument[]): ExpenseSummary {
 
 /** Today in Baku, as YYYY-MM-DD. */
 export function todayIsoDate(now: Date = new Date()): string {
-  return dateFormat("en-CA", {
-    timeZone: "Asia/Baku",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  return companyToday(now);
 }
 
 export function firstDayOfMonthIsoDate(now: Date = new Date()): string {

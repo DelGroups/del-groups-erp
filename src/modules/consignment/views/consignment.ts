@@ -3,6 +3,7 @@
  * (dispatches, returns, monthly sales reports, opening balances), with the classic dashboard
  * figures. Pure: rows come from the module's own server actions (same data and permission).
  */
+import { companyMonth } from "@/lib/dates/today";
 import { countIf, figure, money, sumIf, type Formatter } from "../../../views/logic";
 import type { Kpi } from "../../../views/components/KpiCards";
 import type { ModelDef, ViewDefinition, ViewRecord } from "../../../views/types";
@@ -23,7 +24,7 @@ export const linesValue = (items: unknown): number =>
   round((Array.isArray(items) ? (items as Record<string, unknown>[]) : []).reduce((s, i) => s + num(i.quantity) * num(i.unit_price), 0));
 
 /** The classic "this month" period (YYYY-MM). */
-export const periodOf = (d: Date) => d.toISOString().slice(0, 7);
+export const periodOf = (d: Date) => companyMonth(d);
 
 // ── Stock at partners ────────────────────────────────────────────────────────
 

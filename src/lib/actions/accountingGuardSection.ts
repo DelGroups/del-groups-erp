@@ -1,5 +1,6 @@
 "use server";
 
+import { companyToday } from "@/lib/dates/today";
 import { isValidUuid } from "@/lib/auth/validate";
 import {
   dashboardFromJson,
@@ -363,7 +364,7 @@ export async function saveGuardScanReportAction(input: { title: string; body: st
     if (!title) return { success: false, error: "guard.errors.titleRequired" };
     const body = typeof input.body === "string" ? input.body.slice(0, 200_000) : "";
     const summary = input.summary && typeof input.summary === "object" && !Array.isArray(input.summary) ? input.summary : {};
-    const today = new Date().toISOString().slice(0, 10);
+    const today = companyToday();
     const { data, error } = await (await guardDb()).rpc("guard_create_report", {
       p_kind: "scan",
       p_title: title,

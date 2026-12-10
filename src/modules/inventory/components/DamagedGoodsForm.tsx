@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { UnifiedControl } from "@/components/ui/UnifiedControl";
@@ -58,7 +59,7 @@ export default function DamagedGoodsForm({
     () => initialWriteoff?.document_number || generateWriteoffDocumentNumber()
   );
   const [writeoffDate, setWriteoffDate] = useState(
-    initialWriteoff?.writeoff_date || new Date().toISOString().slice(0, 10)
+    initialWriteoff?.writeoff_date || companyToday()
   );
   const [warehouseId, setWarehouseId] = useState(
     initialWriteoff?.warehouse_id || warehouses[0]?.id || ""

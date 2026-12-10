@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { payableAccounts } from "@/lib/currency/rates";
 import { convertLinePrice, inDocumentCurrency, type AznBefore } from "@/lib/currency/documentCurrency";
@@ -222,7 +223,7 @@ export default function MixedDimensionalInvoiceForm({
   const [categories, setCategories] = useState<Category[]>([]);
 
   const [docNo, setDocNo] = useState("");
-  const [docDate, setDocDate] = useState(new Date().toISOString().slice(0, 10));
+  const [docDate, setDocDate] = useState(companyToday());
   const [customerId, setCustomerId] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [sellerId, setSellerId] = useState("");

@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { useMemo } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import { listLotsAction, lotWarehousesAction } from "../actions/lotScreens";
 import { lotCardHref } from "../lib/lotScreens";
 import { LOTS_VIEW_KEY, lotKpiCards, lotsDefinition } from "../views/lots";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => companyToday();
 
 /**
  * LOT-4: the lot list (LOT_TRACKING): search by lot no, supplier batch, product name / code /

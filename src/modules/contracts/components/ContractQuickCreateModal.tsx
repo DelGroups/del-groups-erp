@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useState } from "react";
 import { Save, X } from "lucide-react";
 import { UnifiedControl } from "@/components/ui/UnifiedControl";
@@ -43,7 +44,7 @@ export default function ContractQuickCreateModal({
   const [advancePercentage, setAdvancePercentage] = useState("");
   const [paymentStages, setPaymentStages] = useState("");
   const [paymentTermsNotes, setPaymentTermsNotes] = useState("");
-  const [contractDate, setContractDate] = useState(new Date().toISOString().slice(0, 10));
+  const [contractDate, setContractDate] = useState(companyToday());
   const [expiryDate, setExpiryDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

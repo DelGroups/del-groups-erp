@@ -1,3 +1,4 @@
+import { companyToday } from "@/lib/dates/today";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runNativeAgent, type AgentEvent, type AgentResult } from "@/lib/ai/native/agent";
@@ -92,7 +93,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
   const proposalTools = input.proposals ? proposalToolsFor(can) : [];
   const insightTools = canInsights && skills.includes("insights") ? (insightToolsFor(input.isAdmin) as unknown as Anthropic.Beta.BetaTool[]) : [];
   const tools = [...toolsForSkills(skills, input.profile, input.enabledModules, input.isAdmin), ...insightTools, ...MEMORY_TOOLS, ...proposalTools];
-  const today = input.today ?? new Date().toISOString().slice(0, 10);
+  const today = input.today ?? companyToday();
   const memory = await loadTurnMemory(input.db, context);
   const route = routeAssistantTurn(input.message, { isAdmin: input.isAdmin, skills, forced: assistantForcedTier(env) });
   const model = resolveTierModels(env)[route.tier];
@@ -115,7 +116,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
     }),
     history: input.history,
     userMessage: preamble ? `${preamble}\n\n${input.message}` : input.message,
-    today: input.today ?? new Date().toISOString().slice(0, 10),
+    today: input.today ?? companyToday(),
     ctx,
     client: input.client,
     toolset: {
@@ -130,7 +131,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
             userId: input.proposals.userId,
             conversationId: input.conversationId ?? null,
             can,
-            today: input.today ?? new Date().toISOString().slice(0, 10),
+            today: input.today ?? companyToday(),
             confirmLimit: input.proposals.confirmLimit,
             onProposal: input.proposals.onProposal,
           });

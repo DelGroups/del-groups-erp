@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import { submitSale } from "@/modules/sales";
 import { calcSaleTotals, type CrmQuotation, type SaleInsert, type SaleItem } from "@/types/database.types";
 import { inDocumentCurrency, totalFromAzn } from "@/lib/currency/documentCurrency";
@@ -51,7 +52,7 @@ export async function quotationToDraftInvoice(input: {
   const totals = calcSaleTotals(items, [], "free", 0);
   const header = {
     doc_no: "",
-    doc_date: new Date().toISOString().slice(0, 10),
+    doc_date: companyToday(),
     customer_id: input.customerId,
     customer_name: input.customerName,
     seller_id: input.seller.id,

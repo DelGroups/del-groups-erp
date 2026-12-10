@@ -1,5 +1,6 @@
 "use client";
 
+import { companyToday } from "@/lib/dates/today";
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { UnifiedControl } from "@/components/ui/UnifiedControl";
@@ -122,12 +123,10 @@ export default function QuotationBuilderModal({
       return;
     }
     doc.reset();
-    const until = new Date();
-    until.setDate(until.getDate() + Math.max(1, defaultValidityDays));
     setItems([emptyItem()]);
     setDiscount("");
     setTaxRate("");
-    setValidUntil(until.toISOString().slice(0, 10));
+    setValidUntil(companyToday(new Date(), Math.max(1, defaultValidityDays)));
     setNotes("");
     // The form loads when it opens or gets another quotation, not when its currency changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
