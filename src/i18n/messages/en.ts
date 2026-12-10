@@ -9215,6 +9215,8 @@ export const enMessages: Messages = {
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
   tradeUi: {
     salesTitle: "Sales invoices",
+    purchasesTitle: "Purchase invoices",
+    purchaseRequisitions: "Purchase requisitions",
     figures: "Key figures",
     collapse: "Collapse",
     expand: "Expand",

@@ -9214,6 +9214,8 @@ export const azMessages = {
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
   tradeUi: {
     salesTitle: "Satış fakturaları",
+    purchasesTitle: "Alış fakturaları",
+    purchaseRequisitions: "Satın alma tələbləri",
     figures: "Göstəricilər",
     collapse: "Yığ",
     expand: "Aç",

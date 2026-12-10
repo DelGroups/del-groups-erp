@@ -95,7 +95,9 @@ import { reorderByKeys } from "@/components/line-grid";
 import { PurchaseLinesGrid } from "./PurchaseLinesGrid";
 import { useAssistantWatch, useSavedDocumentWatch } from "@/components/assistant/useAssistantWatch";
 import { draftFromForm, formLinePatch } from "@/lib/assistant/watch/formDraft";
-import { useUiStandard } from "@/design-system/components";
+import { Button as DsButton, DateField, useUiStandard } from "@/design-system/components";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
@@ -160,7 +162,15 @@ const PURCHASE_GRID_COLUMNS: TableColumnSpecs = {
   actions: { width: 90, minWidth: 60, maxWidth: 120 },
 };
 
+export interface PurchasePageHeader {
+  docNo: string;
+  status: React.ReactNode;
+  actions: React.ReactNode;
+}
+
 interface PurchaseFormProps {
+  /** UI_UNIFIED: the page draws the one header (title, number, status, buttons) around the form. */
+  renderPage?: (header: PurchasePageHeader, form: React.ReactNode) => React.ReactNode;
   suppliers: Supplier[];
   products: Product[];
   warehouses: Warehouse[];
@@ -185,6 +195,7 @@ const savedPurchaseLines = (purchase: PurchaseRecord): PurchaseLineItem[] =>
   linesFromSavedVatInclusive(purchase.items, purchase.vat_inclusive, Number(purchase.vat_rate) || 0);
 
 export default function PurchaseForm({
+  renderPage,
   suppliers: suppliersProp,
   products: productsProp,
   warehouses,
@@ -282,7 +293,9 @@ export default function PurchaseForm({
   } = useToast();
   const { can } = useAuth();
   const canEditPosted = can("can_edit_posted_purchases");
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  // UI_UNIFIED: one header, one primary button, no native date inputs.
+  const unified = useUiUnified();
   // UI_STANDARD (UI-2 lookups): supplier, warehouse and payment account through EntityLookup.
   const uiStandard = useUiStandard();
   // INVOICE_TOOLS (INV-1): "New product" in the items header.
@@ -1022,12 +1035,77 @@ export default function PurchaseForm({
     finishAfterRating();
   };
 
-  const formShellClass =
+  const formShellClass = cn(
+    unified && "ds-sentence-case",
     layoutMode === "page"
       ? "w-full space-y-4"
-      : "space-y-4 rounded-2xl border border-app bg-app-card-hover p-5";
+      : "space-y-4 rounded-2xl border border-app bg-app-card-hover p-5"
+  );
 
-  const actionButtons = (
+  const pastDate = isBackdatedDocument(docDate, today) && !documentLocked;
+  // UI_UNIFIED: a missing supplier is said under the supplier field, every other reason with the buttons.
+  const supplierMissing = unified && !documentLocked && purchasePreflightIssue?.key === "forms.selectSupplier";
+
+  const actionButtons = unified ? (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {amending ? (
+        <p role="status" className="me-auto text-xs font-medium text-[color:var(--ds-warning)]">
+          {dateOnlyAmend ? t("dateChange.formRoute") : t("invoice.amend.inProgress", { reason: amendReason ?? "" })}
+        </p>
+      ) : null}
+      {onCancel ? (
+        <DsButton size="sm" onClick={onCancel}>
+          {t("common.cancel")}
+        </DsButton>
+      ) : null}
+      {amending ? (
+        <DsButton
+          variant="primary"
+          size="sm"
+          icon={CheckCircle2}
+          disabled={Boolean(purchasePreflightIssue)}
+          title={purchasePreflightHint}
+          loading={saving}
+          onClick={() =>
+            dateOnlyAmend && savedPurchaseId && amendBaseline
+              ? dateChange.open({ type: "purchase", id: savedPurchaseId, label: invoiceNumber, date: amendBaseline.date, initialDate: docDate })
+              : void persistDocument("amend")
+          }
+          data-date-only-amend={dateOnlyAmend ? "" : undefined}
+        >
+          {saving ? t("common.saving") : dateOnlyAmend ? t("dateChange.action") : t("invoice.amend.save")}
+        </DsButton>
+      ) : documentLocked ? (
+        savedPurchaseId && canEditPosted ? (
+          <DsButton size="sm" icon={FileText} onClick={() => setAmendDialogOpen(true)}>
+            {t("invoice.amend.edit")}
+          </DsButton>
+        ) : null
+      ) : (
+        <>
+          <DsButton size="sm" icon={FileText} loading={saving} onClick={() => void persistDocument("draft")}>
+            {saving ? t("common.saving") : t("invoice.saveDraft")}
+          </DsButton>
+          <DsButton
+            variant="primary"
+            size="sm"
+            icon={CheckCircle2}
+            disabled={Boolean(purchasePreflightIssue)}
+            title={purchasePreflightHint}
+            loading={saving}
+            onClick={() => void persistDocument("post")}
+          >
+            {saving ? t("common.saving") : t("tradeUi.post")}
+          </DsButton>
+        </>
+      )}
+      {purchasePreflightHint && !documentLocked && !supplierMissing ? (
+        <p role="status" className="basis-full text-right text-xs font-medium text-[color:var(--ds-warning)]">
+          {purchasePreflightHint}
+        </p>
+      ) : null}
+    </div>
+  ) : (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {onCancel ? (
         <Button type="button" variant="outline" onClick={onCancel}>
@@ -1086,9 +1164,11 @@ export default function PurchaseForm({
     </div>
   );
 
-  return (
+  const pageHeader = Boolean(renderPage) && layoutMode === "page";
+  const form = (
     <>
       <div className={formShellClass}>
+        {pageHeader ? null : (
         <div className="app-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -1102,6 +1182,7 @@ export default function PurchaseForm({
               <span className="font-mono font-semibold text-emerald-600">{invoiceNumber}</span>
             </p>
           </div>
+          {unified ? null : (
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <label className="font-semibold text-app-muted">
               {t("common.date")}
@@ -1122,14 +1203,48 @@ export default function PurchaseForm({
               </Button>
             ) : null}
           </div>
+          )}
         </div>
-        {layoutMode === "modal" || layoutMode === "page" ? (
+        )}
+        {!pageHeader && (layoutMode === "modal" || layoutMode === "page") ? (
           <FormActionsBar fullWidth={layoutMode === "page"} className="mb-6">
             {actionButtons}
           </FormActionsBar>
         ) : null}
 
-        <div className="app-card grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className={cn("app-card grid grid-cols-1 gap-4 p-4 md:grid-cols-2", unified ? "xl:grid-cols-3 2xl:grid-cols-5" : "xl:grid-cols-4")}>
+          {unified ? (
+            <>
+              <div className="min-w-0">
+                <label htmlFor="purchase-doc-date" className="mb-1 block text-xs font-semibold text-app">{t("invoice.docDate")}</label>
+                <DateField
+                  id="purchase-doc-date"
+                  value={docDate || null}
+                  disabled={documentLocked}
+                  aria-describedby={pastDate ? "purchase-past-date" : undefined}
+                  onChange={(next) => setDocDate(next ?? "")}
+                  locale={locale}
+                  labels={dateFieldLabels(t)}
+                  width="full"
+                />
+                {pastDate ? (
+                  <span id="purchase-past-date" className="mt-1 block text-xs text-[color:var(--ds-warning)]">{t("invoice.pastDateNote")}</span>
+                ) : null}
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="purchase-due-date" className="mb-1 block text-xs font-semibold text-app">{t("invoice.dueDate")}</label>
+                <DateField
+                  id="purchase-due-date"
+                  value={dueDate || null}
+                  disabled={documentLocked}
+                  onChange={(next) => setDueDate(next ?? "")}
+                  locale={locale}
+                  labels={dateFieldLabels(t)}
+                  width="full"
+                />
+              </div>
+            </>
+          ) : (
           <label className="block text-xs font-semibold text-app">
             {t("invoice.dueDate")}
             <Input
@@ -1140,6 +1255,7 @@ export default function PurchaseForm({
               className="mt-1"
             />
           </label>
+          )}
           <label className="block text-xs font-semibold text-app">
             {t("forms.supplier")}
             {uiStandard ? (
@@ -1152,6 +1268,7 @@ export default function PurchaseForm({
                   createDefaults={{ legal: isOfficial }}
                   disabled={documentLocked}
                   aria-label={t("forms.supplier")}
+                  aria-describedby={supplierMissing ? "purchase-supplier-missing" : undefined}
                   onChange={(nextId, row) => {
                     const id = nextId ?? "";
                     if (row) setSupplierList((prev) => mergeRecord(prev, row as unknown as Supplier));
@@ -1202,6 +1319,11 @@ export default function PurchaseForm({
               </button>
             </div>
             )}
+            {supplierMissing ? (
+              <p id="purchase-supplier-missing" role="status" className="mt-1 text-xs font-medium text-[color:var(--ds-warning)]">
+                {purchasePreflightHint}
+              </p>
+            ) : null}
           </label>
           <label className="block text-xs font-semibold text-app">
             {t("forms.targetWarehouse")}
@@ -1243,7 +1365,7 @@ export default function PurchaseForm({
                 employees={employees}
                 value={effectiveResponsibleId}
                 onChange={handleResponsibleChange}
-                className="app-input text-sm"
+                className={unified ? undefined : "app-input text-sm"}
               />
             </div>
           </div>
@@ -1285,6 +1407,7 @@ export default function PurchaseForm({
             {newProductAllowed ? (
               <InvoiceNewProductButton
                 className="ms-auto"
+                outlined={unified}
                 onCreated={handleNewProductCreated}
                 disabled={saving || documentLocked}
               />
@@ -1701,6 +1824,22 @@ export default function PurchaseForm({
                     className="mt-1 w-full rounded-lg border px-2 py-1.5 font-mono text-sm"
                   />
                 </label>
+                {unified ? (
+                  <div className="md:col-span-3">
+                    <label htmlFor={`purchase-pay-date-${pay.id}`} className="block text-xs font-semibold text-app-muted">{t("common.date")}</label>
+                    <div className="mt-1">
+                      <DateField
+                        id={`purchase-pay-date-${pay.id}`}
+                        value={pay.payment_date || null}
+                        invalid={Boolean(pay.payment_date && (pay.payment_date < docDate || pay.payment_date > today))}
+                        onChange={(next) => updatePayment(pay.id, { payment_date: next ?? "" })}
+                        locale={locale}
+                        labels={dateFieldLabels(t)}
+                        width="full"
+                      />
+                    </div>
+                  </div>
+                ) : (
                 <label className="md:col-span-2 block text-[11px] font-semibold text-app-muted">
                   {t("common.date")}
                   <input
@@ -1712,7 +1851,8 @@ export default function PurchaseForm({
                     className="mt-1 w-full rounded-lg border px-2 py-1.5 text-sm"
                   />
                 </label>
-                <label className="md:col-span-3 block text-[11px] font-semibold text-app-muted">
+                )}
+                <label className={cn("block text-[11px] font-semibold text-app-muted", unified ? "md:col-span-2" : "md:col-span-3")}>
                   {t("common.notes")}
                   <input
                     type="text"
@@ -1870,4 +2010,6 @@ export default function PurchaseForm({
       ) : null}
     </>
   );
+  if (!pageHeader || !renderPage) return form;
+  return renderPage({ docNo: invoiceNumber, status: <PurchaseDocumentStatusBadge status={documentStatus} />, actions: actionButtons }, form);
 }

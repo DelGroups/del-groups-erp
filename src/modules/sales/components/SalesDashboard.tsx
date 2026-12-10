@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { Button, ChartCard, MetricCard, RingGauge } from "@/design-system/components";
+import React, { useMemo, useState } from "react";
+import { ChartCard, MetricCard, RingGauge } from "@/design-system/components";
 import { formatFigure } from "@/design-system/logic";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
-import type { Formatter } from "@/views";
+import { CollapsibleFigures, type Formatter } from "@/views";
 import { salesDashboard, type SaleListRecord } from "../views/sales";
 import { dateFormat } from "@/lib/dates/localeDate";
 
@@ -20,16 +19,6 @@ const RANGE_MONTHS: Record<Range, number> = { "3m": 3, "6m": 6, "12m": 12 };
 export function SalesDashboard({ records, fmt, onFilter }: { records: readonly SaleListRecord[]; fmt: Formatter; onFilter: (filters: string[]) => void }) {
   const { t, locale } = fmt;
   const unified = useUiUnified();
-  const bodyId = useId();
-  const [open, setOpen] = useState(readFiguresOpen);
-  const toggle = () => {
-    setOpen(!open);
-    try {
-      localStorage.setItem(FIGURES_KEY, open ? "0" : "1");
-    } catch {
-      // storage unavailable: the choice lasts until the page is left
-    }
-  };
   const [now] = useState(() => new Date());
   const [range, setRange] = useState<Range>("6m");
   const d = useMemo(() => salesDashboard(records, now, 8, RANGE_MONTHS[range]), [records, now, range]);
@@ -132,30 +121,10 @@ export function SalesDashboard({ records, fmt, onFilter }: { records: readonly S
     );
   // UI_UNIFIED: one collapsible block, so the list can start in the first screen (PAGE-3).
   return (
-    <section aria-label={t("tradeUi.figures")} className="ds-card ds-card-pad">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold">{t("tradeUi.figures")}</h2>
-        <Button size="sm" icon={open ? ChevronUp : ChevronDown} aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
-          {t(open ? "tradeUi.collapse" : "tradeUi.expand")}
-        </Button>
-      </div>
-      <div id={bodyId} hidden={!open} className={open ? "mt-3 flex flex-col gap-3" : undefined}>
-        {open ? body : null}
-      </div>
-    </section>
+    <CollapsibleFigures storageKey="sales-figures-open" t={t}>
+      {body}
+    </CollapsibleFigures>
   );
-}
-
-const FIGURES_KEY = "sales-figures-open";
-
-/** Open unless the user collapsed it. */
-function readFiguresOpen(): boolean {
-  if (typeof window === "undefined") return true;
-  try {
-    return localStorage.getItem(FIGURES_KEY) !== "0";
-  } catch {
-    return true;
-  }
 }
 
 function KpiTile({ label, value, hint, tone }: { label: string; value: string; hint: string; tone?: "attention" }) {

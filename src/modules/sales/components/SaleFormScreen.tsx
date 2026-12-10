@@ -26,11 +26,11 @@ import { voidSaleAction } from "@/lib/actions/entityDelete";
 import { sendSaleToWarehouseAction } from "@/lib/actions/sendToWarehouse";
 import { computeInvoiceDebtBreakdown } from "@/lib/finance/invoiceRemainingBalance";
 import { exportSaleEQaime } from "@/lib/tax/eQaimeDocuments";
+import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
 import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { canDelegateInvoiceIssuer } from "@/types/database.types";
 import { FormView, invalidateModel, useFormatter, useViewRecord, ViewScope, type FormAction } from "@/views";
 import { recordSalePaymentAction } from "../actions/payments";
-import { arrangeSaleActions } from "../lib/saleActions";
 import { mapSaleToInvoicePrint } from "../lib/mapSaleToInvoicePrint";
 import type { SaleRecord } from "../lib/fetchSales";
 import { useSalesDefinition } from "../hooks/useSalesDefinition";
@@ -278,7 +278,7 @@ function SaleForm({ id }: { id: string }) {
         record={record}
         canWrite={false}
         fmt={fmt}
-        actions={unified ? arrangeSaleActions(actions) : actions}
+        actions={unified ? arrangeDocumentActions(actions) : actions}
         extraTabs={[
           { key: "lines", label: t("sales.engine.tabs.lines", { count: sale.items?.length ?? 0 }), content: linesTab },
           { key: "payments", label: t("sales.engine.tabs.payments", { count: sale.payments?.length ?? 0 }), content: paymentsTab },

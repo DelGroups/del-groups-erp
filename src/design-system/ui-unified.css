@@ -53,6 +53,7 @@ html[data-ui-unified] [data-ds] {
 }
 
 /* TXT-1: field labels in normal case on the screens already migrated (the invoice page). */
+html[data-ui-unified] .ds-sentence-case .uppercase,
 html[data-ui-unified] [data-ds] .ds-sentence-case .ds-label {
   text-transform: none;
   letter-spacing: normal;

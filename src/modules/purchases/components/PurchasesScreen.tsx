@@ -11,6 +11,7 @@ import { SkeletonList, TypeToConfirmDialog, useToast, useUiStandard } from "@/de
 import { DocumentLinesGrid } from "@/components/lists/DocumentLinesGrid";
 import { formatFigure } from "@/design-system/logic";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import DocumentPaymentModal from "@/components/documents/DocumentPaymentModal";
 import { purchaseDocumentDate } from "../lib/purchaseDates";
 import WarehouseResendModal from "@/components/documents/WarehouseResendModal";
@@ -24,6 +25,7 @@ import { useWarehouseDocumentSend } from "@/hooks/useWarehouseDocumentSend";
 import { voidPurchaseAction } from "@/lib/actions/entityDelete";
 import { sendPurchaseToWarehouseAction } from "@/lib/actions/sendToWarehouse";
 import { exportPurchaseEQaime } from "@/lib/tax/eQaimeDocuments";
+import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
 import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import type { PurchaseRecord } from "@/types/database.types";
 import { EngineScreen, FormView, invalidateModel, RECORD_PARAM, useFormatter, useViewRecord, ViewScope, type FormAction, type RowActionSpec } from "@/views";
@@ -51,13 +53,14 @@ export default function PurchasesScreen() {
 
 function Tabs({ active }: { active: "invoices" | "requisitions" }) {
   const { t } = useI18n();
+  const unified = useUiUnified();
   return (
-    <nav aria-label={t("purchases.title")} className="flex gap-4 border-b" style={{ borderColor: "var(--ds-border)" }}>
+    <nav aria-label={t(unified ? "tradeUi.purchasesTitle" : "purchases.title")} className="flex gap-4 border-b" style={{ borderColor: "var(--ds-border)" }}>
       <Link href="/purchases" className="ds-tab" aria-current={active === "invoices" ? "page" : undefined}>
         {t("purchases.tabInvoices")}
       </Link>
       <Link href="/purchases?tab=requisitions" className="ds-tab" aria-current={active === "requisitions" ? "page" : undefined}>
-        {t("purchases.tabRequisitions")}
+        {t(unified ? "tradeUi.purchaseRequisitions" : "purchases.tabRequisitions")}
       </Link>
     </nav>
   );
@@ -78,6 +81,8 @@ function RequisitionsTab() {
 function InvoicesTab() {
   const { t } = useI18n();
   const { can } = useAuth();
+  // UI_UNIFIED: the cards in a collapsible block, sentence-case title, plain e-Qaimə labels.
+  const unified = useUiUnified();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" in the row menu.
   const exportOn = useInvoiceTools();
   // DOC_DATE_CHANGE (DATE-1): admins change a posted invoice's date in place.
@@ -87,7 +92,8 @@ function InvoicesTab() {
   return (
     <EngineScreen
       definition={purchasesDefinition}
-      title={t("purchases.title")}
+      title={t(unified ? "tradeUi.purchasesTitle" : "purchases.title")}
+      figuresKey={unified ? "purchases-figures-open" : undefined}
       header={<Tabs active="invoices" />}
       kpis={(records, fmt, ctx) => purchaseKpis(records, fmt, ctx.now)}
       actions={
@@ -101,7 +107,7 @@ function InvoicesTab() {
         </>
       }
       recordTitle={(r) => r.invoice_number}
-      rowActions={(r) => purchaseRowActions(r, t, can, exportOn, dateChangeOn)}
+      rowActions={(r) => purchaseRowActions(r, t, can, exportOn, dateChangeOn, unified)}
       // INVOICE_TOOLS (INV-3): pick suppliers / responsible people / creators.
       valueFilters={exportOn}
       renderRecord={(r, { close }) => <PurchaseRecordView id={r.id} close={close} />}
@@ -113,7 +119,7 @@ function InvoicesTab() {
  * The row "…" menu of the purchase list (UI-5): the classic list's actions, as the row's status
  * allows; PurchaseRecordView's form runs them (?do=).
  */
-function purchaseRowActions(r: PurchaseListRecord, t: (key: string) => string, can: ReturnType<typeof useAuth>["can"], exportOn = false, dateChangeOn = false): RowActionSpec[] {
+function purchaseRowActions(r: PurchaseListRecord, t: (key: string) => string, can: ReturnType<typeof useAuth>["can"], exportOn = false, dateChangeOn = false, unified = false): RowActionSpec[] {
   const draft = r.doc_status === "draft";
   const cancelled = r.doc_status === "cancelled";
   const icon = (C: typeof Printer) => <C className="h-4 w-4" />;
@@ -124,8 +130,8 @@ function purchaseRowActions(r: PurchaseListRecord, t: (key: string) => string, c
     { key: "print", label: t("common.print"), icon: icon(Printer) },
     ...invoiceExportRowActions(t, exportOn),
     { key: "send", label: t("sales.engine.actions.sendToWarehouse"), icon: icon(Truck), hidden: !(r.doc_status === "posted" && (r.warehouse_state === "not_sent" || r.warehouse_state === "rejected")) },
-    { key: "xml", label: `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.XML_ETAXES")}`, icon: icon(FileCode2), hidden: cancelled },
-    { key: "json", label: `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.JSON_STANDARD")}`, icon: icon(FileJson), hidden: cancelled },
+    { key: "xml", label: unified ? t("tradeUi.eQaimeXml") : `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.XML_ETAXES")}`, icon: icon(FileCode2), hidden: cancelled },
+    { key: "json", label: unified ? t("tradeUi.eQaimeJson") : `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.JSON_STANDARD")}`, icon: icon(FileJson), hidden: cancelled },
     { key: "void", label: t("common.void"), icon: icon(Ban), destructive: true, hidden: cancelled || !can("can_delete_purchases") },
   ];
 }
@@ -133,6 +139,7 @@ function purchaseRowActions(r: PurchaseListRecord, t: (key: string) => string, c
 /** One purchase invoice in the side panel: read-only form with the classic actions. */
 function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
   const { t } = useI18n();
+  const unified = useUiUnified();
   const fmt = useFormatter();
   const router = useRouter();
   const pathname = usePathname();
@@ -204,8 +211,8 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
     { key: "print", label: t("common.print"), icon: <Printer className="h-4 w-4" aria-hidden />, onClick: () => void withContractRef(purchase, vatUnified).then(setPrintData) },
     ...invoiceExportFormActions(t, invoiceExport.enabled, (format) => void invoiceExport.exportPurchase(purchase, format)),
     ...dateChange.formActions(record.doc_status === "posted", { type: "purchase", id: purchase.id, label: purchase.invoice_number ?? purchase.id, date: purchaseDocumentDate(purchase) }),
-    { key: "xml", label: `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.XML_ETAXES")}`, icon: <FileCode2 className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("xml") },
-    { key: "json", label: `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.JSON_STANDARD")}`, icon: <FileJson className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("json") },
+    { key: "xml", label: unified ? t("tradeUi.eQaimeXml") : `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.XML_ETAXES")}`, icon: <FileCode2 className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("xml") },
+    { key: "json", label: unified ? t("tradeUi.eQaimeJson") : `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.JSON_STANDARD")}`, icon: <FileJson className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("json") },
     ...(send.show
       ? [{
           key: "send",
@@ -256,14 +263,16 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
 
   return (
     <>
-      <FormView
-        definition={data.definition}
-        record={record}
-        canWrite={false}
-        fmt={fmt}
-        actions={actions}
-        extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: purchase.items.length }), content: lines }]}
-      />
+      <div className={unified ? "ds-sentence-case" : undefined}>
+        <FormView
+          definition={data.definition}
+          record={record}
+          canWrite={false}
+          fmt={fmt}
+          actions={unified ? arrangeDocumentActions(actions) : actions}
+          extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: purchase.items.length }), content: lines }]}
+        />
+      </div>
       {paying ? (
         <DocumentPaymentModal
           direction="out"
