@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Split } from "lucide-react";
 import { EntityLookup, type LookupRecord } from "@/components/lookups";
-import { LineGrid, LineNumberCell, LineProductCell, LineText, LineTextCell, sumLines, type LineColumn } from "@/components/line-grid";
+import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, sumLines, type LineColumn } from "@/components/line-grid";
 import { Truncate, useToast } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
@@ -11,7 +11,7 @@ import { formatFigure, formatMoney, formatQuantity } from "@/lib/dates/localeDat
 import { round2, type LandedCostResult, type SplitMethod } from "@/lib/imports/landedCost";
 import type { ImportLookups } from "../actions/imports";
 import { applySplit, effectiveWarehouses, followLineQuantity, removeSplit } from "../lib/lineWarehouses";
-import { changeLineProduct, duplicateLine, newLine, setLineQtyPurchase, type ImportProduct, type ShipmentDraft, type ShipmentLineDraft } from "../lib/shipment";
+import { changeLineProduct, duplicateLine, newLine, setLineQtyPurchase, stockQtyToCheck, stockUnitName, unitChoices, unitDiffers, type ImportProduct, type ShipmentDraft, type ShipmentLineDraft } from "../lib/shipment";
 import { WarehouseSplitDrawer } from "./WarehouseSplitDrawer";
 import { lotLineColumns, useLotTracking } from "@/modules/inventory";
 
@@ -81,6 +81,11 @@ export function ImportLinesGrid({
     const totalFc = sumLines(draft.lines, (l) => l.qtyPurchase * l.unitPriceFc);
     const totalKg = sumLines(draft.lines, (l) => l.weightKg, 3);
     const totalQty = sumLines(draft.lines, (l) => l.qtyPurchase, 3);
+    const lotCells = {
+      t,
+      get: (l: ShipmentLineDraft) => l.lot,
+      set: (l: ShipmentLineDraft, lot: ShipmentLineDraft["lot"]) => setLine(l.key, (line) => ({ ...line, lot })),
+    };
     const unitCost = new Map((result?.lines ?? []).map((l) => [l.id, l.unitCostStock]));
     return [
       {
@@ -118,11 +123,25 @@ export function ImportLinesGrid({
           <LineNumberCell
             ctx={ctx}
             value={l.qtyPurchase}
-            suffix={l.purchaseUnit}
             onChange={(v) => setLine(l.key, (line) => followLineQuantity(setLineQtyPurchase(line, v ?? 0, products.get(line.productId)), v ?? 0))}
           />
         ),
         total: <LineText>{formatQuantity(totalQty, locale)}</LineText>,
+      },
+      {
+        key: "purchaseUnit",
+        header: label("purchaseUnit"),
+        type: "text",
+        width: 92,
+        cell: (l, ctx) => (
+          <LineSelectCell
+            ctx={ctx}
+            value={l.purchaseUnit}
+            options={unitChoices(products.get(l.productId)?.unit, l.purchaseUnit).map((u) => ({ value: u, label: u }))}
+            typedLabel={(unit) => t("imports.useUnit", { unit })}
+            onChange={(unit) => setLine(l.key, (line) => ({ ...line, purchaseUnit: unit.slice(0, 40) }))}
+          />
+        ),
       },
       {
         key: "qtyStock",
@@ -130,6 +149,10 @@ export function ImportLinesGrid({
         type: "number",
         width: 100,
         error: (l) => (l.qtyStock > 0 ? null : issue("line_quantity")),
+        warning: (l) => {
+          const p = products.get(l.productId);
+          return stockQtyToCheck(l, p) ? t("imports.stockUnitHint", { unit: l.purchaseUnit ?? "", stock: p?.unit ?? "" }) : null;
+        },
         cell: (l, ctx) => {
           const sheet = products.get(l.productId)?.sheetLengthM;
           return sheet ? (
@@ -137,7 +160,7 @@ export function ImportLinesGrid({
               <LineText muted suffix={t("imports.units.metre")}>{formatQuantity(l.qtyStock, locale)}</LineText>
             </span>
           ) : (
-            <LineNumberCell ctx={ctx} value={l.qtyStock} onChange={(v) => setLine(l.key, (line) => ({ ...line, qtyStock: v ?? 0 }))} />
+            <LineNumberCell ctx={ctx} value={l.qtyStock} suffix={unitDiffers(l, products.get(l.productId)) ? products.get(l.productId)?.unit : undefined} onChange={(v) => setLine(l.key, (line) => ({ ...line, qtyStock: v ?? 0 }))} />
           );
         },
       },
@@ -222,7 +245,7 @@ export function ImportLinesGrid({
         width: 92,
         cell: (l) => {
           const v = unitCost.get(l.key);
-          const unit = products.get(l.productId)?.sheetLengthM ? t("imports.units.metre") : l.purchaseUnit || t("imports.units.unit");
+          const unit = products.get(l.productId)?.sheetLengthM ? t("imports.units.metre") : stockUnitName(l, products.get(l.productId)) || t("imports.units.unit");
           return v === undefined || !(l.qtyStock > 0) ? (
             <LineText muted>—</LineText>
           ) : (
@@ -259,13 +282,8 @@ export function ImportLinesGrid({
         optional: true,
         cell: (l, ctx) => <LineTextCell ctx={ctx} mono maxLength={20} value={l.hsCode} onChange={(v) => setLine(l.key, (line) => ({ ...line, hsCode: v }))} />,
       },
-      ...(lotOn
-        ? lotLineColumns<ShipmentLineDraft>({
-            t,
-            get: (l) => l.lot,
-            set: (l, lot) => setLine(l.key, (line) => ({ ...line, lot })),
-          })
-        : []),
+      // The manufacturer batch is always shown; the other lot columns only with LOT_TRACKING.
+      ...(lotOn ? lotLineColumns<ShipmentLineDraft>(lotCells) : lotLineColumns<ShipmentLineDraft>(lotCells).filter((c) => c.key === "supplierBatchNo")),
     ];
     // The columns are rebuilt with the draft; the helpers above only close over stable values.
     // eslint-disable-next-line react-hooks/exhaustive-deps

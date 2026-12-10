@@ -77,7 +77,7 @@ export default function ReceivingSheet({ data }: { data: ReceivingSheetData }) {
                   <td className="border p-1.5">{row.name}</td>
                   <td className="border p-1.5 font-mono">{row.barcode ?? ""}</td>
                   <td className="border p-1.5 text-right tabular-nums">{row.qtyPurchase !== null ? `${row.qtyPurchase} ${row.purchaseUnit ?? ""}` : "—"}</td>
-                  <td className="border p-1.5 text-right tabular-nums">{row.qtyStock} {row.stockUnit === "m" ? t("imports.units.metre") : row.purchaseUnit ?? ""}</td>
+                  <td className="border p-1.5 text-right tabular-nums">{row.qtyStock} {row.stockUnit === "m" ? t("imports.units.metre") : row.stockUnitName ?? ""}</td>
                   <td className="h-8 border p-1.5" />
                   <td className="border p-1.5" />
                 </tr>

@@ -209,7 +209,14 @@ export function LineSelectCell({
   options,
   ctx,
   disabled,
-}: BaseCellProps & { value: string | null; onChange: (value: string) => void; options: readonly ComboOption[] }) {
+  typedLabel,
+}: BaseCellProps & {
+  value: string | null;
+  onChange: (value: string) => void;
+  options: readonly ComboOption[];
+  /** A value that is not in the list may be typed; the label of its button. */
+  typedLabel?: (text: string) => string;
+}) {
   const { t, locale } = useI18n();
   if (!ctx.editable || disabled) {
     return <LineText>{options.find((o) => o.value === value)?.label ?? value ?? "—"}</LineText>;
@@ -226,6 +233,25 @@ export function LineSelectCell({
         invalid={ctx.invalid}
         width="full"
         aria-label={ctx.label}
+        footer={
+          typedLabel
+            ? ({ query, close }) => {
+                const text = query.trim();
+                return text && !options.some((o) => o.label.toLocaleLowerCase("az") === text.toLocaleLowerCase("az")) ? (
+                  <button
+                    type="button"
+                    className="ds-btn ds-btn-sm ds-btn-ghost w-full justify-start"
+                    onClick={() => {
+                      onChange(text);
+                      close();
+                    }}
+                  >
+                    {typedLabel(text)}
+                  </button>
+                ) : null;
+              }
+            : undefined
+        }
       />
     </span>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { stockUnitName } from "../lib/shipment";
 import { useMemo } from "react";
 import { AlertTriangle } from "lucide-react";
 import { DataGrid, Section, Truncate, type GridColumn } from "@/design-system/components";
@@ -57,7 +58,8 @@ export function LandedCostGrid({
   };
   const stockUnitOf = (line: LandedCostLineResult) => {
     const l = lineOf.get(line.id);
-    return products.get(l?.productId ?? "")?.sheetLengthM ? t("imports.units.metre") : l?.purchaseUnit || t("imports.units.unit");
+    const p = products.get(l?.productId ?? "");
+    return p?.sheetLengthM ? t("imports.units.metre") : stockUnitName(l, p) || t("imports.units.unit");
   };
   const capitalized = result.costs.filter((c) => c.capitalized);
   const columnTotals = costColumnTotals(result);

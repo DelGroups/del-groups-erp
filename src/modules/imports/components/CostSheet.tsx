@@ -1,5 +1,6 @@
 "use client";
 
+import { stockUnitName } from "../lib/shipment";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { ImportsConfig } from "@/lib/imports/config";
@@ -104,7 +105,7 @@ export default function CostSheet({ data }: { data: CostSheetData }) {
                 <td className="border p-1 text-right font-semibold tabular-nums">{fmt2(line.landedAzn)}</td>
                 <td className="border p-1 text-right tabular-nums">{fmtUnit(line.unitCostPurchase)}</td>
                 <td className="border p-1 text-right tabular-nums">
-                  {fmtUnit(line.unitCostStock)} / {p?.sheetLengthM ? t("imports.units.metre") : draftLine?.purchaseUnit ?? ""}
+                  {fmtUnit(line.unitCostStock)} / {p?.sheetLengthM ? t("imports.units.metre") : stockUnitName(draftLine, p) ?? ""}
                 </td>
               </tr>
             );
