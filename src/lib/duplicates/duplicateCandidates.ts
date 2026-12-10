@@ -3,6 +3,7 @@
  * The keys mirror the database (supabase/migrations/20261226100000_duplicate_warning.sql) so the form can
  * tell, without a round trip, whether there is enough to look for.
  */
+import { partnerCardHref } from "../partners/partnerCardHref";
 
 export type DuplicateEntity = "product" | "customer" | "supplier" | "partner";
 
@@ -119,7 +120,7 @@ export function duplicateDismissKey(entity: DuplicateEntity, input: DuplicateInp
 }
 
 /** Where an existing record opens (a new tab); suppliers have no page of their own to open. */
-export function duplicateCandidateHref(entity: DuplicateEntity, id: string): string | null {
+export function duplicateCandidateHref(entity: DuplicateEntity, id: string, partyScreen = false): string | null {
   const ref = encodeURIComponent(id);
   switch (entity) {
     case "product":
@@ -127,7 +128,7 @@ export function duplicateCandidateHref(entity: DuplicateEntity, id: string): str
     case "customer":
       return `/customers?record=${ref}`;
     case "partner":
-      return `/dashboard/partners/${ref}`;
+      return partnerCardHref(id, partyScreen);
     default:
       return null;
   }
