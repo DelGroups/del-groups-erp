@@ -8205,6 +8205,7 @@ export type Database = {
           product_name: string | null
           purchase_id: string | null
           quantity: number
+          stock_quantity: number | null
           supplier_batch_no: string | null
           total_price: number
           unit: string | null
@@ -8223,6 +8224,7 @@ export type Database = {
           product_name?: string | null
           purchase_id?: string | null
           quantity: number
+          stock_quantity?: number | null
           supplier_batch_no?: string | null
           total_price: number
           unit?: string | null
@@ -8241,6 +8243,7 @@ export type Database = {
           product_name?: string | null
           purchase_id?: string | null
           quantity?: number
+          stock_quantity?: number | null
           supplier_batch_no?: string | null
           total_price?: number
           unit?: string | null

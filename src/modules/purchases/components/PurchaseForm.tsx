@@ -88,10 +88,14 @@ import { defaultVatMode, vatRateToNumber } from "@/lib/tax/payrollConfig";
 import { DEFAULT_INVOICE_ROW_COUNT, createEmptyPurchaseLineItems } from "@/lib/forms/invoiceDefaults";
 import ProductCombobox from "@/components/products/ProductCombobox";
 import { isKitProduct, withoutKits } from "@/lib/products/kitStock";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { unitChoices } from "@/lib/products/unitChoices";
+import { fromStockUnit, inStockUnit, lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
+import { usePurchaseLineUnits } from "../lib/useLineUnits";
 import { EntityLookup, mergeRecord, type LookupRecord } from "@/components/lookups";
 import { InvoiceNewProductButton, useInvoiceNewProductAllowed } from "@/components/invoices/InvoiceNewProductButton";
 import { createdProductTarget, isEmptyPurchaseLine } from "@/lib/invoices/newProduct";
-import { reorderByKeys } from "@/components/line-grid";
+import { LineSelectCell, reorderByKeys } from "@/components/line-grid";
 import { PurchaseLinesGrid } from "./PurchaseLinesGrid";
 import { useAssistantWatch, useSavedDocumentWatch } from "@/components/assistant/useAssistantWatch";
 import { draftFromForm, formLinePatch } from "@/lib/assistant/watch/formDraft";
@@ -160,6 +164,7 @@ const PURCHASE_GRID_COLUMNS: TableColumnSpecs = {
   idx: { width: 44, minWidth: 36, maxWidth: 70 },
   product: { width: 320, minWidth: 272, maxWidth: 1400, grow: 1 },
   quantity: { width: 90, minWidth: 70, maxWidth: 180 },
+  unit: { width: 144, minWidth: 120, maxWidth: 240 },
   price: { width: 220, minWidth: 204, maxWidth: 420 },
   total: { width: 110, minWidth: 80, maxWidth: 240 },
   actions: { width: 90, minWidth: 60, maxWidth: 120 },
@@ -539,7 +544,10 @@ export default function PurchaseForm({
   useAssistantWatch({
     formId: "purchases.invoice",
     enabled: documentStatus !== "posted",
-    draft: draftFromForm({ docType: "purchase", date: docDate, partnerId: supplierId || null, lines: doc.active ? items.map((row) => ({ ...row, unit_price: row.unit_price * doc.factor })) : items, total: grandTotal, paid: totalPaid, payments }),
+    draft: draftFromForm({ docType: "purchase", date: docDate, partnerId: supplierId || null, lines: items.map((row) => {
+      const line = inStockUnit(row, productList.find((p) => p.id === row.product_id));
+      return doc.active ? { ...line, unit_price: line.unit_price * doc.factor } : line;
+    }), total: grandTotal, paid: totalPaid, payments }),
     applyPatch: (patch) => {
       if (patch.target === "header") {
         setDocDate(String(patch.value));
@@ -548,7 +556,7 @@ export default function PurchaseForm({
       const row = items[patch.index];
       if (!row) return;
       const edit = formLinePatch(patch) as Partial<PurchaseLineItem>;
-      handleLineEdit(row.id, edit.unit_price === undefined ? edit : { ...edit, unit_price: doc.price(edit.unit_price) });
+      handleLineEdit(row.id, fromStockUnit(row, edit.unit_price === undefined ? edit : { ...edit, unit_price: doc.price(edit.unit_price) }));
     },
   });
   useSavedDocumentWatch({ entityType: "purchase", entityId: justPostedId, docNo: invoiceNumber, href: "/purchases" });
@@ -625,6 +633,9 @@ export default function PurchaseForm({
     }
     requestVatChange(() => setInvoiceVatChoice(rate));
   };
+
+  // PURCHASE-UNIT: the unit of a line can be another one than its product's.
+  const lineUnits = usePurchaseLineUnits();
 
   const updateItem = (id: string, patch: Partial<PurchaseLineItem>) => {
     setItems((prev) =>
@@ -706,6 +717,7 @@ export default function PurchaseForm({
         product_id: "",
         product_code: "",
         product_name: "",
+        stock_quantity: null,
         unit_price: 0,
         total: 0,
         metric_receive_mode: null,
@@ -727,6 +739,7 @@ export default function PurchaseForm({
       product_code: product.code,
       product_name: product.name,
       unit: metric ? "Metr" : product.unit || "Ədəd",
+      stock_quantity: null,
       unit_price: unitPrice,
       quantity: metric ? 0 : qty,
       total: metric ? 0 : calcPurchaseLineTotal(qty, unitPrice),
@@ -753,6 +766,7 @@ export default function PurchaseForm({
       product_code: product.code,
       product_name: product.name,
       unit: product.unit || "Ədəd",
+      stock_quantity: null,
       unit_price: unitPrice,
       quantity,
       total: calcPurchaseLineTotal(quantity, unitPrice),
@@ -778,7 +792,8 @@ export default function PurchaseForm({
     }
 
     setItems((prev) => {
-      const existing = prev.find((r) => r.product_id === product!.id);
+      // A line in another unit (packs) is not raised: the scanned one is in the product's unit.
+      const existing = prev.find((r) => r.product_id === product!.id && r.stock_quantity == null);
       if (existing) {
         return prev.map((row) => {
           if (row.id !== existing.id) return row;
@@ -908,6 +923,12 @@ export default function PurchaseForm({
     const lineIssue = validatePurchaseInvoiceLines(items);
     if (lineIssue) {
       showToastError(preflightMessage(t, lineIssue));
+      return;
+    }
+    const noStockQuantity = items.find(stockQuantityMissing);
+    if (noStockQuantity) {
+      const product = productList.find((p) => p.id === noStockQuantity.product_id);
+      showToastError(`${noStockQuantity.product_name}: ${t("imports.stockUnitHint", { unit: noStockQuantity.unit, stock: product ? stockUnit(product) : "" })}`);
       return;
     }
 
@@ -1506,6 +1527,7 @@ export default function PurchaseForm({
                 locked={documentLocked}
                 isOfficial={isOfficial}
                 hideCurrency={doc.on}
+                units={lineUnits}
                 saving={saving}
                 onUpdate={handleLineEdit}
                 onProduct={handleProductRecord}
@@ -1554,6 +1576,11 @@ export default function PurchaseForm({
                     {...gridColumnProps("quantity")}
                   >
                     {t("forms.quantity")}
+                  </ResizableTh>
+                  <ResizableTh
+                    {...gridColumnProps("unit")}
+                  >
+                    {t("imports.fields.purchaseUnit")}
                   </ResizableTh>
                   <ResizableTh
                     {...gridColumnProps("price")}
@@ -1650,6 +1677,45 @@ export default function PurchaseForm({
                       {row.unit === "Metr" ? (
                         <p className="mt-0.5 text-center text-[10px] text-app-muted">m</p>
                       ) : null}
+                    </td>
+                    <td>
+                      {(() => {
+                        const product = productList.find((item) => item.id === row.product_id);
+                        const editable = lineUnits && !documentLocked && Boolean(product) && !isMetricProduct(product!);
+                        const label = t("imports.fields.purchaseUnit");
+                        return (
+                          <>
+                            <LookupScope>
+                              <LineSelectCell
+                                ctx={{ index: idx, label, invalid: false, editable, inDrawer: false }}
+                                value={row.unit}
+                                options={unitChoices(product?.unit, row.unit).map((u) => ({ value: u, label: u }))}
+                                typedLabel={(unit) => t("imports.useUnit", { unit })}
+                                onChange={(unit) => product && updateItem(row.id, lineUnitPatch(row, unit, product))}
+                              />
+                            </LookupScope>
+                            {row.stock_quantity != null && product ? (
+                              <label
+                                className="mt-1 flex items-center gap-1 text-xs text-app-muted"
+                                title={t("imports.stockUnitHint", { unit: row.unit, stock: stockUnit(product) })}
+                              >
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={row.stock_quantity || ""}
+                                  readOnly={!editable}
+                                  placeholder={t("imports.fields.qtyStockShort")}
+                                  aria-label={t("imports.fields.qtyStockShort")}
+                                  onChange={(e) => updateItem(row.id, { stock_quantity: Number(e.target.value) || 0 })}
+                                  className={cn(formTableCompactControlClass, "min-w-0 flex-1 text-center font-mono", stockQuantityMissing(row))}
+                                />
+                                <span className="shrink-0">{stockUnit(product)}</span>
+                              </label>
+                            ) : null}
+                          </>
+                        );
+                      })()}
                     </td>
                     <td>
                       <div className="flex items-center gap-1">

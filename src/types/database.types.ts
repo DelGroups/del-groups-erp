@@ -809,6 +809,8 @@ export interface PurchaseLineItem {
   product_name: string;
   quantity: number;
   unit: string;
+  /** PURCHASE-UNIT: the quantity in the product's own unit when `unit` is another one (0 = to be typed); null = the same unit. */
+  stock_quantity?: number | null;
   unit_price: number;
   total: number;
   /** Metric intake: full bars vs custom piece lengths */

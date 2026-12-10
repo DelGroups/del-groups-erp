@@ -408,6 +408,11 @@ select 'pending', '20261231210000_currency_partner_ledger: partner balances per 
        case when to_regprocedure('public.party_currency_balances(uuid, date)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231230000_purchase_line_unit: the unit of a purchase line (PURCHASE-UNIT)',
+       case when to_regclass('public.purchase_items') is not null
+              and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'purchase_items' and column_name = 'stock_quantity')
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261231220000_currency_other_documents: currency and rate of expenses, contracts and quotations (CUR-6)',
        case when to_regprocedure('public._document_currency_fields()') is null
             then 'missing' else 'present' end

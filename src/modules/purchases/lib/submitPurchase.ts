@@ -87,6 +87,8 @@ function buildDraftRpcPayload(payload: SubmitPurchasePayload, validItems: Purcha
       total_price: item.total,
       currency: item.currency || "AZN",
       exchange_rate: item.exchange_rate || 1,
+      // PURCHASE-UNIT: the quantity in the product's unit, when the line is bought in another one.
+      ...(item.stock_quantity ? { stock_quantity: item.stock_quantity } : {}),
       // LOT-2: the line's lot fields; none when empty (saved exactly as before).
       ...lotPayloadKeys(item.lot),
       // VAT-U2 (VAT_UNIFIED): the line's input VAT %; left out with the flag off.
