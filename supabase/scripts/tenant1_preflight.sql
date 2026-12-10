@@ -376,6 +376,10 @@ select 'pending', '20261231110000_party_identity_sync: partners take the current
        case when to_regprocedure('public.party_sync_identity(boolean)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231120000_party_merge: merge two counterparties with a preview and an undo (PARTY-5)',
+       case when to_regprocedure('public.merge_parties(uuid,uuid,boolean)') is null
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
