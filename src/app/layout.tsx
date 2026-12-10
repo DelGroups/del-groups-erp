@@ -53,6 +53,8 @@ import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
 import { CashTransfersProvider, CoaSettingsProvider, OwnerFundsProvider, VatGlProvider } from "@/modules/accounting";
 import { isVatGlEnabled } from "@/lib/features/vatGl";
 import { isVatUnifiedEnabled } from "@/lib/features/vatUnified";
+import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
+import { MultiCurrencyProvider } from "@/components/currency/MultiCurrencyFlag";
 import { VatUnifiedProvider } from "@/components/invoices/VatUnifiedFlag";
 import { isDuplicateWarningEnabled } from "@/lib/features/duplicateWarning";
 import { DuplicateWarningProvider } from "@/components/duplicates/DuplicateWarning";
@@ -186,6 +188,8 @@ export default async function RootLayout({
                           <VatGlProvider enabled={isVatGlEnabled()}>
                           {/* VAT_UNIFIED (VAT-U1): VAT inside the sales line prices, no official/unofficial switch. */}
                           <VatUnifiedProvider enabled={isVatUnifiedEnabled()}>
+                          {/* MULTI_CURRENCY (CUR-1): exchange rates and the currency of cash and bank accounts. */}
+                          <MultiCurrencyProvider enabled={isMultiCurrencyEnabled()}>
                           {/* DUPLICATE_WARNING (DUP-1): similar products / customers / suppliers / partners before create. */}
                           <DuplicateWarningProvider enabled={isDuplicateWarningEnabled()}>
                           {/* PARTY_LOOKUP (PARTY-7): customer / supplier lookups find other counterparties and add the role. */}
@@ -209,6 +213,7 @@ export default async function RootLayout({
                           </PartyBalancesProvider>
                           </PartyLookupProvider>
                           </DuplicateWarningProvider>
+                          </MultiCurrencyProvider>
                           </VatUnifiedProvider>
                           </VatGlProvider>
                           </CoaSettingsProvider>

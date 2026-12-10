@@ -12,6 +12,8 @@ import { isBarcodeLike } from "@/components/line-grid/logic";
 import { addPartyRole, fetchLookupById, fetchLookupByIds, searchLookup, searchOtherParties } from "./data";
 import { otherPartyOption, parseOtherPartyValue, partyRoleOf, searchesOtherParties } from "./partyLookup";
 import { usePartyLookupEnabled } from "./PartyLookupProvider";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
+import { accountCurrency, isForeignAccount } from "@/lib/currency/rates";
 import { orderWithRecent, parseRecent, pushRecent, recentStorageKey, restrictToIds } from "./logic";
 import { LookupScope } from "./LookupScope";
 import { QuickCreateDialog, type QuickCreateDefaults } from "./QuickCreateDialog";
@@ -128,6 +130,8 @@ export function EntityLookup({
   // Only for users who may create the record, and not in filtered fields (official mode, scopes).
   const partyLookupOn = usePartyLookupEnabled();
   const partyRole = partyLookupOn && mayCreate && !where && allowedIds == null ? partyRoleOf(entity) : null;
+  // CUR-1 (MULTI_CURRENCY): money cannot be posted to a foreign-currency account yet.
+  const multiCurrency = useMultiCurrency();
   const [partyNote, setPartyNote] = useState<{ tone: "status" | "alert"; text: string } | null>(null);
 
   const known = current && pickedLabel?.id === current ? pickedLabel.label : selectedLabel;
@@ -198,6 +202,13 @@ export function EntityLookup({
       return;
     }
     const record = records.current.get(nextId) ?? null;
+    if (multiCurrency && entity === "account") {
+      if (isForeignAccount(record)) {
+        setPartyNote({ tone: "alert", text: t("currency.account.noPick", { name: record ? def.label(record) : "", currency: accountCurrency(record) }) });
+        return;
+      }
+      setPartyNote(null);
+    }
     if (record) setPickedLabel({ id: nextId, label: def.label(record) });
     writeRecent(entity, nextId);
     onChange(nextId, record);

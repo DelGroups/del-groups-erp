@@ -29,6 +29,10 @@ import { fetchTransactionsRaw } from "@/lib/finance/transactionQueries";
 import type { ActionResult } from "@/lib/supabase/actionResult";
 import type { TablesInsert, TablesUpdate } from "@/types/supabase.generated";
 import { assertModulesEnabled } from "@/lib/modules/server";
+import { accountCurrency, BASE_CURRENCY, isSystemCurrency, toAzn } from "@/lib/currency/rates";
+import { ratesOn, type RateDb } from "@/lib/currency/server";
+import { bakuToday } from "@/lib/documents/dateChange";
+import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
 
 export type { ActionResult };
 
@@ -105,6 +109,8 @@ export interface CreateAccountInput {
   name: string;
   type: string;
   balance?: number;
+  /** CUR-1: AZN unless MULTI_CURRENCY is on. */
+  currency?: string;
 }
 
 export interface UpdateAccountInput {
@@ -112,6 +118,8 @@ export interface UpdateAccountInput {
   code?: string;
   name: string;
   type: string;
+  /** CUR-1: refused by the database once the account has transactions. */
+  currency?: string;
 }
 
 export async function fetchDocumentExpenseCategoriesAction(): Promise<
@@ -415,7 +423,7 @@ export async function fetchAccountLedgerBalancesAction(): Promise<
     const { profile } = await requirePermissionAction("can_view_finance");
     const admin = await createSupabaseAdminClient();
     const [accountsRes, ledger] = await Promise.all([
-      admin.from("accounts").select("id,code,name,type,balance").order("name"),
+      admin.from("accounts").select(isMultiCurrencyEnabled() ? "*" : "id,code,name,type,balance").order("name"),
       fetchUnifiedLedgerAction(),
     ]);
 
@@ -429,7 +437,7 @@ export async function fetchAccountLedgerBalancesAction(): Promise<
 
     const access = resolveEffectiveAccess(profile);
     const scopedAccounts = filterAccountsByScope(
-      (accountsRes.data || []) as Array<{
+      (accountsRes.data || []) as unknown as Array<{
         id: string;
         code?: string | null;
         name?: string | null;
@@ -443,6 +451,18 @@ export async function fetchAccountLedgerBalancesAction(): Promise<
       scopedAccounts as Record<string, unknown>[],
       ledger.data.transactions
     );
+
+    // CUR-1: each account in its own currency, with its value in AZN at today's rate.
+    if (isMultiCurrencyEnabled()) {
+      const rates = await ratesOn(admin as unknown as RateDb, bakuToday());
+      const currencies = new Map(scopedAccounts.map((a) => [a.id, accountCurrency(a)]));
+      const moved = new Set(ledger.data.transactions.map((tx) => tx.account_id));
+      for (const b of balances) {
+        b.currency = currencies.get(b.account_id) ?? BASE_CURRENCY;
+        b.balance_azn = b.currency === BASE_CURRENCY ? b.ledger_balance : toAzn(b.ledger_balance, rates.get(b.currency)?.rate);
+        b.has_movements = moved.has(b.account_id) || Math.abs(b.stored_balance) > 0;
+      }
+    }
 
     return {
       success: true,
@@ -527,13 +547,21 @@ export async function createAccountAction(
       return { success: false, error: (await serverT())("finance.actionErrors.balanceNegative") };
     }
 
+    const currency = isMultiCurrencyEnabled() ? (input.currency ?? BASE_CURRENCY) : BASE_CURRENCY;
+    if (!isSystemCurrency(currency)) return { success: false, error: (await serverT())("currency.errors.currency") };
+    // CUR-1: an opening balance posts to the ledger in AZN, so a foreign-currency account starts at zero.
+    if (currency !== BASE_CURRENCY && balance > 0) return { success: false, error: (await serverT())("currency.errors.openingBalance") };
+
     const client = await createSupabaseServerClient();
-    const { data, error } = await client.rpc("create_account_atomic", {
-      p_code: code,
-      p_name: name,
-      p_type: type,
-      p_opening_balance: balance,
-    });
+    const { data, error } =
+      currency === BASE_CURRENCY
+        ? await client.rpc("create_account_atomic", {
+            p_code: code,
+            p_name: name,
+            p_type: type,
+            p_opening_balance: balance,
+          })
+        : await client.rpc("create_account_currency", { p_code: code, p_name: name, p_type: type, p_currency: currency });
 
     if (error || !data) {
       return { success: false, error: error?.message || (await serverT())("finance.actionErrors.accountNotCreated") };
@@ -561,13 +589,16 @@ export async function updateAccountAction(input: UpdateAccountInput): Promise<Ac
       return { success: false, error: (await serverT())("finance.actionErrors.accountTypeInvalid") };
     }
 
+    const currency = isMultiCurrencyEnabled() ? input.currency : undefined;
+    if (currency !== undefined && !isSystemCurrency(currency)) return { success: false, error: (await serverT())("currency.errors.currency") };
+
     const client = await createSupabaseServerClient();
     const { error } = await client
       .from("accounts")
-      .update({ name, type, ...(code ? { code } : {}) })
+      .update({ name, type, ...(code ? { code } : {}), ...(currency ? { currency_code: currency } : {}) })
       .eq("id", accountId);
 
-    if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     return { success: true };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };

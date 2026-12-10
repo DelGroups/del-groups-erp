@@ -57,6 +57,8 @@ export interface FieldDef {
   help?: string;
   /** Set on fields that come from Studio (record.custom_fields). */
   custom?: boolean;
+  /** monetary: the record key holding the currency of the amount (default: AZN). */
+  currencyField?: string;
   /** Never offered as a list column (ids and helper values). */
   internal?: boolean;
 }

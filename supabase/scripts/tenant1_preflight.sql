@@ -388,6 +388,10 @@ select 'pending', '20261231140000_party_balances: counterparty balances from the
        case when to_regprocedure('public.party_balances(date)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231170000_currency_accounts: the currency of cash and bank accounts (CUR-1)',
+       case when to_regprocedure('public.create_account_currency(text,text,text,text)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261231150000_party_documents: expenses, imports, production, deals, contracts and consignment documents point at their counterparty (PARTY-9)',
        case when to_regprocedure('public.party_fill_documents(boolean)') is null
             then 'missing' else 'present' end

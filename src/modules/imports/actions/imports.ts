@@ -1,6 +1,7 @@
 "use server";
 
 import { ActionAuthError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
+import { payableAccounts } from "@/lib/currency/rates";
 import { canViewFinancials } from "@/lib/auth/permissionMatrix";
 import { isNewImportsEnabled } from "@/lib/features/newImports";
 import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
@@ -114,7 +115,7 @@ export async function importLookupsAction(): Promise<ImportsResult<ImportLookups
       rows(client.from("suppliers").select("id, full_name, company_name").order("full_name").limit(5000)),
       rows(client.from("products").select("id, code, name, unit, barcode, inventory_mode, full_sheet_length_m, is_service, is_composite").order("name").limit(20000)),
       rows(client.from("warehouses").select("id, name, is_default").order("name")),
-      rows(client.from("accounts").select("id, code, name").order("code")),
+      rows(client.from("accounts").select("*").order("code")),
     ]);
     return {
       success: true,
@@ -131,7 +132,7 @@ export async function importLookupsAction(): Promise<ImportsResult<ImportLookups
             barcode: (p.barcode as string | null) ?? null,
           })),
         warehouses: warehouses.map((w) => ({ id: String(w.id), name: String(w.name ?? ""), isDefault: w.is_default === true })),
-        accounts: accounts.map((a) => ({ id: String(a.id), name: [a.code, a.name].filter(Boolean).join(" · ") })),
+        accounts: payableAccounts(accounts).map((a) => ({ id: String(a.id), name: [a.code, a.name].filter(Boolean).join(" · ") })),
       },
     };
   } catch (err) {

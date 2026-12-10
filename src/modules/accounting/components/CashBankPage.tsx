@@ -16,12 +16,19 @@ import ToastMessage from "@/components/ui/ToastMessage";
 import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { useToast } from "@/hooks/useToast";
 import { ArrowLeftRight, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
+import { AccountCurrencyField } from "./currency/AccountCurrencyField";
 import { CashTransferHeaderActions, CashTransferLauncher } from "./cashTransfers/CashTransferLauncher";
 import { useCashTransfersFlag } from "./cashTransfers/CashTransfersFlag";
 import { Chip, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 import { formatMoney } from "@/lib/dates/localeDate";
+
+const EMPTY_FORM = { code: "", name: "", type: "Kassa", balance: "0.00", currency: "AZN" };
+
+/** An account's balance in AZN for the totals; 0 when its currency has no rate (CUR-1). */
+const aznOf = (a: AccountLedgerBalance) => (a.balance_azn === undefined ? a.ledger_balance : (a.balance_azn ?? 0));
 
 export default function CashBankPage() {
   const { t, locale } = useI18n();
@@ -36,13 +43,13 @@ export default function CashBankPage() {
   // TR-1: the transfer dialog (null = closed; id = the source chosen from a row, null id = none).
   const [transferFrom, setTransferFrom] = useState<{ id: string | null } | null>(null);
   const transfersOn = useCashTransfersFlag();
+  // CUR-1 (MULTI_CURRENCY): accounts in their own currency.
+  const multiCurrency = useMultiCurrency();
 
-  const [formData, setFormData] = useState({
-    code: "",
-    name: "",
-    type: "Kassa",
-    balance: "0.00",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const foreign = multiCurrency && formData.currency !== "AZN";
+  const currencyLocked = editingAccount?.has_movements === true;
+  const aznText = (a: AccountLedgerBalance) => (a.balance_azn === null ? t("currency.account.noRate") : formatMoney(aznOf(a), locale));
   const { can } = useAuth();
   const canManageFinance = can("can_manage_finance");
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
@@ -76,6 +83,7 @@ export default function CashBankPage() {
         code: formData.code,
         name: formData.name,
         type: formData.type,
+        ...(multiCurrency && !currencyLocked ? { currency: formData.currency } : {}),
       });
       if (!result.success) {
         showError(t("common.errorOccurred", { message: formatRpcError(result.error, t) }));
@@ -83,7 +91,7 @@ export default function CashBankPage() {
       }
       setIsModalOpen(false);
       setEditingAccount(null);
-      setFormData({ code: "", name: "", type: "Kassa", balance: "0.00" });
+      setFormData(EMPTY_FORM);
       showSuccess(t("cashBank.updateSuccess"));
       void fetchData();
       return;
@@ -93,7 +101,8 @@ export default function CashBankPage() {
       code: formData.code,
       name: formData.name,
       type: formData.type,
-      balance: parseFloat(formData.balance) || 0,
+      balance: foreign ? 0 : parseFloat(formData.balance) || 0,
+      currency: formData.currency,
     });
 
     if (!result.success) {
@@ -102,7 +111,7 @@ export default function CashBankPage() {
     }
 
     setIsModalOpen(false);
-    setFormData({ code: "", name: "", type: "Kassa", balance: "0.00" });
+    setFormData(EMPTY_FORM);
     void fetchData();
   };
 
@@ -113,13 +122,14 @@ export default function CashBankPage() {
       name: account.name,
       type: account.type,
       balance: account.ledger_balance.toFixed(2),
+      currency: account.currency ?? "AZN",
     });
     setIsModalOpen(true);
   };
 
   const openCreateAccount = () => {
     setEditingAccount(null);
-    setFormData({ code: "", name: "", type: "Kassa", balance: "0.00" });
+    setFormData(EMPTY_FORM);
     setIsModalOpen(true);
   };
 
@@ -139,11 +149,11 @@ export default function CashBankPage() {
 
   const totalCashBalance = accounts
     .filter((a) => a.type === "Kassa")
-    .reduce((sum, a) => sum + a.ledger_balance, 0);
+    .reduce((sum, a) => sum + aznOf(a), 0);
 
   const totalBankBalance = accounts
     .filter((a) => a.type === "Bank")
-    .reduce((sum, a) => sum + a.ledger_balance, 0);
+    .reduce((sum, a) => sum + aznOf(a), 0);
 
   return (
     <PageLayout>
@@ -167,7 +177,7 @@ export default function CashBankPage() {
       <CashTransferLauncher
         open={transferFrom !== null}
         fromId={transferFrom?.id ?? null}
-        accounts={accounts.map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance }))}
+        accounts={accounts.filter((a) => (a.currency ?? "AZN") === "AZN").map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance }))}
         onClose={() => setTransferFrom(null)}
         onDone={() => {
           setTransferFrom(null);
@@ -226,7 +236,8 @@ export default function CashBankPage() {
                 { key: "code", header: t("common.code"), type: "code", cell: (a) => <span className="ds-mono">{a.code}</span>, sortValue: (a) => a.code },
                 { key: "name", header: t("cashBank.accountName"), cell: (a) => a.name, className: "font-semibold", sortValue: (a) => a.name },
                 { key: "type", header: t("common.type"), type: "status", samples: ["Kassa", "Bank"], cell: (a) => <Chip tone={a.type === "Kassa" ? "success" : "info"}>{a.type}</Chip>, sortValue: (a) => a.type },
-                { key: "balance", header: t("cashBank.currentBalance"), type: "money", className: "font-semibold", cell: (a) => formatMoney(a.ledger_balance, locale), sortValue: (a) => a.ledger_balance },
+                { key: "balance", header: t("cashBank.currentBalance"), type: "money", className: "font-semibold", cell: (a) => formatMoney(a.ledger_balance, locale, { currency: a.currency ?? "AZN" }), sortValue: (a) => a.ledger_balance },
+                ...(multiCurrency ? [{ key: "azn", header: t("currency.account.azn"), type: "money" as const, cell: aznText, sortValue: aznOf }] : []),
                 { key: "income", header: t("cashBank.ledgerIncome"), type: "money", className: "ds-text-success", cell: (a) => `+${formatMoney(a.income_total, locale, { currency: null })}`, sortValue: (a) => a.income_total },
                 { key: "expense", header: t("cashBank.ledgerExpense"), type: "money", className: "ds-text-danger", cell: (a) => `-${formatMoney(a.expense_total, locale, { currency: null })}`, sortValue: (a) => a.expense_total },
               ]}
@@ -235,7 +246,7 @@ export default function CashBankPage() {
                   ? (a) => (
                       <TableRowActionsMenu
                         items={[
-                          ...(transfersOn
+                          ...(transfersOn && (a.currency ?? "AZN") === "AZN"
                             ? [{ key: "transfer", label: t("cashTransfers.fromThisAccount"), icon: <ArrowLeftRight className="h-4 w-4" />, onClick: () => setTransferFrom({ id: a.account_id }) }]
                             : []),
                           { key: "edit", label: t("common.edit"), icon: <Pencil className="h-4 w-4" />, onClick: () => openEditAccount(a) },
@@ -280,7 +291,8 @@ export default function CashBankPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right font-bold text-app">
-                      {a.ledger_balance.toFixed(2)} AZN
+                      {a.ledger_balance.toFixed(2)} {a.currency ?? "AZN"}
+                      {a.currency && a.currency !== "AZN" ? <div className="text-xs font-normal text-app-muted">{aznText(a)}</div> : null}
                     </td>
                     <td className="px-6 py-4 text-right text-emerald-600">
                       +{a.income_total.toFixed(2)}
@@ -374,6 +386,7 @@ export default function CashBankPage() {
                   <option value="Bank">{t("cashBank.typeBank")}</option>
                 </select>
               </div>
+              {multiCurrency ? <AccountCurrencyField value={formData.currency} locked={currencyLocked} onChange={(currency) => setFormData({ ...formData, currency })} /> : null}
               <div>
                 <label className="mb-1 block text-xs font-medium text-app">
                   {t("cashBank.initialBalance")}
@@ -381,13 +394,15 @@ export default function CashBankPage() {
                 <input
                   type="number"
                   step="0.01"
-                  value={formData.balance}
+                  value={foreign && !editingAccount ? "0.00" : formData.balance}
                   onChange={(e) => setFormData({ ...formData, balance: e.target.value })}
-                  disabled={Boolean(editingAccount)}
+                  disabled={Boolean(editingAccount) || foreign}
                   className="w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-[color:var(--app-accent-ring)] disabled:bg-app-card-hover disabled:text-app-muted"
                 />
                 {editingAccount ? (
                   <p className="mt-1 text-[11px] text-app-muted">{t("cashBank.balanceEditHint")}</p>
+                ) : foreign ? (
+                  <p className="mt-1 text-xs text-app-muted">{t("currency.account.noOpening")}</p>
                 ) : null}
               </div>
               <div className="flex justify-end space-x-2 pt-2">

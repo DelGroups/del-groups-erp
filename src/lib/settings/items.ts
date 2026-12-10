@@ -21,7 +21,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 ];
 
 /** Feature switches an item depends on, besides its module. */
-export type SettingsItemFlag = "barcode" | "billing" | "newImports" | "docDateChange" | "lotTracking" | "assistantV2" | "coaSettings";
+export type SettingsItemFlag = "barcode" | "billing" | "newImports" | "docDateChange" | "lotTracking" | "assistantV2" | "coaSettings" | "multiCurrency";
 
 export interface SettingsItem {
   id: string;
@@ -59,6 +59,8 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   { id: "tax-payroll", path: "/settings/tax-payroll", ...t("taxPayroll"), icon: "Scale", group: "company", permission: "can_manage_settings", module: "tax-az" },
   // COA-4 (COA_SETTINGS): the national chart of accounts, its sub-accounts and GL roles.
   { id: "chart-of-accounts", path: "/settings/chart-of-accounts", ...t("coaSettings"), icon: "ListTree", group: "company", permission: "can_manage_finance", module: "accounting", flag: "coaSettings" },
+  // CUR-1 (MULTI_CURRENCY): daily exchange rates.
+  { id: "exchange-rates", path: "/settings/exchange-rates", ...t("exchangeRates"), icon: "Coins", group: "company", permission: "can_manage_finance", module: "accounting", flag: "multiCurrency" },
   // Users and access
   { id: "users", path: "/users", ...t("users"), icon: "Users", group: "access", permission: "can_manage_users" },
   { id: "roles", path: "/settings/roles", ...t("roles"), icon: "ShieldCheck", group: "access", permission: "can_manage_roles" },

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useQueryClient } from "@tanstack/react-query";
 import { PencilLine, Plus, Trash2 } from "lucide-react";
 import { TypeToConfirmDialog, useToast } from "@/design-system/components";
@@ -26,6 +27,7 @@ import {
   type LedgerRecord,
 } from "../views/accounting";
 import UnifiedLedgerRowActions from "./UnifiedLedgerRowActions";
+import { AccountCurrencyField } from "./currency/AccountCurrencyField";
 
 type Row = Record<string, unknown>;
 const fetchLedger = async () => {
@@ -34,13 +36,16 @@ const fetchLedger = async () => {
   return r.data.transactions as unknown as Row[];
 };
 const LEDGER = ledgerDefinition({ fetchAll: fetchLedger });
-const ACCOUNTS = accountsDefinition({
+const accountFetchers = {
   fetchAll: async () => {
     const r = await fetchAccountLedgerBalancesAction();
     if (!r.success || !r.data) throw new Error(r.success ? "" : r.error);
     return r.data.accounts as unknown as Row[];
   },
-});
+};
+const ACCOUNTS = accountsDefinition(accountFetchers);
+/** CUR-1 (MULTI_CURRENCY). */
+const ACCOUNTS_MULTI = accountsDefinition(accountFetchers, true);
 const PAYMENTS = paymentsDefinition({ fetchAll: async () => (await fetchPartnerPayments()) as unknown as Row[] });
 
 // ── Finance ledger ───────────────────────────────────────────────────────────
@@ -112,7 +117,7 @@ function LedgerRecordView({ record }: { record: LedgerRecord }) {
 
 // ── Cash and bank accounts ───────────────────────────────────────────────────
 
-type AccountForm = { id: string | null; code: string; name: string; type: string; balance: string };
+type AccountForm = { id: string | null; code: string; name: string; type: string; balance: string; currency: string; locked: boolean };
 
 /** Cash registers and bank accounts on the view engine (new UI). */
 export function CashBankScreen() {
@@ -129,15 +134,16 @@ function CashBankScreenBody() {
   const { can } = useAuth();
   const [form, setForm] = useState<AccountForm | null>(null);
   const canManage = can("can_manage_finance");
+  const multiCurrency = useMultiCurrency();
   return (
     <>
       <EngineScreen
-        definition={ACCOUNTS}
+        definition={multiCurrency ? ACCOUNTS_MULTI : ACCOUNTS}
         title={t("cashBank.pageTitle")}
         kpis={(records, fmt) => accountKpis(records, fmt)}
         actions={
           canManage ? (
-            <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => setForm({ id: null, code: "", name: "", type: "Kassa", balance: "0.00" })}>
+            <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => setForm({ id: null, code: "", name: "", type: "Kassa", balance: "0.00", currency: "AZN", locked: false })}>
               <Plus className="h-4 w-4" aria-hidden />
               {t("cashBank.createButton")}
             </button>
@@ -154,7 +160,7 @@ function CashBankScreenBody() {
             canManage={canManage}
             onEdit={() => {
               close();
-              setForm({ id: r.id, code: r.code, name: r.name, type: r.type, balance: r.balance.toFixed(2) });
+              setForm({ id: r.id, code: r.code, name: r.name, type: r.type, balance: r.balance.toFixed(2), currency: r.currency, locked: r.has_movements });
             }}
             onDeleted={close}
           />
@@ -171,6 +177,7 @@ function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: A
   const client = useQueryClient();
   const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
+  const multiCurrency = useMultiCurrency();
   const actions: FormAction[] = canManage
     ? [
         { key: "edit", label: t("common.edit"), primary: true, icon: <PencilLine className="h-4 w-4" aria-hidden />, onClick: onEdit },
@@ -179,7 +186,7 @@ function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: A
     : [];
   return (
     <>
-      <FormView definition={ACCOUNTS} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      <FormView definition={multiCurrency ? ACCOUNTS_MULTI : ACCOUNTS} record={record} canWrite={false} fmt={fmt} actions={actions} />
       <TypeToConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
@@ -220,6 +227,7 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
   const [values, setValues] = useState<AccountForm | null>(form);
   const [saving, setSaving] = useState(false);
   const [shown, setShown] = useState<AccountForm | null>(form);
+  const multiCurrency = useMultiCurrency();
   if (form !== shown) {
     // A new form was opened: start from its values.
     setShown(form);
@@ -227,13 +235,15 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
   }
   const base = useId();
   if (!values) return <RecordPanel open={false} onClose={onClose} title="" closeLabel={t("common.close")}>{null}</RecordPanel>;
+  // CUR-1: an opening balance posts in AZN, so a foreign-currency account starts at zero.
+  const foreign = multiCurrency && values.currency !== "AZN";
   const set = (patch: Partial<AccountForm>) => setValues((v) => (v ? { ...v, ...patch } : v));
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     const result = values.id
-      ? await updateAccountAction({ accountId: values.id, code: values.code, name: values.name, type: values.type })
-      : await createAccountAction({ code: values.code, name: values.name, type: values.type, balance: parseFloat(values.balance) || 0 });
+      ? await updateAccountAction({ accountId: values.id, code: values.code, name: values.name, type: values.type, ...(multiCurrency && !values.locked ? { currency: values.currency } : {}) })
+      : await createAccountAction({ code: values.code, name: values.name, type: values.type, balance: foreign ? 0 : parseFloat(values.balance) || 0, currency: values.currency });
     setSaving(false);
     if (!result.success) {
       toast(t("common.error"), t("common.errorOccurred", { message: formatRpcError(result.error, t) }), "error");
@@ -261,10 +271,11 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
             <option value="Bank">{t("cashBank.typeBank")}</option>
           </select>
         </label>
+        {multiCurrency ? <AccountCurrencyField value={values.currency} locked={values.locked} onChange={(currency) => set({ currency })} /> : null}
         <label className="flex flex-col gap-1" htmlFor={`${base}-balance`}>
           <span className="ds-label">{t("cashBank.initialBalance")}</span>
-          <input id={`${base}-balance`} className="ds-input" type="number" step="0.01" value={values.balance} disabled={!!values.id} onChange={(e) => set({ balance: e.target.value })} />
-          {values.id ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("cashBank.balanceEditHint")}</span> : null}
+          <input id={`${base}-balance`} className="ds-input" type="number" step="0.01" value={foreign && !values.id ? "0.00" : values.balance} disabled={!!values.id || foreign} onChange={(e) => set({ balance: e.target.value })} />
+          {values.id ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("cashBank.balanceEditHint")}</span> : foreign ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("currency.account.noOpening")}</span> : null}
         </label>
         <div className="flex justify-end gap-2">
           <button type="button" className="ds-btn ds-btn-sm ds-btn-ghost" onClick={onClose}>

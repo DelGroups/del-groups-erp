@@ -1,5 +1,6 @@
 "use server";
 import { serverT } from "@/i18n/server";
+import { payableAccounts } from "@/lib/currency/rates";
 
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { ActionAuthError, mapRpcError, requirePermissionAction, actionAuthError } from "@/lib/auth/serverActionAuth";
@@ -973,7 +974,7 @@ export async function fetchProductionLookupsAction(): Promise<
       admin.from("warehouses").select("id,code,name,location,is_default,warehouse_type").order("name").limit(100),
       admin.from("suppliers").select("id,code,full_name,company_name,phone,balance").order("full_name").limit(250),
       admin.from("employees").select("id,employee_code,full_name,role,department,position,phone,base_salary,default_commission,status").eq("status", "active").order("full_name").limit(250),
-      admin.from("accounts").select("id,code,name,type,balance").order("name").limit(100),
+      admin.from("accounts").select("*").order("name").limit(100),
       admin.from("production_boms").select(BOM_FIELDS).order("name").limit(250),
       fetchActiveExpenseCategories(admin),
       fetchProductionPartyOptions(admin),
@@ -1017,7 +1018,7 @@ export async function fetchProductionLookupsAction(): Promise<
       access.scopes
     );
     const accountRows = filterAccountsByScope(
-      ((accounts.data || []) as ProductionLookups["accounts"]),
+      (payableAccounts(accounts.data) as ProductionLookups["accounts"]),
       access.scopes
     );
 

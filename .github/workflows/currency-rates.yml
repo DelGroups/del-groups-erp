@@ -1,0 +1,39 @@
+name: Exchange rates
+
+# Asks the ERP once a day to read the official exchange rates of the Central Bank (CUR-1).
+# 06:00 UTC = 10:00 in Baku. It does nothing unless the repository variable CURRENCY_RATES_ENABLED is
+# 'true', and it runs only on main. The ERP side also needs MULTI_CURRENCY=true and CURRENCY_CRON_SECRET
+# (set on the server by hand, never in this repository). This workflow holds only the shared secret and
+# the address.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rates:
+    if: ${{ vars.CURRENCY_RATES_ENABLED == 'true' && github.ref_name == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the ERP to fetch the rates
+        env:
+          CURRENCY_CRON_SECRET: ${{ secrets.CURRENCY_CRON_SECRET }}
+          ERP_BASE_URL: ${{ vars.ERP_BASE_URL }}
+        run: |
+          set -eu
+          if [ -z "${CURRENCY_CRON_SECRET}" ] || [ -z "${ERP_BASE_URL}" ]; then
+            echo "CURRENCY_CRON_SECRET (secret) and ERP_BASE_URL (variable) must be set." >&2
+            exit 1
+          fi
+          code=$(curl --silent --show-error --max-time 90 --output response.json --write-out '%{http_code}' \
+            --request POST "${ERP_BASE_URL%/}/api/currency/rates" \
+            --header "Authorization: Bearer ${CURRENCY_CRON_SECRET}")
+          echo "HTTP ${code}"
+          cat response.json
+          echo
+          [ "${code}" = "200" ]

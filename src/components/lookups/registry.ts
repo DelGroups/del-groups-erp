@@ -6,6 +6,7 @@
  * Carriers, customs offices and brokers are suppliers: an import cost's "paid to" field is a
  * supplier lookup. CRM contacts and companies are customers (deals point to customers.id).
  */
+import { isForeignAccount } from "../../lib/currency/rates";
 import { joinHint, joinLabel } from "./logic";
 
 export type LookupEntity =
@@ -145,7 +146,7 @@ export const LOOKUP_REGISTRY: Readonly<Record<LookupEntity, LookupEntityDef>> = 
     order: { column: "name", ascending: true },
     createPermissions: ["can_manage_finance"],
     label: (row) => text(row.name),
-    hint: (row) => joinHint([text(row.code), text(row.type)]),
+    hint: (row) => joinHint([text(row.code), text(row.type), isForeignAccount(row) ? text(row.currency_code) : ""]),
   },
   employee: {
     entity: "employee",

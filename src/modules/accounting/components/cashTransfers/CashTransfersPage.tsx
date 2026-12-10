@@ -45,7 +45,7 @@ export function useTransferAccounts() {
     queryFn: async () => {
       const r = await fetchAccountLedgerBalancesAction();
       if (!r.success || !r.data) return [];
-      return r.data.accounts.map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance }));
+      return r.data.accounts.filter((a) => (a.currency ?? "AZN") === "AZN").map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance }));
     },
   });
 }
