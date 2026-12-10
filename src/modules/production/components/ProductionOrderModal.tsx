@@ -247,7 +247,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             <label className="block text-sm">
               <FieldLabel required>{t("production.orderModal.projectName")}</FieldLabel>
               <input
-                className="input-field w-full"
+                className="app-input w-full"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
                 placeholder={t("production.orderModal.projectNamePlaceholder")}
@@ -270,7 +270,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                 />
               ) : (
               <select
-                className="input-field w-full"
+                className="app-input w-full"
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
               >
@@ -287,7 +287,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             <label className="block text-sm sm:col-span-2">
               <FieldLabel required>{t("production.orderModal.productionType")}</FieldLabel>
               <select
-                className="input-field w-full"
+                className="app-input w-full"
                 value={productionType}
                 onChange={(e) => handleProductionTypeChange(e.target.value as ProductionCreationType)}
               >
@@ -303,7 +303,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
               <label className="block text-sm sm:col-span-2">
                 <FieldLabel required>{t("production.orderModal.selectBom")}</FieldLabel>
                 <select
-                  className="input-field w-full"
+                  className="app-input w-full"
                   value={bomId}
                   onChange={(e) => setBomId(e.target.value)}
                 >
@@ -333,7 +333,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                   />
                 ) : (
                 <select
-                  className="input-field w-full"
+                  className="app-input w-full"
                   value={subcontractorId}
                   onChange={(e) => setSubcontractorId(e.target.value)}
                 >
@@ -365,7 +365,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                 />
               ) : (
               <select
-                className="input-field w-full"
+                className="app-input w-full"
                 value={warehouseId}
                 onChange={(e) => setWarehouseId(e.target.value)}
               >
@@ -386,7 +386,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                   type="number"
                   min={0}
                   step="0.01"
-                  className="input-field w-full pr-14"
+                  className="app-input w-full pr-14"
                   value={totalPrice}
                   onChange={(e) =>
                     setTotalPrice(e.target.value === "" ? "" : Number(e.target.value))
@@ -403,7 +403,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
               <FieldLabel>{t("production.expectedDelivery")}</FieldLabel>
               <input
                 type="date"
-                className="input-field w-full"
+                className="app-input w-full"
                 value={expectedDeliveryDate}
                 onChange={(e) => setExpectedDeliveryDate(e.target.value)}
               />
@@ -421,7 +421,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                       type="number"
                       min={0}
                       step="0.01"
-                      className="input-field w-full pr-14"
+                      className="app-input w-full pr-14"
                       value={advancePayment}
                       onChange={(e) => {
                         const next = e.target.value === "" ? "" : Number(e.target.value);
@@ -449,7 +449,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
                     />
                   ) : (
                   <select
-                    className="input-field w-full disabled:cursor-not-allowed disabled:opacity-50"
+                    className="app-input w-full disabled:cursor-not-allowed disabled:opacity-50"
                     value={advanceAccountId}
                     onChange={(e) => setAdvanceAccountId(e.target.value)}
                     disabled={!requiresAdvanceAccount}
@@ -471,7 +471,7 @@ export default function ProductionOrderModal({ open, lookups, onClose, onCreated
             <label className="block text-sm sm:col-span-2">
               <FieldLabel>{t("production.orderModal.notes")}</FieldLabel>
               <textarea
-                className="input-field w-full"
+                className="app-input w-full"
                 rows={4}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}

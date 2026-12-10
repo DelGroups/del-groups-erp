@@ -309,7 +309,7 @@ export default function UnifiedLedgerRowActions({
                 <span className="text-app-muted">{t("finance.columnCategory")}</span>
                 {transaction.type === "EXPENSE" && categories.length > 0 ? (
                   <ExpenseCategorySelect
-                    className="input-field mt-1 w-full"
+                    className="app-input mt-1 w-full"
                     categories={categories}
                     value={form.category_id}
                     onChange={(categoryId) => setForm({ ...form, category_id: categoryId })}
@@ -318,7 +318,7 @@ export default function UnifiedLedgerRowActions({
                   />
                 ) : (
                   <input
-                    className="input-field mt-1 w-full"
+                    className="app-input mt-1 w-full"
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                     required
@@ -331,7 +331,7 @@ export default function UnifiedLedgerRowActions({
                   type="number"
                   step="0.01"
                   min="0.01"
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
                   required
@@ -341,7 +341,7 @@ export default function UnifiedLedgerRowActions({
                 <span className="text-app-muted">{t("finance.columnAccount")}</span>
                 <UnifiedControl className="mt-1">
                   <select
-                    className="input-field mt-1 w-full"
+                    className="app-input mt-1 w-full"
                     value={form.account_id}
                     onChange={(e) => setForm({ ...form, account_id: e.target.value })}
                   >
@@ -356,7 +356,7 @@ export default function UnifiedLedgerRowActions({
                 <span className="text-app-muted">{t("finance.columnDescription")}</span>
                 <textarea
                   rows={3}
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />

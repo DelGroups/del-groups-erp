@@ -707,7 +707,7 @@
     "src/modules/production/components/MaterialShortageConfirmModal.tsx": 2,
     "src/modules/production/components/ProductionBoardPage.tsx": 6,
     "src/modules/production/components/ProductionBomPage.tsx": 2,
-    "src/modules/production/components/ProductionInProgressPhase.tsx": 25,
+    "src/modules/production/components/ProductionInProgressPhase.tsx": 24,
     "src/modules/production/components/ProductionKanbanCard.tsx": 2,
     "src/modules/production/components/ProductionOrderDetailPage.tsx": 54,
     "src/modules/production/components/ProductionOrderModal.tsx": 1,

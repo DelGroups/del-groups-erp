@@ -70,7 +70,7 @@ export default function GranularPermissionEditor({
         <label className="mt-2 block text-xs font-semibold text-app">
           Qeyd girişi
           <select
-            className="input-field mt-1 w-full"
+            className="app-input mt-1 w-full"
             disabled={disabled}
             value={scopes.record_access}
             onChange={(e) =>

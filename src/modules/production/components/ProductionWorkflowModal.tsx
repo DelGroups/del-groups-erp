@@ -194,7 +194,7 @@ export default function ProductionWorkflowModal({
               <label className="block text-sm">
                 <span className="text-app-muted">{t("production.orderModal.projectName")}</span>
                 <input
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                 />
@@ -216,7 +216,7 @@ export default function ProductionWorkflowModal({
                   </div>
                 ) : (
                 <select
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
                 >
@@ -231,7 +231,7 @@ export default function ProductionWorkflowModal({
                 <span className="text-app-muted">{t("production.engine.projectPrice")}</span>
                 <input
                   type="number"
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={numberToFieldValue(totalPrice)}
                   onChange={(e) => setTotalPrice(parseFieldNumber(e.target.value, 0))}
                   placeholder="0.00"
@@ -240,7 +240,7 @@ export default function ProductionWorkflowModal({
               <label className="block text-sm">
                 <span className="text-app-muted">{t("common.notes")}</span>
                 <textarea
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   rows={4}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -267,15 +267,15 @@ export default function ProductionWorkflowModal({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm">
                 <span className="text-app-muted">{t("production.workflowModal.deliveryDate")}</span>
-                <input type="date" className="input-field mt-1 w-full" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
+                <input type="date" className="app-input mt-1 w-full" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
               </label>
               <label className="text-sm">
                 <span className="text-app-muted">{t("production.workflowModal.shipDate")}</span>
-                <input type="date" className="input-field mt-1 w-full" value={shippingDate} onChange={(e) => setShippingDate(e.target.value)} />
+                <input type="date" className="app-input mt-1 w-full" value={shippingDate} onChange={(e) => setShippingDate(e.target.value)} />
               </label>
               <label className="text-sm">
                 <span className="text-app-muted">{t("production.workflowModal.installDate")}</span>
-                <input type="date" className="input-field mt-1 w-full" value={installStartDate} onChange={(e) => setInstallStartDate(e.target.value)} />
+                <input type="date" className="app-input mt-1 w-full" value={installStartDate} onChange={(e) => setInstallStartDate(e.target.value)} />
               </label>
               <label className="text-sm">
                 <span className="text-app-muted">{t("production.workflowModal.foreman")}</span>
@@ -284,7 +284,7 @@ export default function ProductionWorkflowModal({
                     <EntityLookup entity="employee" value={installerId} aria-label={t("lookup.entities.employee")} onChange={(id) => setInstallerId(id ?? "")} />
                   </div>
                 ) : (
-                <select className="input-field mt-1 w-full" value={installerId} onChange={(e) => setInstallerId(e.target.value)}>
+                <select className="app-input mt-1 w-full" value={installerId} onChange={(e) => setInstallerId(e.target.value)}>
                   <option value="">—</option>
                   {(lookups?.employees || []).map((e) => (
                     <option key={e.id} value={e.id}>{e.full_name}</option>
@@ -296,7 +296,7 @@ export default function ProductionWorkflowModal({
                 <span className="text-app-muted">{t("production.workflowModal.deliveryCost")}</span>
                 <input
                   type="number"
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={numberToFieldValue(shippingCost)}
                   onChange={(e) => setShippingCost(parseFieldNumber(e.target.value, 0))}
                   placeholder="0.00"
@@ -306,7 +306,7 @@ export default function ProductionWorkflowModal({
                 <span className="text-app-muted">{t("production.workflowModal.installCost")}</span>
                 <input
                   type="number"
-                  className="input-field mt-1 w-full"
+                  className="app-input mt-1 w-full"
                   value={numberToFieldValue(installationCost)}
                   onChange={(e) => setInstallationCost(parseFieldNumber(e.target.value, 0))}
                   placeholder="0.00"
@@ -322,11 +322,11 @@ export default function ProductionWorkflowModal({
               </label>
               <label className="text-sm sm:col-span-2">
                 <span className="text-app-muted">{t("production.workflowModal.installAddress")}</span>
-                <input className="input-field mt-1 w-full" value={installAddress} onChange={(e) => setInstallAddress(e.target.value)} />
+                <input className="app-input mt-1 w-full" value={installAddress} onChange={(e) => setInstallAddress(e.target.value)} />
               </label>
               <label className="text-sm">
                 <span className="text-app-muted">{t("production.workflowModal.floor")}</span>
-                <input className="input-field mt-1 w-full" value={installFloor} onChange={(e) => setInstallFloor(e.target.value)} />
+                <input className="app-input mt-1 w-full" value={installFloor} onChange={(e) => setInstallFloor(e.target.value)} />
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={hasElevator} onChange={(e) => setHasElevator(e.target.checked)} />
@@ -334,7 +334,7 @@ export default function ProductionWorkflowModal({
               </label>
               <label className="text-sm sm:col-span-2">
                 <span className="text-app-muted">{t("production.workflowModal.installNotes")}</span>
-                <textarea className="input-field mt-1 w-full" rows={3} value={installNotes} onChange={(e) => setInstallNotes(e.target.value)} />
+                <textarea className="app-input mt-1 w-full" rows={3} value={installNotes} onChange={(e) => setInstallNotes(e.target.value)} />
               </label>
               <button type="button" className="btn-primary sm:col-span-2" disabled={saving} onClick={() => void saveLogistics()}>
                 {t("production.workflowModal.saveLogistics")}
@@ -354,7 +354,7 @@ export default function ProductionWorkflowModal({
                 {uiStandard ? (
                   <EntityLookup entity="account" value={paymentAccountId} aria-label={t("lookup.entities.account")} onChange={(id) => setPaymentAccountId(id ?? "")} />
                 ) : (
-                <select className="input-field" value={paymentAccountId} onChange={(e) => setPaymentAccountId(e.target.value)}>
+                <select className="app-input" value={paymentAccountId} onChange={(e) => setPaymentAccountId(e.target.value)}>
                   <option value="">Hesab</option>
                   {(lookups?.accounts || []).map((a) => (
                     <option key={a.id} value={a.id}>{a.name}</option>
@@ -363,7 +363,7 @@ export default function ProductionWorkflowModal({
                 )}
                 <input
                   type="number"
-                  className="input-field"
+                  className="app-input"
                   placeholder={t("common.amount")}
                   value={numberToFieldValue(paymentAmount)}
                   onChange={(e) => setPaymentAmount(parseFieldNumber(e.target.value, 0))}
