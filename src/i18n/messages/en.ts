@@ -9079,6 +9079,18 @@ export const enMessages: Messages = {
     },
   },
   // UI-7 phase 2 (UI_UNIFIED): app side menu, breadcrumbs, dialogs, save bar, states, not found.
+  tradeUi: {
+    salesTitle: "Sales invoices",
+    figures: "Key figures",
+    collapse: "Collapse",
+    expand: "Expand",
+    eQaimeXml: "e-Qaimə (XML)",
+    eQaimeJson: "e-Qaimə (JSON)",
+    post: "Post document",
+    pickProduct: "Select product / kit",
+    selectEmployee: "Select employee",
+    moreActions: "More actions",
+  },
   uiUnified: {
     menuGroups: {
       tradeSales: "Sales",

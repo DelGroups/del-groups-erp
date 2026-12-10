@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import PageLayout from "@/components/layout/PageLayout";
 import UniversalInvoiceForm from "./InvoiceForm";
 import { FormLayout } from "@/components/ui/form-layout";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { SaleSavedHook } from "../lib/submitSale";
 
@@ -15,7 +16,45 @@ export default function SaleNewPage({ afterSaleSaved }: { afterSaleSaved?: SaleS
   // From a list's "Edit" on a posted invoice (admins, fix F1).
   const amendOnOpen = searchParams.get("amend") === "1";
   const { t } = useI18n();
+  const unified = useUiUnified();
   const goToList = () => router.push("/sales");
+
+  const formProps = {
+    isOpen: true,
+    layoutMode: "page" as const,
+    draftId,
+    amendOnOpen,
+    defaultType: "sale" as const,
+    afterSaleSaved,
+    onClose: goToList,
+    onSuccess: goToList,
+    onDraftSaved: (saleId: string) => router.replace(`/sales/new?draft=${saleId}`),
+  };
+
+  // UI_UNIFIED: the title once (FORM-6), with the number, the status chip and the buttons beside it.
+  if (unified)
+    return (
+      <PageLayout>
+        <UniversalInvoiceForm
+          {...formProps}
+          renderPage={({ title, docNo, status, actions }, form) => (
+            <FormLayout
+              fullWidth
+              title={title}
+              status={status}
+              subtitle={
+                <>
+                  {t("invoice.docNoLabel")}: <span className="font-mono font-semibold">{docNo}</span> · {t("invoice.newSaleSubtitle")}
+                </>
+              }
+              actions={actions}
+            >
+              {form}
+            </FormLayout>
+          )}
+        />
+      </PageLayout>
+    );
 
   return (
     <PageLayout>
@@ -28,19 +67,7 @@ export default function SaleNewPage({ afterSaleSaved }: { afterSaleSaved?: SaleS
           { label: t("invoice.newSaleTitle") },
         ]}
       >
-        <UniversalInvoiceForm
-          isOpen
-          layoutMode="page"
-          draftId={draftId}
-          amendOnOpen={amendOnOpen}
-          defaultType="sale"
-          afterSaleSaved={afterSaleSaved}
-          onClose={goToList}
-          onSuccess={goToList}
-          onDraftSaved={(saleId) => {
-            router.replace(`/sales/new?draft=${saleId}`);
-          }}
-        />
+        <UniversalInvoiceForm {...formProps} />
       </FormLayout>
     </PageLayout>
   );

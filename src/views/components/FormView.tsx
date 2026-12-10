@@ -2,9 +2,10 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Check, Loader2 } from "lucide-react";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { Check, Loader2, MoreHorizontal } from "lucide-react";
 import { recordLayoutId, transitions } from "@/design-system/motion";
-import { Combobox, DateField, useUiStandard } from "@/design-system/components";
+import { Combobox, DateField, useDesignScope, useUiStandard } from "@/design-system/components";
 import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { changedValues, displayValue, fieldLabel, fieldMap, missingRequired, optionLabel, parseInput, type Formatter } from "../logic";
 import type { FieldDef, ViewDefinition, ViewRecord } from "../types";
@@ -20,6 +21,10 @@ export interface FormAction {
   primary?: boolean;
   disabled?: boolean;
   icon?: React.ReactNode;
+  /** In the "⋯" menu after the buttons instead of a button of its own (ACT-7). */
+  menu?: boolean;
+  /** Red, last in the menu after a separator (ACT-5). Menu only. */
+  destructive?: boolean;
 }
 
 export interface FormTab {
@@ -165,12 +170,13 @@ export function FormView<R extends ViewRecord>({ definition: def, record, canWri
                 </button>
               </>
             ) : null}
-            {actions.map((a) => (
+            {actions.filter((a) => !a.menu).map((a) => (
               <button key={a.key} type="button" onClick={a.onClick} disabled={a.disabled || dirty} title={dirty ? t("views.form.saveFirst") : undefined} className={["ds-btn ds-btn-sm", a.primary ? "ds-btn-primary" : ""].join(" ")}>
                 {a.icon}
                 {a.label}
               </button>
             ))}
+            <ActionMenu actions={actions.filter((a) => a.menu)} blocked={dirty} label={t("tradeUi.moreActions")} />
           </div>
           {statusField ? <StatusBar field={statusField} value={String(current[statusField.name] ?? "")} onChange={canWrite && onStatusChange && !dirty ? onStatusChange : undefined} fmt={fmt} /> : null}
         </div>
@@ -206,6 +212,33 @@ export function FormView<R extends ViewRecord>({ definition: def, record, canWri
         </aside>
       ) : null}
     </div>
+  );
+}
+
+/** The "⋯" menu of a form's actions (FormAction.menu); destructive ones last, after a separator. */
+function ActionMenu({ actions, blocked, label }: { actions: readonly FormAction[]; blocked: boolean; label: string }) {
+  const { portalContainer } = useDesignScope();
+  if (!actions.length) return null;
+  const danger = actions.filter((a) => a.destructive);
+  const item = (a: FormAction) => (
+    <Dropdown.Item key={a.key} className={["ds-menu-item", a.destructive ? "ds-menu-item-danger" : ""].join(" ")} disabled={a.disabled || blocked} onSelect={a.onClick}>
+      {a.icon}
+      <span className="truncate">{a.label}</span>
+    </Dropdown.Item>
+  );
+  return (
+    <Dropdown.Root modal={false}>
+      <Dropdown.Trigger className="ds-btn ds-btn-sm" aria-label={label} title={label}>
+        <MoreHorizontal className="h-4 w-4" aria-hidden />
+      </Dropdown.Trigger>
+      <Dropdown.Portal container={portalContainer ?? undefined}>
+        <Dropdown.Content align="start" sideOffset={6} collisionPadding={8} className="ds-menu min-w-52">
+          {actions.filter((a) => !a.destructive).map(item)}
+          {danger.length ? <Dropdown.Separator className="ds-menu-sep" /> : null}
+          {danger.map(item)}
+        </Dropdown.Content>
+      </Dropdown.Portal>
+    </Dropdown.Root>
   );
 }
 

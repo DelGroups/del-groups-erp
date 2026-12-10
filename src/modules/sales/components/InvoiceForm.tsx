@@ -147,7 +147,10 @@ import ProductCombobox from "@/components/products/ProductCombobox";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { useDocumentDateChange } from "@/components/documents/DocumentDateChange";
 import { onlyDateChanged } from "@/lib/documents/dateChange";
-import { useUiStandard } from "@/design-system/components";
+import { Button as DsButton, Combobox, DateField, SegmentedControl, useUiStandard } from "@/design-system/components";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
+import { plainPlaceholder } from "@/lib/ui/plainPlaceholder";
 import { reorderByKeys } from "@/components/line-grid";
 import { SalesLinesGrid } from "./SalesLinesGrid";
 import { DeliveryActButton } from "@/components/deliveryAct/DeliveryActButton";
@@ -201,7 +204,16 @@ function InvoiceDetailCard({
   );
 }
 
+export interface InvoicePageHeader {
+  title: string;
+  docNo: string;
+  status: React.ReactNode;
+  actions: React.ReactNode;
+}
+
 export interface InvoiceFormProps {
+  /** UI_UNIFIED: the page draws the one header (title, number, status, buttons) around the form. */
+  renderPage?: (header: InvoicePageHeader, form: React.ReactNode) => React.ReactNode;
   isOpen: boolean;
   onClose?: () => void;
   onSuccess?: () => void;
@@ -367,6 +379,7 @@ function BottomTabsWrap({
 type InvoiceBottomTab = "delivery" | "expenses" | "notes" | "payments";
 
 export default function UniversalInvoiceForm({
+  renderPage,
   isOpen,
   onClose,
   onSuccess,
@@ -459,7 +472,10 @@ export default function UniversalInvoiceForm({
   const [amendReason, setAmendReason] = useState<string | null>(null);
   /** DATE-1: what the invoice was when the amendment started (fingerprint and date). */
   const [amendBaseline, setAmendBaseline] = useState<{ fp: string; date: string } | null>(null);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  // UI_UNIFIED: own date fields and pickers, plain placeholders, one button style.
+  const unified = useUiUnified();
+  const placeholder = (text: string) => (unified ? plainPlaceholder(text) : text);
   // UI_STANDARD (UI-2 lookups): customer and payment accounts through EntityLookup.
   const uiStandard = useUiStandard();
   const { config: taxConfig } = useTaxPayrollConfig();
@@ -1932,7 +1948,70 @@ export default function UniversalInvoiceForm({
     "flex items-baseline justify-between gap-4 text-sm text-[color:var(--gt-text-primary)]";
   const summaryValueClass = "shrink-0 font-mono tabular-nums text-[color:var(--gt-text-dark)]";
 
-  const actionButtons = amending ? (
+  // UI_UNIFIED: a missing customer is said under the customer field, every other reason stays with the buttons.
+  const customerMissing = unified && !documentLocked && salePreflightIssue?.key === "invoice.selectCustomerAlert";
+
+  const actionButtons = unified ? (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {amending ? (
+        <p role="status" className="me-auto text-xs font-medium text-[color:var(--ds-warning)]">
+          {dateOnlyAmend ? t("dateChange.formRoute") : t("invoice.amend.inProgress", { reason: amendReason ?? "" })}
+        </p>
+      ) : null}
+      <DsButton size="sm" disabled={amending && saving} onClick={amending ? () => setAmendReason(null) : handleClose}>
+        {t("common.cancel")}
+      </DsButton>
+      {amending ? (
+        <DsButton
+          variant="primary"
+          size="sm"
+          icon={CheckCircle2}
+          disabled={Boolean(salePreflightIssue)}
+          title={salePreflightHint}
+          loading={saving}
+          onClick={() =>
+            dateOnlyAmend && savedSaleId && amendBaseline
+              ? dateChange.open({ type: "sale", id: savedSaleId, label: docNo, date: amendBaseline.date, initialDate: docDate })
+              : void persistDocument("amend")
+          }
+          data-date-only-amend={dateOnlyAmend ? "" : undefined}
+        >
+          {saving ? t("common.saving") : dateOnlyAmend ? t("dateChange.action") : t("invoice.amend.save")}
+        </DsButton>
+      ) : (
+        <>
+          <DeliveryActButton saleId={savedSaleId} size="sm" />
+          {documentLocked && canEditPosted ? (
+            <DsButton size="sm" icon={FileText} onClick={() => setAmendDialogOpen(true)}>
+              {t("invoice.amend.edit")}
+            </DsButton>
+          ) : null}
+          <DsButton size="sm" icon={FileText} disabled={documentLocked} loading={saving} onClick={() => void persistDocument("draft")}>
+            {saving ? t("common.saving") : t("invoice.saveDraft")}
+          </DsButton>
+          <DsButton size="sm" icon={Printer} onClick={handlePrint}>
+            {t("common.print")}
+          </DsButton>
+          <DsButton
+            variant="primary"
+            size="sm"
+            icon={CheckCircle2}
+            disabled={documentLocked || Boolean(salePreflightIssue)}
+            title={salePreflightHint}
+            loading={saving}
+            onClick={() => void persistDocument("post")}
+          >
+            {saving ? t("common.saving") : t("tradeUi.post")}
+          </DsButton>
+          {salePreflightHint && !documentLocked && !customerMissing ? (
+            <p role="status" className="basis-full text-right text-xs font-medium text-[color:var(--ds-warning)]">
+              {salePreflightHint}
+            </p>
+          ) : null}
+        </>
+      )}
+    </div>
+  ) : amending ? (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <p role="status" className="me-auto text-xs font-medium text-amber-600">
         {dateOnlyAmend ? t("dateChange.formRoute") : t("invoice.amend.inProgress", { reason: amendReason ?? "" })}
@@ -2007,11 +2086,12 @@ export default function UniversalInvoiceForm({
     </div>
   );
 
-  return (
+  const pageHeader = Boolean(renderPage) && isPageLayout;
+  const form = (
     <>
     <div className={layoutMode === "page" ? "w-full" : "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto app-scrim p-4"}>
       <div className={formShellClass}>
-        {isPageLayout ? (
+        {pageHeader ? null : isPageLayout ? (
           <Card padding={false}>
             <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
               <div className="min-w-0">
@@ -2078,7 +2158,7 @@ export default function UniversalInvoiceForm({
             </div>
           </div>
         )}
-        {layoutMode === "modal" || layoutMode === "page" ? (
+        {!pageHeader && (layoutMode === "modal" || layoutMode === "page") ? (
           <FormActionsBar fullWidth={layoutMode === "page"} className="mb-6">
             {actionButtons}
           </FormActionsBar>
@@ -2206,8 +2286,9 @@ export default function UniversalInvoiceForm({
                 selectedLabel={selectedCustomer ? customerLabel(selectedCustomer, t) : undefined}
                 where={isOfficial ? { entity_type: "legal" } : undefined}
                 createDefaults={{ legal: isOfficial }}
-                placeholder={t("invoice.selectCustomer")}
+                placeholder={placeholder(t("invoice.selectCustomer"))}
                 aria-label={t("invoice.customerInfo")}
+                aria-describedby={customerMissing ? "invoice-customer-missing" : undefined}
                 onChange={(id, row) => {
                   const customer = (row as unknown as Customer | null) ?? null;
                   if (customer) setCustomers((prev) => mergeRecord(prev, customer));
@@ -2229,6 +2310,11 @@ export default function UniversalInvoiceForm({
               ))}
             </select>
             )}
+            {customerMissing ? (
+              <p id="invoice-customer-missing" role="status" className="text-xs font-medium text-[color:var(--ds-warning)]">
+                {salePreflightHint}
+              </p>
+            ) : null}
             {isOfficial && customerOptions.length === 0 && (
               <p className="mt-1 text-[11px] text-amber-600">{t("official.noLegalCustomers")}</p>
             )}
@@ -2255,8 +2341,43 @@ export default function UniversalInvoiceForm({
 
         <InvoiceDetailCard
           isPageLayout={isPageLayout}
-          className="grid grid-cols-1 gap-3 md:grid-cols-4"
+          className={cn("grid grid-cols-1 gap-3", pageHeader && unifiedVat ? "md:grid-cols-5" : "md:grid-cols-4")}
         >
+          {unified ? (
+            <>
+              <div className="min-w-0">
+                <label htmlFor="invoice-payment-type" className={INVOICE_LABEL}>{t("invoice.paymentTerms")}</label>
+                <Combobox
+                  id="invoice-payment-type"
+                  value={paymentType}
+                  disabled={documentLocked}
+                  clearable={false}
+                  onChange={(next) => next && setPaymentType(next as SalesPaymentType)}
+                  options={[
+                    { value: "cash", label: t("invoice.paymentTypeCash") },
+                    { value: "credit", label: t("invoice.paymentTypeCredit") },
+                    { value: "bank_transfer", label: t("invoice.paymentTypeBank") },
+                  ]}
+                  labels={comboboxLabels(t)}
+                  locale={locale}
+                  width="full"
+                />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="invoice-due-date" className={INVOICE_LABEL}>{t("invoice.dueDate")}</label>
+                <DateField
+                  id="invoice-due-date"
+                  value={dueDate || null}
+                  disabled={documentLocked}
+                  onChange={(next) => setDueDate(next ?? "")}
+                  locale={locale}
+                  labels={dateFieldLabels(t)}
+                  width="full"
+                />
+              </div>
+            </>
+          ) : (
+          <>
           <label className="min-w-0">
             <span className={INVOICE_LABEL}>{t("invoice.paymentTerms")}</span>
             <select
@@ -2280,6 +2401,8 @@ export default function UniversalInvoiceForm({
               className={INVOICE_INPUT}
             />
           </label>
+          </>
+          )}
           {unifiedVat ? (
             <div className="min-w-0 md:col-span-2">
               <InvoiceContractField
@@ -2291,6 +2414,23 @@ export default function UniversalInvoiceForm({
                 disabled={documentLocked}
                 labelClassName={INVOICE_LABEL}
               />
+            </div>
+          ) : null}
+          {pageHeader ? (
+            <div className="min-w-0">
+              <label htmlFor="invoice-doc-date" className={INVOICE_LABEL}>{t("invoice.docDate")}</label>
+                <DateField
+                  id="invoice-doc-date"
+                  value={docDate || null}
+                  disabled={documentLocked}
+                  onChange={(next) => setDocDate(next ?? "")}
+                  locale={locale}
+                  labels={dateFieldLabels(t)}
+                  width="full"
+                />
+              {isBackdatedDocument(docDate, today) && !documentLocked ? (
+                <span className="mt-1 block text-xs text-[color:var(--ds-warning)]">{t("invoice.pastDateNote")}</span>
+              ) : null}
             </div>
           ) : null}
         </InvoiceDetailCard>
@@ -2329,12 +2469,12 @@ export default function UniversalInvoiceForm({
               <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
                 {!polywoodOnly ? (
                   <Button type="button" size="sm" className="min-w-0 max-w-full" onClick={openProductSelectorModal}>
-                    <Plus className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{t("invoice.productSelector.openModalButton")}</span>
+                    {unified ? null : <Plus className="h-4 w-4 shrink-0" />}
+                    <span className="truncate">{t(unified ? "tradeUi.pickProduct" : "invoice.productSelector.openModalButton")}</span>
                   </Button>
                 ) : null}
                 {newProductAllowed ? (
-                  <InvoiceNewProductButton onCreated={handleNewProductCreated} disabled={saving || documentLocked} />
+                  <InvoiceNewProductButton outlined={unified} onCreated={handleNewProductCreated} disabled={saving || documentLocked} />
                 ) : null}
                 {salesGrid ? null : (
                 <Button type="button" variant="secondary" size="sm" className="min-w-0 max-w-full" onClick={addRow}>
@@ -3042,6 +3182,18 @@ export default function UniversalInvoiceForm({
                         {t("invoice.globalDiscount")}
                       </p>
                       <div className="flex gap-2">
+                        {unified ? (
+                          <SegmentedControl
+                            size="sm"
+                            label={t("invoice.globalDiscount")}
+                            value={globalDiscountMode}
+                            onValueChange={(next) => setGlobalDiscountMode(next as GlobalDiscountMode)}
+                            options={[
+                              { id: "percent", label: "%" },
+                              { id: "amount", label: "AZN" },
+                            ]}
+                          />
+                        ) : (
                         <select
                           value={globalDiscountMode}
                           onChange={(e) =>
@@ -3052,6 +3204,7 @@ export default function UniversalInvoiceForm({
                           <option value="percent">%</option>
                           <option value="amount">AZN</option>
                         </select>
+                        )}
                         <input
                           type="number"
                           min="0"
@@ -3219,6 +3372,22 @@ export default function UniversalInvoiceForm({
             </label>
             <label className="block min-w-0">
               <span className={INVOICE_LABEL}>{t("invoice.deliveryType")}</span>
+              {unified ? (
+                <Combobox
+                  value={deliveryType}
+                  disabled={documentLocked}
+                  clearable={false}
+                  onChange={(next) => next && setDeliveryType(next as "paid" | "free")}
+                  options={[
+                    { value: "free", label: t("invoice.deliveryFree") },
+                    { value: "paid", label: t("invoice.deliveryPaid") },
+                  ]}
+                  labels={comboboxLabels(t)}
+                  locale={locale}
+                  width="full"
+                  aria-label={t("invoice.deliveryType")}
+                />
+              ) : (
               <select
                 value={deliveryType}
                 disabled={documentLocked}
@@ -3228,6 +3397,7 @@ export default function UniversalInvoiceForm({
                 <option value="free">{t("invoice.deliveryFree")}</option>
                 <option value="paid">{t("invoice.deliveryPaid")}</option>
               </select>
+              )}
             </label>
             {deliveryType === "paid" && (
               <label className="block min-w-0">
@@ -3305,9 +3475,9 @@ export default function UniversalInvoiceForm({
                         const acc = accounts.find((a) => a.id === p.account_id);
                         return acc ? formatTreasuryAccountLabel(acc, t) : undefined;
                       })()}
-                      placeholder={t("invoice.accountOption")}
+                      placeholder={placeholder(t("invoice.accountOption"))}
                       disabled={paymentsLocked}
-                      aria-label={t("invoice.accountOption")}
+                      aria-label={placeholder(t("invoice.accountOption"))}
                       onChange={(id, row) => {
                         if (row) setAccounts((prev) => mergeRecord(prev, row as unknown as Account));
                         handleAccountChange(p.id, id ?? "");
@@ -3328,6 +3498,18 @@ export default function UniversalInvoiceForm({
                     ))}
                   </select>
                   )}
+                  {unified ? (
+                    <DateField
+                      aria-label={t("invoice.paymentDate")}
+                      value={p.date || docDate || null}
+                      invalid={Boolean(p.date && (p.date < docDate || p.date > today))}
+                      disabled={paymentsLocked}
+                      onChange={(next) => updatePayment(p.id, { date: next ?? undefined })}
+                      locale={locale}
+                      labels={dateFieldLabels(t)}
+                      width="full"
+                    />
+                  ) : (
                   <input
                     type="date"
                     aria-label={t("invoice.paymentDate")}
@@ -3338,6 +3520,7 @@ export default function UniversalInvoiceForm({
                     onChange={(e) => updatePayment(p.id, { date: e.target.value || undefined })}
                     className={INVOICE_INPUT}
                   />
+                  )}
                   <input
                     type="number"
                     step="0.01"
@@ -3624,5 +3807,15 @@ export default function UniversalInvoiceForm({
       confirmPrint={invoicePrint.confirmPrint}
     />
     </>
+  );
+  if (!renderPage || !isPageLayout) return form;
+  return renderPage(
+    {
+      title: polywoodOnly ? t("sales.polywoodInvoice") : t("invoice.newSaleTitle"),
+      docNo,
+      status: <SalesDocumentStatusBadge status={documentStatus} />,
+      actions: actionButtons,
+    },
+    form
   );
 }
