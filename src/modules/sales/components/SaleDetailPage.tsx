@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceText } from "@/lib/finance/unitPrice";
 import DocumentFindingsChip from "@/components/guard/DocumentFindingsChip";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -204,7 +205,7 @@ export default function SaleDetailPage({ saleId }: SaleDetailPageClientProps) {
                       {lotsOn ? <DocumentLotChips rows={saleLots} lineId={item.id} productId={item.product_id} linkable /> : null}
                     </td>
                     <td className="p-2">{item.quantity} {item.unit}</td>
-                    <td className="p-2 text-right font-mono">{item.unit_price.toFixed(2)}</td>
+                    <td className="p-2 text-right font-mono">{unitPriceText(item.unit_price)}</td>
                     <td className="p-2 text-right font-mono font-bold">{item.total.toFixed(2)}</td>
                   </tr>
                 ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceText } from "@/lib/finance/unitPrice";
 import React from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import type {
@@ -216,7 +217,7 @@ function InvoiceItemRow({
       </td>
       <td style={{ ...cellStyle(index, "center"), width: "110px" }}>{renderSizeType(line, t)}</td>
       <td style={{ ...cellStyle(index, "center"), width: "90px" }}>{renderQuantityUnit(line, t)}</td>
-      <td style={{ ...cellStyle(index, "right"), width: "100px" }}>{formatPrice(line.unitPrice)}</td>
+      <td style={{ ...cellStyle(index, "right"), width: "100px" }}>{unitPriceText(line.unitPrice)}</td>
       <td style={{ ...cellStyle(index, "right"), width: "110px", fontWeight: 700 }}>
         {formatPrice(line.lineTotal)}
       </td>

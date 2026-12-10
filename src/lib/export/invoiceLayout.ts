@@ -3,6 +3,7 @@
  * workbook; later the invoice designer and the print). It decides what is shown, in which order,
  * with which label, alignment and number format; a renderer only draws it. Pure: no libraries.
  */
+import { unitPriceDecimals } from "@/lib/finance/unitPrice";
 import type { PrintMode } from "@/lib/print/types";
 import type { InvoiceExportDoc, InvoiceExportKind, InvoiceExportLabels } from "./invoiceExport";
 
@@ -14,8 +15,8 @@ export function showsCompany(doc: Pick<InvoiceExportDoc, "kind" | "isOfficial" |
 export const pdfShowsCompany = showsCompany;
 
 export type LayoutAlign = "left" | "center" | "right";
-/** money and percent: 2 decimals; quantity: 2–3 (cut lengths); rate: 4; integer: 0. */
-export type LayoutNumberFormat = "money" | "quantity" | "percent" | "rate" | "integer";
+/** money and percent: 2 decimals; price: 4 (a net unit price, VAT-INCL-1); quantity: 2–3 (cut lengths); rate: 4; integer: 0. */
+export type LayoutNumberFormat = "money" | "price" | "quantity" | "percent" | "rate" | "integer";
 
 export type LayoutValue =
   | { type: "text"; text: string }
@@ -119,6 +120,7 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
   const pct = new Intl.NumberFormat(options.locale, { maximumFractionDigits: 2 });
   const formatters: Record<LayoutNumberFormat, (n: number) => string> = {
     money: (n) => f2.format(n),
+    price: (n) => f4.format(n),
     quantity: (n) => f3.format(n),
     percent: (n) => `${pct.format(n)}%`,
     rate: (n) => f4.format(n),
@@ -190,7 +192,7 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
     code: l.code ? text(l.code) : empty,
     unit: l.unit ? text(l.unit) : empty,
     quantity: number(l.quantity, "quantity"),
-    price: number(l.price, "money", l.currency),
+    price: number(l.price, doc.netPrices && unitPriceDecimals(l.price) === 4 ? "price" : "money", l.currency),
     discount: l.discount ? number(l.discount, "money", l.currency) : empty,
     vat: l.vatRate === null ? empty : number(l.vatRate, "percent"),
     total: number(l.total, "money", l.currency),

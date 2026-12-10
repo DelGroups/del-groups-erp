@@ -1,3 +1,5 @@
+import { unitPriceText } from "@/lib/finance/unitPrice";
+
 export type EQaimeVatCode = "STANDARD_18" | "ZERO" | "EXEMPT";
 
 export interface EQaimeParty {
@@ -133,7 +135,7 @@ export function buildEQaimeXml(doc: EQaimeDocument): string {
         <Name>${xmlEscape(line.name || "")}</Name>
         <Unit>${xmlEscape(line.unit || "Ədəd")}</Unit>
         <Quantity>${line.quantity}</Quantity>
-        <UnitPrice>${money(line.unitPrice).toFixed(2)}</UnitPrice>
+        <UnitPrice>${unitPriceText(line.unitPrice)}</UnitPrice>
         <NetAmount>${money(line.lineNet).toFixed(2)}</NetAmount>
         <VatRate>${vatCodeLabel(line.vatCode)}</VatRate>
         <VatAmount>${money(line.vatAmount).toFixed(2)}</VatAmount>

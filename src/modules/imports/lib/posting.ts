@@ -6,7 +6,7 @@
 import type { ImportsConfig } from "@/lib/imports/config";
 import { round2, toCents } from "@/lib/imports/landedCost";
 import { effectiveWarehouses, receivePrefill } from "./lineWarehouses";
-import { landedCostOf, newRowKey, type CostLineDraft, type ImportProduct, type ShipmentDraft, type ShipmentStatus } from "./shipment";
+import { landedCostOf, newRowKey, stockUnitName, type CostLineDraft, type ImportProduct, type ShipmentDraft, type ShipmentStatus } from "./shipment";
 import type { LotFieldsValue, LotSplitRow } from "@/modules/inventory";
 
 const EPS = 0.0005;
@@ -64,6 +64,8 @@ export interface ReceiveLine {
   /** Metres per sheet for sheet products, else null (stock unit = purchase unit). */
   sheetLengthM: number | null;
   purchaseUnit: string | null;
+  /** The stock unit when there are no sheets. */
+  stockUnitName: string | null;
   defaultWarehouseId: string | null;
   /** IMP-4: the planned warehouses of the line (its split, else its own or the header's), stock unit. */
   plan?: { warehouseId: string | null; qtyStock: number }[];
@@ -86,6 +88,7 @@ export function receiveLines(draft: ShipmentDraft, products: ReadonlyMap<string,
       remaining: Math.max(0, r3(l.qtyStock - got)),
       sheetLengthM: product?.sheetLengthM ?? null,
       purchaseUnit: l.purchaseUnit,
+      stockUnitName: stockUnitName(l, product),
       defaultWarehouseId: l.warehouseId ?? draft.defaultWarehouseId,
       plan: effectiveWarehouses(l, draft.defaultWarehouseId, product?.sheetLengthM ?? null).map((w) => ({ warehouseId: w.warehouseId, qtyStock: w.qtyStock })),
       receivedInto: received.filter((r) => r.shipmentLineId === l.key).map((r) => ({ warehouseId: r.warehouseId ?? null, qtyStockUnit: r.qtyStockUnit })),
@@ -232,6 +235,8 @@ export interface SheetRow {
   purchaseUnit: string | null;
   qtyStock: number;
   stockUnit: "m" | null;
+  /** The stock unit when it is not metres. */
+  stockUnitName: string | null;
 }
 
 export interface SheetPage {
@@ -264,6 +269,7 @@ export function receivingSheetPages(
       purchaseUnit: line.purchaseUnit,
       qtyStock: r3(row.qtyStock),
       stockUnit: sheet ? "m" : null,
+      stockUnitName: stockUnitName(line, product),
     });
     pages.set(row.warehouseId, list);
   }

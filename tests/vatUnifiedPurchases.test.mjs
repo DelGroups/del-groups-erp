@@ -69,7 +69,7 @@ test("migration: purchase_items guarded, save hook behind the flag, helpers clos
 test("the purchase form sends the line VAT and leaves the official fields out under the flag", () => {
   const form = read("src/modules/purchases/components/PurchaseForm.tsx");
   assert.match(form, /officialFields = unifiedVat \? undefined/);
-  assert.match(form, /prices_include_vat: pricesIncludeVat/);
+  assert.match(form, /vat_inclusive: pricesIncludeVat \? vatInclusiveForSave/);
   assert.match(form, /extrasVat: false/);
   const submit = read("src/modules/purchases/lib/submitPurchase.ts");
   assert.match(submit, /vat_rate: item\.vat_rate/);

@@ -13,6 +13,7 @@ import {
   type LandedCostResult,
   type SplitMethod,
 } from "@/lib/imports/landedCost";
+import { IMPORT_UNITS } from "@/lib/products/productPriceUnits";
 import { checkSplit, parseSplits, type LineWarehouseSplit } from "./lineWarehouses";
 import type { LotFieldsValue } from "@/modules/inventory";
 
@@ -158,6 +159,65 @@ export function newLine(product: ImportProduct, qty = 1): ShipmentLineDraft {
 /** The line with another product (line grid, UI-3): its purchase unit, stock quantity from the same purchase quantity. */
 export function changeLineProduct(line: ShipmentLineDraft, product: ImportProduct): ShipmentLineDraft {
   return { ...line, productId: product.id, purchaseUnit: product.unit, qtyStock: stockQuantity(line.qtyPurchase, product.sheetLengthM) };
+}
+
+/** One spelling per unit, to compare them ("Kvadrat Metr" is "m²"). */
+function unitKey(unit: string | null | undefined): string {
+  const u = (unit ?? "").trim().toLocaleLowerCase("az");
+  return u === "kvadrat metr" ? "m²" : u;
+}
+
+/** The unit choices of a line: its own unit, the product's, then the usual ones, without repeats. */
+export function unitChoices(productUnit: string | null | undefined, current: string | null | undefined): string[] {
+  const seen = new Set<string>();
+  return [current, productUnit, ...IMPORT_UNITS].flatMap((u) => {
+    const text = (u ?? "").trim();
+    if (!text || seen.has(unitKey(text))) return [];
+    seen.add(unitKey(text));
+    return [text];
+  });
+}
+
+/** The unit stock is kept in (not for sheet products, kept in metres): the product's, else the line's. */
+export function stockUnitName(line: Pick<ShipmentLineDraft, "purchaseUnit"> | undefined, product: Pick<ImportProduct, "unit"> | undefined): string | null {
+  return product?.unit?.trim() || line?.purchaseUnit || null;
+}
+
+/** The line is bought in another unit than its stock unit (e.g. packs, stocked in pieces). */
+export function unitDiffers(line: Pick<ShipmentLineDraft, "purchaseUnit">, product: ImportProduct | undefined): boolean {
+  if (!product || product.sheetLengthM || !unitKey(product.unit) || !unitKey(line.purchaseUnit)) return false;
+  return unitKey(product.unit) !== unitKey(line.purchaseUnit);
+}
+
+/** Another unit, but the stock quantity still equals the bought one: probably not converted yet. */
+export function stockQtyToCheck(line: Pick<ShipmentLineDraft, "purchaseUnit" | "qtyPurchase" | "qtyStock">, product: ImportProduct | undefined): boolean {
+  return unitDiffers(line, product) && line.qtyStock === line.qtyPurchase;
+}
+
+/** The line with another manufacturer batch number (its other planned lot fields stay). */
+export function setLineBatch(line: ShipmentLineDraft, batch: string | null): ShipmentLineDraft {
+  if (!batch && !line.lot) return line;
+  return { ...line, lot: { lotNo: null, mfgDate: null, expDate: null, ...line.lot, supplierBatchNo: batch || null } };
+}
+
+/** After posting the batch numbers can still be corrected, until the import is cancelled. */
+export function batchEditable(status: ShipmentStatus): boolean {
+  return status !== "draft" && status !== "cancelled";
+}
+
+/**
+ * The lots a corrected batch number also goes to: lots of this shipment that still have the line's
+ * old number (or none). A lot given its own number on receipt keeps it.
+ */
+export function lotsToCorrect(
+  lots: readonly { id: string; supplierBatchNo: string | null; importShipmentId: string | null }[],
+  shipmentId: string,
+  oldBatch: string | null,
+  newBatch: string | null
+): string[] {
+  return lots
+    .filter((l) => l.importShipmentId === shipmentId && l.supplierBatchNo !== newBatch && (!l.supplierBatchNo || l.supplierBatchNo === oldBatch))
+    .map((l) => l.id);
 }
 
 /** The line with a new purchase quantity; sheet products follow in metres (stock is kept in metres). */

@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceText } from "@/lib/finance/unitPrice";
 import DocumentFindingsChip from "@/components/guard/DocumentFindingsChip";
 import React from "react";
 import { X } from "lucide-react";
@@ -98,7 +99,7 @@ export default function PurchaseViewModal({ purchase, onClose, onChanged }: Purc
                   <td className="p-2.5">
                     {item.quantity} {item.unit}
                   </td>
-                  <td className="p-2.5 font-mono">{item.unit_price.toFixed(2)}</td>
+                  <td className="p-2.5 font-mono">{unitPriceText(item.unit_price)}</td>
                   <td className="p-2.5 text-right font-mono font-bold">{item.total.toFixed(2)}</td>
                 </tr>
               ))}

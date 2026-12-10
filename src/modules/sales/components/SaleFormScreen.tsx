@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceDecimals } from "@/lib/finance/unitPrice";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -187,7 +188,7 @@ function SaleForm({ id }: { id: string }) {
         },
         { key: "warehouse", header: t("sales.warehouse"), className: "ds-muted", cell: (item) => item.warehouse_name || "—", sortValue: (item) => item.warehouse_name },
         { key: "quantity", header: t("modals.salesView.quantity"), type: "number", cell: (item) => `${formatFigure(item.quantity, 2, fmt.locale)} ${item.unit}`, sortValue: (item) => item.quantity },
-        { key: "price", header: t("modals.salesView.price"), type: "money", cell: (item) => formatFigure(item.unit_price, 2, fmt.locale), sortValue: (item) => item.unit_price },
+        { key: "price", header: t("modals.salesView.price"), type: "money", cell: (item) => formatFigure(item.unit_price, unitPriceDecimals(item.unit_price), fmt.locale), sortValue: (item) => item.unit_price },
         {
           key: "discount",
           header: t("sales.engine.fields.discount"),
@@ -221,7 +222,7 @@ function SaleForm({ id }: { id: string }) {
               </td>
               <td className="px-2 py-1.5 ds-muted">{item.warehouse_name || "—"}</td>
               <td className="px-2 py-1.5 text-right ds-mono">{`${formatFigure(item.quantity, 2, fmt.locale)} ${item.unit}`}</td>
-              <td className="px-2 py-1.5 text-right ds-mono">{formatFigure(item.unit_price, 2, fmt.locale)}</td>
+              <td className="px-2 py-1.5 text-right ds-mono">{formatFigure(item.unit_price, unitPriceDecimals(item.unit_price), fmt.locale)}</td>
               <td className="px-2 py-1.5 text-right ds-mono">{item.discount_percent ? (item.discount_type === "fixed" ? formatFigure(item.discount_percent, 2, fmt.locale) : `${item.discount_percent}%`) : "—"}</td>
               <td className="px-2 py-1.5 text-right ds-mono font-semibold">{formatFigure(item.total, 2, fmt.locale)}</td>
             </tr>

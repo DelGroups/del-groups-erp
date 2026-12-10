@@ -396,6 +396,11 @@ select 'pending', '20261231150000_party_documents: expenses, imports, production
        case when to_regprocedure('public.party_fill_documents(boolean)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231160000_vat_inclusive_lines: "prices include VAT" keeps net lines and the exact total (VAT-INCL-1)',
+       case when coalesce((select position('v_given' in p.prosrc) from pg_proc p
+                           where p.oid = to_regprocedure('public._vat_unified_purchase_apply(uuid,jsonb,jsonb)')), 0) = 0
+            then 'missing' else 'present' end
+union all
 select 'data', 'rows in ' || name, n::text from counted
 union all
 select 'data', 'auth users', (select count(*)::text from auth.users)
