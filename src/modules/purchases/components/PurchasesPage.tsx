@@ -61,6 +61,7 @@ import { computeInvoiceDebtBreakdown } from "@/lib/finance/invoiceRemainingBalan
 import { useVatAccountIds } from "@/hooks/useVatAccountIds";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { exportPurchaseEQaime } from "@/lib/tax/eQaimeDocuments";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { ListGrid } from "@/components/lists/ListGrid";
 import FindSuspiciousButton from "@/components/guard/FindSuspiciousButton";
 import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
@@ -90,6 +91,7 @@ export default function PurchasesPage() {
   const branding = useCompanyBranding();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" in the row menu.
   const invoiceExport = useInvoiceExport();
+  const fromParty = usePartyDocuments();
   // VAT-U3 (VAT_UNIFIED): no official column, no base / VAT split of the remaining debt; VAT is a default column.
   const vatUnified = useVatUnifiedOn();
   const canDeletePurchases = can("can_delete_purchases");
@@ -253,7 +255,7 @@ export default function PurchasesPage() {
   const exportEQaime = async (row: PurchaseRecord, format: "xml" | "json") => {
     try {
       const full = (await fetchPurchaseById(row.id)) || row;
-      await exportPurchaseEQaime(full, branding, format);
+      await exportPurchaseEQaime(full, branding, format, fromParty);
       showSuccess(t("tax.exportSuccess"));
     } catch (err) {
       showError(err instanceof Error ? err.message : t("common.error"));

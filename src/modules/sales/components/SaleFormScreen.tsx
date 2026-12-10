@@ -24,6 +24,7 @@ import { voidSaleAction } from "@/lib/actions/entityDelete";
 import { sendSaleToWarehouseAction } from "@/lib/actions/sendToWarehouse";
 import { computeInvoiceDebtBreakdown } from "@/lib/finance/invoiceRemainingBalance";
 import { exportSaleEQaime } from "@/lib/tax/eQaimeDocuments";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { canDelegateInvoiceIssuer } from "@/types/database.types";
 import { FormView, invalidateModel, useFormatter, useViewRecord, ViewScope, type FormAction } from "@/views";
 import { recordSalePaymentAction } from "../actions/payments";
@@ -62,6 +63,7 @@ function SaleForm({ id }: { id: string }) {
   const invoicePrint = useInvoicePrintSystem();
   // INVOICE_TOOLS (INV-2): "Download Excel" / "Download PDF" next to Print.
   const invoiceExport = useInvoiceExport();
+  const fromParty = usePartyDocuments();
   // DOC_DATE_CHANGE (DATE-1): "Tarixi dəyiş" for admins on a posted invoice.
   const dateChange = useDocumentDateChange(() => void invalidateModel(client, SALES_VIEW_KEY));
   const data = useViewRecord(useSalesDefinition(), id);
@@ -127,7 +129,7 @@ function SaleForm({ id }: { id: string }) {
 
   const eQaime = async (format: "xml" | "json") => {
     try {
-      await exportSaleEQaime(sale, branding, format);
+      await exportSaleEQaime(sale, branding, format, fromParty);
       toast(t("tax.exportSuccess"), undefined, "success");
     } catch (err) {
       toast(t("common.error"), err instanceof Error ? err.message : undefined, "error");

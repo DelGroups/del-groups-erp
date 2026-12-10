@@ -3,6 +3,8 @@
 import { ActionAuthError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { canViewFinancials } from "@/lib/auth/permissionMatrix";
 import { isNewImportsEnabled } from "@/lib/features/newImports";
+import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
+import { partyIdsOf, suppliersWithPartyNames } from "@/lib/partners/partyDocuments";
 import { IMPORTS_CONFIG_KEY, parseImportsConfig } from "@/lib/imports/config";
 import { fetchProfileDisplayNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
@@ -516,11 +518,15 @@ export async function getPostingViewAction(shipmentId: string): Promise<PostingR
     const coaIds = [...new Set(journalLines.map((l) => l.coa_id).filter(isUuid))];
     const partnerIds = [...new Set(journalLines.map((l) => l.partner_id).filter(isUuid))];
     const supplierIds = [...new Set(payables.map((p) => p.partner_id).filter(isUuid))];
-    const [coa, partners, suppliers] = await Promise.all([
+    // PARTY-9 (PARTY_DOCUMENTS): the name of the counterparty the payable points at.
+    const partyIds = isPartyDocumentsEnabled() ? partyIdsOf(payables) : [];
+    const [coa, partners, supplierRows, parties] = await Promise.all([
       coaIds.length ? rows(admin.from("chart_of_accounts").select("id, code, name").in("id", coaIds)) : Promise.resolve([] as Row[]),
       partnerIds.length ? rows(admin.from("partners").select("id, name").in("id", partnerIds)) : Promise.resolve([] as Row[]),
       supplierIds.length ? rows(admin.from("suppliers").select("id, full_name, company_name").in("id", supplierIds)) : Promise.resolve([] as Row[]),
+      partyIds.length ? rows(admin.from("partners").select("id, name, company_name").in("id", partyIds)) : Promise.resolve([] as Row[]),
     ]);
+    const suppliers = suppliersWithPartyNames(supplierRows, payables, parties, "partner_id");
     const creators = [...new Set([...receipts.map((r) => r.created_by), ...events.map((e) => e.created_by)].filter(isUuid))];
     const names = creators.length ? await fetchProfileDisplayNames(admin as unknown as ProfileNamesClient, creators) : new Map<string, string>();
     const coaById = new Map(coa.map((c) => [String(c.id), c]));

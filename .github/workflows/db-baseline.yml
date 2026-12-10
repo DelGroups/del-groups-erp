@@ -546,6 +546,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_balances.sql | tee "$RUNNER_TEMP/party_balances.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_balances.txt"
 
+      # PARTY-9: documents carry their counterparty (triggers, backfill with dry run and undo, merges).
+      - name: Partner documents checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/party_documents.sql | tee "$RUNNER_TEMP/party_documents.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/party_documents.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.

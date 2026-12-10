@@ -9,6 +9,7 @@ import { DocumentLinesGrid } from "@/components/lists/DocumentLinesGrid";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import EQaimeExportButton from "@/components/tax/EQaimeExportButton";
 import { exportSaleEQaime } from "@/lib/tax/eQaimeDocuments";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 
 interface SalesViewModalProps {
   sale: SaleRecord;
@@ -19,6 +20,7 @@ interface SalesViewModalProps {
 
 export default function SalesViewModal({ sale, onClose, onPrint, onPayment }: SalesViewModalProps) {
   const { t } = useI18n();
+  const fromParty = usePartyDocuments();
   // UI_STANDARD (UI-6): the sale lines on the grid; old table with the flag off.
   const standard = useUiStandard();
   const branding = useCompanyBranding();
@@ -115,7 +117,7 @@ export default function SalesViewModal({ sale, onClose, onPrint, onPayment }: Sa
             </div>
             <div className="flex gap-2">
               <EQaimeExportButton
-                onExport={(format) => exportSaleEQaime(sale, branding, format)}
+                onExport={(format) => exportSaleEQaime(sale, branding, format, fromParty)}
               />
               {onPrint ? (
                 <button

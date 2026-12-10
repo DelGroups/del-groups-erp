@@ -10,6 +10,7 @@ import { fetchDocumentPeople, fetchPartyVoen, resolveBranding } from "@/lib/tax/
 import type { PrintMode } from "@/lib/print/types";
 import type { SaleRecord } from "@/modules/sales";
 import type { PurchaseRecord } from "@/types/database.types";
+import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { useInvoiceTools } from "./InvoiceToolsFlag";
 import { useVatUnifiedOn } from "./VatUnifiedFlag";
 import { contractRefText } from "@/lib/finance/contractRef";
@@ -42,6 +43,8 @@ export function useInvoiceExport() {
   const [askLayout, setAskLayout] = useState<InvoiceExportDoc | null>(null);
   // VAT-U3 (VAT_UNIFIED): one layout (company block, net / VAT / total); no official/unofficial question.
   const vatUnified = useVatUnifiedOn();
+  // PARTY-9 (PARTY_DOCUMENTS): the VÖEN of the counterparty.
+  const fromParty = usePartyDocuments();
 
   // The mapping, the Excel library, pdfmake and the font load only on click (one async chunk).
   const exporter = () => import("@/lib/export/invoiceExportDownload");
@@ -80,7 +83,7 @@ export function useInvoiceExport() {
       const sale = await resolve(source);
       const [m, voen, full, people, contractRef] = await Promise.all([
         exporter(),
-        fetchPartyVoen("customers", sale.customer_id),
+        fetchPartyVoen("customers", sale.customer_id, fromParty),
         resolveBranding(branding),
         fetchDocumentPeople({ createdBy: sale.created_by, issuedBy: sale.issued_by }),
         contractRefOf(sale.contract_id, vatUnified),
@@ -93,7 +96,7 @@ export function useInvoiceExport() {
       const purchase = await resolve(source);
       const [m, voen, full, people, contractRef] = await Promise.all([
         exporter(),
-        fetchPartyVoen("suppliers", purchase.supplier_id),
+        fetchPartyVoen("suppliers", purchase.supplier_id, fromParty),
         resolveBranding(branding),
         fetchDocumentPeople({ createdBy: purchase.created_by }),
         contractRefOf(purchase.contract_id, vatUnified),

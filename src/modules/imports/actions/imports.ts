@@ -3,6 +3,8 @@
 import { ActionAuthError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { canViewFinancials } from "@/lib/auth/permissionMatrix";
 import { isNewImportsEnabled } from "@/lib/features/newImports";
+import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
+import { partyIdsOf, suppliersWithPartyNames } from "@/lib/partners/partyDocuments";
 import { cbarUrl, IMPORT_CURRENCIES, isImportCurrency, parseCbarXml, type ImportCurrency } from "@/lib/imports/cbar";
 import { IMPORTS_CONFIG_KEY, parseImportsConfig, type ImportsConfig } from "@/lib/imports/config";
 import { fetchProfileDisplayNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
@@ -83,7 +85,11 @@ export async function listShipmentsAction(): Promise<ImportsResult<ShipmentListR
     const costIds = costs.map((c) => c.id);
     const allocations = costIds.length ? await rows(client.from("import_cost_allocations").select("cost_line_id, amount_azn").in("cost_line_id", costIds)) : [];
     const supplierIds = [...new Set(shipments.map((s) => s.supplier_id).filter(isUuid))];
-    const suppliers = supplierIds.length ? await rows(client.from("suppliers").select("id, full_name, company_name").in("id", supplierIds)) : [];
+    const supplierRows = supplierIds.length ? await rows(client.from("suppliers").select("id, full_name, company_name").in("id", supplierIds)) : [];
+    // PARTY-9 (PARTY_DOCUMENTS): the name of the counterparty the shipment points at.
+    const partyIds = isPartyDocumentsEnabled() ? partyIdsOf(shipments) : [];
+    const parties = partyIds.length ? await rows(client.from("partners").select("id, name, company_name").in("id", partyIds)) : [];
+    const suppliers = suppliersWithPartyNames(supplierRows, shipments, parties, "supplier_id");
     const creatorIds = [...new Set(shipments.map((s) => s.created_by).filter(isUuid))];
     const names = creatorIds.length ? await fetchProfileDisplayNames(client as unknown as ProfileNamesClient, creatorIds) : new Map<string, string>();
     return { success: true, data: shipmentListRows({ shipments, lines, costs, allocations, suppliers, names, financials, prepaid }) };

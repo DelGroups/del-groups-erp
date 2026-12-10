@@ -24,9 +24,21 @@ function money(value: number): number {
   return Math.round((Number(value) || 0) * 100) / 100;
 }
 
-/** INV-2 reuses it for the invoice files. */
-export async function fetchPartyVoen(table: "customers" | "suppliers", id: string | null | undefined): Promise<string> {
+/**
+ * INV-2 reuses it for the invoice files. `fromParty` (PARTY_DOCUMENTS, PARTY-9): the VÖEN of the record's
+ * counterparty; the record's own when it has no live counterparty or that one has no VÖEN.
+ */
+export async function fetchPartyVoen(table: "customers" | "suppliers", id: string | null | undefined, fromParty = false): Promise<string> {
   if (!id) return "";
+  if (fromParty) {
+    const { data: party } = await supabase
+      .from("partners")
+      .select("voen")
+      .eq(table === "customers" ? "customer_id" : "supplier_id", id)
+      .eq("is_deleted", false)
+      .maybeSingle();
+    if (party?.voen?.trim()) return party.voen;
+  }
   const { data } = await supabase.from(table).select("voen").eq("id", id).maybeSingle();
   return (data?.voen as string) || "";
 }
@@ -175,10 +187,11 @@ export function purchaseToEQaime(
 export async function exportSaleEQaime(
   sale: SaleRecord,
   branding: CompanyBranding,
-  format: "xml" | "json"
+  format: "xml" | "json",
+  fromParty = false
 ): Promise<void> {
   const [voen, resolved] = await Promise.all([
-    fetchPartyVoen("customers", sale.customer_id),
+    fetchPartyVoen("customers", sale.customer_id, fromParty),
     resolveBranding(branding),
   ]);
   const doc = saleToEQaime(sale, resolved, voen);
@@ -190,10 +203,11 @@ export async function exportSaleEQaime(
 export async function exportPurchaseEQaime(
   purchase: PurchaseRecord,
   branding: CompanyBranding,
-  format: "xml" | "json"
+  format: "xml" | "json",
+  fromParty = false
 ): Promise<void> {
   const [voen, resolved] = await Promise.all([
-    fetchPartyVoen("suppliers", purchase.supplier_id),
+    fetchPartyVoen("suppliers", purchase.supplier_id, fromParty),
     resolveBranding(branding),
   ]);
   const doc = purchaseToEQaime(purchase, resolved, voen);
