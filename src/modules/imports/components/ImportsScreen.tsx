@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Ban, Plus, Settings2, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { EngineScreen, type RowActionSpec } from "@/views";
 import { listShipmentsAction } from "../actions/imports";
@@ -21,10 +22,13 @@ const DEFINITION = importsDefinition({ fetchAll });
 export default function ImportsScreen() {
   const { t } = useI18n();
   const { can } = useAuth();
+  // UI_UNIFIED: the figure cards in a collapsible block.
+  const unified = useUiUnified();
   return (
     <EngineScreen
       definition={DEFINITION}
       title={t("imports.title")}
+      figuresKey={unified ? "imports-figures-open" : undefined}
       kpis={(records, fmt) => importKpis(records, fmt)}
       openHref={(r) => `/imports/${r.id}`}
       // UI-5: the row "…" menu. A draft with nothing posted is deleted, anything else cancelled

@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CalendarClock, CheckCircle2, HandCoins, Lock, PackageCheck, Plus, Printer, RefreshCw, RotateCcw, Split, Trash2, Wallet } from "lucide-react";
-import { Chip, RowActionsMenu, TypeToConfirmDialog, useToast, useUiStandard } from "@/design-system/components";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
+import { Chip, RowActionsMenu, type RowMenuItem, TypeToConfirmDialog, useToast, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { codeName } from "@/components/lists/standardGridLogic";
 import { EntityLookup } from "@/components/lookups";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -86,6 +88,8 @@ export interface PostingStage {
   children: React.ReactNode;
   /** Under the timeline in "Tarixçə": notes and attachments. */
   history?: React.ReactNode;
+  /** UI_UNIFIED: the page's links, in the stage bar's one "⋯" menu. */
+  menuLinks?: readonly RowMenuItem[];
 }
 
 /**
@@ -134,6 +138,8 @@ export function PostingPanel({
   const [trackingOpen, setTrackingOpen] = useState(false);
   const [milestone, setMilestone] = useState<"departed" | "arrived_customs" | "note" | null>(null);
   const uiStandard = useUiStandard();
+  // UI_UNIFIED: the stage bar's next step is the page's one primary button.
+  const unified = useUiUnified();
   const { printData, setPrintData } = useDocumentPrint<ReceivingSheetData>(700);
   // LOT_TRACKING (LOT-2): received lots as chips, and their labels to print.
   const lotOn = useLotTracking();
@@ -273,15 +279,16 @@ export function PostingPanel({
       transit !== null ? { key: "transit", label: t("imports.tracking.inTransit"), value: t("imports.tracking.days", { count: transit }) } : null,
     ] as (StageBarFact | null)[]).filter((x): x is StageBarFact => !!x);
     const closedOrCancelled = draft.status === "closed" || draft.status === "cancelled";
-    const menu = [
+    const menu: RowMenuItem[] = [
       draft.status === "draft" && canManage && draft.supplierId ? { key: "prepay", label: t("importPosting.prepay"), icon: <HandCoins className="h-4 w-4" />, onSelect: () => open("prepay"), disabled: busy || dirty } : null,
       draft.status === "confirmed" && actions.includes("receive") ? { key: "receive", label: t("imports.stages.receiveBeforeClear"), icon: <PackageCheck className="h-4 w-4" />, onSelect: () => open("receive") } : null,
       !closedOrCancelled && canManage ? { key: "milestone", label: t("imports.stages.addMilestone"), onSelect: () => setMilestone("note") } : null,
       !closedOrCancelled && canManage && stage?.tracking ? { key: "tracking", label: t("imports.tracking.edit"), onSelect: () => setTrackingOpen(true) } : null,
       actions.includes("reopen") ? { key: "reopen", label: t("importPosting.reopen"), icon: <RotateCcw className="h-4 w-4" />, onSelect: () => void run(() => reopenShipmentAction(id), t("importPosting.reopened")) } : null,
+      ...(stage?.menuLinks ?? []),
       canCancel ? { key: "cancel", label: t("importPosting.cancel"), icon: <Ban className="h-4 w-4" />, destructive: true, onSelect: () => open("cancel") } : null,
       canDelete ? { key: "delete", label: t("importPosting.deleteDraft"), icon: <Trash2 className="h-4 w-4" />, destructive: true, disabled: dirty, onSelect: () => open("delete") } : null,
-    ].filter((x): x is NonNullable<typeof x> => !!x);
+    ].filter((x) => x !== null);
     const tab = stage?.tab ?? "general";
     const tabKeys = stage?.tabKeys ?? [];
     return (
@@ -292,6 +299,7 @@ export function PostingPanel({
           nextLabel={next && allowed ? t(`imports.stageNext.${next}`) : null}
           onNext={onNext}
           nextDisabled={busy || (next === "confirm" && dirty)}
+          nextPrimary={!unified || !dirty}
           nextHint={next === "confirm" && dirty ? t("importPosting.saveFirst") : undefined}
           menu={menu}
           facts={factsList}
@@ -352,7 +360,7 @@ export function PostingPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold">{t("imports.tabs.receipts")}</h2>
                 {actions.includes("receive") ? (
-                  <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" disabled={busy || !view.data} onClick={() => open("receive")}>
+                  <button type="button" className={unified ? "ds-btn ds-btn-sm" : "ds-btn ds-btn-sm ds-btn-primary"} disabled={busy || !view.data} onClick={() => open("receive")}>
                     <PackageCheck className="h-4 w-4" aria-hidden />
                     {t("importPosting.receive")}
                   </button>
@@ -1043,7 +1051,9 @@ function ConfirmDialog({ open, busy, onOpenChange, defaultDate, onSubmit }: { op
       onSubmit={() => void onSubmit(day)}
     >
       <DialogField label={t("importPosting.date")}>
-        <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+        <UnifiedControl>
+          <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+        </UnifiedControl>
       </DialogField>
     </ImportDialog>
   );
@@ -1138,7 +1148,9 @@ function ReceiveDialog({
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <DialogField label={t("importPosting.date")}>
-          <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+          <UnifiedControl>
+            <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+          </UnifiedControl>
         </DialogField>
         <DialogField label={t("importPosting.note")}>
           <input className="ds-input" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
@@ -1340,7 +1352,9 @@ function PayDialog({
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <DialogField label={t("importPosting.paymentDate")} hint={t("importPosting.notBefore", { date: formatDate(payable.documentDate) })}>
-          <input type="date" className="ds-input" min={payable.documentDate} value={day} onChange={(e) => setDay(e.target.value)} required aria-invalid={tooEarly || undefined} />
+          <UnifiedControl>
+            <input type="date" className="ds-input" min={payable.documentDate} value={day} onChange={(e) => setDay(e.target.value)} required aria-invalid={tooEarly || undefined} />
+          </UnifiedControl>
         </DialogField>
         <DialogField label={t("importPosting.note")}>
           <input className="ds-input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
@@ -1516,7 +1530,9 @@ function PrepayDialog({
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <DialogField label={t("importPosting.paymentDate")}>
-          <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+          <UnifiedControl>
+            <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+          </UnifiedControl>
         </DialogField>
         <DialogField label={t("importPosting.note")}>
           <input className="ds-input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
@@ -1626,19 +1642,21 @@ function CostDialog({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {!settle ? (
           <DialogField label={t("importPosting.costType")}>
-            <select
-              className="ds-input"
-              value={cost.costType}
-              onChange={(e) => {
-                const type = e.target.value as CostType;
-                const fresh = newCost(type, config);
-                setCost((c) => ({ ...fresh, key: c.key, amount: c.amount, currencyCode: c.currencyCode, rateToAzn: c.rateToAzn, description: c.description }));
-              }}
-            >
-              {COST_TYPES.filter((c) => c !== "customs_duty").map((c) => (
-                <option key={c} value={c}>{costTypeLabel(c, config, t)}</option>
-              ))}
-            </select>
+            <UnifiedControl>
+              <select
+                className="ds-input"
+                value={cost.costType}
+                onChange={(e) => {
+                  const type = e.target.value as CostType;
+                  const fresh = newCost(type, config);
+                  setCost((c) => ({ ...fresh, key: c.key, amount: c.amount, currencyCode: c.currencyCode, rateToAzn: c.rateToAzn, description: c.description }));
+                }}
+              >
+                {COST_TYPES.filter((c) => c !== "customs_duty").map((c) => (
+                  <option key={c} value={c}>{costTypeLabel(c, config, t)}</option>
+                ))}
+              </select>
+            </UnifiedControl>
           </DialogField>
         ) : null}
         {!settle ? (
@@ -1650,11 +1668,13 @@ function CostDialog({
           <input className="ds-input ds-mono tabular-nums" type="number" min={0} step="0.01" inputMode="decimal" value={cost.amount} onChange={(e) => set({ amount: Number(e.target.value) || 0 })} />
         </DialogField>
         <DialogField label={t("imports.costFields.currency")}>
-          <select className="ds-input" value={cost.currencyCode} onChange={(e) => set({ currencyCode: e.target.value as ImportCurrency, ...(e.target.value === "AZN" ? { rateToAzn: 1 } : {}) })}>
-            {IMPORT_CURRENCIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+          <UnifiedControl>
+            <select className="ds-input" value={cost.currencyCode} onChange={(e) => set({ currencyCode: e.target.value as ImportCurrency, ...(e.target.value === "AZN" ? { rateToAzn: 1 } : {}) })}>
+              {IMPORT_CURRENCIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </UnifiedControl>
         </DialogField>
         {cost.currencyCode !== "AZN" ? (
           <DialogField label={t("imports.costFields.rate")}>
@@ -1673,11 +1693,13 @@ function CostDialog({
         ) : null}
         {!settle && cost.costType !== "customs_vat" ? (
           <DialogField label={t("imports.costFields.method")}>
-            <select className="ds-input" value={cost.splitMethod} onChange={(e) => set({ splitMethod: e.target.value as SplitMethod })} disabled={!cost.isCapitalized}>
-              {methodsFor(cost.costType).filter((m) => m !== "manual").map((m) => (
-                <option key={m} value={m}>{t(`imports.methods.${m}`)}</option>
-              ))}
-            </select>
+            <UnifiedControl>
+              <select className="ds-input" value={cost.splitMethod} onChange={(e) => set({ splitMethod: e.target.value as SplitMethod })} disabled={!cost.isCapitalized}>
+                {methodsFor(cost.costType).filter((m) => m !== "manual").map((m) => (
+                  <option key={m} value={m}>{t(`imports.methods.${m}`)}</option>
+                ))}
+              </select>
+            </UnifiedControl>
           </DialogField>
         ) : null}
         {!settle ? (
@@ -1704,7 +1726,9 @@ function CostDialog({
           )
         ) : null}
         <DialogField label={t("importPosting.date")}>
-          <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+          <UnifiedControl>
+            <input type="date" className="ds-input" value={day} onChange={(e) => setDay(e.target.value)} required />
+          </UnifiedControl>
         </DialogField>
       </div>
       {!settle ? (

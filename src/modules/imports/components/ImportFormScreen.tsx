@@ -26,6 +26,7 @@ import { LineSelectCell } from "@/components/line-grid";
 import { LookupScope } from "@/components/lookups/LookupScope";
 import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatMoney } from "@/lib/dates/localeDate";
@@ -235,6 +236,8 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
   // CBAR rates seen this session (currency:date → rate), for the "rate is far from CBAR" warning.
   const [cbarSeen, setCbarSeen] = useState<Record<string, number>>({});
   const uiStandard = useUiStandard();
+  // UI_UNIFIED: one primary button, one "⋯" menu, the missing supplier said under its field, normal-case labels.
+  const unified = useUiUnified();
   useRecordCrumb(draft.number ?? t("imports.newShipment"));
 
   // UI-2 lookups: a record picked or created in a lookup joins the loaded lookups, so names,
@@ -498,7 +501,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
             <div {...(stageMode ? {} : { role: "tabpanel", id: "imports-panel-general", "aria-labelledby": "imports-tab-general" })} className="flex flex-col gap-4">
               <Section title={t("imports.sections.main")} description={editable ? undefined : readOnlyNote}>
                 <FormGrid columns={4}>
-                  <Field label={label("supplier")} required span={2}>
+                  <Field label={label("supplier")} required span={2} error={unified && showIssues && issues.includes("supplier_required") ? t("imports.draftIssues.supplier_required") : null}>
                     {({ id }) => (
                       <EntityLookup
                         id={id}
@@ -751,9 +754,15 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
               )}
             </div>
           ));
+    // Once saved, the stage bar's next step is the primary button; unsaved changes make it Save again.
+    const savePrimary = !unified || !stageMode || dirty;
+    const linkItems = [
+      { key: "reports", label: t("importReports.title"), icon: <BarChart3 className="h-4 w-4" />, href: "/imports/reports" },
+      { key: "settings", label: t("imports.settings.title"), icon: <Settings2 className="h-4 w-4" />, href: "/settings/imports" },
+    ];
     return (
       <LookupScope>
-        <div className="flex flex-col gap-4">
+        <div className={unified ? "ds-sentence-case flex flex-col gap-4" : "flex flex-col gap-4"}>
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
               <Link href="/imports" className="ds-btn ds-btn-sm ds-btn-ghost self-start">
@@ -780,7 +789,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {editable ? (
-                <button type="button" className="ds-btn ds-btn-primary" onClick={() => void save()} disabled={saving}>
+                <button type="button" className={savePrimary ? "ds-btn ds-btn-primary" : "ds-btn"} onClick={() => void save()} disabled={saving}>
                   <Save className="h-4 w-4" aria-hidden />
                   {saving ? t("common.saving") : t("imports.saveDraft")}
                 </button>
@@ -796,14 +805,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                   {t("importReports.costSheet.print")}
                 </button>
               ) : null}
-              <RowActionsMenu
-                label={t("imports.moreActions")}
-                linkAs={Link}
-                items={[
-                  { key: "reports", label: t("importReports.title"), icon: <BarChart3 className="h-4 w-4" />, href: "/imports/reports" },
-                  { key: "settings", label: t("imports.settings.title"), icon: <Settings2 className="h-4 w-4" />, href: "/settings/imports" },
-                ]}
-              />
+              {unified && stageMode ? null : <RowActionsMenu label={t("imports.moreActions")} linkAs={Link} items={linkItems} />}
             </div>
           </header>
 
@@ -826,7 +828,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
               lookups={lookups}
               config={config}
               dirty={dirty}
-              stage={{ tab, tabKeys: STAGE_TABS, onTabChange: setTab, tracking: view.tracking, createdAt: view.createdAt, children: tabContent(), history: chatter }}
+              stage={{ tab, tabKeys: STAGE_TABS, onTabChange: setTab, tracking: view.tracking, createdAt: view.createdAt, children: tabContent(), history: chatter, menuLinks: unified ? linkItems : undefined }}
             />
           ) : (
             tabContent()

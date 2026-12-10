@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import {
   calcQuotationLine,
   calcQuotationTotals,
@@ -17,7 +18,9 @@ import { convertLineCost, fromAzn, type CostLine } from "@/lib/currency/document
 import { fcToAzn } from "@/lib/currency/fx";
 import { todayLocalDate } from "@/lib/forms/paymentDate";
 import { quotationAmounts } from "../lib/quotationCurrency";
-import { useUiStandard } from "@/design-system/components";
+import { Button, Chip, useUiStandard } from "@/design-system/components";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { LineGrid, LineNumberCell, LineSelectCell, LineText, LineTextCell } from "@/components/line-grid";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatFigure } from "@/lib/dates/localeDate";
@@ -87,6 +90,8 @@ export default function QuotationBuilderModal({
   const { t, locale } = useI18n();
   // UI_STANDARD (UI-6): the quotation lines on LineGrid (a custom item's name in its own column); old table with the flag off.
   const uiStandard = useUiStandard();
+  // UI_UNIFIED: number and status next to the title, own date field, one primary button.
+  const unified = useUiUnified();
   const [items, setItems] = useState<FormItem[]>([emptyItem()]);
   const [discount, setDiscount] = useState("");
   const [taxRate, setTaxRate] = useState("");
@@ -137,6 +142,9 @@ export default function QuotationBuilderModal({
 
   const currencyFields = doc.on ? { currency: doc.currency, exchangeRate: doc.factor } : {};
 
+  const submit = (status: "DRAFT" | "SENT" | "WON") =>
+    void onSubmit({ items, discount: parseFieldNumber(discount, 0), taxRate: parseFieldNumber(taxRate, 0), validUntil, notes, ...currencyFields, status });
+
   const updateItem = (index: number, patch: Partial<FormItem>) => {
     setItems((prev) =>
       prev.map((item, i) => (i === index ? withPricing({ ...item, ...patch }) : item))
@@ -167,11 +175,16 @@ export default function QuotationBuilderModal({
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto app-scrim p-4">
       <div className="app-modal my-6 w-full max-w-4xl overflow-hidden">
         <div className="flex items-center justify-between border-b border-app px-5 py-4">
-          <div>
-            <h3 className="font-bold text-app">{t("crm.quote.title")}</h3>
-            <p className="text-[11px] text-app-muted">{deal.title}</p>
+          <div className={unified ? "flex flex-wrap items-center gap-x-2 gap-y-1" : undefined}>
+            <h3 className="font-bold text-app">{t("crm.quote.title")}{unified && quotation ? ` ${quotation.quote_number}` : ""}</h3>
+            {unified ? (
+              <LookupScope>
+                <Chip tone={quotation?.status === "WON" ? "success" : "neutral"}>{t(`crm.quoteStatus.${quotation?.status ?? "DRAFT"}`)}</Chip>
+              </LookupScope>
+            ) : null}
+            <p className={unified ? "w-full text-xs text-app-muted" : "text-[11px] text-app-muted"}>{deal.title}</p>
           </div>
-          <button type="button" onClick={onClose} className="text-app-muted">
+          <button type="button" onClick={onClose} className="text-app-muted" aria-label={t("common.close")}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -354,12 +367,14 @@ export default function QuotationBuilderModal({
             </label>
             <label className="text-xs font-semibold">
               {t("crm.quote.validUntil")}
-              <input
-                type="date"
-                value={validUntil}
-                onChange={(e) => setValidUntil(e.target.value)}
-                className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
-              />
+              <UnifiedControl className="mt-1">
+                <input
+                  type="date"
+                  value={validUntil}
+                  onChange={(e) => setValidUntil(e.target.value)}
+                  className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                />
+              </UnifiedControl>
             </label>
             <DocumentCurrencyFields doc={doc} labelClassName="mb-1 block text-xs font-semibold" />
           </div>
@@ -382,6 +397,14 @@ export default function QuotationBuilderModal({
             <AznEquivalent doc={doc} azn={fcToAzn(fromAzn(totals.total, 1), doc.rate)} />
           </div>
 
+          {unified ? (
+            <LookupScope className="flex flex-wrap justify-end gap-2 border-t border-app pt-4">
+              <Button size="sm" onClick={onClose}>{t("common.cancel")}</Button>
+              <Button size="sm" disabled={saving || doc.rateMissing} onClick={() => submit("DRAFT")}>{t("crm.quote.saveDraft")}</Button>
+              <Button size="sm" disabled={saving || doc.rateMissing} onClick={() => submit("WON")}>{t("crm.quote.markWon")}</Button>
+              <Button size="sm" variant="primary" disabled={saving || doc.rateMissing} onClick={() => submit("SENT")}>{t("crm.quote.markSent")}</Button>
+            </LookupScope>
+          ) : (
           <div className="flex flex-wrap justify-end gap-2 border-t border-app pt-4">
             <button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 text-xs font-semibold">
               {t("common.cancel")}
@@ -389,17 +412,7 @@ export default function QuotationBuilderModal({
             <button
               type="button"
               disabled={saving || doc.rateMissing}
-              onClick={() =>
-                void onSubmit({
-                  items,
-                  discount: parseFieldNumber(discount, 0),
-                  taxRate: parseFieldNumber(taxRate, 0),
-                  validUntil,
-                  notes,
-                  ...currencyFields,
-                  status: "DRAFT",
-                })
-              }
+              onClick={() => submit("DRAFT")}
               className="rounded-lg border px-4 py-2 text-xs font-semibold"
             >
               {t("crm.quote.saveDraft")}
@@ -407,17 +420,7 @@ export default function QuotationBuilderModal({
             <button
               type="button"
               disabled={saving || doc.rateMissing}
-              onClick={() =>
-                void onSubmit({
-                  items,
-                  discount: parseFieldNumber(discount, 0),
-                  taxRate: parseFieldNumber(taxRate, 0),
-                  validUntil,
-                  notes,
-                  ...currencyFields,
-                  status: "SENT",
-                })
-              }
+              onClick={() => submit("SENT")}
               className="rounded-lg bg-[image:var(--app-gradient)] px-4 py-2 text-xs font-bold text-white"
             >
               {t("crm.quote.markSent")}
@@ -425,22 +428,13 @@ export default function QuotationBuilderModal({
             <button
               type="button"
               disabled={saving || doc.rateMissing}
-              onClick={() =>
-                void onSubmit({
-                  items,
-                  discount: parseFieldNumber(discount, 0),
-                  taxRate: parseFieldNumber(taxRate, 0),
-                  validUntil,
-                  notes,
-                  ...currencyFields,
-                  status: "WON",
-                })
-              }
+              onClick={() => submit("WON")}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white"
             >
               {t("crm.quote.markWon")}
             </button>
           </div>
+          )}
         </div>
       </div>
     </div>

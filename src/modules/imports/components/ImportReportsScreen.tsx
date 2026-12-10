@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useFilterContext, useFormatter, useViewAccess, ViewEngine, ViewScope, type ViewData, type ViewDefinition, type ViewRecord } from "@/views";
 import { importReportsAction, type ImportReports } from "../actions/reports";
@@ -84,7 +85,9 @@ function Reports() {
         {tab === "transit" ? (
           <label className="flex items-center gap-2">
             <span className="ds-label">{t("importReports.asOf")}</span>
-            <input type="date" className="ds-input" value={asOf} onChange={(e) => setAsOf(e.target.value || asOf)} />
+            <UnifiedControl>
+              <input type="date" className="ds-input" value={asOf} onChange={(e) => setAsOf(e.target.value || asOf)} />
+            </UnifiedControl>
           </label>
         ) : null}
       </div>

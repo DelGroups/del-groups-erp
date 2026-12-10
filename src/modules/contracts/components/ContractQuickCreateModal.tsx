@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import { Save, X } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
 import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
 import { fcToAzn } from "@/lib/currency/fx";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import {
   contractAmountFields,
@@ -45,6 +47,10 @@ export default function ContractQuickCreateModal({
   const [expiryDate, setExpiryDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // UI_UNIFIED: what is wrong with a field is said under that field.
+  const unified = useUiUnified();
+  const [field, setField] = useState<"title" | "voen" | null>(null);
+  const fieldError = (name: "title" | "voen") => (unified && error && field === name ? <span role="alert" className="block text-[color:var(--ds-danger)]">{error}</span> : null);
 
   // CUR-6 (MULTI_CURRENCY): as on the contracts page.
   const doc = useDocumentCurrency(contractDate);
@@ -53,6 +59,7 @@ export default function ContractQuickCreateModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setField(!title.trim() ? "title" : !partyVoen?.trim() ? "voen" : null);
     if (!title.trim()) {
       setError(t("official.contractTitleRequired"));
       return;
@@ -104,7 +111,7 @@ export default function ContractQuickCreateModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3 p-5 text-xs">
-          {error && (
+          {error && !(unified && field) && (
             <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-rose-600">
               {error}
             </p>
@@ -113,25 +120,27 @@ export default function ContractQuickCreateModal({
           {availableTypes.length > 1 && (
             <label className="block space-y-1">
               <span className="font-semibold">{t("official.contractType")}</span>
-              <select
-                value={type}
-                onChange={(e) => {
-                  const nextType = e.target.value as ContractType;
-                  setType(nextType);
-                  setContractNumber(generateContractNumber(nextType));
-                }}
-                className="app-input w-full"
-              >
-                {availableTypes.map((value) => (
-                  <option key={value} value={value}>
-                    {value === "service"
-                      ? t("official.typeService")
-                      : value === "purchase"
-                        ? t("official.typePurchase")
-                        : t("official.typeSale")}
-                  </option>
-                ))}
-              </select>
+              <UnifiedControl>
+                <select
+                  value={type}
+                  onChange={(e) => {
+                    const nextType = e.target.value as ContractType;
+                    setType(nextType);
+                    setContractNumber(generateContractNumber(nextType));
+                  }}
+                  className="app-input w-full"
+                >
+                  {availableTypes.map((value) => (
+                    <option key={value} value={value}>
+                      {value === "service"
+                        ? t("official.typeService")
+                        : value === "purchase"
+                          ? t("official.typePurchase")
+                          : t("official.typeSale")}
+                    </option>
+                  ))}
+                </select>
+              </UnifiedControl>
             </label>
           )}
 
@@ -155,26 +164,31 @@ export default function ContractQuickCreateModal({
               className="app-input w-full"
               required
             />
+            {fieldError("title")}
           </label>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="font-semibold">{t("official.contractDate")}</span>
-              <input
-                type="date"
-                value={contractDate}
-                onChange={(e) => setContractDate(e.target.value)}
-                className="app-input w-full"
-              />
+              <UnifiedControl>
+                <input
+                  type="date"
+                  value={contractDate}
+                  onChange={(e) => setContractDate(e.target.value)}
+                  className="app-input w-full"
+                />
+              </UnifiedControl>
             </label>
             <label className="block space-y-1">
               <span className="font-semibold">{t("official.expiryDate")}</span>
-              <input
-                type="date"
-                value={expiryDate}
-                onChange={(e) => setExpiryDate(e.target.value)}
-                className="app-input w-full"
-              />
+              <UnifiedControl>
+                <input
+                  type="date"
+                  value={expiryDate}
+                  onChange={(e) => setExpiryDate(e.target.value)}
+                  className="app-input w-full"
+                />
+              </UnifiedControl>
             </label>
             <DocumentCurrencyFields doc={doc} labelClassName="mb-1 block font-semibold" />
           </div>
@@ -240,6 +254,7 @@ export default function ContractQuickCreateModal({
               readOnly
               className="app-input w-full bg-app-card-hover"
             />
+            {fieldError("voen")}
           </label>
 
           <div className="flex justify-end gap-2 pt-2">
