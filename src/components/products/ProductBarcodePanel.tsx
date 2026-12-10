@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Printer, RefreshCw } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import BarcodeDisplay from "@/components/products/BarcodeDisplay";
 import PrintableLabelArea from "@/components/products/PrintableLabelArea";
 import ThermalLabelPrintTemplate, {
@@ -146,17 +147,19 @@ export default function ProductBarcodePanel({
       </div>
 
       <FormField label={t("forms.barcodePanelLabelSize")}>
-        <select
-          value={labelSize}
-          onChange={(event) => setLabelSize(event.target.value as FormLabelSizeId)}
-          className={formSelectClass}
-        >
-          {FORM_LABEL_SIZES.map((size) => (
-            <option key={size.id} value={size.id}>
-              {t(`forms.labelSizes.${size.id}`)}
-            </option>
-          ))}
-        </select>
+        <UnifiedControl>
+          <select
+            value={labelSize}
+            onChange={(event) => setLabelSize(event.target.value as FormLabelSizeId)}
+            className={formSelectClass}
+          >
+            {FORM_LABEL_SIZES.map((size) => (
+              <option key={size.id} value={size.id}>
+                {t(`forms.labelSizes.${size.id}`)}
+              </option>
+            ))}
+          </select>
+        </UnifiedControl>
       </FormField>
 
       {preview}
@@ -181,18 +184,20 @@ export default function ProductBarcodePanel({
         <RefreshCw className="h-3.5 w-3.5" />
         {t("inventory.generateBarcode")}
       </Button>
-      <select
-        value={labelSize}
-        onChange={(event) => setLabelSize(event.target.value as FormLabelSizeId)}
-        className={`${formSelectClass} w-auto min-w-[6.5rem] shrink-0 py-2 text-xs`}
-        aria-label={t("forms.barcodePanelLabelSize")}
-      >
-        {FORM_LABEL_SIZES.map((size) => (
-          <option key={size.id} value={size.id}>
-            {t(`forms.labelSizes.${size.id}`)}
-          </option>
-        ))}
-      </select>
+      <UnifiedControl className="min-w-[6.5rem] shrink-0">
+        <select
+          value={labelSize}
+          onChange={(event) => setLabelSize(event.target.value as FormLabelSizeId)}
+          className={`${formSelectClass} w-auto min-w-[6.5rem] shrink-0 py-2 text-xs`}
+          aria-label={t("forms.barcodePanelLabelSize")}
+        >
+          {FORM_LABEL_SIZES.map((size) => (
+            <option key={size.id} value={size.id}>
+              {t(`forms.labelSizes.${size.id}`)}
+            </option>
+          ))}
+        </select>
+      </UnifiedControl>
       <Button
         type="button"
         variant="outline"

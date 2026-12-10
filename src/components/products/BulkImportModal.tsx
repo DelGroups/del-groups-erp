@@ -2,6 +2,7 @@
 
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/hooks/useToast";
 import Button from "@/components/ui/button";
@@ -36,6 +37,7 @@ interface BulkImportModalProps {
 
 export default function BulkImportModal({ open, products = NO_PRODUCTS, onClose, onImported }: BulkImportModalProps) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const { message: toastMessage, variant: toastVariant, showError, showSuccess } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -174,7 +176,7 @@ export default function BulkImportModal({ open, products = NO_PRODUCTS, onClose,
             disabled={uploading || importCount === 0}
             loading={uploading}
           >
-            {t("products.bulkImport.confirmUpload")}
+            {tt("products.bulkImport.confirmUpload")}
           </Button>
         </div>
       }

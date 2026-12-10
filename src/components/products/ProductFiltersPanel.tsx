@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Filter, RotateCcw } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Category, ProductFilters, Warehouse } from "@/types/database.types";
 import Button from "@/components/ui/button";
@@ -67,34 +68,38 @@ export default function ProductFiltersPanel({
 
         <label className="block text-[11px] font-semibold text-app-muted">
           {t("common.category")}
-          <Select
-            value={filters.category}
-            onChange={(e) => set({ category: e.target.value })}
-            className="mt-1"
-          >
-            <option value="">{t("common.all")}</option>
-            {[...new Set(categories.map((c) => c.name))].map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </Select>
+          <UnifiedControl className="mt-1">
+            <Select
+              value={filters.category}
+              onChange={(e) => set({ category: e.target.value })}
+              className="mt-1"
+            >
+              <option value="">{t("common.all")}</option>
+              {[...new Set(categories.map((c) => c.name))].map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </UnifiedControl>
         </label>
 
         <label className="block text-[11px] font-semibold text-app-muted">
           {t("products.columnLabels.brand")}
-          <Select
-            value={filters.brand}
-            onChange={(e) => set({ brand: e.target.value })}
-            className="mt-1"
-          >
-            <option value="">{t("common.all")}</option>
-            {brands.map((brand) => (
-              <option key={brand} value={brand}>
-                {brand}
-              </option>
-            ))}
-          </Select>
+          <UnifiedControl className="mt-1">
+            <Select
+              value={filters.brand}
+              onChange={(e) => set({ brand: e.target.value })}
+              className="mt-1"
+            >
+              <option value="">{t("common.all")}</option>
+              {brands.map((brand) => (
+                <option key={brand} value={brand}>
+                  {brand}
+                </option>
+              ))}
+            </Select>
+          </UnifiedControl>
         </label>
 
         <label className="block text-[11px] font-semibold text-app-muted">
@@ -110,18 +115,20 @@ export default function ProductFiltersPanel({
 
         <label className="block text-[11px] font-semibold text-app-muted">
           {t("common.warehouse")}
-          <Select
-            value={filters.warehouseId}
-            onChange={(e) => set({ warehouseId: e.target.value })}
-            className="mt-1"
-          >
-            <option value="">{t("common.all")}</option>
-            {warehouses.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </Select>
+          <UnifiedControl className="mt-1">
+            <Select
+              value={filters.warehouseId}
+              onChange={(e) => set({ warehouseId: e.target.value })}
+              className="mt-1"
+            >
+              <option value="">{t("common.all")}</option>
+              {warehouses.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </Select>
+          </UnifiedControl>
         </label>
 
         <label className="block text-[11px] font-semibold text-app-muted">

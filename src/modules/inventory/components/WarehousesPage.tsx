@@ -16,9 +16,17 @@ import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
 import type { Warehouse, Product } from "@/types/database.types";
 import { RefreshCw, Plus, Pencil, Warehouse as WarehouseIcon, X } from "lucide-react";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { CollapsibleFigures } from "@/views/components/CollapsibleFigures";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 
 export default function WarehousesPage() {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  // UI_UNIFIED: the figure cards in a collapsible block, normal-case labels.
+  const unified = useUiUnified();
   // UI_STANDARD (UI-6): the warehouses on the grid; old table with the flag off.
   const standard = useUiStandard();
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
@@ -106,11 +114,35 @@ export default function WarehousesPage() {
     0
   );
 
+  const figures = (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <Card>
+        <CardMeta>{tt("warehouses.activeCount")}</CardMeta>
+        <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-app">
+          {tt("warehouses.warehouseCount", { count: warehouses.length })}
+        </div>
+      </Card>
+      <Card>
+        <CardMeta>{tt("warehouses.totalProductTypes")}</CardMeta>
+        <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-app-accent">
+          {tt("warehouses.productTypeCount", { count: products.length })}
+        </div>
+      </Card>
+      <Card>
+        <CardMeta>{tt("warehouses.totalStockValue")}</CardMeta>
+        <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-600">
+          {totalStockValuation.toFixed(2)} AZN
+        </div>
+      </Card>
+    </div>
+  );
+
   return (
     <PageLayout>
+      <UnifiedScope>
         <PageHeader
           icon={<WarehouseIcon className="h-6 w-6 text-app-accent" />}
-          title={t("warehouses.pageTitle")}
+          title={tt("warehouses.pageTitle")}
           subtitle={t("warehouses.pageDescription")}
           actions={
             <Button type="button" onClick={openCreateModal}>
@@ -121,30 +153,19 @@ export default function WarehousesPage() {
         />
 
         <main className="app-page-content flex-1 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card>
-              <CardMeta>{t("warehouses.activeCount")}</CardMeta>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-app">
-                {t("warehouses.warehouseCount", { count: warehouses.length })}
-              </div>
-            </Card>
-            <Card>
-              <CardMeta>{t("warehouses.totalProductTypes")}</CardMeta>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-app-accent">
-                {t("warehouses.productTypeCount", { count: products.length })}
-              </div>
-            </Card>
-            <Card>
-              <CardMeta>{t("warehouses.totalStockValue")}</CardMeta>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-600">
-                {totalStockValuation.toFixed(2)} AZN
-              </div>
-            </Card>
-          </div>
+          {unified ? (
+            <LookupScope>
+              <CollapsibleFigures storageKey="warehouses-figures-open" t={t}>
+                {figures}
+              </CollapsibleFigures>
+            </LookupScope>
+          ) : (
+            figures
+          )}
 
           <Card padding={false}>
             <div className="flex items-center justify-between border-b border-app bg-app-card-hover p-4">
-              <h3 className="font-bold text-app">{t("warehouses.listTitle")}</h3>
+              <h3 className="font-bold text-app">{tt("warehouses.listTitle")}</h3>
               <Button type="button" variant="ghost" size="sm" onClick={() => void fetchData()} loading={loading}>
                 {loading ? null : <RefreshCw className="h-4 w-4" />}
               </Button>
@@ -152,21 +173,21 @@ export default function WarehousesPage() {
             {standard ? (
               <StandardGrid<Warehouse>
                 id="inventory-warehouses"
-                label={t("warehouses.listTitle")}
+                label={tt("warehouses.listTitle")}
                 rows={warehouses}
                 rowKey={(w) => w.id}
                 loading={loading}
                 empty={t("warehouses.empty")}
                 columns={[
                   { key: "code", header: t("common.code"), type: "code", cell: (w) => <span className="ds-mono font-semibold">{w.code}</span>, sortValue: (w) => w.code },
-                  { key: "name", header: t("warehouses.warehouseName"), className: "font-semibold", cell: (w) => w.name, sortValue: (w) => w.name },
-                  { key: "location", header: t("common.location"), className: "ds-muted", cell: (w) => w.location || "—", sortValue: (w) => w.location },
+                  { key: "name", header: tt("warehouses.warehouseName"), className: "font-semibold", cell: (w) => w.name, sortValue: (w) => w.name },
+                  { key: "location", header: tt("common.location"), className: "ds-muted", cell: (w) => w.location || "—", sortValue: (w) => w.location },
                   {
                     key: "status",
                     header: t("common.status"),
                     type: "status",
-                    samples: [t("warehouses.mainWarehouse"), t("warehouses.secondaryWarehouse")],
-                    cell: (w) => (w.is_default ? <Chip tone="success">{t("warehouses.mainWarehouse")}</Chip> : <Chip>{t("warehouses.secondaryWarehouse")}</Chip>),
+                    samples: [tt("warehouses.mainWarehouse"), tt("warehouses.secondaryWarehouse")],
+                    cell: (w) => (w.is_default ? <Chip tone="success">{tt("warehouses.mainWarehouse")}</Chip> : <Chip>{tt("warehouses.secondaryWarehouse")}</Chip>),
                     sortValue: (w) => (w.is_default ? 0 : 1),
                   },
                 ]}
@@ -182,8 +203,8 @@ export default function WarehousesPage() {
                   <THead>
                     <tr>
                       <Th>{t("common.code")}</Th>
-                      <Th>{t("warehouses.warehouseName")}</Th>
-                      <Th>{t("common.location")}</Th>
+                      <Th>{tt("warehouses.warehouseName")}</Th>
+                      <Th>{tt("common.location")}</Th>
                       <Th>{t("common.status")}</Th>
                       <ActionsTh>{t("common.actions")}</ActionsTh>
                     </tr>
@@ -196,9 +217,9 @@ export default function WarehousesPage() {
                         <Td className="text-app-muted">{w.location || "-"}</Td>
                         <Td>
                           {w.is_default ? (
-                            <StatusBadge tone="posted">{t("warehouses.mainWarehouse")}</StatusBadge>
+                            <StatusBadge tone="posted">{tt("warehouses.mainWarehouse")}</StatusBadge>
                           ) : (
-                            <StatusBadge tone="neutral">{t("warehouses.secondaryWarehouse")}</StatusBadge>
+                            <StatusBadge tone="neutral">{tt("warehouses.secondaryWarehouse")}</StatusBadge>
                           )}
                         </Td>
                         <ActionsTd>
@@ -227,7 +248,7 @@ export default function WarehousesPage() {
           <div className="app-modal w-full max-w-md">
             <div className="app-modal-header flex items-center justify-between">
               <h3 className="font-bold text-app">
-                {editingWarehouseId ? t("common.edit") : t("warehouses.addModalTitle")}
+                {editingWarehouseId ? t("common.edit") : tt("warehouses.addModalTitle")}
               </h3>
               <Button type="button" variant="ghost" size="sm" onClick={() => setIsModalOpen(false)}>
                 <X className="h-5 w-5" />
@@ -235,7 +256,7 @@ export default function WarehousesPage() {
             </div>
             <form onSubmit={handleCreateWarehouse} className="space-y-4 p-6">
               <div>
-                <label className="mb-1 block text-xs font-medium text-app">{t("warehouses.warehouseCode")}</label>
+                <label className="mb-1 block text-xs font-medium text-app">{tt("warehouses.warehouseCode")}</label>
                 <Input
                   type="text"
                   placeholder={t("warehouses.warehouseCodePlaceholder")}
@@ -244,7 +265,7 @@ export default function WarehousesPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-app">{t("warehouses.warehouseNameRequired")}</label>
+                <label className="mb-1 block text-xs font-medium text-app">{tt("warehouses.warehouseNameRequired")}</label>
                 <Input
                   type="text"
                   required
@@ -254,7 +275,7 @@ export default function WarehousesPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-app">{t("warehouses.locationLabel")}</label>
+                <label className="mb-1 block text-xs font-medium text-app">{tt("warehouses.locationLabel")}</label>
                 <Input
                   type="text"
                   placeholder={t("warehouses.locationPlaceholder")}
@@ -275,6 +296,7 @@ export default function WarehousesPage() {
         </div>
       )}
       <ToastMessage message={toastMessage} variant={toastVariant} />
+      </UnifiedScope>
     </PageLayout>
   );
 }

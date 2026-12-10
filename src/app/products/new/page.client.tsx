@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
 import PageLayout from "@/components/layout/PageLayout";
 import ProductForm from "@/components/products/ProductForm";
 import { FormLayout } from "@/components/ui/form-layout";
@@ -93,6 +94,7 @@ export default function NewProductPage() {
 
   return (
     <PageLayout>
+      <UnifiedScope>
       <FormLayout
         fullWidth
         title={cloneSource ? t("products.cloneTitle") : t("products.newTitle")}
@@ -118,6 +120,7 @@ export default function NewProductPage() {
           />
         )}
       </FormLayout>
+      </UnifiedScope>
     </PageLayout>
   );
 }

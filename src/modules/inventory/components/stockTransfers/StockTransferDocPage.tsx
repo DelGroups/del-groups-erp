@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, Ban, Printer } from "lucide-react";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { LookupScope } from "@/components/lookups/LookupScope";
 import PageLayout from "@/components/layout/PageLayout";
 import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
 import { StandardGrid } from "@/components/lists/StandardGrid";
-import { Button, Chip, Dialog, ErrorState, Field, LoadingState, ToastProvider, useToast } from "@/design-system/components";
+import { Button, Chip, Dialog, ErrorState, Field, LoadingState, RowActionsMenu, ToastProvider, useToast } from "@/design-system/components";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -42,6 +44,8 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 function Body({ id }: { id: string }) {
   const { t, locale } = useI18n();
+  // UI_UNIFIED: the status next to the number, cancelling in the "⋯" menu.
+  const unified = useUiUnified();
   const { toast } = useToast();
   const { can } = useAuth();
   const queryClient = useQueryClient();
@@ -105,6 +109,7 @@ function Body({ id }: { id: string }) {
         <DocumentPageHeader
           icon={<ArrowRightLeft className="h-6 w-6 text-app-accent" />}
           title={`${g("documentTitle")} ${tr.referenceNumber}`}
+          badges={unified ? <LookupScope><Chip tone={TONE[tr.status]}>{g(`status_${tr.status}`)}</Chip></LookupScope> : undefined}
           description={`${tr.fromWarehouseName} → ${tr.toWarehouseName}`}
           extraActions={
             <div className="flex items-center gap-2">
@@ -112,18 +117,22 @@ function Body({ id }: { id: string }) {
               <Button variant="secondary" icon={Printer} onClick={() => setPrinting(true)}>
                 {g("print")}
               </Button>
-              {tr.status === "completed" && can("can_manage_warehouses") ? (
+              {tr.status !== "completed" || !can("can_manage_warehouses") ? null : unified ? (
+                <LookupScope>
+                  <RowActionsMenu label={t("tradeUi.moreActions")} items={[{ key: "cancel", label: g("cancel"), icon: <Ban className="h-4 w-4" />, destructive: true, onSelect: () => setAsking(true) }]} />
+                </LookupScope>
+              ) : (
                 <Button variant="secondary" icon={Ban} onClick={() => setAsking(true)}>
                   {g("cancel")}
                 </Button>
-              ) : null}
+              )}
             </div>
           }
         />
         <main className="app-page-content flex-1 space-y-4">
           <section aria-label={g("details")} className="app-card p-4">
             <div className="mb-3 flex items-center gap-2">
-              <Chip tone={TONE[tr.status]}>{g(`status_${tr.status}`)}</Chip>
+              {unified ? null : <Chip tone={TONE[tr.status]}>{g(`status_${tr.status}`)}</Chip>}
               <Link href="/inventory/transfers" className="text-[length:var(--ds-text-sm)] hover:underline">
                 {g("backToList")}
               </Link>

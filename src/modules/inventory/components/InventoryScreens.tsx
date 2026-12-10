@@ -6,6 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, CalendarClock, CheckCircle2, ExternalLink, History, PencilLine, Plus, Printer, Tags, Trash2, Undo2, XCircle } from "lucide-react";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { UnifiedScope } from "@/components/ui/UnifiedText";
+import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
+import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { TypeToConfirmDialog, useToast, useUiStandard } from "@/design-system/components";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
 import { codeName } from "@/components/lists/standardGridLogic";
@@ -131,12 +135,15 @@ function Lines({ items, extra }: { items: readonly { product_name: string; produ
 
 export function InventoryStockScreen() {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  const unified = useUiUnified();
   const { can } = useAuth();
   const lots = useLotTracking() && can("can_view_lots");
   return (
     <EngineScreen
       definition={STOCK}
       title={t("inventory.pageTitle")}
+      figuresKey={unified ? "stock-figures-open" : undefined}
       kpis={(records, fmt) => stockKpis(records, fmt)}
       actions={
         <Link href="/products" className="ds-btn ds-btn-sm">
@@ -147,7 +154,7 @@ export function InventoryStockScreen() {
       // UI-5: each screen's row "…" menu has the same actions as its record form (?do=).
       rowActions={(): RowActionSpec[] => [
         { key: "transfer", label: t("inventory.actions.transfer"), icon: <ArrowRightLeft className="h-4 w-4" /> },
-        { key: "kardex", label: t("inventory.actions.kardex"), icon: <History className="h-4 w-4" /> },
+        { key: "kardex", label: tt("inventory.actions.kardex"), icon: <History className="h-4 w-4" /> },
         { key: "lots", label: t("lots.screens.actions.productLots"), icon: <Tags className="h-4 w-4" />, hidden: !lots },
       ]}
       renderRecord={(r) => <StockRecordView record={r} lots={lots} />}
@@ -157,16 +164,17 @@ export function InventoryStockScreen() {
 
 function StockRecordView({ record, lots }: { record: StockRecord; lots: boolean }) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
   const fmt = useFormatter();
   const router = useRouter();
   const actions: FormAction[] = [
     { key: "transfer", label: t("inventory.actions.transfer"), primary: true, icon: <ArrowRightLeft className="h-4 w-4" aria-hidden />, onClick: () => router.push(`/inventory/transfers/new?from=${record.warehouse_id ?? ""}&productId=${record.product_id}`) },
-    { key: "kardex", label: t("inventory.actions.kardex"), icon: <History className="h-4 w-4" aria-hidden />, onClick: () => router.push(`/dashboard/reports/inventory-turnover?productId=${record.product_id}`) },
+    { key: "kardex", label: tt("inventory.actions.kardex"), icon: <History className="h-4 w-4" aria-hidden />, onClick: () => router.push(`/dashboard/reports/inventory-turnover?productId=${record.product_id}`) },
     ...(lots ? [{ key: "lots", label: t("lots.screens.actions.productLots"), icon: <Tags className="h-4 w-4" aria-hidden />, onClick: () => router.push(lotsOfProductHref(record.product_id)) }] : []),
   ];
   return (
     <div className="flex flex-col gap-4">
-      <FormView definition={STOCK} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      <UnifiedScope><FormView definition={STOCK} record={record} canWrite={false} fmt={fmt} actions={actions} /></UnifiedScope>
       {lots && record.warehouse_id ? <StockLots productId={record.product_id} warehouseId={record.warehouse_id} unit={record.unit ?? ""} /> : null}
     </div>
   );
@@ -209,16 +217,19 @@ function StockLots({ productId, warehouseId, unit }: { productId: string; wareho
 
 export function WarehouseSlipsScreen() {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  const unified = useUiUnified();
   const { can } = useAuth();
   const canApprove = can("can_approve_warehouse_slips");
   return (
     <EngineScreen
       definition={SLIPS}
-      title={t("warehouseSlips.title")}
+      title={tt("warehouseSlips.title")}
+      figuresKey={unified ? "warehouse-slips-figures-open" : undefined}
       kpis={(records, fmt, ctx) => slipKpis(records, fmt, ctx.now)}
       recordTitle={(r) => r.slip_number}
       rowActions={(r): RowActionSpec[] => [
-        { key: "approve", label: t("warehouseSlips.approveAndPrint"), icon: <CheckCircle2 className="h-4 w-4" />, hidden: !(r.status === "pending" && canApprove) },
+        { key: "approve", label: tt("warehouseSlips.approveAndPrint"), icon: <CheckCircle2 className="h-4 w-4" />, hidden: !(r.status === "pending" && canApprove) },
         { key: "reprint", label: t("warehouseSlips.reprint"), icon: <Printer className="h-4 w-4" />, hidden: r.status !== "approved" },
         { key: "reject", label: t("warehouseSlips.reject"), icon: <XCircle className="h-4 w-4" />, destructive: true, hidden: !(r.status === "pending" && canApprove) },
       ]}
@@ -229,6 +240,8 @@ export function WarehouseSlipsScreen() {
 
 function SlipRecordView({ record }: { record: SlipRecord }) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  const unified = useUiUnified();
   const fmt = useFormatter();
   const client = useQueryClient();
   const { can } = useAuth();
@@ -257,7 +270,7 @@ function SlipRecordView({ record }: { record: SlipRecord }) {
   const actions: FormAction[] = [
     ...(record.status === "pending" && canApprove
       ? [
-          { key: "approve", label: t("warehouseSlips.approveAndPrint"), primary: true, disabled: busy, icon: <CheckCircle2 className="h-4 w-4" aria-hidden />, onClick: () => void run(() => approveWarehouseSlipAction(record.id), true) },
+          { key: "approve", label: tt("warehouseSlips.approveAndPrint"), primary: true, disabled: busy, icon: <CheckCircle2 className="h-4 w-4" aria-hidden />, onClick: () => void run(() => approveWarehouseSlipAction(record.id), true) },
           { key: "reject", label: t("warehouseSlips.reject"), disabled: busy, icon: <XCircle className="h-4 w-4" aria-hidden />, onClick: () => setRejecting(true) },
         ]
       : []),
@@ -266,14 +279,16 @@ function SlipRecordView({ record }: { record: SlipRecord }) {
   const items: WarehouseSlipItem[] = slip?.items ?? [];
   return (
     <>
-      <FormView
-        definition={SLIPS}
-        record={record}
-        canWrite={false}
-        fmt={fmt}
-        actions={actions}
-        extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: items.length }), content: <Lines items={items} extra={(i) => items[i].issue_description || ""} /> }]}
-      />
+      <UnifiedScope>
+        <FormView
+          definition={SLIPS}
+          record={record}
+          canWrite={false}
+          fmt={fmt}
+          actions={unified ? arrangeDocumentActions(actions, { show: ["reprint", "approve"], last: ["reject"] }) : actions}
+          extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: items.length }), content: <Lines items={items} extra={(i) => items[i].issue_description || ""} /> }]}
+        />
+      </UnifiedScope>
       <TypeToConfirmDialog
         open={rejecting}
         onOpenChange={setRejecting}
@@ -299,6 +314,7 @@ function SlipRecordView({ record }: { record: SlipRecord }) {
 
 export function InventoryCountsScreen() {
   const { t } = useI18n();
+  const unified = useUiUnified();
   const router = useRouter();
   // DOC_DATE_CHANGE (DATE-3): admins change a posted document's date in place (the form runs it).
   const dateChangeOn = useDocDateChangeAllowed();
@@ -307,6 +323,7 @@ export function InventoryCountsScreen() {
     <EngineScreen
       definition={COUNTS}
       title={t("inventoryCount.listTitle")}
+      figuresKey={unified ? "inventory-counts-figures-open" : undefined}
       kpis={(records, fmt) => countKpis(records, fmt)}
       actions={
         <>
@@ -339,6 +356,7 @@ export function InventoryCountsScreen() {
 
 function CountRecordView({ record, close }: { record: CountRecord; close: () => void }) {
   const { t } = useI18n();
+  const unified = useUiUnified();
   const fmt = useFormatter();
   const router = useRouter();
   const client = useQueryClient();
@@ -352,7 +370,7 @@ function CountRecordView({ record, close }: { record: CountRecord; close: () => 
   ];
   return (
     <>
-      <FormView definition={COUNTS} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      <UnifiedScope><FormView definition={COUNTS} record={record} canWrite={false} fmt={fmt} actions={unified ? arrangeDocumentActions(actions, { show: ["open"], last: ["delete"] }) : actions} /></UnifiedScope>
       {dateChange.dialog}
       <TypeToConfirmDialog
         open={deleting}
@@ -389,19 +407,22 @@ const intakeHref = (id: string) => `/warehouse/initial-balance/new?draft=${id}`;
 
 export function InitialBalanceScreen() {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  const unified = useUiUnified();
   const { can } = useAuth();
   const dateChangeOn = useDocDateChangeAllowed();
   return (
     <EngineScreen
       definition={INTAKE}
-      title={t("initialBalance.listTitle")}
+      title={tt("initialBalance.listTitle")}
+      figuresKey={unified ? "stock-intake-figures-open" : undefined}
       kpis={(records, fmt, ctx) => intakeKpis(records, fmt, ctx.now)}
       actions={
         can("can_manage_products") ? (
           <>
             <Link href="/warehouse/initial-balance/new?type=opening_balance" className="ds-btn ds-btn-sm">
               <Plus className="h-4 w-4" aria-hidden />
-              {t("initialBalance.entryTypeOpeningBalance")}
+              {tt("initialBalance.entryTypeOpeningBalance")}
             </Link>
             <Link href="/warehouse/initial-balance/new?type=receipt" className="ds-btn ds-btn-sm ds-btn-primary">
               <Plus className="h-4 w-4" aria-hidden />
@@ -417,7 +438,7 @@ export function InitialBalanceScreen() {
         return [
           { key: "open", label: draft && manage ? t("common.edit") : t("common.view"), icon: draft && manage ? <PencilLine className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" /> },
           { key: DATE_CHANGE_ACTION_KEY, label: t("dateChange.action"), icon: <CalendarClock className="h-4 w-4" />, hidden: !(dateChangeOn && r.status === "posted") },
-          { key: "unpost", label: t("initialBalance.revertToDraft"), icon: <Undo2 className="h-4 w-4" />, hidden: !(r.status === "posted" && can("can_unpost_inventory")) },
+          { key: "unpost", label: tt("initialBalance.revertToDraft"), icon: <Undo2 className="h-4 w-4" />, hidden: !(r.status === "posted" && can("can_unpost_inventory")) },
           { key: "delete", label: t("common.delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, hidden: !(draft && manage) },
         ];
       }}
@@ -428,6 +449,8 @@ export function InitialBalanceScreen() {
 
 function IntakeRecordView({ record, close }: { record: IntakeRecord; close: () => void }) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  const unified = useUiUnified();
   const fmt = useFormatter();
   const router = useRouter();
   const client = useQueryClient();
@@ -448,12 +471,12 @@ function IntakeRecordView({ record, close }: { record: IntakeRecord; close: () =
   const actions: FormAction[] = [
     { key: "open", label: isDraft && canManage ? t("common.edit") : t("common.view"), primary: true, icon: isDraft && canManage ? <PencilLine className="h-4 w-4" aria-hidden /> : <ExternalLink className="h-4 w-4" aria-hidden />, onClick: () => router.push(intakeHref(record.id)) },
     ...dateChange.formActions(isPosted, { type: "inventory_initial_balance", id: record.id, label: record.document_number, date: record.doc_date ?? null }),
-    ...(isPosted && can("can_unpost_inventory") ? [{ key: "unpost", label: t("initialBalance.revertToDraft"), icon: <Undo2 className="h-4 w-4" aria-hidden />, onClick: () => setUnposting(true) }] : []),
+    ...(isPosted && can("can_unpost_inventory") ? [{ key: "unpost", label: tt("initialBalance.revertToDraft"), icon: <Undo2 className="h-4 w-4" aria-hidden />, onClick: () => setUnposting(true) }] : []),
     ...(isDraft && canManage ? [{ key: "delete", label: t("common.delete"), icon: <Trash2 className="h-4 w-4" aria-hidden />, onClick: () => setDeleting(true) }] : []),
   ];
   return (
     <>
-      <FormView definition={INTAKE} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      <UnifiedScope><FormView definition={INTAKE} record={record} canWrite={false} fmt={fmt} actions={unified ? arrangeDocumentActions(actions, { show: ["open"], last: ["delete"] }) : actions} /></UnifiedScope>
       {dateChange.dialog}
       {unposting ? (
         <form
@@ -482,7 +505,7 @@ function IntakeRecordView({ record, close }: { record: IntakeRecord; close: () =
               {t("common.cancel")}
             </button>
             <button type="submit" className="ds-btn ds-btn-sm ds-btn-danger" disabled={busy}>
-              {busy ? t("initialBalance.unposting") : t("initialBalance.revertToDraft")}
+              {busy ? t("initialBalance.unposting") : tt("initialBalance.revertToDraft")}
             </button>
           </div>
         </form>
@@ -519,6 +542,7 @@ function IntakeRecordView({ record, close }: { record: IntakeRecord; close: () =
 
 export function DamagedGoodsScreen() {
   const { t } = useI18n();
+  const unified = useUiUnified();
   const client = useQueryClient();
   const dateChangeOn = useDocDateChangeAllowed();
   const [creating, setCreating] = useState(false);
@@ -528,6 +552,7 @@ export function DamagedGoodsScreen() {
     <EngineScreen
       definition={WRITEOFFS}
       title={t("damagedGoods.pageTitle")}
+      figuresKey={unified ? "writeoffs-figures-open" : undefined}
       kpis={(records, fmt, ctx) => writeoffKpis(records, fmt, ctx.now)}
       actions={
         <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" disabled={!warehouses.length} title={!warehouses.length ? t("damagedGoods.createWarehouseFirst") : undefined} onClick={() => setCreating(true)}>
@@ -561,6 +586,7 @@ export function DamagedGoodsScreen() {
 
 function WriteoffRecordView({ record }: { record: WriteoffViewRecord }) {
   const { t } = useI18n();
+  const unified = useUiUnified();
   const fmt = useFormatter();
   const client = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -599,14 +625,16 @@ function WriteoffRecordView({ record }: { record: WriteoffViewRecord }) {
     : [];
   return (
     <>
-      <FormView
-        definition={WRITEOFFS}
-        record={record}
-        canWrite={false}
-        fmt={fmt}
-        actions={actions}
-        extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: items.length }), content: <Lines items={items} extra={(i) => items[i].issue_description} /> }]}
-      />
+      <UnifiedScope>
+        <FormView
+          definition={WRITEOFFS}
+          record={record}
+          canWrite={false}
+          fmt={fmt}
+          actions={unified ? arrangeDocumentActions(actions) : actions}
+          extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: items.length }), content: <Lines items={items} extra={(i) => items[i].issue_description} /> }]}
+        />
+      </UnifiedScope>
       {dateChange.dialog}
       {printData ? createPortal(<div className="print-area"><DamagedGoodsPrintTemplate writeoff={printData} /></div>, document.body) : null}
     </>

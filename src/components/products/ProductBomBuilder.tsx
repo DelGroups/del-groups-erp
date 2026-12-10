@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import type { Product } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
 import Button from "@/components/ui/button";
@@ -55,24 +56,26 @@ export default function ProductBomBuilder({
         <div className="space-y-2">
           {rows.map((row) => (
             <div key={row.id} className="grid grid-cols-12 gap-2">
-              <select
-                value={row.componentProductId}
-                onChange={(e) =>
-                  onChange(
-                    rows.map((item) =>
-                      item.id === row.id ? { ...item, componentProductId: e.target.value } : item
+              <UnifiedControl className="col-span-8">
+                <select
+                  value={row.componentProductId}
+                  onChange={(e) =>
+                    onChange(
+                      rows.map((item) =>
+                        item.id === row.id ? { ...item, componentProductId: e.target.value } : item
+                      )
                     )
-                  )
-                }
-                className={`${formSelectClass} col-span-8`}
-              >
-                <option value="">{t("products.bom.selectComponent")}</option>
-                {componentOptions.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.code} — {product.name}
-                  </option>
-                ))}
-              </select>
+                  }
+                  className={`${formSelectClass} col-span-8`}
+                >
+                  <option value="">{t("products.bom.selectComponent")}</option>
+                  {componentOptions.map((product) => (
+                    <option key={product.id} value={product.id}>
+                      {product.code} — {product.name}
+                    </option>
+                  ))}
+                </select>
+              </UnifiedControl>
               <input
                 type="number"
                 min="0.0001"
