@@ -102,10 +102,13 @@ as $$
 declare
   v_id uuid;
 begin
+  -- The same permission as create_account_atomic, checked before anything else.
+  if not (public.require_permission('can_manage_finance') or public.require_permission('can_manage_settings')) then
+    raise exception using errcode = '42501', message = 'forbidden: Hesab yaratmaq üçün icazəniz yoxdur';
+  end if;
   if not exists (select 1 from public.currencies c where c.code = p_currency and c.is_active) then
     raise exception using errcode = '22023', message = 'invalid_currency: Valyuta tapılmadı';
   end if;
-  -- Checks the permission (can_manage_finance or can_manage_settings).
   v_id := public.create_account_atomic(p_code, p_name, p_type, 0);
   update public.accounts set currency_code = p_currency where id = v_id;
   return v_id;
