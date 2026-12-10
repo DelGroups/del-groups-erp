@@ -62,6 +62,8 @@ export interface InvoiceExportDoc {
   vatReason?: string | null;
   /** VAT-U4: the linked contract ("MQ-2026-001 · 04.12.2026"), shown with the party under VAT_UNIFIED. */
   contract?: string | null;
+  /** VAT-INCL-1: the prices were entered with VAT; the net ones on the lines have 4 decimals. */
+  netPrices?: boolean;
   company: Pick<CompanyBranding, "companyName" | "voen" | "address" | "phone" | "logoUrl">;
   partyName: string;
   partyVoen: string | null;
@@ -133,6 +135,7 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
     docDate: day(sale.doc_date),
     isOfficial: print.isOfficial === true,
     ...(ctx.vatUnified ? { vatUnified: true, vatRate: print.vatRate ?? null, vatReason: text(sale.vat_override_reason) || null, contract: ctx.contractRef ?? null } : {}),
+    ...(sale.vat_inclusive ? { netPrices: true } : {}),
     company: company(ctx.branding),
     partyName: print.customerName,
     partyVoen: ctx.partyVoen || null,
@@ -190,6 +193,7 @@ export function purchaseToExportDoc(purchase: PurchaseRecord, ctx: InvoiceExport
       ? { vatUnified: true, vatRate: purchase.vat_rate != null ? num(purchase.vat_rate) : null, vatReason: text(purchase.vat_override_reason) || null, contract: ctx.contractRef ?? null }
       : {}),
     company: company(ctx.branding),
+    ...(purchase.vat_inclusive ? { netPrices: true } : {}),
     partyName: text(purchase.supplier_name) || text(purchase.supplier_company) || "-",
     partyVoen: ctx.partyVoen || null,
     warehouse: text(purchase.warehouse_name) || "-",

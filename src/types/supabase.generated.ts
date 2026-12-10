@@ -8175,6 +8175,7 @@ export type Database = {
           total_amount: number | null
           updated_at: string | null
           vat_amount: number
+          vat_inclusive: Json | null
           vat_mode: string
           vat_override_reason: string | null
           vat_rate: number
@@ -8214,6 +8215,7 @@ export type Database = {
           total_amount?: number | null
           updated_at?: string | null
           vat_amount?: number
+          vat_inclusive?: Json | null
           vat_mode?: string
           vat_override_reason?: string | null
           vat_rate?: number
@@ -8253,6 +8255,7 @@ export type Database = {
           total_amount?: number | null
           updated_at?: string | null
           vat_amount?: number
+          vat_inclusive?: Json | null
           vat_mode?: string
           vat_override_reason?: string | null
           vat_rate?: number
@@ -8666,6 +8669,7 @@ export type Database = {
           total_cogs: number
           updated_at: string | null
           vat_amount: number
+          vat_inclusive: Json | null
           vat_mode: string
           vat_override_reason: string | null
           vat_rate: number
@@ -8726,6 +8730,7 @@ export type Database = {
           total_cogs?: number
           updated_at?: string | null
           vat_amount?: number
+          vat_inclusive?: Json | null
           vat_mode?: string
           vat_override_reason?: string | null
           vat_rate?: number
@@ -8786,6 +8791,7 @@ export type Database = {
           total_cogs?: number
           updated_at?: string | null
           vat_amount?: number
+          vat_inclusive?: Json | null
           vat_mode?: string
           vat_override_reason?: string | null
           vat_rate?: number

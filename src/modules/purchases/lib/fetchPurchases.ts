@@ -155,6 +155,7 @@ export async function fetchPurchaseById(id: string): Promise<PurchaseRecord | nu
     vat_amount: purchase.vat_amount != null ? Number(purchase.vat_amount) : null,
     grand_total: purchase.grand_total != null ? Number(purchase.grand_total) : null,
     vat_override_reason: (purchase as { vat_override_reason?: string | null }).vat_override_reason ?? null,
+    vat_inclusive: (purchase as { vat_inclusive?: unknown }).vat_inclusive ?? null,
     supplier_name: (purchase.suppliers as Supplier | null)?.full_name || undefined,
     supplier_company: (purchase.suppliers as Supplier | null)?.company_name || undefined,
     warehouse_name,

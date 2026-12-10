@@ -3972,7 +3972,7 @@ export const enMessages: Messages = {
       net: "Net amount (excl. VAT)",
       vat: "VAT ({rate}%)",
       total: "Total",
-      included: "VAT is included in the prices.",
+      included: "VAT has been taken out of the prices: the lines show net prices, the total is the sum of the prices entered.",
       excluded: "VAT is added on top of the prices.",
       legalAlways: "A sale to a company always includes VAT.",
       reasonShown: "Reason for the lower VAT: {reason}",
@@ -3993,7 +3993,7 @@ export const enMessages: Messages = {
         vat_rate_invalid: "The VAT rate must be from 0 to 100.",
       },
       purchase: {
-        included: "The supplier's prices include VAT.",
+        included: "VAT has been taken out of the supplier's prices: the lines show net prices, the total is the sum of the prices entered.",
         excluded: "VAT is added on top of the supplier's prices.",
         reasonShown: "Reason for the lower purchase VAT: {reason}",
         reasonTitle: "Reason for the lower purchase VAT",

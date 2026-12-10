@@ -162,3 +162,222 @@ export function savedPricesIncludeVat(vatMode: string | null | undefined): boole
   if (vatMode === "exclusive") return false;
   return null;
 }
+
+// ─── VAT-INCL-1: "prices include VAT" turns the line prices into net prices ─────────────────────
+
+/**
+ * What the form remembers of a line while "prices include VAT" is on. The line itself then carries net
+ * amounts (unit_price, and discount_percent when the discount is fixed), so the lines add up to the net sum.
+ */
+export interface VatInMark {
+  /** The net unit price on the line. */
+  net: number;
+  /** The price it came from, VAT included; null when the net price was typed. */
+  entered: number | null;
+  /** The net fixed discount on the line (0 for a percent). */
+  disc: number;
+  /** The fixed discount it came from, VAT included; null when none or typed net. */
+  discEntered: number | null;
+  /** The VAT rate the net amounts were taken at. */
+  rate: number;
+}
+
+interface VatInLine extends VatUnifiedLine {
+  vat_in?: VatInMark | null;
+}
+
+/**
+ * Rounded half up the way the database's ROUND does it: a product that only misses the half in binary
+ * (25 × 8.4746 = 211.865) goes up too.
+ */
+function roundAt(value: number, decimals: number): number {
+  const scale = 10 ** decimals;
+  return Math.round(Number((value * scale).toFixed(4))) / scale;
+}
+
+/** A net line total in cents. */
+export function roundLineTotal(value: number): number {
+  return roundAt(value, 2);
+}
+
+/** A fixed discount without its VAT, in cents. */
+export function netOfVat(withVat: number, rate: number): number {
+  return rate > 0 ? roundAt(withVat / (1 + rate / 100), 2) : withVat;
+}
+
+/** A unit price without its VAT, with 4 decimals (Del: large quantities must not move the VAT). */
+export function netPriceOfVat(withVat: number, rate: number): number {
+  return rate > 0 ? roundAt(withVat / (1 + rate / 100), 4) : withVat;
+}
+
+/**
+ * One line with "prices include VAT" on: a price not yet taken apart becomes net, a price replaced since
+ * (another product, price type) is taken apart again, and a new rate starts from the entered price. Returns
+ * the same object when nothing changes, so it can run on every render.
+ */
+export function settleVatInLine<T extends VatInLine>(line: T, rate: number): T {
+  const price = num(line.unit_price);
+  const fixed = line.discount_type === "fixed";
+  const disc = fixed ? num(line.discount_percent) : 0;
+  const mark = line.vat_in ?? null;
+  if (!mark && price === 0 && disc === 0) return line;
+  if (mark && mark.net === price && mark.disc === disc && mark.rate === rate) return line;
+  const entered = mark && mark.net === price ? mark.entered : price;
+  const discEntered = !fixed ? null : !mark ? disc : mark.disc === disc ? mark.discEntered : null;
+  const net = entered === null ? price : netPriceOfVat(entered, rate);
+  const netDisc = discEntered === null ? disc : netOfVat(discEntered, rate);
+  return {
+    ...line,
+    unit_price: net,
+    ...(fixed ? { discount_percent: netDisc } : {}),
+    vat_in: { net, entered, disc: netDisc, discEntered, rate },
+  };
+}
+
+/** One line with the switch off again: the entered price and discount come back; a typed net price stays. */
+export function unsettleVatInLine<T extends VatInLine>(line: T): T {
+  const mark = line.vat_in;
+  if (!mark) return line;
+  const next: T = { ...line, vat_in: undefined };
+  if (mark.entered !== null && num(line.unit_price) === mark.net) next.unit_price = mark.entered;
+  if (line.discount_type === "fixed" && mark.discEntered !== null && num(line.discount_percent) === mark.disc) {
+    next.discount_percent = mark.discEntered;
+  }
+  return next;
+}
+
+/** The lines for the switch: net prices (on) or entered prices (off), totals redone. Same array when unchanged. */
+export function linesForVatSwitch<T extends VatInLine>(
+  lines: readonly T[],
+  on: boolean,
+  rate: number,
+  withTotal: (line: T) => T
+): T[] {
+  let changed = false;
+  const next = lines.map((line) => {
+    const row = on ? settleVatInLine(line, rate) : unsettleVatInLine(line);
+    if (row === line) return line;
+    changed = true;
+    return withTotal(row);
+  });
+  return changed ? next : (lines as T[]);
+}
+
+/** A price typed while the switch is on is the new net price; the entered one is forgotten. */
+export function typedNetPricePatch<T extends VatInLine>(line: T, patch: Partial<T>, rate: number): Partial<T> {
+  if (patch.unit_price === undefined || num(patch.unit_price) === num(line.unit_price)) return patch;
+  const fixed = line.discount_type === "fixed";
+  return {
+    ...patch,
+    vat_in: {
+      net: num(patch.unit_price),
+      entered: null,
+      disc: line.vat_in?.disc ?? (fixed ? num(line.discount_percent) : 0),
+      discEntered: line.vat_in?.discEntered ?? null,
+      rate,
+    },
+  };
+}
+
+/**
+ * The invoice totals with "prices include VAT" on. The lines are net; the total is what the entered prices
+ * come to (discounts and extras as always), and VAT is the rest after the net line totals (in cents), so
+ * rounding never moves the total. A line whose net price was typed counts with VAT on top. Delivery and extras keep their VAT inside.
+ * Mirrors the vat_inclusive branch of 20261231160000_vat_inclusive_lines.sql.
+ */
+export function calcVatInclusiveTotals(
+  lines: readonly VatInLine[],
+  options: {
+    globalDiscount?: number;
+    /** The same discount with VAT, from the lines' sum with VAT. */
+    globalDiscountWithVat?: (linesWithVat: number) => number;
+    extras?: number;
+    extrasVat?: boolean;
+  } = {}
+): VatUnifiedTotals {
+  let subtotal = 0;
+  let lineDiscount = 0;
+  let withVat = 0;
+  let topRate = 0;
+  for (const line of lines) {
+    const { gross, discount, rate } = lineAmounts(line);
+    const factor = 1 + rate / 100;
+    const mark = line.vat_in;
+    const full = lineAmounts({
+      ...line,
+      unit_price: mark?.entered ?? num(line.unit_price) * factor,
+      discount_percent:
+        line.discount_type === "fixed" ? (mark?.discEntered ?? num(line.discount_percent) * factor) : line.discount_percent,
+    });
+    const lineGross = roundLineTotal(gross);
+    subtotal += lineGross;
+    lineDiscount += lineGross - roundLineTotal(gross - discount);
+    withVat += full.gross - full.discount;
+    topRate = Math.max(topRate, rate);
+  }
+  const net = subtotal - lineDiscount;
+  const global = roundLineTotal(Math.min(Math.max(num(options.globalDiscount), 0), Math.max(net, 0)));
+  const globalWithVat = Math.min(Math.max(num(options.globalDiscountWithVat?.(withVat)), 0), Math.max(withVat, 0));
+  const extras = num(options.extras);
+  const extrasVat = options.extrasVat === false ? 0 : vatOf(extras, topRate, true);
+  const total = roundMoney(withVat - globalWithVat + extras);
+  const vat = topRate > 0 ? Math.max(roundMoney(total - roundMoney(net - global + extras) + extrasVat), 0) : 0;
+  return {
+    subtotal: roundMoney(subtotal),
+    discount_total: roundMoney(lineDiscount + global),
+    vat_total: vat,
+    net_total: roundMoney(total - vat),
+    total,
+    top_rate: topRate,
+  };
+}
+
+/** Header vat_inclusive (sales / purchases): the exact total and the entered prices, for reopening the invoice. */
+export type SavedVatInclusive = {
+  total: number;
+  lines: { product_id: string; price: number; disc: number; entered: number | null; disc_entered: number | null; rate: number }[];
+};
+
+export function vatInclusiveForSave(
+  lines: readonly (VatInLine & { product_id?: string | null })[],
+  total: number
+): SavedVatInclusive {
+  return {
+    total,
+    lines: lines.flatMap((l) =>
+      l.vat_in && l.product_id
+        ? [{ product_id: l.product_id, price: l.vat_in.net, disc: l.vat_in.disc, entered: l.vat_in.entered, disc_entered: l.vat_in.discEntered, rate: l.vat_in.rate }]
+        : []
+    ),
+  };
+}
+
+/**
+ * The lines of a saved invoice with what vat_inclusive remembers about them (matched by product and net
+ * price). A line it does not know keeps its saved price as net. Unchanged when the invoice has none.
+ */
+export function linesFromSavedVatInclusive<T extends VatInLine & { product_id?: string | null }>(
+  lines: readonly T[],
+  saved: unknown,
+  rate: number
+): T[] {
+  const list = (saved as SavedVatInclusive | null | undefined)?.lines;
+  if (!saved || typeof saved !== "object" || !Array.isArray(list)) return lines as T[];
+  const pool = [...list];
+  return lines.map((line) => {
+    const price = num(line.unit_price);
+    const disc = line.discount_type === "fixed" ? num(line.discount_percent) : 0;
+    const at = pool.findIndex((s) => s.product_id === line.product_id && num(s.price) === price && num(s.disc) === disc);
+    const found = at >= 0 ? pool.splice(at, 1)[0] : null;
+    return {
+      ...line,
+      vat_in: {
+        net: price,
+        entered: found?.entered ?? null,
+        disc,
+        discEntered: found?.disc_entered ?? null,
+        rate: found ? num(found.rate) : rate,
+      },
+    };
+  });
+}

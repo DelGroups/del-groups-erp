@@ -3970,7 +3970,7 @@ export const azMessages = {
       net: "Cəmi (ƏDV-siz)",
       vat: "ƏDV ({rate}%)",
       total: "Yekun",
-      included: "ƏDV qiymətlərə daxildir.",
+      included: "ƏDV qiymətlərdən çıxarılıb: sətirlər ƏDV-siz göstərilir, yekun daxil edilən qiymətlərin cəmidir.",
       excluded: "ƏDV qiymətlərin üstünə gəlir.",
       legalAlways: "Hüquqi şəxsə satış həmişə ƏDV ilə olur.",
       reasonShown: "ƏDV-nin azaldılma səbəbi: {reason}",
@@ -3991,7 +3991,7 @@ export const azMessages = {
         vat_rate_invalid: "ƏDV dərəcəsi 0 ilə 100 arasında olmalıdır.",
       },
       purchase: {
-        included: "Təchizatçının qiymətlərinə ƏDV daxildir.",
+        included: "ƏDV təchizatçının qiymətlərindən çıxarılıb: sətirlər ƏDV-siz göstərilir, yekun daxil edilən qiymətlərin cəmidir.",
         excluded: "ƏDV təchizatçının qiymətlərinin üstünə gəlir.",
         reasonShown: "Alışda ƏDV-nin azaldılma səbəbi: {reason}",
         reasonTitle: "Alışda ƏDV-nin azaldılma səbəbi",

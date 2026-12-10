@@ -4,6 +4,7 @@
  * so the same lines give the same submitSale payload. Pure: no React, no database.
  */
 import { POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
+import { roundLineTotal } from "@/lib/finance/vatUnified";
 import { calcLineTotal, type InvoiceCurrency, type PriceTier, type SaleItem } from "@/types/database.types";
 import { isDimensionalInvoiceProduct, resolveInvoiceLineUnitPrice, type InvoiceProductLike } from "./resolveInvoiceLinePrice";
 
@@ -21,7 +22,9 @@ export function isPolywoodMeterLine(row: SaleItem, product: Product | null | und
 /** A patch applied to a line; the line total is recomputed (quantity × price − discount). */
 export function applySaleLinePatch(row: SaleItem, patch: Partial<SaleItem>): SaleItem {
   const updated = { ...row, ...patch };
-  updated.total = calcLineTotal(updated.quantity, updated.unit_price, updated.discount_percent, updated.discount_type);
+  const total = calcLineTotal(updated.quantity, updated.unit_price, updated.discount_percent, updated.discount_type);
+  // VAT-INCL-1: a net price has 4 decimals, the line total is in cents.
+  updated.total = updated.vat_in ? roundLineTotal(total) : total;
   return updated;
 }
 

@@ -10,6 +10,7 @@ export type {
 
 import type { Database, Json, Tables, TablesInsert } from "./supabase.generated";
 import { toJson } from "@/lib/supabase/json";
+import type { SavedVatInclusive, VatInMark } from "@/lib/finance/vatUnified";
 
 type PublicTable = keyof Database["public"]["Tables"];
 
@@ -69,6 +70,8 @@ export interface SaleItem {
   sale_item_type?: "standard" | "dimensional" | "accessory" | "service";
   /** Number of identical cuts/pieces requested (meter-mode dimensional lines) */
   piece_count?: number;
+  /** VAT-INCL-1, form only: the line's prices with VAT while "prices include VAT" is on (lib/finance/vatUnified). */
+  vat_in?: VatInMark | null;
   /** LOT-3 (LOT_TRACKING): the lots chosen for the line, as stored (sale_items.lots); none = automatic (FEFO). */
   lots?: { lot_id: string; qty: number }[] | null;
 }
@@ -816,6 +819,8 @@ export interface PurchaseLineItem {
   lot?: { lotNo: string | null; supplierBatchNo: string | null; mfgDate: string | null; expDate: string | null };
   /** VAT-U2 (VAT_UNIFIED): the line's input VAT % (company rate or 0); undefined = not set (flag off). */
   vat_rate?: number | null;
+  /** VAT-INCL-1, form only: the line's prices with VAT while "prices include VAT" is on (lib/finance/vatUnified). */
+  vat_in?: VatInMark | null;
 }
 
 export interface PurchaseItemRow {
@@ -864,6 +869,8 @@ export interface Purchase {
   grand_total?: number | null;
   /** VAT-U2 (VAT_UNIFIED): why a product line carries less input VAT than the company rate. */
   vat_override_reason?: string | null;
+  /** VAT-INCL-1: set when the prices were entered with VAT (lib/finance/vatUnified SavedVatInclusive). */
+  vat_inclusive?: unknown;
 }
 
 export type PurchaseInsert = {
@@ -1219,6 +1226,8 @@ export type SaleInsert = Database["public"]["Tables"]["sales"]["Insert"] & {
   created_by?: string | null;
   /** VAT-U5 (VAT_UNIFIED): the line prices include the invoice VAT rate; read by save_sales_invoice_draft. */
   prices_include_vat?: boolean;
+  /** VAT-INCL-1: the prices were entered with VAT and the lines are net; null clears it. */
+  vat_inclusive?: SavedVatInclusive | null;
 };
 export type PurchaseInsertType = Database["public"]["Tables"]["purchases"]["Insert"];
 

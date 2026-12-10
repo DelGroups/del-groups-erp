@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceDecimals } from "@/lib/finance/unitPrice";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -244,7 +245,7 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
                 {item.product_code ? <span className="ml-2 ds-mono ds-subtle text-[length:var(--ds-text-xs)]">{item.product_code}</span> : null}
               </td>
               <td className="px-2 py-1.5 text-right ds-mono">{`${formatFigure(item.quantity, 2, fmt.locale)} ${item.unit}`}</td>
-              <td className="px-2 py-1.5 text-right ds-mono">{formatFigure(item.unit_price, 2, fmt.locale)}</td>
+              <td className="px-2 py-1.5 text-right ds-mono">{formatFigure(item.unit_price, unitPriceDecimals(item.unit_price), fmt.locale)}</td>
               <td className="px-2 py-1.5 text-right ds-mono font-semibold">{formatFigure(item.total, 2, fmt.locale)}</td>
             </tr>
           ))}

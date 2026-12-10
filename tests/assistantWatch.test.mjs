@@ -340,10 +340,10 @@ test("a watch fix becomes the form's own line change", () => {
 
 test("the sales and purchase forms use the watch only through their own setters", () => {
   const sale = read("src/modules/sales/components/InvoiceForm.tsx");
-  assert.match(sale, /useAssistantWatch\(\{[\s\S]*formId: "sales\.invoice"[\s\S]*handleItemChange\(row\.id, formLinePatch\(patch\)/);
+  assert.match(sale, /useAssistantWatch\(\{[\s\S]*formId: "sales\.invoice"[\s\S]*handleLineEdit\(row\.id, formLinePatch\(patch\)/);
   assert.match(sale, /useSavedDocumentWatch\(\{ entityType: "sale", entityId: justPostedId/);
   const purchase = read("src/modules/purchases/components/PurchaseForm.tsx");
-  assert.match(purchase, /useAssistantWatch\(\{[\s\S]*formId: "purchases\.invoice"[\s\S]*updateItem\(row\.id, formLinePatch\(patch\)/);
+  assert.match(purchase, /useAssistantWatch\(\{[\s\S]*formId: "purchases\.invoice"[\s\S]*handleLineEdit\(row\.id, formLinePatch\(patch\)/);
   assert.match(purchase, /useSavedDocumentWatch\(\{ entityType: "purchase", entityId: justPostedId/);
   const hook = read("src/components/assistant/useAssistantWatch.ts");
   assert.match(hook, /const active = ui\.active && input\.enabled !== false;/);
