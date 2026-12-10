@@ -45,7 +45,7 @@ export function useTransferAccounts() {
     queryFn: async () => {
       const r = await fetchAccountLedgerBalancesAction();
       if (!r.success || !r.data) return [];
-      return r.data.accounts.filter((a) => (a.currency ?? "AZN") === "AZN").map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance }));
+      return r.data.accounts.map((a) => ({ id: a.account_id, name: a.name, balance: a.ledger_balance, currency: a.currency }));
     },
   });
 }
@@ -80,6 +80,10 @@ function Body() {
     { key: "from", header: g("from"), width: 200, cell: (r) => r.fromAccountName, sortValue: (r) => r.fromAccountName },
     { key: "to", header: g("to"), width: 200, cell: (r) => r.toAccountName, sortValue: (r) => r.toAccountName },
     { key: "amount", header: g("amount"), type: "money", className: "font-semibold", cell: (r) => formatMoney(r.amount, locale), sortValue: (r) => r.amount },
+    // CUR-2: the amounts in the accounts' currencies, when a transfer has a foreign one (amount and fee are AZN).
+    ...(rows.some((r) => r.fx)
+      ? [{ key: "fx", header: g("inCurrency"), width: 260, cell: (r: CashTransferRow) => (r.fx ? `${formatMoney(r.fx.amountFrom, locale, { currency: r.fx.fromCurrency })} → ${formatMoney(r.fx.amountTo, locale, { currency: r.fx.toCurrency })}` : "—") }]
+      : []),
     { key: "fee", header: g("fee"), type: "money", cell: (r) => (r.fee ? formatMoney(r.fee, locale) : "—"), sortValue: (r) => r.fee },
     {
       key: "status",
@@ -118,7 +122,7 @@ function Body() {
                 {({ id }) => <input id={id} className="ds-input w-full" value={filter.search} placeholder={g("searchPlaceholder")} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />}
               </Field>
               <Field label={g("account")}>
-                {({ id }) => <EntityLookup id={id} entity="account" value={filter.accountId} allowCreate={false} clearable onChange={(v) => setFilter({ ...filter, accountId: v })} />}
+                {({ id }) => <EntityLookup id={id} entity="account" allowForeign value={filter.accountId} allowCreate={false} clearable onChange={(v) => setFilter({ ...filter, accountId: v })} />}
               </Field>
               <Field label={g("colStatus")}>
                 {({ id }) => (

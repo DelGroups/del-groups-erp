@@ -31,7 +31,7 @@ export async function processInvoicePaymentLines(
       notes: input.notes || undefined,
       lines: input.splits
         .filter((s) => s.amount > 0)
-        .map((s) => ({ account_id: s.accountId.trim(), amount: Math.round(s.amount * 100) / 100, method: s.method, note: s.notes || s.label || null })),
+        .map((s) => ({ account_id: s.accountId.trim(), amount: Math.round(s.amount * 100) / 100, method: s.method, note: s.notes || s.label || null, ...(s.amountFc ? { amount_fc: s.amountFc, rate: s.rate } : {}) })),
     },
   });
   if (error) {

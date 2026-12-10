@@ -1,5 +1,6 @@
 import { isRetryableSelectError } from "@/lib/supabase/schemaFallback";
 import { transferDirection } from "@/lib/finance/cashTransfer";
+import { isForeignAccount } from "@/lib/currency/rates";
 
 export type UnifiedTransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
 
@@ -29,6 +30,8 @@ export type UnifiedLedgerTransaction = {
   created_at: string;
   /** Prompt 24c: who entered the transaction (null on old databases or system rows). */
   created_by: string | null;
+  /** CUR-2: the amount in a foreign-currency account's currency; null on AZN accounts. */
+  amount_fc?: number | null;
 };
 
 export type UnifiedLedgerSummary = {
@@ -112,6 +115,7 @@ export function mapUnifiedLedgerRow(row: Record<string, unknown>): UnifiedLedger
     notes: (row.notes as string) || null,
     created_at: String(row.created_at || ""),
     created_by: (row.created_by as string) || null,
+    ...(row.amount_fc != null ? { amount_fc: num(row.amount_fc) } : {}),
   };
 }
 
@@ -140,8 +144,12 @@ export function computeAccountLedgerBalances(
     { income: number; expense: number; transferIn: number; transferOut: number }
   >();
 
-  for (const tx of transactions) {
-    if (!tx.account_id) continue;
+  // CUR-2: a foreign-currency account counts in its own currency (a row without one is none of it).
+  const foreign = new Set(accounts.filter(isForeignAccount).map((a) => String(a.id)));
+
+  for (const row of transactions) {
+    if (!row.account_id) continue;
+    const tx = foreign.has(row.account_id) ? { ...row, account_id: row.account_id, amount: row.amount_fc ?? 0 } : { ...row, account_id: row.account_id };
     const bucket = byAccount.get(tx.account_id) || { income: 0, expense: 0, transferIn: 0, transferOut: 0 };
     if (tx.type === "INCOME") bucket.income += tx.amount;
     else if (tx.type === "EXPENSE") bucket.expense += tx.amount;
@@ -163,7 +171,7 @@ export function computeAccountLedgerBalances(
       code: String(account.code || ""),
       name: String(account.name || ""),
       type: String(account.type || ""),
-      stored_balance: num(account.balance),
+      stored_balance: num(foreign.has(id) ? account.balance_fc : account.balance),
       ledger_balance: ledgerBalance,
       income_total: bucket.income,
       expense_total: bucket.expense,
@@ -212,6 +220,10 @@ export function attachAccountNamesToLedgerRows(
     return { ...row, accounts: { name } };
   });
 }
+
+/** CUR-2 (MULTI_CURRENCY on): the first attempt also reads the amount in the account's currency. */
+export const UNIFIED_LEDGER_CURRENCY_SELECT =
+  "id, type, unified_type, amount, amount_fc, category, category_id, notes, description, transaction_date, created_at, created_by, account_id, reference_type, reference_id, source_type, source_id, accounts!account_id(name), financial_categories!category_id(name)";
 
 export const UNIFIED_LEDGER_SELECT_ATTEMPTS = [
   "id, type, unified_type, amount, category, category_id, notes, description, transaction_date, created_at, created_by, account_id, reference_type, reference_id, source_type, source_id, accounts!account_id(name), financial_categories!category_id(name)",

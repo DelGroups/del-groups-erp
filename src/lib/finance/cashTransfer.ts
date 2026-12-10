@@ -29,9 +29,11 @@ export interface TransferForm {
   amount: string;
   fee: string;
   date: string;
+  /** CUR-2: what arrives, when the two accounts have different currencies. */
+  amountTo?: string | null;
 }
 
-export type TransferFieldErrors = Partial<Record<"from" | "to" | "amount" | "fee" | "date", string>>;
+export type TransferFieldErrors = Partial<Record<"from" | "to" | "amount" | "amountTo" | "fee" | "date", string>>;
 
 function money(value: string): number | null {
   const v = String(value ?? "").trim().replace(/\s/g, "").replace(",", ".");
@@ -55,6 +57,10 @@ export function validateTransferForm(form: TransferForm, ctx: { sourceBalance: n
   if (Number.isNaN(fee) || fee < 0) errors.fee = "cashTransfers.errors.feeNonNegative";
   if (!errors.amount && !errors.fee && ctx.sourceBalance !== null && (amount as number) + fee > ctx.sourceBalance + 0.0001) {
     errors.amount = "cashTransfers.errors.notEnough";
+  }
+  if (form.amountTo != null) {
+    const amountTo = money(form.amountTo);
+    if (amountTo === null || Number.isNaN(amountTo) || amountTo <= 0) errors.amountTo = "cashTransfers.errors.amountPositive";
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) errors.date = "cashTransfers.errors.dateRequired";
   else if (form.date > ctx.today) errors.date = "cashTransfers.errors.futureDate";

@@ -564,6 +564,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/currency_accounts.sql | tee "$RUNNER_TEMP/currency_accounts.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/currency_accounts.txt"
 
+      # CUR-2: opening balances, payments and transfers on foreign-currency accounts, the ledger in AZN.
+      - name: Currency payment checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/currency_payments.sql | tee "$RUNNER_TEMP/currency_payments.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/currency_payments.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.

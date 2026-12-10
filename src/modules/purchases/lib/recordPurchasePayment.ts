@@ -107,8 +107,9 @@ export async function recordPurchasePaymentWithClient(
       }
 
       // IMP-5: several accounts are one payment and one journal entry; a database without
-      // payment lines yet takes them one by one, as before.
-      if (splits.length > 1) {
+      // payment lines yet takes them one by one, as before. A foreign-currency account (CUR-2) is
+      // always a payment line.
+      if (splits.length > 1 || splits.some((s) => s.amountFc)) {
         const lines = await processInvoicePaymentLines(client, { documentType: "purchase", documentId: input.purchaseId, splits, notes: input.notes, paymentDate: input.paymentDate });
         if (!lines.legacy) return lines;
       }

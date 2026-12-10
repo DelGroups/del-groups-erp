@@ -45,6 +45,7 @@ export type Database = {
       accounts: {
         Row: {
           balance: number | null
+          balance_fc: number
           coa_id: string | null
           code: string
           created_at: string | null
@@ -56,6 +57,7 @@ export type Database = {
         }
         Insert: {
           balance?: number | null
+          balance_fc?: number
           coa_id?: string | null
           code: string
           created_at?: string | null
@@ -67,6 +69,7 @@ export type Database = {
         }
         Update: {
           balance?: number | null
+          balance_fc?: number
           coa_id?: string | null
           code?: string
           created_at?: string | null
@@ -784,6 +787,9 @@ export type Database = {
       cash_transfers: {
         Row: {
           amount: number
+          amount_from: number | null
+          amount_to: number | null
+          azn_in: number | null
           cancel_journal_entry_id: string | null
           cancel_reason: string | null
           cancelled_at: string | null
@@ -791,8 +797,10 @@ export type Database = {
           created_at: string
           created_by: string | null
           fee_amount: number
+          fee_from: number | null
           fee_tx_id: string | null
           from_account_id: string
+          from_currency: string | null
           id: string
           idempotency_key: string | null
           in_tx_id: string | null
@@ -801,11 +809,15 @@ export type Database = {
           out_tx_id: string | null
           status: string
           to_account_id: string
+          to_currency: string | null
           transfer_date: string
           transfer_no: string
         }
         Insert: {
           amount: number
+          amount_from?: number | null
+          amount_to?: number | null
+          azn_in?: number | null
           cancel_journal_entry_id?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
@@ -813,8 +825,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           fee_amount?: number
+          fee_from?: number | null
           fee_tx_id?: string | null
           from_account_id: string
+          from_currency?: string | null
           id?: string
           idempotency_key?: string | null
           in_tx_id?: string | null
@@ -823,11 +837,15 @@ export type Database = {
           out_tx_id?: string | null
           status?: string
           to_account_id: string
+          to_currency?: string | null
           transfer_date: string
           transfer_no: string
         }
         Update: {
           amount?: number
+          amount_from?: number | null
+          amount_to?: number | null
+          azn_in?: number | null
           cancel_journal_entry_id?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
@@ -835,8 +853,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           fee_amount?: number
+          fee_from?: number | null
           fee_tx_id?: string | null
           from_account_id?: string
+          from_currency?: string | null
           id?: string
           idempotency_key?: string | null
           in_tx_id?: string | null
@@ -845,6 +865,7 @@ export type Database = {
           out_tx_id?: string | null
           status?: string
           to_account_id?: string
+          to_currency?: string | null
           transfer_date?: string
           transfer_no?: string
         }
@@ -857,11 +878,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "cash_transfers_from_currency_fkey"
+            columns: ["from_currency"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["code"]
+          },
+          {
             foreignKeyName: "cash_transfers_to_account_id_fkey"
             columns: ["to_account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_transfers_to_currency_fkey"
+            columns: ["to_currency"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -6333,9 +6368,11 @@ export type Database = {
       payments: {
         Row: {
           amount: number
+          amount_fc: number | null
           cash_account_id: string
           created_at: string
           created_by: string | null
+          currency_code: string | null
           id: string
           idempotency_key: string | null
           journal_entry_id: string | null
@@ -6343,14 +6380,17 @@ export type Database = {
           payment_date: string
           payment_method: string
           payment_type: string
+          rate: number | null
           reference_note: string | null
           transaction_id: string | null
         }
         Insert: {
           amount: number
+          amount_fc?: number | null
           cash_account_id: string
           created_at?: string
           created_by?: string | null
+          currency_code?: string | null
           id?: string
           idempotency_key?: string | null
           journal_entry_id?: string | null
@@ -6358,14 +6398,17 @@ export type Database = {
           payment_date?: string
           payment_method: string
           payment_type: string
+          rate?: number | null
           reference_note?: string | null
           transaction_id?: string | null
         }
         Update: {
           amount?: number
+          amount_fc?: number | null
           cash_account_id?: string
           created_at?: string
           created_by?: string | null
+          currency_code?: string | null
           id?: string
           idempotency_key?: string | null
           journal_entry_id?: string | null
@@ -6373,6 +6416,7 @@ export type Database = {
           payment_date?: string
           payment_method?: string
           payment_type?: string
+          rate?: number | null
           reference_note?: string | null
           transaction_id?: string | null
         }
@@ -6383,6 +6427,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_currency_code_fkey"
+            columns: ["currency_code"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["code"]
           },
           {
             foreignKeyName: "payments_journal_entry_id_fkey"
@@ -9841,16 +9892,19 @@ export type Database = {
         Row: {
           account_id: string | null
           amount: number
+          amount_fc: number | null
           category: string | null
           category_id: string | null
           counterparty_id: string | null
           created_at: string | null
           created_by: string | null
+          currency_code: string | null
           description: string | null
           id: string
           journal_entry_id: string | null
           notes: string | null
           production_order_id: string | null
+          rate: number | null
           reference_id: string | null
           reference_type: string | null
           source_id: string | null
@@ -9862,16 +9916,19 @@ export type Database = {
         Insert: {
           account_id?: string | null
           amount: number
+          amount_fc?: number | null
           category?: string | null
           category_id?: string | null
           counterparty_id?: string | null
           created_at?: string | null
           created_by?: string | null
+          currency_code?: string | null
           description?: string | null
           id?: string
           journal_entry_id?: string | null
           notes?: string | null
           production_order_id?: string | null
+          rate?: number | null
           reference_id?: string | null
           reference_type?: string | null
           source_id?: string | null
@@ -9883,16 +9940,19 @@ export type Database = {
         Update: {
           account_id?: string | null
           amount?: number
+          amount_fc?: number | null
           category?: string | null
           category_id?: string | null
           counterparty_id?: string | null
           created_at?: string | null
           created_by?: string | null
+          currency_code?: string | null
           description?: string | null
           id?: string
           journal_entry_id?: string | null
           notes?: string | null
           production_order_id?: string | null
+          rate?: number | null
           reference_id?: string | null
           reference_type?: string | null
           source_id?: string | null
@@ -9915,6 +9975,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "financial_categories"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_currency_code_fkey"
+            columns: ["currency_code"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["code"]
           },
           {
             foreignKeyName: "transactions_journal_entry_id_fkey"
@@ -10408,6 +10475,10 @@ export type Database = {
           ts: string
         }[]
       }
+      _cash_short: {
+        Args: { p_account: string; p_azn: number; p_fc: number }
+        Returns: boolean
+      }
       _cash_timeline_violations: {
         Args: { p_moves: Json }
         Returns: {
@@ -10427,6 +10498,10 @@ export type Database = {
       _coa_next_subaccount_code: { Args: { p_parent: string }; Returns: string }
       _coa_settings_allowed: { Args: never; Returns: boolean }
       _coa_settings_check: { Args: never; Returns: undefined }
+      _currency_rate: {
+        Args: { p_currency: string; p_date: string }
+        Returns: number
+      }
       _date_change_chatter_target: {
         Args: { p_document_id: string; p_document_type: string }
         Returns: {
@@ -10522,6 +10597,10 @@ export type Database = {
       }
       _date_change_ts: {
         Args: { p_new: string; p_ts: string }
+        Returns: string
+      }
+      _fc_check: {
+        Args: { p_account: string; p_azn: number; p_fc: number; p_rate: number }
         Returns: string
       }
       _fifo_consume_for_document: {
@@ -11111,6 +11190,19 @@ export type Database = {
         Returns: undefined
       }
       _payment_lines: { Args: { p_lines: Json }; Returns: Json }
+      _post_cash_fc: {
+        Args: {
+          p_account_id: string
+          p_category: string
+          p_fc: number
+          p_notes: string
+          p_rate: number
+          p_source_id?: string
+          p_source_type?: string
+          p_type: string
+        }
+        Returns: string
+      }
       _post_owner_transaction_1c: { Args: { p_payload: Json }; Returns: Json }
       _post_payment_lines: {
         Args: {
@@ -11640,15 +11732,27 @@ export type Database = {
         }
         Returns: string
       }
-      create_account_currency: {
-        Args: {
-          p_code: string
-          p_currency: string
-          p_name: string
-          p_type: string
-        }
-        Returns: string
-      }
+      create_account_currency:
+        | {
+            Args: {
+              p_code: string
+              p_currency: string
+              p_name: string
+              p_type: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_code: string
+              p_currency: string
+              p_name: string
+              p_opening: number
+              p_rate: number
+              p_type: string
+            }
+            Returns: string
+          }
       create_consignment_dispatch_atomic: {
         Args: { p_payload: Json }
         Returns: Json
@@ -13085,6 +13189,7 @@ export type Database = {
         Returns: string
       }
       post_cash_transfer: { Args: { p_payload: Json }; Returns: Json }
+      post_cash_transfer_fc: { Args: { p_payload: Json }; Returns: Json }
       post_expense_atomic: { Args: { p_expense_id: string }; Returns: string }
       post_expense_internal: { Args: { p_expense_id: string }; Returns: string }
       post_initial_balance_journal: {
@@ -13354,6 +13459,10 @@ export type Database = {
       search_key: { Args: { p_text: string }; Returns: string }
       set_account_opening_balance_atomic: {
         Args: { p_account_id: string; p_target_balance: number }
+        Returns: Json
+      }
+      set_account_opening_balance_fc: {
+        Args: { p_account_id: string; p_rate: number; p_target: number }
         Returns: Json
       }
       set_consignment_initial_balance_atomic: {

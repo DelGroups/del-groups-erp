@@ -11,6 +11,7 @@ import type { CashAccountOption, PaymentMethod, PaymentType } from "@/lib/paymen
 import { fetchPartnerList, partnerDisplayName } from "@/lib/partners/fetchPartners";
 import type { PartnerRecord } from "@/lib/partners/types";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useUiStandard } from "@/design-system/components";
 import { PaymentDialog } from "@/components/payments/PaymentDialog";
 
@@ -46,6 +47,7 @@ export default function PaymentFormModal({
   const [referenceNote, setReferenceNote] = useState("");
   // UI_STANDARD (UI-2 lookups): partner and cash account through EntityLookup.
   const uiStandard = useUiStandard();
+  const multiCurrency = useMultiCurrency();
   const [createdAccountIds, setCreatedAccountIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -110,6 +112,7 @@ export default function PaymentFormModal({
             </div>
           }
           openBalance={null}
+          foreignAccounts={multiCurrency}
           onSubmit={async (p) => {
             if (!partnerId) return { success: false, error: t("payments.partnerRequired") };
             const result = await createPartnerPaymentAction({

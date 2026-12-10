@@ -31,6 +31,8 @@ export interface EntityLookupProps {
   where?: LookupWhere;
   /** Only these ids can be picked (warehouse / cash account scopes of the user's role). */
   allowedIds?: readonly string[] | null;
+  /** CUR-2 (entity "account"): foreign-currency accounts can be picked; elsewhere they are refused. */
+  allowForeign?: boolean;
   /** false: selection only, no "+" (the user's permission is checked as well). */
   allowCreate?: boolean;
   /** Values the quick-create form starts with (e.g. a legal entity in official mode). */
@@ -97,6 +99,7 @@ export function EntityLookup({
   selectedLabel,
   where,
   allowedIds,
+  allowForeign = false,
   allowCreate = true,
   createDefaults,
   onCreated,
@@ -130,7 +133,7 @@ export function EntityLookup({
   // Only for users who may create the record, and not in filtered fields (official mode, scopes).
   const partyLookupOn = usePartyLookupEnabled();
   const partyRole = partyLookupOn && mayCreate && !where && allowedIds == null ? partyRoleOf(entity) : null;
-  // CUR-1 (MULTI_CURRENCY): money cannot be posted to a foreign-currency account yet.
+  // CUR-1 (MULTI_CURRENCY): only the forms that ask for a rate take a foreign-currency account.
   const multiCurrency = useMultiCurrency();
   const [partyNote, setPartyNote] = useState<{ tone: "status" | "alert"; text: string } | null>(null);
 
@@ -203,7 +206,7 @@ export function EntityLookup({
     }
     const record = records.current.get(nextId) ?? null;
     if (multiCurrency && entity === "account") {
-      if (isForeignAccount(record)) {
+      if (!allowForeign && isForeignAccount(record)) {
         setPartyNote({ tone: "alert", text: t("currency.account.noPick", { name: record ? def.label(record) : "", currency: accountCurrency(record) }) });
         return;
       }

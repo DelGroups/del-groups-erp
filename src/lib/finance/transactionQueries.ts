@@ -1,8 +1,10 @@
+import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import {
   attachAccountNamesToLedgerRows,
   isRetryableLedgerSelectError,
   mapUnifiedLedgerRow,
+  UNIFIED_LEDGER_CURRENCY_SELECT,
   UNIFIED_LEDGER_SELECT_ATTEMPTS,
   type UnifiedTransactionType,
 } from "@/lib/finance/unifiedLedger";
@@ -42,7 +44,8 @@ export async function fetchTransactionsRaw(
   const limit = filter?.limit ?? 2000;
   let lastError: string | null = null;
 
-  for (const fields of UNIFIED_LEDGER_SELECT_ATTEMPTS) {
+  const attempts: readonly string[] = isMultiCurrencyEnabled() ? [UNIFIED_LEDGER_CURRENCY_SELECT, ...UNIFIED_LEDGER_SELECT_ATTEMPTS] : UNIFIED_LEDGER_SELECT_ATTEMPTS;
+  for (const fields of attempts) {
     let query = admin
       .from("transactions")
       .select(fields)

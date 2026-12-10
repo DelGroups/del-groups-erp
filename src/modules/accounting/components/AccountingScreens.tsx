@@ -28,6 +28,8 @@ import {
 } from "../views/accounting";
 import UnifiedLedgerRowActions from "./UnifiedLedgerRowActions";
 import { AccountCurrencyField } from "./currency/AccountCurrencyField";
+import { AccountStatement } from "./currency/AccountStatement";
+import { OpeningRateField } from "./currency/RateInput";
 
 type Row = Record<string, unknown>;
 const fetchLedger = async () => {
@@ -187,6 +189,12 @@ function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: A
   return (
     <>
       <FormView definition={multiCurrency ? ACCOUNTS_MULTI : ACCOUNTS} record={record} canWrite={false} fmt={fmt} actions={actions} />
+      {multiCurrency ? (
+        <section className="mt-4 flex flex-col gap-2" aria-label={t("currency.statement.title")}>
+          <h2 className="text-[length:var(--ds-text-md)] font-semibold">{t("currency.statement.title")}</h2>
+          <AccountStatement accountId={record.id} />
+        </section>
+      ) : null}
       <TypeToConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
@@ -228,6 +236,7 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
   const [saving, setSaving] = useState(false);
   const [shown, setShown] = useState<AccountForm | null>(form);
   const multiCurrency = useMultiCurrency();
+  const [openingRate, setOpeningRate] = useState<number | null>(null);
   if (form !== shown) {
     // A new form was opened: start from its values.
     setShown(form);
@@ -235,7 +244,7 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
   }
   const base = useId();
   if (!values) return <RecordPanel open={false} onClose={onClose} title="" closeLabel={t("common.close")}>{null}</RecordPanel>;
-  // CUR-1: an opening balance posts in AZN, so a foreign-currency account starts at zero.
+  // CUR-2: an opening balance posts in AZN, so a foreign-currency one asks for its rate.
   const foreign = multiCurrency && values.currency !== "AZN";
   const set = (patch: Partial<AccountForm>) => setValues((v) => (v ? { ...v, ...patch } : v));
   const submit = async (e: React.FormEvent) => {
@@ -243,7 +252,7 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
     setSaving(true);
     const result = values.id
       ? await updateAccountAction({ accountId: values.id, code: values.code, name: values.name, type: values.type, ...(multiCurrency && !values.locked ? { currency: values.currency } : {}) })
-      : await createAccountAction({ code: values.code, name: values.name, type: values.type, balance: foreign ? 0 : parseFloat(values.balance) || 0, currency: values.currency });
+      : await createAccountAction({ code: values.code, name: values.name, type: values.type, balance: parseFloat(values.balance) || 0, currency: values.currency, rate: foreign ? openingRate : null });
     setSaving(false);
     if (!result.success) {
       toast(t("common.error"), t("common.errorOccurred", { message: formatRpcError(result.error, t) }), "error");
@@ -274,9 +283,10 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
         {multiCurrency ? <AccountCurrencyField value={values.currency} locked={values.locked} onChange={(currency) => set({ currency })} /> : null}
         <label className="flex flex-col gap-1" htmlFor={`${base}-balance`}>
           <span className="ds-label">{t("cashBank.initialBalance")}</span>
-          <input id={`${base}-balance`} className="ds-input" type="number" step="0.01" value={foreign && !values.id ? "0.00" : values.balance} disabled={!!values.id || foreign} onChange={(e) => set({ balance: e.target.value })} />
-          {values.id ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("cashBank.balanceEditHint")}</span> : foreign ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("currency.account.noOpening")}</span> : null}
+          <input id={`${base}-balance`} className="ds-input" type="number" step="0.01" value={values.balance} disabled={!!values.id} onChange={(e) => set({ balance: e.target.value })} />
+          {values.id ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("cashBank.balanceEditHint")}</span> : foreign ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("currency.account.openingIn", { currency: values.currency })}</span> : null}
         </label>
+        {foreign && !values.id ? <OpeningRateField currency={values.currency} amount={parseFloat(values.balance) || 0} rate={openingRate} onRate={setOpeningRate} /> : null}
         <div className="flex justify-end gap-2">
           <button type="button" className="ds-btn ds-btn-sm ds-btn-ghost" onClick={onClose}>
             {t("common.cancel")}

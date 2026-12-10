@@ -234,7 +234,7 @@ export type CreatePartnerPaymentInput = {
   cashAccountId?: string | null;
   idempotencyKey?: string | null;
   /** IMP-5: several accounts in one payment (one journal entry); replaces cashAccountId / amount. */
-  lines?: { account_id: string; amount: number; method: string; note: string | null }[] | null;
+  lines?: { account_id: string; amount: number; method: string; note: string | null; amount_fc?: number; rate?: number }[] | null;
 };
 
 export type CreatePartnerPaymentResult =
@@ -260,7 +260,8 @@ export async function createPartnerPayment(
   // IMP-5: several accounts are one payment. payment_method "lines" makes a database without
   // payment lines refuse it (instead of paying all from one default account); then each line is
   // posted on its own, as before.
-  if (input.lines && input.lines.length > 1) {
+  // A foreign-currency account (CUR-2) is always a payment line.
+  if (input.lines && (input.lines.length > 1 || input.lines.some((l) => l.amount_fc))) {
     // create_partner_payment is not in the generated Database types (as for the single call below).
     type LooseRpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
     // Cast the client, not client.rpc: binding the typed rpc makes TypeScript expand every function type (TS2589).

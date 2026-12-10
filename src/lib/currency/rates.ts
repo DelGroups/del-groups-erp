@@ -85,7 +85,7 @@ export function accountCurrency(row: object | null | undefined): string {
   return typeof code === "string" && code ? code : BASE_CURRENCY;
 }
 
-/** Money documents work only with AZN accounts until the later currency phases. */
+/** Only payments, transfers and opening balances take these accounts (CUR-2); other documents offer AZN ones. */
 export function isForeignAccount(row: object | null | undefined): boolean {
   return accountCurrency(row) !== BASE_CURRENCY;
 }

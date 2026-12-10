@@ -6,6 +6,8 @@
  * pay_import_payable, prepay_import_supplier, pay_import_cost_advance).
  */
 
+import { aznToFc, fcToAzn } from "../currency/fx";
+
 export const PAYMENT_METHODS = ["cash", "transfer", "card"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
@@ -19,6 +21,13 @@ export interface PaymentAccountOption {
   type?: string | null;
   balance?: number | null;
   isVatAccount?: boolean | null;
+  /** CUR-2: a foreign-currency account's currency; AZN (or nothing) for the others. */
+  currency?: string | null;
+}
+
+/** CUR-2: the currency of a line on a foreign-currency account, or null for AZN. */
+export function foreignCurrency(account: Pick<PaymentAccountOption, "currency"> | null | undefined): string | null {
+  return account?.currency && account.currency !== "AZN" ? account.currency : null;
 }
 
 export interface PaymentLine {
@@ -28,6 +37,10 @@ export interface PaymentLine {
   /** AZN. */
   amount: number;
   note: string | null;
+  /** CUR-2: on a foreign-currency account, the amount in it and AZN per unit (amount follows from them). */
+  currency?: string | null;
+  amountFc?: number | null;
+  rate?: number | null;
 }
 
 /** What one line sends to the database. */
@@ -36,6 +49,9 @@ export interface PaymentLinePayload {
   amount: number;
   method: string;
   note: string | null;
+  /** CUR-2: only on a foreign-currency account. */
+  amount_fc?: number;
+  rate?: number;
 }
 
 const EPS = 0.005;
@@ -69,8 +85,9 @@ export interface InitialLinesInput {
 /** The first line: the open balance from the last-used account (else the first non-VAT one). */
 export function initialPaymentLines({ amount, accounts, lastAccountId, preset }: InitialLinesInput): PaymentLine[] {
   if (preset?.length) return preset.map((p) => ({ ...p, key: newPaymentLineKey(), amount: cents(p.amount) }));
-  const account =
-    (lastAccountId ? accounts.find((a) => a.id === lastAccountId) : undefined) ?? accounts.find((a) => !a.isVatAccount) ?? accounts[0] ?? null;
+  // A form opens on an AZN account (CUR-2); a foreign-currency one is picked by hand.
+  const azn = accounts.filter((a) => !foreignCurrency(a));
+  const account = (lastAccountId ? azn.find((a) => a.id === lastAccountId) : undefined) ?? azn.find((a) => !a.isVatAccount) ?? azn[0] ?? null;
   return [{ key: newPaymentLineKey(), accountId: account?.id ?? null, method: methodForAccount(account), amount: cents(Math.max(0, amount)), note: null }];
 }
 
@@ -81,7 +98,34 @@ export function addPaymentLine(lines: readonly PaymentLine[], left: number): Pay
 
 /** A line with another account: its method follows the account's type unless the user changed it. */
 export function setLineAccount(line: PaymentLine, account: PaymentAccountOption | null, methodTouched = false): PaymentLine {
-  return { ...line, accountId: account?.id ?? null, method: methodTouched ? line.method : methodForAccount(account) };
+  const next = { ...line, accountId: account?.id ?? null, method: methodTouched ? line.method : methodForAccount(account) };
+  const currency = foreignCurrency(account);
+  if (currency === (line.currency ?? null)) return next;
+  // Another currency: its amount and rate are asked again, the AZN amount stays as the amount to reach.
+  const plain: PaymentLine = { key: next.key, accountId: next.accountId, method: next.method, amount: next.amount, note: next.note };
+  return currency ? { ...plain, currency, amountFc: null, rate: null } : plain;
+}
+
+/**
+ * CUR-2: a foreign line with a new amount or rate. `target` is the AZN the line should close (what is left
+ * of the debt), so a payment in dollars can pay an AZN debt to the cent. A first rate fills the amount.
+ */
+export function setLineForeign(line: PaymentLine, patch: { amountFc?: number | null; rate?: number | null }, target?: number | null): PaymentLine {
+  const rate = patch.rate !== undefined ? patch.rate : (line.rate ?? null);
+  let amountFc = patch.amountFc !== undefined ? patch.amountFc : (line.amountFc ?? null);
+  if (patch.rate !== undefined && amountFc === null && line.amount > 0) {
+    amountFc = aznToFc(line.amount, rate);
+    return { ...line, rate, amountFc, amount: fcToAzn(amountFc, rate, line.amount) };
+  }
+  // Without a rate the AZN amount is not known yet.
+  if (!rate && patch.amountFc === undefined) return { ...line, rate, amountFc };
+  return { ...line, rate, amountFc, amount: fcToAzn(amountFc, rate, target) };
+}
+
+/** What is left of the open balance for one line (the other lines taken off), or null without a balance. */
+export function lineTarget(lines: readonly PaymentLine[], key: string, openBalance: number | null): number | null {
+  if (openBalance === null) return null;
+  return cents(openBalance - lines.reduce((s, l) => s + (l.key === key ? 0 : l.amount), 0));
 }
 
 export interface PaymentContext {
@@ -153,7 +197,11 @@ export function checkPayment(lines: readonly PaymentLine[], ctx: PaymentContext)
       issues.add("duplicate_account");
       bad.add(l.key);
     } else seen.add(l.accountId);
-    if (!(l.amount > 0)) {
+    if (l.currency && !(Number(l.rate) > 0)) {
+      issues.add("rate_required");
+      bad.add(l.key);
+    }
+    if (!(l.amount > 0) || (l.currency && !(Number(l.amountFc) > 0))) {
       issues.add("amount_positive");
       bad.add(l.key);
     }
@@ -173,7 +221,7 @@ export function checkPayment(lines: readonly PaymentLine[], ctx: PaymentContext)
 export function paymentLinesPayload(lines: readonly PaymentLine[], methodLabel?: (m: PaymentMethod) => string): PaymentLinePayload[] {
   return lines
     .filter((l) => l.accountId && l.amount > 0)
-    .map((l) => ({ account_id: l.accountId as string, amount: cents(l.amount), method: methodLabel ? methodLabel(l.method) : l.method, note: l.note?.trim() || null }));
+    .map((l) => ({ account_id: l.accountId as string, amount: cents(l.amount), method: methodLabel ? methodLabel(l.method) : l.method, note: l.note?.trim() || null, ...(l.currency && l.amountFc && l.rate ? { amount_fc: cents(l.amountFc), rate: l.rate } : {}) }));
 }
 
 // ── Entry preview ─────────────────────────────────────────────────────────────

@@ -13,6 +13,8 @@ import {
   type InitialSetupAccountInput,
 } from "@/lib/initial-setup/types";
 import { clampString, isValidUuid } from "@/lib/auth/validate";
+import { accountCurrency, isForeignAccount } from "@/lib/currency/rates";
+import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
 
 export type SetupActionResult<T = void> =
   | { success: true; data?: T }
@@ -24,6 +26,9 @@ export interface AccountSetupRow {
   name: string;
   type: string;
   balance: number;
+  /** CUR-2: a foreign-currency account, its balance in that currency and that balance's book value in AZN. */
+  currency?: string;
+  balanceAzn?: number;
 }
 
 export async function fetchSetupAccountsAction(): Promise<
@@ -34,18 +39,19 @@ export async function fetchSetupAccountsAction(): Promise<
     const client = await createSupabaseServerClient();
     const { data, error } = await client
       .from("accounts")
-      .select("id, code, name, type, balance")
+      .select(isMultiCurrencyEnabled() ? "*" : "id, code, name, type, balance")
       .order("created_at", { ascending: true });
 
     if (error) return { success: false, error: error.message };
     return {
       success: true,
-      data: (data || []).map((row) => ({
+      data: ((data || []) as unknown as Record<string, unknown>[]).map((row) => ({
         id: row.id as string,
         code: (row.code as string) || "",
         name: (row.name as string) || "",
         type: (row.type as string) || "",
-        balance: Number(row.balance) || 0,
+        balance: Number(isForeignAccount(row) ? row.balance_fc : row.balance) || 0,
+        ...(isForeignAccount(row) ? { currency: accountCurrency(row), balanceAzn: Number(row.balance) || 0 } : {}),
       })),
     };
   } catch (err) {
@@ -55,7 +61,7 @@ export async function fetchSetupAccountsAction(): Promise<
 }
 
 export async function saveInitialBalancesAction(
-  balances: { accountId: string; balance: number }[]
+  balances: { accountId: string; balance: number; /** CUR-2: AZN per unit of a foreign-currency account. */ rate?: number }[]
 ): Promise<SetupActionResult<{ updated: number }>> {
   try {
     await requirePermissionAction("can_manage_settings");
@@ -71,10 +77,13 @@ export async function saveInitialBalancesAction(
         return { success: false, error: "Balance must be zero or positive" };
       }
 
-      const { error } = await client.rpc("set_account_opening_balance_atomic", {
-        p_account_id: item.accountId,
-        p_target_balance: balance,
-      });
+      const { error } =
+        item.rate !== undefined
+          ? await client.rpc("set_account_opening_balance_fc", { p_account_id: item.accountId, p_target: balance, p_rate: Number(item.rate) })
+          : await client.rpc("set_account_opening_balance_atomic", {
+              p_account_id: item.accountId,
+              p_target_balance: balance,
+            });
 
       if (error) return { success: false, error: error.message };
       updated += 1;

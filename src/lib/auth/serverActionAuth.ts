@@ -68,6 +68,9 @@ export async function requirePermissionAction(
 const RPC_ERROR_KEYS: ReadonlyArray<[codes: string[], key: string]> = [
   [["foreign_account_blocked"], "rpcErrors.foreignAccountBlocked"],
   [["account_currency_locked"], "rpcErrors.accountCurrencyLocked"],
+  [["fc_rate_required"], "rpcErrors.fcRateRequired"],
+  [["fc_amount_mismatch"], "rpcErrors.fcAmountMismatch"],
+  [["fc_same_currency"], "rpcErrors.fcSameCurrency"],
   [["forbidden"], "auth.actionErrors.forbidden"],
   [["insufficient_balance"], "rpcErrors.insufficientBalance"],
   [["account_not_found"], "vatSettlement.errors.vat_account_not_found"],

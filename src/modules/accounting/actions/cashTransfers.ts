@@ -4,6 +4,7 @@ import { serverT } from "@/i18n/server";
 import { ActionAuthError, mapRpcError, requirePermissionAction } from "@/lib/auth/serverActionAuth";
 import { clampString, isValidUuid } from "@/lib/auth/validate";
 import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
+import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { fetchProfileDisplayNames, type ProfileNamesClient } from "@/lib/profiles/displayNames";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
@@ -37,6 +38,8 @@ export interface CashTransferRow {
   cancelReason: string | null;
   journalEntryId: string | null;
   cancelJournalEntryId: string | null;
+  /** CUR-2: a transfer with a foreign-currency account; amount and fee above are then their AZN values. */
+  fx: { fromCurrency: string; toCurrency: string; amountFrom: number; amountTo: number; feeFrom: number; aznIn: number } | null;
 }
 
 export interface CashTransferLeg {
@@ -44,6 +47,9 @@ export interface CashTransferLeg {
   accountName: string;
   type: string;
   amount: number;
+  /** CUR-2: in the account's currency; null on an AZN account. */
+  amountFc: number | null;
+  currency: string | null;
   category: string;
   isStorno: boolean;
   date: string;
@@ -67,6 +73,9 @@ export interface CashTransferDetail {
 
 const SELECT =
   "id, transfer_no, transfer_date, from_account_id, to_account_id, amount, fee_amount, notes, status, created_by, created_at, cancelled_at, cancelled_by, cancel_reason, journal_entry_id, cancel_journal_entry_id, from:accounts!cash_transfers_from_account_id_fkey(name), to:accounts!cash_transfers_to_account_id_fkey(name)";
+
+/** CUR-2: every column, because the currency ones may not exist yet. */
+const select = () => (isMultiCurrencyEnabled() ? "*, from:accounts!cash_transfers_from_account_id_fkey(name), to:accounts!cash_transfers_to_account_id_fkey(name)" : SELECT);
 
 function num(v: unknown): number {
   const n = Number(v);
@@ -101,6 +110,10 @@ function rowFrom(r: Record<string, unknown>, names: Map<string, string>): CashTr
     cancelReason: typeof r.cancel_reason === "string" ? r.cancel_reason : null,
     journalEntryId: typeof r.journal_entry_id === "string" ? r.journal_entry_id : null,
     cancelJournalEntryId: typeof r.cancel_journal_entry_id === "string" ? r.cancel_journal_entry_id : null,
+    fx:
+      r.amount_from == null
+        ? null
+        : { fromCurrency: String(r.from_currency ?? "AZN"), toCurrency: String(r.to_currency ?? "AZN"), amountFrom: num(r.amount_from), amountTo: num(r.amount_to), feeFrom: num(r.fee_from), aznIn: num(r.azn_in) },
   };
 }
 
@@ -125,6 +138,8 @@ export interface CreateCashTransferInput {
   toAccountId: string;
   amount: number;
   fee: number;
+  /** CUR-2: with a foreign-currency account, what arrives in the target account's currency (amount and fee are in the source's). */
+  amountTo?: number;
   date: string;
   notes?: string;
   idempotencyKey: string;
@@ -135,13 +150,16 @@ export async function createCashTransferAction(input: CreateCashTransferInput): 
     await requireFlag("can_manage_finance");
     if (!isValidUuid(input.fromAccountId) || !isValidUuid(input.toAccountId)) return { success: false, error: "cashTransfers.errors.fromRequired" };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(input.date ?? ""))) return { success: false, error: "cashTransfers.errors.dateRequired" };
+    const foreign = input.amountTo !== undefined;
+    if (foreign && !isMultiCurrencyEnabled()) return { success: false, error: (await serverT())("currency.errors.disabled") };
     const client = await createSupabaseServerClient();
-    const { data, error } = await client.rpc("post_cash_transfer" as never, {
+    const { data, error } = await client.rpc((foreign ? "post_cash_transfer_fc" : "post_cash_transfer") as never, {
       p_payload: {
         from_account_id: input.fromAccountId,
         to_account_id: input.toAccountId,
         amount: Number(input.amount),
         fee_amount: Number(input.fee || 0),
+        ...(foreign ? { amount_to: Number(input.amountTo) } : {}),
         transfer_date: input.date,
         notes: clampString(input.notes ?? "", 500) || null,
         idempotency_key: clampString(input.idempotencyKey, 100) || null,
@@ -175,7 +193,7 @@ export async function fetchCashTransfersAction(): Promise<CashTransferResult<Cas
   try {
     await requireFlag("can_view_finance");
     const client = await createSupabaseServerClient();
-    const { data, error } = await client.from("cash_transfers" as never).select(SELECT).order("transfer_date", { ascending: false }).order("created_at", { ascending: false }).limit(2000);
+    const { data, error } = await client.from("cash_transfers" as never).select(select()).order("transfer_date", { ascending: false }).order("created_at", { ascending: false }).limit(2000);
     if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     const rows = (data ?? []) as unknown as Record<string, unknown>[];
     const names = await userNames(rows);
@@ -190,7 +208,7 @@ export async function fetchCashTransferAction(id: string): Promise<CashTransferR
     await requireFlag("can_view_finance");
     if (!isValidUuid(id)) return { success: false, error: "cashTransfers.errors.notFound" };
     const client = await createSupabaseServerClient();
-    const { data, error } = await client.from("cash_transfers" as never).select(SELECT).eq("id", id).maybeSingle();
+    const { data, error } = await client.from("cash_transfers" as never).select(select()).eq("id", id).maybeSingle();
     if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
     if (!data) return { success: false, error: "cashTransfers.errors.notFound" };
     const raw = data as unknown as Record<string, unknown>;
@@ -198,7 +216,7 @@ export async function fetchCashTransferAction(id: string): Promise<CashTransferR
 
     const legsRes = await client
       .from("transactions")
-      .select("id, type, amount, category, reference_type, transaction_date, created_at, accounts!account_id(name)")
+      .select(transfer.fx ? "id, type, amount, amount_fc, currency_code, category, reference_type, transaction_date, created_at, accounts!account_id(name)" : "id, type, amount, category, reference_type, transaction_date, created_at, accounts!account_id(name)")
       .eq("source_type", "cash_transfer")
       .eq("source_id", id)
       .order("created_at", { ascending: true });
@@ -207,6 +225,8 @@ export async function fetchCashTransferAction(id: string): Promise<CashTransferR
       accountName: nameOf(r.accounts),
       type: String(r.type ?? ""),
       amount: num(r.amount),
+      amountFc: r.amount_fc == null ? null : num(r.amount_fc),
+      currency: typeof r.currency_code === "string" ? r.currency_code : null,
       category: String(r.category ?? ""),
       isStorno: r.reference_type === "storno",
       date: String(r.transaction_date ?? r.created_at ?? ""),
