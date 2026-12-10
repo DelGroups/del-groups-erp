@@ -396,6 +396,10 @@ select 'pending', '20261231180000_currency_payments: payments, transfers and ope
        case when to_regprocedure('public.post_cash_transfer_fc(jsonb)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231190000_currency_revaluation: revaluation of foreign-currency accounts (CUR-3)',
+       case when to_regprocedure('public.post_revaluation(date, numeric)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261231150000_party_documents: expenses, imports, production, deals, contracts and consignment documents point at their counterparty (PARTY-9)',
        case when to_regprocedure('public.party_fill_documents(boolean)') is null
             then 'missing' else 'present' end

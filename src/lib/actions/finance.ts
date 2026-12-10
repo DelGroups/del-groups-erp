@@ -786,14 +786,16 @@ export async function fetchAccountStatementAction(accountId: string): Promise<Ac
     const scope = access.scopes.allowed_financial_accounts;
     if (!access.isAdmin && scope.length > 0 && !scope.includes(accountId)) throw await actionAuthError("forbidden");
     const admin = await createSupabaseAdminClient();
-    const [account, list] = await Promise.all([
+    const [account, list, revaluations] = await Promise.all([
       admin.from("accounts").select("*").eq("id", accountId).maybeSingle(),
       admin.from("transactions").select("*").eq("account_id", accountId).order("created_at", { ascending: false }).limit(5000),
+      admin.from("currency_revaluation_lines").select("id, reval_date, difference, rate").eq("account_id", accountId).eq("cancelled", false),
     ]);
     const error = account.error ?? list.error;
     if (error) return { success: false, error: error.message };
     const currency = accountCurrency(account.data);
-    return { success: true, data: { currency, rows: accountStatement((list.data ?? []) as Record<string, unknown>[], currency) } };
+    // Without the CUR-3 migration there are none.
+    return { success: true, data: { currency, rows: accountStatement((list.data ?? []) as Record<string, unknown>[], currency, revaluations.data ?? []) } };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return { success: false, error: err instanceof Error ? err.message : (await serverT())("finance.actionErrors.ledgerNotLoaded") };
