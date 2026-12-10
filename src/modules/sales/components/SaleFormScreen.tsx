@@ -10,6 +10,7 @@ import { StandardGrid } from "@/components/lists/StandardGrid";
 import { formatFigure } from "@/design-system/logic";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import DocumentPaymentModal from "@/components/documents/DocumentPaymentModal";
 import WarehouseResendModal from "@/components/documents/WarehouseResendModal";
 import DeliveryTimeModal from "@/components/documents/DeliveryTimeModal";
@@ -28,6 +29,7 @@ import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { canDelegateInvoiceIssuer } from "@/types/database.types";
 import { FormView, invalidateModel, useFormatter, useViewRecord, ViewScope, type FormAction } from "@/views";
 import { recordSalePaymentAction } from "../actions/payments";
+import { arrangeSaleActions } from "../lib/saleActions";
 import { mapSaleToInvoicePrint } from "../lib/mapSaleToInvoicePrint";
 import type { SaleRecord } from "../lib/fetchSales";
 import { useSalesDefinition } from "../hooks/useSalesDefinition";
@@ -58,6 +60,8 @@ function SaleForm({ id }: { id: string }) {
   const { toast } = useToast();
   // UI_STANDARD (UI-6): the lines tab on the grid ("product · code · extra" on one line); old table with the flag off.
   const standard = useUiStandard();
+  // UI_UNIFIED: three visible actions and a "⋯" menu, sentence-case labels.
+  const unified = useUiUnified();
   const branding = useCompanyBranding();
   const vatAccountIds = useVatAccountIds();
   const invoicePrint = useInvoicePrintSystem();
@@ -145,8 +149,8 @@ function SaleForm({ id }: { id: string }) {
     ...invoiceExportFormActions(t, invoiceExport.enabled, (format) => void invoiceExport.exportSale(sale, format)),
     ...(deliveryActOn && record.doc_status !== "cancelled" ? [{ key: DELIVERY_ACT_ACTION_KEY, label: t("deliveryAct.action"), icon: <FileSignature className="h-4 w-4" aria-hidden />, onClick: () => setActOpen(true) }] : []),
     ...dateChange.formActions(record.doc_status === "posted", { type: "sale", id: sale.id, label: sale.doc_no ?? sale.id, date: sale.doc_date ?? null }),
-    { key: "xml", label: `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.XML_ETAXES")}`, icon: <FileCode2 className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("xml") },
-    { key: "json", label: `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.JSON_STANDARD")}`, icon: <FileJson className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("json") },
+    { key: "xml", label: unified ? t("tradeUi.eQaimeXml") : `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.XML_ETAXES")}`, icon: <FileCode2 className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("xml") },
+    { key: "json", label: unified ? t("tradeUi.eQaimeJson") : `${t("tax.eQaimeExport")} · ${t("taxPayrollSettings.formats.JSON_STANDARD")}`, icon: <FileJson className="h-4 w-4" aria-hidden />, onClick: () => void eQaime("json") },
     ...(send.show
       ? [{
           key: "send",
@@ -267,12 +271,13 @@ function SaleForm({ id }: { id: string }) {
   return (
     <>
       {deliveryActOn ? <DeliveryActDialog saleId={sale.id} open={actOpen} onOpenChange={setActOpen} /> : null}
+      <div className={unified ? "ds-sentence-case" : undefined}>
       <FormView
         definition={data.definition}
         record={record}
         canWrite={false}
         fmt={fmt}
-        actions={actions}
+        actions={unified ? arrangeSaleActions(actions) : actions}
         extraTabs={[
           { key: "lines", label: t("sales.engine.tabs.lines", { count: sale.items?.length ?? 0 }), content: linesTab },
           { key: "payments", label: t("sales.engine.tabs.payments", { count: sale.payments?.length ?? 0 }), content: paymentsTab },
@@ -305,6 +310,7 @@ function SaleForm({ id }: { id: string }) {
           </section>
         }
       />
+      </div>
 
       {paying ? (
         <DocumentPaymentModal

@@ -8,6 +8,7 @@ import {
 } from "@/hooks/useResponsiblePerson";
 import { EntityLookup } from "@/components/lookups";
 import { useUiStandard } from "@/design-system/components";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 
 interface ResponsiblePersonFieldProps {
@@ -31,20 +32,23 @@ export default function ResponsiblePersonField({
   employees,
   value,
   onChange,
-  placeholder = "-- Əməkdaş seçin --",
+  placeholder: placeholderText,
   className = "",
 }: ResponsiblePersonFieldProps) {
   const { locked, lockedEmployeeId, lockedName } = useResponsiblePerson(employees);
   // UI_STANDARD (UI-2 lookups): the free choice goes through EntityLookup (employee quick-create).
   const uiStandard = useUiStandard();
   const { t } = useI18n();
+  // UI_UNIFIED: a plain placeholder, no native select.
+  const unified = useUiUnified();
+  const placeholder = placeholderText ?? (unified ? t("tradeUi.selectEmployee") : "-- Əməkdaş seçin --");
 
   const baseClass = `w-full rounded-lg border border-app bg-app-card-hover p-2 font-semibold ${className}`;
 
   if (locked) {
     return (
       <div className="space-y-1">
-        {lockedEmployeeId ? (
+        {lockedEmployeeId && !unified ? (
           <select
             value={lockedEmployeeId}
             disabled

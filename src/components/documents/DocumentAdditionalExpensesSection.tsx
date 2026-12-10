@@ -134,6 +134,7 @@ export default function DocumentAdditionalExpensesSection({
                     <td className="px-2 py-1.5">
                       <div className="flex items-center gap-1">
                         <ExpenseCategorySelect
+                          picker
                           categories={categories}
                           value={row.category_id}
                           onChange={(categoryId) => handleCategoryChange(row.id, categoryId)}

@@ -52,6 +52,12 @@ html[data-ui-unified] [data-ds] {
   --app-warning-text: var(--ds-warning);
 }
 
+/* TXT-1: field labels in normal case on the screens already migrated (the invoice page). */
+html[data-ui-unified] [data-ds] .ds-sentence-case .ds-label {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 /* 2. Inter everywhere (next/font sets --font-sans on <body>). */
 html[data-ui-unified] body,
 html[data-ui-unified] [data-ds] {

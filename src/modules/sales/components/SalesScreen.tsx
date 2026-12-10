@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { Ban, Banknote, BarChart3, CalendarClock, FileCode2, FileJson, FileSignature, PencilLine, Plus, Printer, Truck } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { invalidateModel, useFilterContext, useFormatter, useViewData, ViewEngine, ViewScope, type RowActionSpec, type ViewRecord } from "@/views";
 import { SALES_VIEW_KEY } from "../views/sales";
@@ -30,6 +31,7 @@ export default function SalesScreen() {
 function SalesBody() {
   const { t } = useI18n();
   const { can } = useAuth();
+  const unified = useUiUnified();
   const fmt = useFormatter();
   const ctx = useFilterContext();
   const client = useQueryClient();
@@ -54,7 +56,7 @@ function SalesBody() {
       ) : null}
       <ViewEngine
         data={data}
-        title={t("sales.title")}
+        title={t(unified ? "tradeUi.salesTitle" : "sales.title")}
         fmt={fmt}
         ctx={ctx}
         preset={preset}
