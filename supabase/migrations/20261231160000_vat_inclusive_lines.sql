@@ -3,16 +3,19 @@
 -- app flag VAT_UNIFIED). Needs 20261224100000.
 --
 -- Del: with the switch on, the sum of the lines differed from the invoice total. Now the form saves net line
--- prices (entered price / (1 + rate), in cents) and the total stays what the entered prices come to:
---   2 × 59, 1 × 236, 3 × 10 at 18 %  →  2 × 50, 1 × 200, 3 × 8.47 = 325.41 + VAT 58.59 = 384
+-- prices (entered price / (1 + rate), 4 decimals) and the total stays what the entered prices come to:
+--   2 × 59, 1 × 236, 3 × 10 at 18 %  →  2 × 50, 1 × 200, 3 × 8.4746 (25.42) = 325.42 + VAT 58.58 = 384
 --
 -- 1. sales.vat_inclusive / purchases.vat_inclusive (jsonb, null): the exact total and the entered prices of
 --    such an invoice, so that reopening it shows the same numbers.
 -- 2. _vat_unified_sale_apply / _vat_unified_purchase_apply (the 20261224100000 bodies): with header
 --    vat_inclusive the lines count as net (vat_mode 'exclusive', so neither the VAT nor the FIFO layers are
 --    netted twice) and VAT = that total − the net lines, as long as the total is within the cent rounding of
---    the lines. Without the key nothing changes: an old browser tab and every saved invoice work as before.
--- With the setting off nothing changes (the functions run only when it is on). Safe to re-run.
+--    the lines. A net line counts in cents (qty × price rounded). Without the key nothing changes: an old browser tab and every saved invoice work as before.
+-- 3. sale_items.unit_price / purchase_items.unit_price keep 4 decimals (they were numeric(12,2)), as
+--    inventory_batches.unit_cost already does. No stored price changes. The two tables are locked while they
+--    are rewritten, so run it when nobody is saving an invoice.
+-- With the setting off the functions do nothing (they run only when it is on). Safe to re-run.
 -- ============================================================================
 
 ALTER TABLE public.sales ADD COLUMN IF NOT EXISTS vat_inclusive JSONB;
@@ -21,6 +24,19 @@ COMMENT ON COLUMN public.sales.vat_inclusive IS
 ALTER TABLE public.purchases ADD COLUMN IF NOT EXISTS vat_inclusive JSONB;
 COMMENT ON COLUMN public.purchases.vat_inclusive IS
   'VAT-INCL-1: the prices were entered with VAT (the saved lines are net): {"total", "lines": entered prices}; null otherwise.';
+
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['sale_items', 'purchase_items'] LOOP
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = t AND column_name = 'unit_price'
+                  AND data_type = 'numeric' AND numeric_scale < 4) THEN
+      EXECUTE format('ALTER TABLE public.%I ALTER COLUMN unit_price TYPE NUMERIC(14,4)', t);
+    END IF;
+  END LOOP;
+END $$;
 
 CREATE OR REPLACE FUNCTION public._vat_unified_sale_apply(p_sale_id UUID, p_header JSONB)
 RETURNS VOID
@@ -48,6 +64,7 @@ DECLARE
   v_top_rate  NUMERIC := 0;
   v_reduced   BOOLEAN := false;
   v_vat       NUMERIC := 0;
+  v_gross     NUMERIC;
   v_base      NUMERIC;
   v_total     NUMERIC;
   v_legal     BOOLEAN;
@@ -103,11 +120,17 @@ BEGIN
       v_reduced := true;
     END IF;
     v_top_rate := GREATEST(v_top_rate, r.rate);
-    v_slack := v_slack + 0.02 + ABS(r.qty) * r.mult * 0.005 * (1 + r.rate / 100);
-    v_subtotal := v_subtotal + r.qty * r.price * r.mult;
-    v_line_disc := v_line_disc + CASE
+    v_slack := v_slack + 0.02 * GREATEST(r.mult, 1) + ABS(r.qty) * r.mult * 0.00005 * (1 + r.rate / 100);
+    v_gross := r.qty * r.price * r.mult;
+    v_base := v_gross - CASE
       WHEN r.disc_type = 'fixed' THEN LEAST(r.disc, GREATEST(r.qty * r.price, 0))
       ELSE r.qty * r.price * r.disc / 100 END * r.mult;
+    IF v_given IS NOT NULL THEN  -- VAT-INCL-1: a net line counts in cents
+      v_gross := ROUND(v_gross, 2);
+      v_base := ROUND(v_base, 2);
+    END IF;
+    v_subtotal := v_subtotal + v_gross;
+    v_line_disc := v_line_disc + v_gross - v_base;
   END LOOP;
   v_net := v_subtotal - v_line_disc;
 
@@ -158,6 +181,9 @@ BEGIN
     v_base := (r.qty * r.price - CASE
                  WHEN r.disc_type = 'fixed' THEN LEAST(r.disc, GREATEST(r.qty * r.price, 0))
                  ELSE r.qty * r.price * r.disc / 100 END) * r.mult;
+    IF v_given IS NOT NULL THEN
+      v_base := ROUND(v_base, 2);
+    END IF;
     IF v_net > 0 THEN
       v_base := v_base * (1 - v_global / v_net);
     END IF;
@@ -221,6 +247,7 @@ DECLARE
   v_top_rate  NUMERIC := 0;
   v_reduced   BOOLEAN := false;
   v_vat       NUMERIC := 0;
+  v_gross     NUMERIC;
   v_total     NUMERIC;
   v_given     JSONB;          -- VAT-INCL-1: prices entered with VAT, the lines are net
   v_given_total NUMERIC;
@@ -267,9 +294,13 @@ BEGIN
       v_reduced := true;
     END IF;
     v_top_rate := GREATEST(v_top_rate, r.rate);
-    v_slack := v_slack + 0.02 + ABS(r.qty) * r.mult * 0.005 * (1 + r.rate / 100);
-    v_items := v_items + r.qty * r.price * r.mult;
-    v_vat := v_vat + public._vat_unified_vat_of(r.qty * r.price * r.mult, r.rate, v_inclusive);
+    v_slack := v_slack + 0.02 * GREATEST(r.mult, 1) + ABS(r.qty) * r.mult * 0.00005 * (1 + r.rate / 100);
+    v_gross := r.qty * r.price * r.mult;
+    IF v_given IS NOT NULL THEN  -- VAT-INCL-1: a net line counts in cents
+      v_gross := ROUND(v_gross, 2);
+    END IF;
+    v_items := v_items + v_gross;
+    v_vat := v_vat + public._vat_unified_vat_of(v_gross, r.rate, v_inclusive);
   END LOOP;
 
   -- Lower input VAT than the company rate: a permission and a reason.

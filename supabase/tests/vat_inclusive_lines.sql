@@ -111,19 +111,28 @@ $$;
 do $$
 declare v uuid;
   c1 constant uuid := '00000000-0000-0000-0a76-0000000000c1';
-  ex jsonb := jsonb_build_array(pg_temp.sline(2, 50), pg_temp.sline(1, 200), pg_temp.sline(3, 8.47));
+  ex jsonb := jsonb_build_array(pg_temp.sline(2, 50), pg_temp.sline(1, 200), pg_temp.sline(3, 8.4746));
   inc constant jsonb := '{"vat_rate": 18, "prices_include_vat": false, "vat_inclusive": {"total": 384, "lines": []}}';
 begin
   -- Del's example: 2 × 59, 1 × 236, 3 × 10 with VAT.
   v := pg_temp.sale(null, c1, ex, inc);
-  if pg_temp.shead(v) <> '384 / 58.59 / 325.41 / exclusive / 18 / -' then raise exception 'FAIL example: %', pg_temp.shead(v); end if;
+  if pg_temp.shead(v) <> '384 / 58.58 / 325.42 / exclusive / 18 / -' then raise exception 'FAIL example: %', pg_temp.shead(v); end if;
   if (select vat_inclusive ->> 'total' from public.sales where id = v) <> '384' then raise exception 'FAIL not remembered'; end if;
+
+  -- 1000 × 10 with VAT: 8.4746 is kept, 8474.60 + 1525.40 = 10000.
+  v := pg_temp.sale(null, c1, jsonb_build_array(pg_temp.sline(1000, 8.4746)), jsonb_set(inc, '{vat_inclusive,total}', '10000'));
+  if pg_temp.shead(v) <> '10000 / 1525.4 / 8474.6 / exclusive / 18 / -' then raise exception 'FAIL 1000 x 10: %', pg_temp.shead(v); end if;
+  if (select unit_price from public.sale_items where sale_id = v) <> 8.4746 then raise exception 'FAIL the price lost its decimals'; end if;
+  -- Net lines count in cents: 3 × (3 × 8.4746 = 25.42) = 76.26, not 76.27.
+  v := pg_temp.sale(null, c1, jsonb_build_array(pg_temp.sline(3, 8.4746), pg_temp.sline(3, 8.4746), pg_temp.sline(3, 8.4746)), jsonb_set(inc, '{vat_inclusive,total}', '90'));
+  if pg_temp.shead(v) <> '90 / 13.74 / 76.26 / exclusive / 18 / -' then raise exception 'FAIL cents: %', pg_temp.shead(v); end if;
+  v := pg_temp.sale(null, c1, ex, inc);
 
   -- Saved again by a caller that says nothing about prices: kept. With the old key only: cleared, VAT on top.
   v := pg_temp.sale(v, c1, ex, '{"vat_rate": 18}');
-  if pg_temp.shead(v) <> '384 / 58.59 / 325.41 / exclusive / 18 / -' then raise exception 'FAIL kept: %', pg_temp.shead(v); end if;
+  if pg_temp.shead(v) <> '384 / 58.58 / 325.42 / exclusive / 18 / -' then raise exception 'FAIL kept: %', pg_temp.shead(v); end if;
   v := pg_temp.sale(v, c1, ex, '{"vat_rate": 18, "prices_include_vat": false}');
-  if pg_temp.shead(v) <> '383.98 / 58.57 / 325.41 / exclusive / 18 / -' then raise exception 'FAIL cleared: %', pg_temp.shead(v); end if;
+  if pg_temp.shead(v) <> '384 / 58.58 / 325.42 / exclusive / 18 / -' then raise exception 'FAIL cleared: %', pg_temp.shead(v); end if;
   if (select vat_inclusive from public.sales where id = v) is not null then raise exception 'FAIL still remembered'; end if;
   -- An old browser tab: gross lines and "inclusive", as before.
   v := pg_temp.sale(v, c1, jsonb_build_array(pg_temp.sline(1, 63)), '{"vat_rate": 18, "prices_include_vat": true}');
@@ -131,26 +140,26 @@ begin
 
   -- A total that rounding cannot explain is not believed; nor any VAT at 0 %.
   v := pg_temp.sale(null, c1, ex, jsonb_set(inc, '{vat_inclusive,total}', '300'));
-  if pg_temp.shead(v) <> '383.98 / 58.57 / 325.41 / exclusive / 18 / -' then raise exception 'FAIL 300 believed: %', pg_temp.shead(v); end if;
+  if pg_temp.shead(v) <> '384 / 58.58 / 325.42 / exclusive / 18 / -' then raise exception 'FAIL 300 believed: %', pg_temp.shead(v); end if;
   v := pg_temp.sale(null, c1, ex, jsonb_set(inc, '{vat_inclusive,total}', '390'));
-  if pg_temp.shead(v) <> '383.98 / 58.57 / 325.41 / exclusive / 18 / -' then raise exception 'FAIL 390 believed: %', pg_temp.shead(v); end if;
+  if pg_temp.shead(v) <> '384 / 58.58 / 325.42 / exclusive / 18 / -' then raise exception 'FAIL 390 believed: %', pg_temp.shead(v); end if;
   v := pg_temp.sale(null, c1, jsonb_build_array(pg_temp.sline(1, 20)),
          '{"vat_rate": 0, "vat_override_reason": "İxrac", "prices_include_vat": false, "vat_inclusive": {"total": 20.01, "lines": []}}');
   if pg_temp.shead(v) <> '20 / 0 / 20 / none / 0 / İxrac' then raise exception 'FAIL 0 %%: %', pg_temp.shead(v); end if;
 
-  -- Paid delivery 20 (with VAT inside): total 404, VAT 58.59 + 3.05.
+  -- Paid delivery 20 (with VAT inside): total 404, VAT 58.58 + 3.05.
   v := pg_temp.sale(null, c1, ex, jsonb_set(inc, '{vat_inclusive,total}', '404') || '{"delivery_type": "paid", "delivery_fee": 20}');
-  if pg_temp.shead(v) <> '404 / 61.64 / 342.36 / exclusive / 18 / -' then raise exception 'FAIL delivery: %', pg_temp.shead(v); end if;
+  if pg_temp.shead(v) <> '404 / 61.63 / 342.37 / exclusive / 18 / -' then raise exception 'FAIL delivery: %', pg_temp.shead(v); end if;
 
-  -- 10 % off the whole invoice: net 325.41 − 32.54, total 384 − 38.40.
+  -- 10 % off the whole invoice: net 325.42 − 32.54, total 384 − 38.40.
   v := pg_temp.sale(null, c1, ex, jsonb_set(inc, '{vat_inclusive,total}', '345.6') || '{"discount_total": 32.54}');
-  if pg_temp.shead(v) <> '345.6 / 52.73 / 292.87 / exclusive / 18 / -' then raise exception 'FAIL discount: %', pg_temp.shead(v); end if;
+  if pg_temp.shead(v) <> '345.6 / 52.72 / 292.88 / exclusive / 18 / -' then raise exception 'FAIL discount: %', pg_temp.shead(v); end if;
 
   -- Posted: 521.01 gets exactly the rest, every journal balances.
   v := pg_temp.sale(null, c1, ex, inc);
   perform public.post_sales_invoice_draft(v);
-  if pg_temp.acc(v, '521.01') <> 58.59 then raise exception 'FAIL 521.01: %', pg_temp.acc(v, '521.01'); end if;
-  if pg_temp.shead(v) <> '384 / 58.59 / 325.41 / exclusive / 18 / -' then raise exception 'FAIL after posting: %', pg_temp.shead(v); end if;
+  if pg_temp.acc(v, '521.01') <> 58.58 then raise exception 'FAIL 521.01: %', pg_temp.acc(v, '521.01'); end if;
+  if pg_temp.shead(v) <> '384 / 58.58 / 325.42 / exclusive / 18 / -' then raise exception 'FAIL after posting: %', pg_temp.shead(v); end if;
   if exists (select 1 from public.journal_entries e join public.journal_entry_lines l on l.journal_entry_id = e.id
              where e.document_id = v group by e.id having sum(l.debit) <> sum(l.credit)) then raise exception 'FAIL unbalanced sale'; end if;
 end $$;
@@ -158,21 +167,21 @@ end $$;
 -- 2. Purchases: net lines, VAT the rest, FIFO layers at the net price (not netted again).
 do $$
 declare v uuid;
-  lines jsonb := jsonb_build_array(pg_temp.pline(3, 8.47), pg_temp.pline(1, 200) || '{"product_id": "00000000-0000-0000-0a76-000000000003"}');
+  lines jsonb := jsonb_build_array(pg_temp.pline(3, 8.4746), pg_temp.pline(1, 200) || '{"product_id": "00000000-0000-0000-0a76-000000000003"}');
   inc constant jsonb := '{"vat_rate": 18, "vat_mode": "exclusive", "prices_include_vat": false, "vat_inclusive": {"total": 266, "lines": []}}';
 begin
   v := pg_temp.purchase('VATI1-P1', lines, inc);
-  if pg_temp.phead(v) <> '266 / 40.59 / 225.41 / exclusive / 18 / -' then raise exception 'FAIL purchase: %', pg_temp.phead(v); end if;
+  if pg_temp.phead(v) <> '266 / 40.58 / 225.42 / exclusive / 18 / -' then raise exception 'FAIL purchase: %', pg_temp.phead(v); end if;
   perform public.post_purchase_invoice_draft(v);
-  if pg_temp.phead(v) <> '266 / 40.59 / 225.41 / exclusive / 18 / -' then raise exception 'FAIL posted purchase: %', pg_temp.phead(v); end if;
+  if pg_temp.phead(v) <> '266 / 40.58 / 225.42 / exclusive / 18 / -' then raise exception 'FAIL posted purchase: %', pg_temp.phead(v); end if;
   if (select string_agg(trim_scale(unit_cost)::text, ',' order by unit_cost) from public.inventory_batches
-      where document_type = 'purchase' and document_id = v) <> '8.47,200' then raise exception 'FAIL FIFO layers not net once'; end if;
+      where document_type = 'purchase' and document_id = v) <> '8.4746,200' then raise exception 'FAIL FIFO layers not net once'; end if;
   if exists (select 1 from public.journal_entries e join public.journal_entry_lines l on l.journal_entry_id = e.id
              where e.document_id = v group by e.id having sum(l.debit) <> sum(l.credit)) then raise exception 'FAIL unbalanced purchase'; end if;
 
   -- A total out of reach, and the old key, as before.
   v := pg_temp.purchase('VATI1-P2', lines, jsonb_set(inc, '{vat_inclusive,total}', '999'));
-  if pg_temp.phead(v) <> '265.98 / 40.57 / 225.41 / exclusive / 18 / -' then raise exception 'FAIL purchase 999: %', pg_temp.phead(v); end if;
+  if pg_temp.phead(v) <> '266 / 40.58 / 225.42 / exclusive / 18 / -' then raise exception 'FAIL purchase 999: %', pg_temp.phead(v); end if;
   v := pg_temp.purchase('VATI1-P3', jsonb_build_array(pg_temp.pline(1, 118)), '{"vat_rate": 18, "prices_include_vat": true}');
   if pg_temp.phead(v) <> '118 / 18 / 100 / inclusive / 18 / -' then raise exception 'FAIL old inclusive purchase: %', pg_temp.phead(v); end if;
 end $$;

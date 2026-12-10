@@ -107,6 +107,7 @@ import {
   linesFromSavedVatInclusive,
   savedPricesIncludeVat,
   typedNetPricePatch,
+  roundLineTotal,
   vatInclusiveForSave,
   vatUnifiedProblem,
 } from "@/lib/finance/vatUnified";
@@ -174,7 +175,8 @@ interface PurchaseFormProps {
 /** A line with its total redone (VAT-INCL-1). */
 const purchaseLineWithTotal = (row: PurchaseLineItem): PurchaseLineItem => ({
   ...row,
-  total: calcPurchaseLineTotal(row.quantity, row.unit_price),
+  // A net price has 4 decimals, the line total is in cents.
+  total: row.vat_in ? roundLineTotal(calcPurchaseLineTotal(row.quantity, row.unit_price)) : calcPurchaseLineTotal(row.quantity, row.unit_price),
 });
 
 /** The lines of a saved purchase, with the entered prices when they included VAT (VAT-INCL-1). */
@@ -581,7 +583,7 @@ export default function PurchaseForm({
       prev.map((row) => {
         if (row.id !== id) return row;
         const updated = { ...row, ...patch };
-        updated.total = calcPurchaseLineTotal(updated.quantity, updated.unit_price);
+        updated.total = purchaseLineWithTotal(updated).total;
         return updated;
       })
     );
@@ -736,7 +738,7 @@ export default function PurchaseForm({
           return {
             ...row,
             quantity,
-            total: calcPurchaseLineTotal(quantity, row.unit_price),
+            total: purchaseLineWithTotal({ ...row, quantity }).total,
           };
         });
       }
@@ -1482,7 +1484,7 @@ export default function PurchaseForm({
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
-                          step="0.01"
+                          step={row.vat_in ? "any" : "0.01"}
                           min="0"
                           value={row.unit_price}
                           onChange={(e) =>

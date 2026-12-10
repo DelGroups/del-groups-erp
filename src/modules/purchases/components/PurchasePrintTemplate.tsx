@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceText } from "@/lib/finance/unitPrice";
 import React from "react";
 import type { PurchaseRecord } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -74,7 +75,7 @@ export default function PurchasePrintTemplate({
               <td className="border p-2 text-right">
                 {item.quantity} {item.unit}
               </td>
-              <td className="border p-2 text-right">{item.unit_price.toFixed(2)}</td>
+              <td className="border p-2 text-right">{unitPriceText(item.unit_price)}</td>
               <td className="border p-2 text-right">{item.total.toFixed(2)}</td>
             </tr>
           ))}

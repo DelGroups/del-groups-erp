@@ -64,6 +64,7 @@ import {
   unsettleVatInLine,
   settleVatInLine,
   typedNetPricePatch,
+  roundLineTotal,
   vatInclusiveForSave,
   vatUnifiedProblem,
   type VatInMark,
@@ -149,7 +150,9 @@ function rowQuantity(row: GridRow): number {
 }
 
 function rowTotal(row: GridRow): number {
-  return calcLineTotal(rowQuantity(row), row.unitPrice, row.discountPercent);
+  const total = calcLineTotal(rowQuantity(row), row.unitPrice, row.discountPercent);
+  // VAT-INCL-1: a net price has 4 decimals, the line total is in cents.
+  return row.vatIn ? roundLineTotal(total) : total;
 }
 
 function customerLabel(c: Customer): string {
@@ -727,8 +730,8 @@ export default function MixedDimensionalInvoiceForm({
       seller_name: effectiveSellerName || null,
       issued_by: issuedBy,
       warehouse_name: warehouses.find((w) => w.id === warehouseId)?.name || null,
-      subtotal: totalsForSubmit.subtotal,
-      discount_total: totalsForSubmit.discount_total,
+      subtotal: unifiedVat ? unifiedForSubmit.subtotal : totalsForSubmit.subtotal,
+      discount_total: unifiedVat ? unifiedForSubmit.discount_total : totalsForSubmit.discount_total,
       vat_total: unifiedVat
         ? unifiedForSubmit.vat_total
         : isOfficial
@@ -1067,7 +1070,7 @@ export default function MixedDimensionalInvoiceForm({
                       <td className="text-right">
                         <input
                           type="number"
-                          step="0.01"
+                          step={row.vatIn ? "any" : "0.01"}
                           min="0"
                           value={row.unitPrice || ""}
                           onChange={(e) => handlePriceTyped(row, Number(e.target.value) || 0)}

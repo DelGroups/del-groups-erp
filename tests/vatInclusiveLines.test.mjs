@@ -8,13 +8,15 @@ import {
   calcVatUnifiedTotals,
   linesForVatSwitch,
   linesFromSavedVatInclusive,
-  netOfVat,
+  netPriceOfVat,
+  roundLineTotal,
   typedNetPricePatch,
   vatInclusiveForSave,
 } from "../src/lib/finance/vatUnified.ts";
+import { unitPriceText } from "../src/lib/finance/unitPrice.ts";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const withTotal = (l) => ({ ...l, total: l.quantity * l.unit_price });
+const withTotal = (l) => ({ ...l, total: l.vat_in ? roundLineTotal(l.quantity * l.unit_price) : l.quantity * l.unit_price });
 const line = (quantity, unit_price, extra = {}) =>
   withTotal({ product_id: `p${unit_price}`, quantity, unit_price, vat_rate: 18, discount_percent: 0, ...extra });
 const on = (lines, rate = 18) => linesForVatSwitch(lines, true, rate, withTotal).map((l) => ({ ...l, vat_rate: rate }));
@@ -22,13 +24,13 @@ const off = (lines) => linesForVatSwitch(lines, false, 18, withTotal);
 const cents = (n) => Math.round(n * 100);
 const before = (lines, options = {}) => calcVatUnifiedTotals(lines, { ...options, inclusive: true });
 
-test("Del's example: 2×59, 1×236, 3×10 at 18 % → 50, 200, 8.47; lines 325.41 + VAT 58.59 = 384", () => {
+test("Del's example: 2×59, 1×236, 3×10 at 18 % → 50, 200, 8.4746; lines 325.42 + VAT 58.58 = 384", () => {
   const entered = [line(2, 59), line(1, 236), line(3, 10)];
   const net = on(entered);
-  assert.deepEqual(net.map((l) => l.unit_price), [50, 200, 8.47]);
-  assert.equal(cents(net.reduce((s, l) => s + l.total, 0)), 32541);
+  assert.deepEqual(net.map((l) => l.unit_price), [50, 200, 8.4746]);
+  assert.equal(cents(net.reduce((s, l) => s + l.total, 0)), 32542);
   const t = calcVatInclusiveTotals(net);
-  assert.deepEqual([t.subtotal, t.net_total, t.vat_total, t.total], [325.41, 325.41, 58.59, 384]);
+  assert.deepEqual([t.subtotal, t.net_total, t.vat_total, t.total], [325.42, 325.42, 58.58, 384]);
   // Off again: the entered prices, VAT on top.
   const back = off(net);
   assert.deepEqual(back.map((l) => [l.unit_price, l.total]), [[59, 118], [236, 236], [10, 30]]);
@@ -46,10 +48,27 @@ test("ten lines of random prices: the total never moves by a cent, the lines plu
     const t = calcVatInclusiveTotals(on(entered, rate));
     const sum = entered.reduce((s, l) => s + cents(l.unit_price) * l.quantity, 0);
     assert.equal(cents(t.total), sum, `round ${round}`);
-    const net = on(entered, rate).reduce((s, l) => s + cents(l.unit_price) * l.quantity, 0);
+    const net = on(entered, rate).reduce((s, l) => s + cents(l.total), 0);
     assert.equal(net + cents(t.vat_total), sum, `round ${round}`);
     assert.deepEqual(off(on(entered, rate)).map((l) => l.unit_price), entered.map((l) => l.unit_price));
   }
+});
+
+test("the net price keeps 4 decimals: 1000 × 10 at 18 % → 8.4746, line 8474.60, VAT 1525.40, total 10000", () => {
+  const net = on([line(1000, 10)]);
+  assert.deepEqual([net[0].unit_price, net[0].total], [8.4746, 8474.6]);
+  const t = calcVatInclusiveTotals(net);
+  assert.deepEqual([t.net_total, t.vat_total, t.total], [8474.6, 1525.4, 10000]);
+  // Line totals are in cents before they are added (3 × 25.4238 is 3 × 25.42), halves go up as in the database.
+  assert.equal(calcVatInclusiveTotals(on([line(3, 10), line(3, 10), line(3, 10)])).net_total, 76.26);
+  assert.equal(roundLineTotal(25 * 8.4746), 211.87);
+  assert.equal(netPriceOfVat(59, 18), 50);
+});
+
+test("a net price is shown with 4 decimals, any other price with 2", () => {
+  assert.deepEqual([8.4746, 50, 8.47, 0.1 + 0.2, 1.005].map(unitPriceText), ["8.4746", "50.00", "8.47", "0.30", "1.0050"]);
+  assert.match(read("src/lib/tax/eQaime.ts"), /unitPriceText\(line\.unitPrice\)/);
+  assert.match(read("src/components/print/InvoicePrintLayout.tsx"), /unitPriceText\(line\.unitPrice\)/);
 });
 
 test("running the switch again changes nothing (it runs on every render)", () => {
@@ -86,7 +105,7 @@ test("another product or quantity while on: a new list price is taken apart, the
 test("a new rate starts from the entered prices", () => {
   const eighteen = on([line(1, 118)]);
   const eight = on(eighteen, 8);
-  assert.equal(eight[0].unit_price, netOfVat(118, 8));
+  assert.equal(eight[0].unit_price, netPriceOfVat(118, 8));
   assert.equal(calcVatInclusiveTotals(eight).total, 118);
   const zero = on(eight, 0);
   assert.deepEqual([zero[0].unit_price, calcVatInclusiveTotals(zero).vat_total], [118, 0]);
@@ -129,6 +148,7 @@ test("migration and its SQL check are wired", () => {
   const sql = read("supabase/migrations/20261231160000_vat_inclusive_lines.sql");
   assert.match(sql, /ALTER TABLE public\.sales ADD COLUMN IF NOT EXISTS vat_inclusive JSONB/);
   assert.match(sql, /ALTER TABLE public\.purchases ADD COLUMN IF NOT EXISTS vat_inclusive JSONB/);
+  assert.match(sql, /ALTER COLUMN unit_price TYPE NUMERIC\(14,4\)/);
   assert.match(read(".github/workflows/db-baseline.yml"), /supabase\/tests\/vat_inclusive_lines\.sql/);
   assert.match(read("supabase/scripts/tenant1_preflight.sql"), /20261231160000_vat_inclusive_lines/);
 });

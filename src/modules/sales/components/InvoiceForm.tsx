@@ -1592,7 +1592,9 @@ export default function UniversalInvoiceForm({
     if (unifiedVat) {
       return {
         ...totals,
-        discount_total: totalDiscountAmount,
+        // VAT-INCL-1: net lines count in cents, so the shown sums add up.
+        subtotal: pricesIncludeVat ? unifiedTotals.subtotal : totals.subtotal,
+        discount_total: pricesIncludeVat ? unifiedTotals.discount_total : totalDiscountAmount,
         line_discount_total: lineDiscountTotal,
         global_discount_total: globalDiscountAmount,
         vat_total: unifiedTotals.vat_total,
@@ -1615,6 +1617,7 @@ export default function UniversalInvoiceForm({
     };
   }, [
     unifiedVat,
+    pricesIncludeVat,
     unifiedTotals,
     isOfficial,
     totals,
@@ -1864,7 +1867,7 @@ export default function UniversalInvoiceForm({
       seller_name: effectiveSellerName,
       issued_by: issuedBy,
       warehouse_name: primaryWarehouse,
-      subtotal: totals.subtotal,
+      subtotal: displayTotals.subtotal,
       discount_total: displayTotals.discount_total,
       vat_total: isOfficial ? officialAmounts.vat_amount : displayTotals.vat_total,
       total_amount: displayTotals.grand_total,
@@ -1962,7 +1965,7 @@ export default function UniversalInvoiceForm({
         customer_name: selectedCustomer ? customerLabel(selectedCustomer, t) : t("invoice.anonymousCustomer"),
         seller_name: sellerName || null,
         warehouse_name: items.find((i) => i.warehouse_name)?.warehouse_name || defaultWarehouse?.name || "",
-        subtotal: totals.subtotal,
+        subtotal: displayTotals.subtotal,
         discount_total: displayTotals.discount_total,
         vat_total: isOfficial ? officialAmounts.vat_amount : displayTotals.vat_total,
         total_amount: displayTotals.grand_total,
@@ -3044,7 +3047,7 @@ export default function UniversalInvoiceForm({
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
-                          step="0.01"
+                          step={row.vat_in ? "any" : "0.01"}
                           value={row.unit_price}
                           onChange={(e) =>
                             handleLineEdit(row.id, { unit_price: Number(e.target.value) || 0 })
@@ -3221,7 +3224,7 @@ export default function UniversalInvoiceForm({
                   <div className="space-y-2">
                     <div className={summaryRowClass}>
                       <span className="min-w-0 truncate">{t("invoice.subtotal")}</span>
-                      <span className={summaryValueClass}>{totals.subtotal.toFixed(2)}</span>
+                      <span className={summaryValueClass}>{displayTotals.subtotal.toFixed(2)}</span>
                     </div>
                     <div className={cn(summaryRowClass, "text-rose-600")}>
                       <span className="min-w-0 truncate">{t("invoice.lineDiscountTotal")}</span>
@@ -3239,7 +3242,7 @@ export default function UniversalInvoiceForm({
                             size="sm"
                             label={t("invoice.globalDiscount")}
                             value={globalDiscountMode}
-                            onValueChange={(next) => setGlobalDiscountMode(next as GlobalDiscountMode)}
+                            onValueChange={(next) => changeGlobalDiscount(next as GlobalDiscountMode, globalDiscountValue)}
                             options={[
                               { id: "percent", label: "%" },
                               { id: "amount", label: "AZN" },
@@ -3626,7 +3629,7 @@ export default function UniversalInvoiceForm({
                 <div className="flex items-baseline justify-between gap-4 text-slate-100">
                   <span className="min-w-0 truncate">{t("invoice.subtotal")}</span>
                   <span className="shrink-0 font-mono text-sm tabular-nums">
-                    {totals.subtotal.toFixed(2)}
+                    {displayTotals.subtotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 text-rose-200">

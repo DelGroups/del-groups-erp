@@ -19,6 +19,7 @@ export type ExcelJSModule = typeof ExcelJSNamespace;
 /** Number formats of the cells (Excel shows them in the user's own separators). */
 export const XLSX_NUMBER_FORMATS: Record<LayoutNumberFormat, string> = {
   money: "#,##0.00",
+  price: "#,##0.00##",
   // At least 2 decimals, up to 3 (cut lengths in metres): never rounded away.
   quantity: "#,##0.00#",
   percent: "#,##0.00",
@@ -45,7 +46,7 @@ export function currencyFormat(currency: string): string {
 }
 
 /** Decimals a cell keeps: the value the PDF prints (2.005 → 2.01), not a long float. */
-const DECIMALS: Record<LayoutNumberFormat, number> = { money: 2, quantity: 3, percent: 2, rate: 4, integer: 0 };
+const DECIMALS: Record<LayoutNumberFormat, number> = { money: 2, price: 4, quantity: 3, percent: 2, rate: 4, integer: 0 };
 export function roundFor(format: LayoutNumberFormat, value: number): number {
   const f = 10 ** DECIMALS[format];
   return Math.round((value + Number.EPSILON) * f) / f;

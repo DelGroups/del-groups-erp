@@ -193,6 +193,14 @@ test("layout: a purchase with a line in another currency gets a currency column"
   assert.equal(layout.title, en.title.purchase);
 });
 
+test("VAT-INCL-1: net prices of an invoice entered with VAT keep 4 decimals, amounts 2", () => {
+  const record = { ...purchaseFixture(), vat_inclusive: { total: 384, lines: [] } };
+  record.items = [{ ...record.items[0], quantity: 3, unit_price: 8.4746, total: 25.42 }, { ...record.items[0], unit_price: 50, total: 50 }];
+  const [a, b] = buildInvoiceLayout(purchaseToExportDoc(record, ctx), en, { mode: "unofficial", locale: "en-GB" }).lines;
+  assert.deepEqual([a.price.text, a.price.format, a.total.text], ["8.4746", "price", "25.42"]);
+  assert.deepEqual([b.price.text, b.price.format], ["50.00", "money"]);
+});
+
 test("dates read dd.mm.yyyy", () => {
   assert.equal(displayDate("2026-11-09"), "09.11.2026");
   assert.equal(displayDate("2026-01-02T10:00:00Z"), "02.01.2026");

@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceText } from "@/lib/finance/unitPrice";
 import React from "react";
 import { Banknote, Printer, X } from "lucide-react";
 import type { SaleRecord } from "../lib/fetchSales";
@@ -99,7 +100,7 @@ export default function SalesViewModal({ sale, onClose, onPrint, onPayment }: Sa
                     <td className="p-2.5">
                       {item.quantity ?? 0} {item.unit ?? ""}
                     </td>
-                    <td className="p-2.5 font-mono">{(item.unit_price ?? 0).toFixed(2)}</td>
+                    <td className="p-2.5 font-mono">{unitPriceText(item.unit_price ?? 0)}</td>
                     <td className="p-2.5 text-right font-mono font-bold">
                       {(item.total ?? 0).toFixed(2)}
                     </td>

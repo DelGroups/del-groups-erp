@@ -186,9 +186,28 @@ interface VatInLine extends VatUnifiedLine {
   vat_in?: VatInMark | null;
 }
 
-/** A price (or fixed discount) without its VAT, in cents. */
+/**
+ * Rounded half up the way the database's ROUND does it: a product that only misses the half in binary
+ * (25 × 8.4746 = 211.865) goes up too.
+ */
+function roundAt(value: number, decimals: number): number {
+  const scale = 10 ** decimals;
+  return Math.round(Number((value * scale).toFixed(4))) / scale;
+}
+
+/** A net line total in cents. */
+export function roundLineTotal(value: number): number {
+  return roundAt(value, 2);
+}
+
+/** A fixed discount without its VAT, in cents. */
 export function netOfVat(withVat: number, rate: number): number {
-  return rate > 0 ? roundMoney(withVat / (1 + rate / 100)) : withVat;
+  return rate > 0 ? roundAt(withVat / (1 + rate / 100), 2) : withVat;
+}
+
+/** A unit price without its VAT, with 4 decimals (Del: large quantities must not move the VAT). */
+export function netPriceOfVat(withVat: number, rate: number): number {
+  return rate > 0 ? roundAt(withVat / (1 + rate / 100), 4) : withVat;
 }
 
 /**
@@ -205,7 +224,7 @@ export function settleVatInLine<T extends VatInLine>(line: T, rate: number): T {
   if (mark && mark.net === price && mark.disc === disc && mark.rate === rate) return line;
   const entered = mark && mark.net === price ? mark.entered : price;
   const discEntered = !fixed ? null : !mark ? disc : mark.disc === disc ? mark.discEntered : null;
-  const net = entered === null ? price : netOfVat(entered, rate);
+  const net = entered === null ? price : netPriceOfVat(entered, rate);
   const netDisc = discEntered === null ? disc : netOfVat(discEntered, rate);
   return {
     ...line,
@@ -262,8 +281,8 @@ export function typedNetPricePatch<T extends VatInLine>(line: T, patch: Partial<
 
 /**
  * The invoice totals with "prices include VAT" on. The lines are net; the total is what the entered prices
- * come to (discounts and extras as always), and VAT is the rest, so rounding the net prices never moves the
- * total. A line whose net price was typed counts with VAT on top. Delivery and extras keep their VAT inside.
+ * come to (discounts and extras as always), and VAT is the rest after the net line totals (in cents), so
+ * rounding never moves the total. A line whose net price was typed counts with VAT on top. Delivery and extras keep their VAT inside.
  * Mirrors the vat_inclusive branch of 20261231160000_vat_inclusive_lines.sql.
  */
 export function calcVatInclusiveTotals(
@@ -290,13 +309,14 @@ export function calcVatInclusiveTotals(
       discount_percent:
         line.discount_type === "fixed" ? (mark?.discEntered ?? num(line.discount_percent) * factor) : line.discount_percent,
     });
-    subtotal += gross;
-    lineDiscount += discount;
+    const lineGross = roundLineTotal(gross);
+    subtotal += lineGross;
+    lineDiscount += lineGross - roundLineTotal(gross - discount);
     withVat += full.gross - full.discount;
     topRate = Math.max(topRate, rate);
   }
   const net = subtotal - lineDiscount;
-  const global = Math.min(Math.max(num(options.globalDiscount), 0), Math.max(net, 0));
+  const global = roundLineTotal(Math.min(Math.max(num(options.globalDiscount), 0), Math.max(net, 0)));
   const globalWithVat = Math.min(Math.max(num(options.globalDiscountWithVat?.(withVat)), 0), Math.max(withVat, 0));
   const extras = num(options.extras);
   const extrasVat = options.extrasVat === false ? 0 : vatOf(extras, topRate, true);
