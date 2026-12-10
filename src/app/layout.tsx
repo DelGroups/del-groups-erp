@@ -62,6 +62,8 @@ import { isPartyBalancesEnabled } from "@/lib/features/partyBalances";
 import { PartyBalancesProvider } from "@/components/partners/PartyBalances";
 import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
 import { PartyDocumentsProvider } from "@/components/partners/PartyDocumentsFlag";
+import { isPartyScreenEnabled } from "@/lib/features/partyScreen";
+import { PartyScreenProvider } from "@/components/partners/PartyScreenFlag";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
 import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
@@ -192,6 +194,8 @@ export default async function RootLayout({
                           <PartyBalancesProvider enabled={isPartyBalancesEnabled()}>
                           {/* PARTY_DOCUMENTS (PARTY-9): e-Qaimə and invoice files take the VÖEN of the counterparty. */}
                           <PartyDocumentsProvider enabled={isPartyDocumentsEnabled()}>
+                          {/* PARTY_SCREEN (party plan row 9): the one counterparty list and card in the menu. */}
+                          <PartyScreenProvider enabled={isPartyScreenEnabled()}>
                             {tenant.status === "read_only" ? <ReadOnlyBanner /> : null}
                             {/* Plan limits exist only for control-plane tenants (multi-tenant mode). */}
                             {tenant.status !== null ? <LimitBanner /> : null}
@@ -200,6 +204,7 @@ export default async function RootLayout({
                             {/* Escape closes the old dialogs (UI-7 live check, audit OVL-01). */}
                             <LegacyModalEscape />
                             <TableColumnResizer />
+                          </PartyScreenProvider>
                           </PartyDocumentsProvider>
                           </PartyBalancesProvider>
                           </PartyLookupProvider>

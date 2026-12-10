@@ -29,6 +29,7 @@ const PATH_I18N: Record<string, string> = {
   "/production": "nav.items.production",
   "/production/bom": "nav.items.productionBom",
   "/crm": "nav.items.pipeline",
+  "/partners": "nav.items.parties",
   "/customers": "nav.items.customers",
   "/suppliers": "nav.items.suppliers",
   "/dashboard/partners": "nav.items.businessPartners",
@@ -131,7 +132,7 @@ function formatDynamicLabel(
   if (parentPath.startsWith("/production")) {
     return t("breadcrumb.productionOrder", { id: shortId });
   }
-  if (parentPath.startsWith("/dashboard/partners")) {
+  if (parentPath.startsWith("/dashboard/partners") || parentPath.startsWith("/partners")) {
     return t("breadcrumb.partnerDetail", { id: shortId });
   }
   return t("breadcrumb.document", { id: shortId });
