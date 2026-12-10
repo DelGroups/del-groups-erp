@@ -77,6 +77,7 @@ test("the batch correction writes the batch number only, through the lot card's 
   const action = read("src/modules/imports/actions/lineBatches.ts");
   assert.deepEqual(action.match(/\.update\([^)]*\)/g), [".update({ supplier_batch_no: p.next })"]);
   assert.match(action, /can_manage_imports/);
+  assert.match(action, /module: "INVENTORY"/, "audit_logs.module allows only a few names");
   const lot = read("src/modules/inventory/actions/lotBatch.ts");
   assert.match(lot, /requirePermissionAction\("can_manage_lots"\)/);
   assert.match(lot, /rpc\("lot_update", \{ p_lot_id: id, p_fields: \{ supplier_batch_no: supplierBatchNo \}/);

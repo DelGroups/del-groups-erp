@@ -86,7 +86,7 @@ export async function saveLineBatchesAction(
       const audit = await db.from("audit_logs").insert({
         user_id: user.id,
         action: "UPDATE",
-        module: "IMPORTS",
+        module: "INVENTORY",
         table_name: "import_shipment_lines",
         record_id: p.id,
         old_values_json: { supplier_batch_no: p.old },
