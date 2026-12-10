@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Tərəfdaşlar siyahısı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f6f7f9;color:#171a1f}
+a{color:#0f766e}a:hover{color:#0d6961}
+</style>
+</helmet>
+<div style="box-sizing: border-box; max-width: 1360px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 16px">
+  <nav aria-label="Yol" style="font-size: 13px; color: #5f6775">Ticarət / <span style="color: #171a1f; font-weight: 600">Tərəfdaşlar</span></nav>
+  <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700">Tərəfdaşlar</h1>
+      <p style="margin: 0; font-size: 14px; color: #5f6775">Müştəri, təchizatçı, konsiqnasiya mağazası və digərləri — hamısı bir kartda, rollarla.</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button type="button" style="height: 40px; padding: 0 14px; border: 1px solid #cbd1d9; background: #fff; border-radius: 8px; font: 500 14px Inter, sans-serif; color: #171a1f">Excel-ə ixrac</button>
+      <button type="button" style="height: 40px; padding: 0 16px; border: 0; background: #0f766e; border-radius: 8px; font: 600 14px Inter, sans-serif; color: #fff">+ Yeni tərəfdaş</button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+    <button type="button" aria-pressed="true" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #0f766e; background: #0f766e; color: #fff; font: 600 13px Inter, sans-serif">Hamısı · 46</button>
+    <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #cbd1d9; background: #fff; color: #171a1f; font: 500 13px Inter, sans-serif">Müştəri · 37</button>
+    <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #cbd1d9; background: #fff; color: #171a1f; font: 500 13px Inter, sans-serif">Təchizatçı · [N]</button>
+    <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #cbd1d9; background: #fff; color: #171a1f; font: 500 13px Inter, sans-serif">Konsiqnasiya · 2</button>
+    <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #cbd1d9; background: #fff; color: #171a1f; font: 500 13px Inter, sans-serif">Təsisçi</button>
+    <button type="button" aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #cbd1d9; background: #fff; color: #171a1f; font: 500 13px Inter, sans-serif">Daşıyıcı / broker</button>
+    <span style="flex: 1 1 24px"></span>
+    <label style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid #cbd1d9; border-radius: 8px; background: #fff; min-width: 260px">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6775" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <span style="position: absolute; left: -9999px">Axtar</span>
+      <input type="search" placeholder="Ad, VÖEN, telefon, kod…" style="border: 0; outline: 0; font: 14px Inter, sans-serif; flex: 1; background: transparent">
+    </label>
+    <button type="button" style="height: 40px; padding: 0 14px; border: 1px solid #cbd1d9; background: #fff; border-radius: 8px; font: 500 14px Inter, sans-serif; color: #171a1f">Yalnız borclular</button>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+    <div style="background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; color: #5f6775">Bizə borclu (debitor)</span>
+      <span style="font-size: 20px; font-weight: 700; color: #b45309">[MƏBLƏĞ] AZN</span>
+    </div>
+    <div style="background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; color: #5f6775">Biz borcluyuq (kreditor)</span>
+      <span style="font-size: 20px; font-weight: 700; color: #be123c">17 837,10 AZN</span>
+    </div>
+    <div style="background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; color: #5f6775">Mənbə</span>
+      <span style="font-size: 15px; font-weight: 600">Baş kitab (mühasibat)</span>
+    </div>
+    <div style="background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; color: #5f6775">Ehtimal olunan dublikat</span>
+      <a href="#" style="font-size: 15px; font-weight: 600">10 kart · yoxla</a>
+    </div>
+  </div>
+
+  <div style="background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; overflow-x: auto">
+    <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 880px">
+      <thead>
+        <tr style="background: #f1f3f6; text-align: left; color: #5f6775; font-size: 12px">
+          <th style="padding: 10px 16px; font-weight: 600">Kod</th>
+          <th style="padding: 10px 16px; font-weight: 600">Ad</th>
+          <th style="padding: 10px 16px; font-weight: 600">Rollar</th>
+          <th style="padding: 10px 16px; font-weight: 600">VÖEN</th>
+          <th style="padding: 10px 16px; font-weight: 600">Telefon</th>
+          <th style="padding: 10px 16px; font-weight: 600; text-align: right">Bizə borc</th>
+          <th style="padding: 10px 16px; font-weight: 600; text-align: right">Bizim borc</th>
+          <th style="padding: 10px 16px; font-weight: 600; text-align: right">Saldo</th>
+          <th style="padding: 10px 8px"><span style="position: absolute; left: -9999px">Əməliyyatlar</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-top: 1px solid #e3e6eb; background: rgba(15,118,110,0.06)">
+          <td style="padding: 12px 16px; font-family: ui-monospace, monospace; color: #5f6775">P-0007</td>
+          <td style="padding: 12px 16px"><a href="Card.dc.html" style="font-weight: 600; color: #171a1f; text-decoration: none">COMPETO MMC</a><div style="font-size: 12px; color: #5f6775">Hüquqi şəxs</div></td>
+          <td style="padding: 12px 16px"><span style="display: inline-flex; gap: 4px; flex-wrap: wrap"><span style="padding: 2px 8px; border-radius: 999px; background: rgba(29,78,216,0.1); color: #1d4ed8; font-size: 12px; font-weight: 600">Müştəri</span><span style="padding: 2px 8px; border-radius: 999px; background: rgba(180,83,9,0.12); color: #92400e; font-size: 12px; font-weight: 600">Təchizatçı</span></span></td>
+          <td style="padding: 12px 16px; font-family: ui-monospace, monospace">[VÖEN]</td>
+          <td style="padding: 12px 16px">[TELEFON]</td>
+          <td style="padding: 12px 16px; text-align: right; color: #b45309; font-weight: 600">[0,00]</td>
+          <td style="padding: 12px 16px; text-align: right; color: #be123c; font-weight: 600">[0,00]</td>
+          <td style="padding: 12px 16px; text-align: right; font-weight: 700">[0,00]</td>
+          <td style="padding: 12px 8px"><button type="button" aria-label="Sətir menyusu" style="width: 36px; height: 36px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; color: #5f6775">⋯</button></td>
+        </tr>
+        <tr style="border-top: 1px solid #e3e6eb">
+          <td style="padding: 12px 16px; font-family: ui-monospace, monospace; color: #5f6775">P-0021</td>
+          <td style="padding: 12px 16px"><span style="font-weight: 600">Baku Book Center</span><div style="font-size: 12px; color: #5f6775">Hüquqi şəxs</div></td>
+          <td style="padding: 12px 16px"><span style="display: inline-flex; gap: 4px; flex-wrap: wrap"><span style="padding: 2px 8px; border-radius: 999px; background: rgba(29,78,216,0.1); color: #1d4ed8; font-size: 12px; font-weight: 600">Müştəri</span><span style="padding: 2px 8px; border-radius: 999px; background: rgba(15,118,110,0.12); color: #0f766e; font-size: 12px; font-weight: 600">Konsiqnasiya</span></span></td>
+          <td style="padding: 12px 16px; font-family: ui-monospace, monospace">[VÖEN]</td>
+          <td style="padding: 12px 16px">[TELEFON]</td>
+          <td style="padding: 12px 16px; text-align: right; color: #b45309; font-weight: 600">[0,00]</td>
+          <td style="padding: 12px 16px; text-align: right; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; text-align: right; font-weight: 700">[0,00]</td>
+          <td style="padding: 12px 8px"><button type="button" aria-label="Sətir menyusu" style="width: 36px; height: 36px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; color: #5f6775">⋯</button></td>
+        </tr>
+        <tr style="border-top: 1px solid #e3e6eb">
+          <td style="padding: 12px 16px; font-family: ui-monospace, monospace; color: #5f6775">P-0003</td>
+          <td style="padding: 12px 16px"><span style="font-weight: 600">DelGroups / polywood Iran</span><div style="font-size: 12px; color: #5f6775">Xarici şirkət</div></td>
+          <td style="padding: 12px 16px"><span style="padding: 2px 8px; border-radius: 999px; background: rgba(180,83,9,0.12); color: #92400e; font-size: 12px; font-weight: 600">Təchizatçı</span></td>
+          <td style="padding: 12px 16px; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; text-align: right; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; text-align: right; color: #be123c; font-weight: 600">14 600,00</td>
+          <td style="padding: 12px 16px; text-align: right; font-weight: 700; color: #be123c">−14 600,00</td>
+          <td style="padding: 12px 8px"><button type="button" aria-label="Sətir menyusu" style="width: 36px; height: 36px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; color: #5f6775">⋯</button></td>
+        </tr>
+        <tr style="border-top: 1px solid #e3e6eb">
+          <td style="padding: 12px 16px; font-family: ui-monospace, monospace; color: #5f6775">P-0034</td>
+          <td style="padding: 12px 16px"><span style="font-weight: 600">Lamiye Huseynova</span><div style="font-size: 12px; color: #5f6775">Fiziki şəxs</div></td>
+          <td style="padding: 12px 16px"><span style="padding: 2px 8px; border-radius: 999px; background: rgba(29,78,216,0.1); color: #1d4ed8; font-size: 12px; font-weight: 600">Müştəri</span></td>
+          <td style="padding: 12px 16px; color: #5f6775">—</td>
+          <td style="padding: 12px 16px">[TELEFON]</td>
+          <td style="padding: 12px 16px; text-align: right; color: #b45309; font-weight: 600">[0,00]</td>
+          <td style="padding: 12px 16px; text-align: right; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; text-align: right; font-weight: 700">[0,00]</td>
+          <td style="padding: 12px 8px"><button type="button" aria-label="Sətir menyusu" style="width: 36px; height: 36px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; color: #5f6775">⋯</button></td>
+        </tr>
+        <tr style="border-top: 1px solid #e3e6eb">
+          <td style="padding: 12px 16px; font-family: ui-monospace, monospace; color: #5f6775">P-0040</td>
+          <td style="padding: 12px 16px"><span style="font-weight: 600">[TƏSİSÇİ ADI]</span><div style="font-size: 12px; color: #5f6775">Fiziki şəxs</div></td>
+          <td style="padding: 12px 16px"><span style="padding: 2px 8px; border-radius: 999px; background: rgba(95,103,117,0.14); color: #3a414d; font-size: 12px; font-weight: 600">Təsisçi</span></td>
+          <td style="padding: 12px 16px; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; text-align: right; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; text-align: right; color: #5f6775">—</td>
+          <td style="padding: 12px 16px; text-align: right; font-weight: 700">[0,00]</td>
+          <td style="padding: 12px 8px"><button type="button" aria-label="Sətir menyusu" style="width: 36px; height: 36px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; color: #5f6775">⋯</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin: 0; font-size: 12px; color: #5f6775">Köhnə “Müştərilər” və “Təchizatçılar” menyuları qalır: onlar bu siyahını müvafiq rol filtri ilə açır.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":860}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
