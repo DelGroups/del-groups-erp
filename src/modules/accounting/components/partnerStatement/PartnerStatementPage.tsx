@@ -9,6 +9,7 @@ import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
 import { toast } from "sonner";
 import { Button, DateField, Field, LoadingState, SegmentedControl, Toolbar } from "@/design-system/components";
 import { EntityLookup, LookupScope } from "@/components/lookups";
+import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useI18n } from "@/i18n/I18nProvider";
 import { dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { stateLabels } from "@/i18n/uiUnifiedLabels";
@@ -96,6 +97,7 @@ export default function PartnerStatementPage() {
     if (data && query.side !== "net" && !showSideSwitch(data.partner)) setQuery({ side: "net" });
   }, [data, query.side, setQuery]);
 
+  const multiCurrency = useMultiCurrency();
   const preset = presetOf(query.from, query.to, today);
   const dateLabels = dateFieldLabels(t);
   const states = stateLabels(t);
@@ -104,7 +106,7 @@ export default function PartnerStatementPage() {
     if (!data) return;
     setExporting(true);
     try {
-      await downloadStatementXlsx(data, statementSheetLabels(t, data, company.legalName));
+      await downloadStatementXlsx(data, statementSheetLabels(t, data, company.legalName, multiCurrency));
     } catch {
       toast.error(t("partnerStatement.errors.export"));
     } finally {

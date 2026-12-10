@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { lineAznMultiplier } from "@/types/database.types";
 import { clientT } from "@/i18n/client";
 import { getRecordDate, isDateInRange, resolveReportDateRange } from "@/lib/reports/dateRange";
 import type {
@@ -27,6 +28,8 @@ interface SaleItemRow {
   quantity: number;
   unit_price: number;
   line_total: number;
+  currency: string | null;
+  exchange_rate: number | null;
 }
 
 export async function fetchSalesReport(filters: ReportFilters): Promise<SalesReportData> {
@@ -34,7 +37,7 @@ export async function fetchSalesReport(filters: ReportFilters): Promise<SalesRep
 
   const [salesRes, itemsRes, productsRes] = await Promise.all([
     supabase.from("sales").select("id, doc_no, doc_date, created_at, seller_id, seller_name, total_amount"),
-    supabase.from("sale_items").select("sale_id, product_id, product_code, product_name, warehouse_id, warehouse_name, quantity, unit_price, line_total"),
+    supabase.from("sale_items").select("sale_id, product_id, product_code, product_name, warehouse_id, warehouse_name, quantity, unit_price, line_total, currency, exchange_rate"),
     supabase.from("products").select("id, category, buy_price"),
   ]);
 
@@ -70,7 +73,8 @@ export async function fetchSalesReport(filters: ReportFilters): Promise<SalesRep
 
     const key = item.product_id || item.product_name || "unknown";
     const qty = Number(item.quantity) || 0;
-    const revenue = Number(item.line_total) || qty * (Number(item.unit_price) || 0);
+    // In AZN: a line of a foreign-currency invoice is in its currency.
+    const revenue = (Number(item.line_total) || qty * (Number(item.unit_price) || 0)) * lineAznMultiplier(item);
     const unitCost = meta?.buy_price || 0;
     const cost = qty * unitCost;
 

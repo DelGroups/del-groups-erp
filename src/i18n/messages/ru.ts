@@ -4907,6 +4907,7 @@ export const ruMessages: Messages = {
       net: "Чистое сальдо",
       overdue: "Просрочено: {amount}",
       paymentDays: "Платит в среднем за {days} дн.",
+      inCurrency: "в том числе {amounts}",
       importsIncluded: "Включая долги по импорту",
       source: "Источник: главная книга · {date}",
     },

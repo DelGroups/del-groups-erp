@@ -131,7 +131,7 @@ export function calcLineDiscountAmount(
 }
 
 /** AZN-equivalent multiplier for a line: 1 for AZN (or unset), else its exchange_rate. */
-export function lineAznMultiplier(item: Pick<SaleItem, "currency" | "exchange_rate">): number {
+export function lineAznMultiplier(item: { currency?: string | null; exchange_rate?: number | null }): number {
   if (!item.currency || item.currency === "AZN") return 1;
   return Number(item.exchange_rate) || 1;
 }

@@ -4904,6 +4904,7 @@ export const azMessages = {
       net: "Xalis saldo",
       overdue: "Gecikmiş: {amount}",
       paymentDays: "Orta ödəniş {days} gün",
+      inCurrency: "o cümlədən {amounts}",
       importsIncluded: "İdxal borcları daxil",
       source: "Mənbə: baş kitab · {date}",
     },

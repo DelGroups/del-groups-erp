@@ -10057,6 +10057,7 @@ export type Database = {
           rate: number | null
           reference_id: string | null
           reference_type: string | null
+          settled_amount: number | null
           source_id: string | null
           source_type: string | null
           transaction_date: string | null
@@ -10081,6 +10082,7 @@ export type Database = {
           rate?: number | null
           reference_id?: string | null
           reference_type?: string | null
+          settled_amount?: number | null
           source_id?: string | null
           source_type?: string | null
           transaction_date?: string | null
@@ -10105,6 +10107,7 @@ export type Database = {
           rate?: number | null
           reference_id?: string | null
           reference_type?: string | null
+          settled_amount?: number | null
           source_id?: string | null
           source_type?: string | null
           transaction_date?: string | null
@@ -10749,6 +10752,15 @@ export type Database = {
       _date_change_ts: {
         Args: { p_new: string; p_ts: string }
         Returns: string
+      }
+      _document_booking_rate: {
+        Args: {
+          p_currency: string
+          p_rate: number
+          p_total: number
+          p_total_fc: number
+        }
+        Returns: number
       }
       _document_total_fc: {
         Args: {
@@ -11447,6 +11459,15 @@ export type Database = {
       _sale_polywood_line_metres: {
         Args: { p_sale_item_id: string }
         Returns: number
+      }
+      _settle_payment_lines: {
+        Args: {
+          p_booking_rate: number
+          p_currency: string
+          p_lines: Json
+          p_open: number
+        }
+        Returns: Json
       }
       _stock_demand_add: {
         Args: {
@@ -13176,6 +13197,17 @@ export type Database = {
           payable: number
           receivable: number
           supplier_id: string
+        }[]
+      }
+      party_currency_balances: {
+        Args: { p_as_of?: string; p_party_id?: string }
+        Returns: {
+          currency_code: string
+          party_id: string
+          payable: number
+          payable_fc: number
+          receivable: number
+          receivable_fc: number
         }[]
       }
       party_fill_documents: {

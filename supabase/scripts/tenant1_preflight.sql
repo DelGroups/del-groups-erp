@@ -404,6 +404,10 @@ select 'pending', '20261231200000_currency_documents: the currency of sales and 
        case when to_regprocedure('public._document_total_fc(text, numeric, numeric, text, integer)') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20261231210000_currency_partner_ledger: partner balances per currency and the exchange difference of payments (CUR-5)',
+       case when to_regprocedure('public.party_currency_balances(uuid, date)') is null
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261231150000_party_documents: expenses, imports, production, deals, contracts and consignment documents point at their counterparty (PARTY-9)',
        case when to_regprocedure('public.party_fill_documents(boolean)') is null
             then 'missing' else 'present' end

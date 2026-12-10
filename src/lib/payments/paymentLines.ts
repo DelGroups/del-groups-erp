@@ -110,7 +110,14 @@ export function setLineAccount(line: PaymentLine, account: PaymentAccountOption 
  * CUR-2: a foreign line with a new amount or rate. `target` is the AZN the line should close (what is left
  * of the debt), so a payment in dollars can pay an AZN debt to the cent. A first rate fills the amount.
  */
-export function setLineForeign(line: PaymentLine, patch: { amountFc?: number | null; rate?: number | null }, target?: number | null): PaymentLine {
+export function setLineForeign(line: PaymentLine, patch: { amountFc?: number | null; rate?: number | null }, target?: number | null, settlement?: Settlement | null): PaymentLine {
+  // CUR-5: a payment in the invoice's own currency closes its foreign amount, whatever the rate of the day.
+  if (settlement && line.currency === settlement.currency) {
+    const own = patch.rate !== undefined ? patch.rate : (line.rate ?? null);
+    let fc = patch.amountFc !== undefined ? patch.amountFc : (line.amountFc ?? null);
+    if (patch.rate !== undefined && fc === null && line.amount > 0) fc = aznToFc(target ?? line.amount, settlement.rate);
+    return { ...line, rate: own, amountFc: fc, ...(own || patch.amountFc !== undefined ? { amount: fcToAzn(fc, own) } : {}) };
+  }
   const rate = patch.rate !== undefined ? patch.rate : (line.rate ?? null);
   let amountFc = patch.amountFc !== undefined ? patch.amountFc : (line.amountFc ?? null);
   if (patch.rate !== undefined && amountFc === null && line.amount > 0) {
@@ -123,9 +130,43 @@ export function setLineForeign(line: PaymentLine, patch: { amountFc?: number | n
 }
 
 /** What is left of the open balance for one line (the other lines taken off), or null without a balance. */
-export function lineTarget(lines: readonly PaymentLine[], key: string, openBalance: number | null): number | null {
+export function lineTarget(lines: readonly PaymentLine[], key: string, openBalance: number | null, settlement?: Settlement | null): number | null {
   if (openBalance === null) return null;
-  return cents(openBalance - lines.reduce((s, l) => s + (l.key === key ? 0 : l.amount), 0));
+  return cents(openBalance - settledAzn(lines.filter((l) => l.key !== key), openBalance, settlement));
+}
+
+/** CUR-5: the paid invoice's own currency and the AZN per unit it is booked at; none for an AZN invoice. */
+export interface Settlement {
+  currency: string;
+  rate: number;
+}
+
+/** The booking rate of an invoice: its total over its total in the currency, else its rate (as the database). */
+export function documentSettlement(doc: { currency?: string | null; exchange_rate?: number | null; total_fc?: number | null }, totalAzn: number): Settlement | null {
+  const currency = doc.currency?.trim().toUpperCase();
+  if (!currency || currency === "AZN") return null;
+  const fc = Number(doc.total_fc) || 0;
+  const rate = fc > 0 && totalAzn > 0 ? totalAzn / fc : Number(doc.exchange_rate) || 0;
+  return rate > 0 ? { currency, rate } : null;
+}
+
+/**
+ * What the lines take off the open balance, in AZN. A line in the invoice's own currency counts at the invoice's
+ * rate (the rest is an exchange difference); the cent lost in rounding does not keep the invoice open.
+ */
+export function settledAzn(lines: readonly PaymentLine[], openBalance: number, settlement?: Settlement | null): number {
+  let left = openBalance;
+  let total = 0;
+  for (const l of lines) {
+    let azn = Number.isFinite(l.amount) ? l.amount : 0;
+    if (settlement && l.currency === settlement.currency && Number(l.amountFc) > 0 && azn > 0) {
+      azn = cents(Number(l.amountFc) * settlement.rate);
+      if (Math.abs(azn - left) <= 0.01 + 1e-9) azn = left;
+    }
+    left = cents(left - azn);
+    total = cents(total + azn);
+  }
+  return total;
 }
 
 export interface PaymentContext {
@@ -138,6 +179,8 @@ export interface PaymentContext {
   /** For another currency: the amount paid in it and AZN per unit on the payment date. */
   amountFc?: number | null;
   rate?: number | null;
+  /** CUR-5: an AZN balance of a foreign-currency invoice. */
+  settlement?: Settlement | null;
   /** Lines the caller's database accepts (1 for a single-account RPC). */
   maxLines?: number;
 }
@@ -145,6 +188,8 @@ export interface PaymentContext {
 export interface PaymentTotals {
   /** AZN leaving / entering the accounts (the lines' sum). */
   totalAzn: number;
+  /** AZN off the open balance: totalAzn, unless lines are in the invoice's own currency (CUR-5). */
+  settledAzn: number;
   /** For another currency: amount × rate that the lines must add up to. */
   targetAzn: number | null;
   /** What stays open after this payment, in the document's currency (negative = an advance). */
@@ -158,9 +203,10 @@ export function paymentTotals(lines: readonly PaymentLine[], ctx: PaymentContext
   if (ctx.currency !== "AZN") {
     const fc = cents(ctx.amountFc ?? 0);
     const targetAzn = cents(fc * (ctx.rate ?? 0));
-    return { totalAzn, targetAzn, remaining: cents(ctx.openBalance - fc), unassignedAzn: cents(targetAzn - totalAzn) };
+    return { totalAzn, settledAzn: totalAzn, targetAzn, remaining: cents(ctx.openBalance - fc), unassignedAzn: cents(targetAzn - totalAzn) };
   }
-  return { totalAzn, targetAzn: null, remaining: cents(ctx.openBalance - totalAzn), unassignedAzn: 0 };
+  const settled = settledAzn(lines, ctx.openBalance, ctx.settlement);
+  return { totalAzn, settledAzn: settled, targetAzn: null, remaining: cents(ctx.openBalance - settled), unassignedAzn: 0 };
 }
 
 export type PaymentIssue =
@@ -211,7 +257,7 @@ export function checkPayment(lines: readonly PaymentLine[], ctx: PaymentContext)
     if (!(Number(ctx.amountFc) > 0)) issues.add("amount_fc_required");
     else if (!ctx.allowAdvance && (ctx.amountFc ?? 0) > ctx.openBalance + EPS) issues.add("overpay");
     if (totals.targetAzn !== null && Math.abs(totals.unassignedAzn) > 0.011) issues.add("lines_mismatch");
-  } else if (!ctx.allowAdvance && totals.totalAzn > ctx.openBalance + EPS) {
+  } else if (!ctx.allowAdvance && totals.settledAzn > ctx.openBalance + EPS) {
     issues.add("overpay");
   }
   return { issues: [...issues], badLines: [...bad], totals };
@@ -261,9 +307,10 @@ export function entryPreview(input: {
   const cashRows: EntryPreviewRow[] = cash.map((c) => ({ side: input.direction === "out" ? "Kt" : "Dt", code: null, label: c.label, amount: c.amount }));
   const rows = input.direction === "out" ? [counter, ...cashRows] : [...cashRows, counter];
   if (diff !== 0 && input.fxLabels) {
-    // Paid more AZN than booked: a loss (Dt fx_loss); less: a gain (Kt fx_gain).
+    // Paid more AZN than booked: a loss (Dt fx_loss); less: a gain (Kt fx_gain). Received: the other way round.
     const codes = input.fxCodes ?? {};
-    rows.push(diff > 0 ? { side: "Dt", code: codes.loss ?? null, label: input.fxLabels.loss, amount: diff } : { side: "Kt", code: codes.gain ?? null, label: input.fxLabels.gain, amount: -diff });
+    const loss = input.direction === "out" ? diff : -diff;
+    rows.push(loss > 0 ? { side: "Dt", code: codes.loss ?? null, label: input.fxLabels.loss, amount: loss } : { side: "Kt", code: codes.gain ?? null, label: input.fxLabels.gain, amount: -loss });
   }
   return rows;
 }

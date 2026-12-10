@@ -60,7 +60,7 @@ test("the first line: the open balance from the last-used account, else the firs
 test("totals, remaining and overpayment (100 ABB + 50 Kassa of 150)", () => {
   const ctx = { currency: "AZN", openBalance: 150 };
   const two = [line("a-abb", 100, "transfer"), line("a-kassa", 50)];
-  assert.deepEqual(paymentTotals(two, ctx), { totalAzn: 150, targetAzn: null, remaining: 0, unassignedAzn: 0 });
+  assert.deepEqual(paymentTotals(two, ctx), { totalAzn: 150, settledAzn: 150, targetAzn: null, remaining: 0, unassignedAzn: 0 });
   assert.deepEqual(checkPayment(two, ctx).issues, []);
   // A partial payment is allowed.
   assert.equal(paymentTotals([line("a-abb", 100)], ctx).remaining, 50);
@@ -84,7 +84,7 @@ test("every line needs an account and a positive amount, each account once, no m
 test("another currency: amount × rate, and the lines must add up to it exactly", () => {
   const ctx = { currency: "USD", openBalance: 400, amountFc: 400, rate: 1.72 };
   const ok = [line("a-abb", 500, "transfer"), line("a-kassa", 188)];
-  assert.deepEqual(paymentTotals(ok, ctx), { totalAzn: 688, targetAzn: 688, remaining: 0, unassignedAzn: 0 });
+  assert.deepEqual(paymentTotals(ok, ctx), { totalAzn: 688, settledAzn: 688, targetAzn: 688, remaining: 0, unassignedAzn: 0 });
   assert.deepEqual(checkPayment(ok, ctx).issues, []);
   assert.deepEqual(checkPayment([line("a-abb", 500)], ctx).issues, ["lines_mismatch"]);
   assert.deepEqual(checkPayment(ok, { ...ctx, amountFc: 401 }).issues.sort(), ["lines_mismatch", "overpay"]);

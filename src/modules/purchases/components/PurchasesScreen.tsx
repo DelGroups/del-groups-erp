@@ -304,6 +304,7 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
           documentSubtotalAmount={Number(purchase.subtotal_amount ?? purchase.total_amount ?? 0)}
           documentVatAmount={Number(purchase.vat_amount ?? 0)}
           documentDate={purchaseDocumentDate(purchase)}
+          documentCurrency={purchase}
           onSubmit={async (payload) => {
             const result = await recordPurchasePaymentAction({
               purchaseId: purchase.id,
