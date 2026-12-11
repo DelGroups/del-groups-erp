@@ -3967,7 +3967,7 @@ export const azMessages = {
     sellMeterPricePlaceholder: "60",
     lengthPlaceholder: "4.0",
     widthPlaceholder: "0.60",
-    addPriceRow: "+ Qiymət sətri əlavə et",
+    addPriceRow: "Qiymət sətri əlavə et",
     removePriceRow: "Qiymət sətirini sil",
     optionalPricePlaceholder: "0.00",
     badgeAznPiece: "AZN/əd",

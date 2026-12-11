@@ -173,6 +173,9 @@ export function scrollLeftToReveal(tabLeft: number, tabWidth: number, scrollLeft
   return scrollLeft;
 }
 
+/** Pages reached only through another page, at an address of their own: shown in that page's app. */
+const HOME_ITEM: Record<string, string> = { "/dashboard/inventory/polywood/import": "/polywood" };
+
 /** Is `path` (a menu item) the page at `pathname`? Longest-prefix logic lives in bestItem(). */
 function covers(path: string, pathname: string): boolean {
   if (path === "/") return pathname === "/";
@@ -181,6 +184,7 @@ function covers(path: string, pathname: string): boolean {
 
 /** The menu item a page belongs to: the most specific item covering the path, across all apps. */
 export function bestItem<I extends ShellItem, S extends ShellSection<I>>(sections: readonly S[], pathname: string): { section: S; item: I } | null {
+  pathname = HOME_ITEM[pathname] ?? pathname;
   let best: { section: S; item: I } | null = null;
   for (const section of sections) {
     for (const item of section.items) {

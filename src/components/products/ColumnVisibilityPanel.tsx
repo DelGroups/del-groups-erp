@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Columns3, Check } from "lucide-react";
 import type { ProductColumnKey } from "@/types/database.types";
 import { PRODUCT_COLUMNS } from "@/lib/products/columns";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 
 interface ColumnVisibilityPanelProps {
@@ -16,6 +17,7 @@ export default function ColumnVisibilityPanel({
   onChange,
 }: ColumnVisibilityPanelProps) {
   const { t } = useI18n();
+  const unified = useUiUnified();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -38,7 +40,8 @@ export default function ColumnVisibilityPanel({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="btn-ghost text-xs"
+        aria-expanded={open}
+        className={unified ? "btn-secondary text-xs" : "btn-ghost text-xs"}
       >
         <Columns3 className="h-4 w-4 text-app-accent" />
         {t("products.columnPanel.button", { visible: visibleCount, total: PRODUCT_COLUMNS.length })}

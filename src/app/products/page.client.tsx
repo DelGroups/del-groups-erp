@@ -209,7 +209,7 @@ export default function ProductsPage() {
         header={
           <PageHeader
             variant="chrome"
-            icon={<Package className="h-6 w-6 text-app-accent" />}
+            icon={unified ? undefined : <Package className="h-6 w-6 text-app-accent" />}
             title={tt("products.titleWarehouse")}
             subtitle={t("products.listSubtitle")}
             actions={

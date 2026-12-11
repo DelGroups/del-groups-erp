@@ -22,6 +22,8 @@ export interface TableColumn<Row> extends FlaggedColumnDef {
   exportValue?: (row: Row) => unknown;
   /** Width class in DataGrid (UI-2); default from numeric / exportType / the key. */
   gridType?: GridColumnType;
+  /** Starting width (px) in DataGrid, when the type's is not enough. */
+  gridWidth?: number;
   /** Texts a status column shows, so DataGrid sizes it to the longest one. */
   gridSamples?: readonly string[];
 }

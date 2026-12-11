@@ -13,6 +13,7 @@ import {
   validPolywoodImportRows,
   type PolywoodImportRow,
 } from "../lib/import";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Chip, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
@@ -25,6 +26,8 @@ interface PolywoodImportPanelProps {
 
 export default function PolywoodImportPanel({ onImported, initialProductId }: PolywoodImportPanelProps) {
   const { t } = useI18n();
+  // UI_UNIFIED: one primary button on the page, the import itself.
+  const unified = useUiUnified();
   // UI_STANDARD (UI-6): the import preview on the grid (errors as a chip with the full text in a tooltip); old table with the flag off.
   const standard = useUiStandard();
   const [rows, setRows] = useState<PolywoodImportRow[]>([]);
@@ -117,7 +120,7 @@ export default function PolywoodImportPanel({ onImported, initialProductId }: Po
             <p className="text-sm text-app-muted">{t("polywood.import.description")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={handleDownloadTemplateXlsx} className="btn-primary">
+            <button type="button" onClick={handleDownloadTemplateXlsx} className={unified ? "btn-secondary" : "btn-primary"}>
               <Download className="h-4 w-4" />
               {t("polywood.import.downloadTemplateXlsx")}
             </button>

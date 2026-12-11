@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { UnifiedScope } from "@/components/ui/UnifiedText";
 import PageLayout from "@/components/layout/PageLayout";
 import ProductForm from "@/components/products/ProductForm";
@@ -92,6 +93,42 @@ export default function NewProductPage() {
   );
   const initialProduct = clonePrefill as Product | null;
 
+  const unified = useUiUnified();
+  const formProps = {
+    layout: "create-page" as const,
+    categories,
+    warehouses,
+    allProducts: products,
+    initialProduct,
+    cloneSourceId: cloneId,
+    isClone: Boolean(cloneSource),
+    onCancel: () => router.push("/products"),
+    onSuccess: () => router.push("/products"),
+  };
+
+  // UI_UNIFIED: the buttons sit in the page's header, as on the invoice forms.
+  if (unified && !isLoading)
+    return (
+      <PageLayout>
+        <UnifiedScope>
+          <ProductForm
+            {...formProps}
+            formId="product-new"
+            renderPage={(actions, form) => (
+              <FormLayout
+                fullWidth
+                title={cloneSource ? t("products.cloneTitle") : t("products.newTitle")}
+                subtitle={cloneSource ? t("products.cloneSubtitle") : t("products.newSubtitle")}
+                actions={<div className="flex max-w-[calc(100vw-3rem)] flex-wrap items-center gap-2">{actions}</div>}
+              >
+                {form}
+              </FormLayout>
+            )}
+          />
+        </UnifiedScope>
+      </PageLayout>
+    );
+
   return (
     <PageLayout>
       <UnifiedScope>
@@ -107,17 +144,7 @@ export default function NewProductPage() {
         {isLoading ? (
           <ProductFormSkeleton />
         ) : (
-          <ProductForm
-            layout="create-page"
-            categories={categories}
-            warehouses={warehouses}
-            allProducts={products}
-            initialProduct={initialProduct}
-            cloneSourceId={cloneId}
-            isClone={Boolean(cloneSource)}
-            onCancel={() => router.push("/products")}
-            onSuccess={() => router.push("/products")}
-          />
+          <ProductForm {...formProps} />
         )}
       </FormLayout>
       </UnifiedScope>

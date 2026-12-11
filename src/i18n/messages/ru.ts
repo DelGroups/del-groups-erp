@@ -3970,7 +3970,7 @@ export const ruMessages: Messages = {
     sellMeterPricePlaceholder: "60",
     lengthPlaceholder: "4.0",
     widthPlaceholder: "0.60",
-    addPriceRow: "+ Добавить строку цены",
+    addPriceRow: "Добавить строку цены",
     removePriceRow: "Удалить строку цены",
     optionalPricePlaceholder: "0.00",
     badgeAznPiece: "AZN/шт",

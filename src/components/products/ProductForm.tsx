@@ -78,6 +78,8 @@ interface ProductFormProps {
   /** Links submit button in an external drawer footer. */
   formId?: string;
   onSavingChange?: (saving: boolean) => void;
+  /** UI_UNIFIED: the page draws the buttons in its header instead of a bar over the form (needs formId). */
+  renderPage?: (actions: React.ReactNode, form: React.ReactNode) => React.ReactNode;
   /**
    * DUP-1: "Use this one" on a look-alike product selects it instead (the lookup's full-form drawer).
    * Without it the panel offers "Open" in a new tab.
@@ -144,6 +146,7 @@ export default function ProductForm({
   layout = "default",
   formId,
   onSavingChange,
+  renderPage,
   onUseExisting,
 }: ProductFormProps) {
   const barcodeModuleEnabled = isBarcodeModuleEnabled();
@@ -154,6 +157,7 @@ export default function ProductForm({
     ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
     : rowClass;
   const sectionStackClass = isCreatePage ? "gap-4" : "gap-6";
+  const pageHeader = Boolean(renderPage && formId);
   const showDrawerFooter = embedded && Boolean(formId);
   const { t } = useI18n();
   const tt = useUnifiedText();
@@ -612,17 +616,17 @@ export default function ProductForm({
           {tt("forms.saveAndDuplicate")}
         </Button>
       ) : null}
-      <Button type="submit" variant="default" loading={saving} disabled={saving}>
+      <Button type="submit" form={formId} variant="default" loading={saving} disabled={saving}>
         <Save className="h-4 w-4" />
         {saving ? t("common.saving") : isEditMode ? t("common.edit") : t("forms.saveProduct")}
       </Button>
     </>
   );
 
-  return (
+  const formView = (
     <>
       <form id={formId} onSubmit={handleSubmit} className="w-full">
-        {!showDrawerFooter ? (
+        {!showDrawerFooter && !pageHeader ? (
           <FormActionsBar fullWidth={isCreatePage} className={isCreatePage ? "mb-4" : "mb-6"}>
             {formActions}
           </FormActionsBar>
@@ -1102,4 +1106,5 @@ export default function ProductForm({
       <ToastMessage message={toastMessage} variant={toastVariant} />
     </>
   );
+  return renderPage && pageHeader ? <>{renderPage(formActions, formView)}</> : formView;
 }
