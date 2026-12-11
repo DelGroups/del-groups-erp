@@ -272,8 +272,8 @@ html:has(body [data-scroll-root]) body {
   --ds-sticky-top: calc(-1 * var(--ds-scroll-pad-top));
   --ds-sticky-bottom: calc(-1 * var(--erp-content-padding-y));
 }
-@media (max-width: 767.98px) {
-  /* Phone tab bar (4rem + safe area) over the bottom 6rem padding (pb-24) of the new shell. */
+@media (max-width: 1023.98px) {
+  /* Phone and tablet tab bar (4rem + safe area) over the bottom 6rem padding (pb-24) of the new shell. */
   .ds-scroll-root-tabbar {
     --ds-sticky-bottom: calc(env(safe-area-inset-bottom) - 2rem);
   }
@@ -284,7 +284,7 @@ html:has(body [data-scroll-root]) body {
   position: sticky;
   bottom: var(--ds-sticky-bottom, 0px);
 }
-@media (min-width: 768px) {
+@media (min-width: 768px) and (max-width: 1023.98px) {
   .erp-sticky-actions {
     padding-inline-end: 6rem !important;
   }
@@ -293,7 +293,7 @@ html:has(body [data-scroll-root]) body {
 .erp-ai-fab {
   bottom: 1.5rem;
 }
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   html:has(.ds-scroll-root-tabbar) .erp-ai-fab {
     bottom: calc(5rem + env(safe-area-inset-bottom));
   }

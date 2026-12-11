@@ -31,7 +31,7 @@ Each rule says *planned* where the check is not built yet. Phase 2 (UI-7) built 
 - **Rule:**
   - Every app with 2 or more pages has a left side menu on desktop (≥ 1024 px). It shows the pages in labelled groups, highlights the current page, sticks inside the page scroller, and is 15 rem wide. The user can collapse it to an icon rail with tooltips, and the choice is remembered.
   - Apps with one page have no menu.
-  - Below 1024 px the menu is a button at the top of the page that opens the same menu as a bottom sheet.
+  - Below 1024 px the page title in the top bar is the button that opens the same menu as a bottom sheet.
   - The shell header shows no app tabs.
   - The menu never shows its own scrollbar at 1366×768: groups collapse, or it scrolls with a hidden scrollbar and edge fades.
 - **Why:**
@@ -49,18 +49,18 @@ Each rule says *planned* where the check is not built yet. Phase 2 (UI-7) built 
 
 **NAV-2 · Breadcrumbs on every page except Home, in one place and one format.** (UI_UNIFIED)
 - **Rule:**
-  - Breadcrumbs sit above the page title in the page header, and the format is **App › Page › Record**. The app is always first: never "Əsas Panel" and never a sibling page.
+  - Breadcrumbs sit in the shell's top bar, after the app's icon, and the format is **App › Page › Record**. The app is always first: never "Əsas Panel" and never a sibling page.
   - Every crumb except the last is a link. The last one is the current page, plain text with `aria-current="page"`.
   - The trail comes from one route map with translated labels, and record crumbs show the record's name or number.
-  - The trail never wraps. On phones it collapses to the parent only ("‹ Anbar").
+  - The trail never wraps. Below 1024 px the top bar shows the app and the page name instead, with a back arrow on record and form pages.
   - A list page has two crumbs (App › Page).
 - **Why:** breadcrumbs show the place in the hierarchy, last item not a link, never wrapping (N2, C6). The trail needs a labelled `nav` landmark (W5). Today 20 pages have none and the rest use 4 formats (NAV-03…07).
 - **Do:** `Anbar › İnventarizasiya › INV-2026-0007`.
 - **Don't:** `Inventory › Transfers › Yeni`; `Əsas Panel › Ödənişlər`; `Maliyyə / Tranzaksiyalar › Maliyyə İlkin Qalıqları`.
 - **Enforced by:**
-  - component: `PageHeader` renders `Breadcrumbs` from the route map.
+  - component: the shell (`NewShell`) renders the breadcrumbs from the route map; `PageHeader` shows none.
   - test: every route has a label in az, en and ru.
-  - guard (`breadcrumbs`): every page of an app except `/` and `/apps` has a breadcrumb nav with ≥ 2 items.
+  - guard (`breadcrumbs`, from 1024 px): every page of an app except `/` and `/apps` has a breadcrumb nav with ≥ 2 items.
 
 **NAV-3 · One name per page.**
 - **Rule:**
@@ -169,9 +169,9 @@ Each rule says *planned* where the check is not built yet. Phase 2 (UI-7) built 
 **ACT-2 · One primary action per screen.**
 - **Rule:**
   - A page has at most one primary button: the action the page exists for. A dialog is its own screen and has one.
-  - The shell's quick-actions button is not primary-styled.
+  - Exception (Del, 2026-12-11): the shell's "+ Yeni" quick-actions button is primary-styled. It is not a page action and doesn't count.
 - **Why:** C1, F1, A1 and G4 agree. Today every page has two or more primaries (ACT-01).
-- **Enforced by:** guard (`primary-count`, migrated pages): visible `.ds-btn-primary` outside dialogs ≤ 1; the shell's quick actions are a secondary button under UI_UNIFIED.
+- **Enforced by:** guard (`primary-count`, migrated pages): visible `.ds-btn-primary` outside dialogs ≤ 1; the shell header doesn't count.
 
 **ACT-3 · Button order and place.**
 - **Rule:**
@@ -736,9 +736,9 @@ warehouse, account, employee, expense or product category, consignment shop, par
 - **Shell, with the flag on:**
   - **Side menu (NAV-1):** `AppSideMenu` (desktop, sticky, 15 rem, collapses to an icon rail, remembered in `localStorage`) and `AppMenuSheet` (below 1024 px, a bottom sheet). Pages come from the shell's one page list (`useShellApps`); groups from `src/lib/shell/appMenu.ts` (`APP_MENU_GROUPS`; Settings uses its own groups). A page no group names shows first without a heading, so it is never lost. Not on Home and the launcher; Settings with `SETTINGS_V2` keeps its own menu until phase 3.
   - **No app tab bar** in the header.
-  - **Breadcrumbs (NAV-2):** App › Page › Record from the same page list (`appCrumbs` in `lib/shell/shell.ts`; record names via `useRecordCrumb`). A page whose `PageHeader` shows them claims them (`PageChromeProvider`), and the shell hides its own row; pages not migrated yet keep the shell's row. Phones show only the parent.
+  - **Breadcrumbs (NAV-2):** App › Page › Record from the same page list (`appCrumbs` in `lib/shell/shell.ts`; record names via `useRecordCrumb`). They are in the top bar on every page, with no row of their own; below 1024 px the top bar shows the app and the page name.
   - **Back (NAV-4):** the shell button goes to the parent crumb (`parentCrumbHref`), from an app's first page to the launcher.
-  - **Quick actions** is a secondary button (ACT-2).
+  - **Top bar** (52 px): launcher, logo (a link to the home page), app icon and breadcrumbs | search, always in the middle | "+ Yeni" (quick actions), activities, notifications, AI, company chip (company menu), user menu. Below 1024 px: logo, page title (opens the app's page list), company logo; search, quick actions, notifications and the menu (with activities) are in the bottom bar. The floating AI button shows only below 1024 px.
   - **Tokens and font:** `--app-*` alias `--ds-*` and the body font is Inter (`src/design-system/ui-unified.css`); every page sits in a design scope.
   - **Not found (NAV-6):** `src/app/not-found.tsx` shows a translated page with a link to the apps; with the flag off, the same plain page as before.
 - **Migrating a page** (phases 3–N): wrap it in `PageFrame` with one `PageHeader`; use `Button`, `Tabs`, `Dialog` / `Drawer` / `ConfirmDialog`, `FormSaveBar` + `useUnsavedChangesGuard`, and the states. Texts come from `src/i18n/uiUnifiedLabels.ts` (group `uiUnified`). `PageFrame` marks the page (`data-ui-page`), so the rulebook page checks apply to it.

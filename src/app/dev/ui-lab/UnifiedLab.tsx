@@ -64,11 +64,9 @@ export function UnifiedLab() {
   );
   const chrome: PageChromeValue = useMemo(
     () => ({
-      crumbs: [{ label: app.title, href: "/sales" }, { label: t("nav.items.sales"), href: "/sales" }, { label: t("uiUnified.lab.record") }],
-      labels: { breadcrumb: t("newShell.breadcrumb"), more: t("newShell.more"), backTo: t("uiUnified.backTo", { page: "{page}" }) },
-      claimCrumbs: () => () => undefined,
+      labels: { more: t("newShell.more") },
     }),
-    [app, t]
+    [t]
   );
   const states = stateLabels(t);
 

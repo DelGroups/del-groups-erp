@@ -5,8 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { MotionConfig, Reorder, motion, useDragControls, useReducedMotion } from "motion/react";
 import { Building2, Check, LayoutGrid, Plus, RotateCcw, Settings2, X } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
-import { DesignScope, IconButton, ToastProvider, useDesignScope, useToast } from "@/design-system/components";
-import { ShellHeaderActions } from "@/components/shell/ShellHeaderSlot";
+import { DesignScope, ToastProvider, useDesignScope, useToast } from "@/design-system/components";
 import { motionPreset, overlayVariants } from "@/design-system/motion";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -130,8 +129,6 @@ function Home() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* UI-5: no row of its own for "Customise": an icon in the shell's top bar; the edit toolbar
-          shows only while editing. */}
       {editing ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
           <>
@@ -158,9 +155,12 @@ function Home() {
           </>
         </div>
       ) : (
-        <ShellHeaderActions fallbackClassName="flex justify-end">
-          <IconButton label={t("home.edit.customise")} icon={<LayoutGrid className="h-4 w-4" />} onClick={() => setDraft(home.layout)} />
-        </ShellHeaderActions>
+        <div className="flex justify-end">
+          <button type="button" className="ds-btn ds-btn-sm" onClick={() => setDraft(home.layout)}>
+            <LayoutGrid className="h-4 w-4" aria-hidden />
+            {t("home.edit.customise")}
+          </button>
+        </div>
       )}
 
       <p className="sr-only" aria-live="polite">{announce}</p>

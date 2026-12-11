@@ -67,7 +67,7 @@ export default function AssistantPanel({ floatingFromMd = true }: { floatingFrom
     <DesignScope theme={theme === "daylight" ? "light" : "dark"} brand={brand} className="ds-scope-contents">
       <ToastProvider closeLabel={t("uiUnified.dialog.close")}>
         <PanelBody />
-        <AssistantFloatingButton hideFromMd={!floatingFromMd} />
+        <AssistantFloatingButton hideFromLg={!floatingFromMd} />
         <AssistantWatchBubble floatingButton={floatingFromMd} />
       </ToastProvider>
     </DesignScope>

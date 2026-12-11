@@ -27,7 +27,7 @@ export { DataGrid, type DataGridProps, type DataGridLabels, type GridColumn, typ
 // Unified UI (UI-7 phase 2, docs/ui-standard.md): the UI rulebook's shared parts
 export { Button, buttonClass, type ButtonProps, type ButtonVariant, type ButtonSize } from "./Button";
 export { PageHeader, PageFrame, type PageHeaderProps, type PageFrameProps, type HeaderAction } from "./PageHeader";
-export { PageChromeProvider, usePageChrome, useClaimCrumbs, type PageChromeValue, type PageChromeLabels, type ChromeCrumb } from "./PageChrome";
+export { PageChromeProvider, usePageChrome, type PageChromeValue, type PageChromeLabels, type ChromeCrumb } from "./PageChrome";
 export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
 export { Tabs, SegmentedControl, type TabsProps, type TabItem, type SegmentedControlProps, type SegmentOption } from "./Tabs";
 export { Dialog, Drawer, ConfirmDialog, type DialogProps, type DialogSize, type DrawerProps, type ConfirmDialogProps, type DialogLabels, type ConfirmDialogLabels } from "./Dialog";

@@ -204,8 +204,8 @@ html[data-assistant-dock] body {
   cursor: pointer;
   transition: box-shadow var(--ds-duration-fast) var(--ds-ease-out), transform var(--ds-duration-fast) var(--ds-ease-out);
 }
-@media (min-width: 768px) {
-  [data-ds] .ds-assistant-fab[data-hide-md] {
+@media (min-width: 1024px) {
+  [data-ds] .ds-assistant-fab[data-hide-lg] {
     display: none;
   }
 }
@@ -920,14 +920,14 @@ html[data-assistant-dock] body {
   bottom: calc(6rem + env(safe-area-inset-bottom));
   width: min(23rem, calc(100vw - 2rem));
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   /* The new shell: the assistant is the header's avatar, top right. */
   [data-ds] .ds-assistant-bubble:not([data-floating]) {
     top: 4rem;
     bottom: auto;
   }
 }
-@media (max-width: 767.98px) {
+@media (max-width: 1023.98px) {
   html:has(.ds-scroll-root-tabbar) [data-ds] .ds-assistant-bubble {
     bottom: calc(10rem + env(safe-area-inset-bottom));
   }

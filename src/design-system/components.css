@@ -522,6 +522,89 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   border-bottom: 1px solid var(--ds-border);
 }
 
+/* Desktop top bar: 52 px, three columns; equal sides keep the search in the middle. `display` comes
+   from the utilities (hidden lg:grid), so it isn't set here. */
+[data-ds] .ds-shell-bar {
+  grid-template-columns: minmax(0, 1fr) clamp(12rem, 26vw, 28rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ds-space-4);
+  height: 3.25rem;
+  padding-inline: var(--ds-space-4);
+}
+[data-ds] .ds-shell-bar-phone {
+  align-items: center;
+  gap: var(--ds-space-2);
+  height: 3.25rem;
+  padding-inline: var(--ds-space-3);
+}
+[data-ds] .ds-shell-new {
+  flex-shrink: 0;
+  margin-inline-end: var(--ds-space-1);
+}
+/* The AI button keeps its own colour among the grey icons. */
+[data-ds] .ds-shell-ai {
+  color: var(--ds-ai);
+}
+[data-ds] .ds-company-chip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ds-space-2);
+  height: 2.5rem;
+  margin-inline-start: var(--ds-space-1);
+  padding: 0 var(--ds-space-2) 0 0.3125rem;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--ds-text);
+  cursor: pointer;
+}
+[data-ds] .ds-company-chip:hover,
+[data-ds] .ds-company-chip[data-state="open"] {
+  background: var(--ds-surface-sunken);
+}
+[data-ds] .ds-company-chip:focus-visible,
+[data-ds] .ds-shell-title-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+/* Phone and tablet title: the app's name small, the page's name below it. */
+[data-ds] .ds-shell-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--ds-text);
+  line-height: 1.2;
+  text-align: start;
+}
+[data-ds] .ds-shell-title-btn {
+  cursor: pointer;
+}
+[data-ds] .ds-shell-title-app {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-ds] .ds-shell-title-page {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--ds-text-base);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* ── App tab bar in the shell header (SET-1): no visible scrollbar; fades and arrows on a side that
    hides tabs (AppTabBar.tsx). ── */
 [data-ds] .ds-tabbar {
@@ -2888,34 +2971,6 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   width: 2rem;
   height: 2rem;
 }
-[data-ds] .ds-side-sheet-trigger {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface);
-  color: var(--ds-text);
-  cursor: pointer;
-}
-@media (min-width: 1024px) {
-  [data-ds] .ds-side-sheet-trigger {
-    display: none;
-  }
-}
-[data-ds] .ds-side-sheet-icon {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-brand-soft);
-  color: var(--ds-brand);
-}
-
 /* Not found (NAV-6): the error code above the title. */
 [data-ds] .ds-not-found-code {
   color: var(--ds-text-muted);

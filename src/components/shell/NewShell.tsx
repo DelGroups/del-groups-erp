@@ -14,6 +14,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  ArrowLeft,
   Bell,
   Check,
   ChevronDown,
@@ -59,9 +60,8 @@ import { markShellNavigation, useBreadcrumbTrail, useShellApps, type ShellApp } 
 import { ShellBackButton } from "./ShellBackButton";
 import { AppTabBar } from "./AppTabBar";
 import { AppMenuSheet, AppSideMenu } from "./AppSideMenu";
-import { MyActivitiesButton } from "./MyActivitiesButton";
+import { MyActivitiesButton, MyActivitiesDrawerRow } from "./MyActivitiesButton";
 import { ReminderAlerts } from "@/modules/calendar";
-import { ShellHeaderSlotContext } from "./ShellHeaderSlot";
 
 function initials(name: string): string {
   return (
@@ -171,36 +171,55 @@ function LauncherPopover({ apps }: { apps: ShellApp[] }) {
   );
 }
 
-// ── Workspace (company) switcher ─────────────────────────────────────────────
+// ── Logo and company menu ────────────────────────────────────────────────────
 
-function WorkspaceSwitcher() {
+/** The product's logo: a link to the home page, nothing else (the company menu is its own chip). */
+function HomeLogo({ size = 32, wordmark = false }: { size?: number; wordmark?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <ShellLink href="/" className="flex shrink-0 items-center gap-2 rounded-[var(--ds-radius-md)] p-1 no-underline outline-none focus-visible:shadow-[var(--ds-focus-ring)]" aria-label={`${PRODUCT_NAME}: ${t("newShell.homeMenu")}`}>
+      <DelErpMark size={size} />
+      {wordmark ? (
+        <span className="hidden min-[1400px]:block">
+          <DelErpWordmark />
+        </span>
+      ) : null}
+    </ShellLink>
+  );
+}
+
+/** The company chip on the right of the top bar: the company's logo (or initials) and name, opening the company menu. */
+function CompanyMenu({ compact = false }: { /** Logo only (phones and tablets). */ compact?: boolean }) {
   const { t } = useI18n();
   const { portalContainer } = useDesignScope();
   const company = useCompanyProfile();
   const { roleName } = useAuth();
   const name = company.displayName;
   const logo = company.profile.logoUrl;
-  // The header shows the product; the company's own logo stays in the menu under it.
   const companyTile = logo ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={logo} alt="" className="h-7 w-7 rounded-[var(--ds-radius-sm)] object-cover" />
+    <img src={logo} alt="" className="h-7 w-7 shrink-0 rounded-[var(--ds-radius-sm)] object-contain" />
   ) : (
-    <span className="grid h-7 w-7 place-items-center rounded-[var(--ds-radius-sm)] text-[length:var(--ds-text-xs)] font-semibold" style={{ background: "var(--ds-brand)", color: "var(--ds-brand-fg)" }}>
+    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--ds-radius-sm)] text-[length:var(--ds-text-xs)] font-semibold" style={{ background: "var(--ds-brand)", color: "var(--ds-brand-fg)" }}>
       {initials(name)}
     </span>
   );
   return (
     <Dropdown.Root>
-      <Dropdown.Trigger className="ds-btn ds-btn-ghost max-w-[16rem] gap-2 px-1.5" aria-label={t("newShell.workspace")}>
-        <DelErpMark size={34} />
-        <span className="hidden min-w-0 flex-col items-start leading-tight lg:flex">
-          <DelErpWordmark />
-          {name !== PRODUCT_NAME ? <span className="max-w-[10rem] truncate text-[length:var(--ds-text-xs)] ds-muted">{name}</span> : null}
-        </span>
-        <ChevronDown className="h-4 w-4 ds-muted" aria-hidden />
+      <Dropdown.Trigger className={compact ? "ds-icon-btn shrink-0" : "ds-company-chip"} aria-label={`${t("newShell.workspace")}: ${name}`} title={name}>
+        {companyTile}
+        {compact ? null : (
+          <>
+            <span className="hidden min-w-0 flex-col items-start leading-tight xl:flex">
+              <span className="text-[length:var(--ds-text-xs)] ds-muted">{t("newShell.workspace")}</span>
+              <span className="max-w-[9rem] truncate text-[length:var(--ds-text-sm)] font-semibold">{name}</span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 ds-muted" aria-hidden />
+          </>
+        )}
       </Dropdown.Trigger>
       <Dropdown.Portal container={portalContainer ?? undefined}>
-        <Dropdown.Content align="start" sideOffset={8} className="ds-menu max-w-xs">
+        <Dropdown.Content align="end" sideOffset={8} className="ds-menu max-w-xs">
           <Dropdown.Label className="px-2.5 pb-1 pt-1.5 ds-label">{t("newShell.workspace")}</Dropdown.Label>
           <Dropdown.Item className="ds-menu-item" onSelect={(e) => e.preventDefault()}>
             {companyTile}
@@ -402,13 +421,18 @@ function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
   const { portalContainer } = useDesignScope();
   const { visible, hidden, collapsedAt } = collapseCrumbs(crumbs);
   if (crumbs.length === 0) return null;
+  // When space is short the current page's name gives way first; on narrow desktops the app's crumb
+  // goes too, since the app's icon stands before the trail.
+  const dropsApp = visible.length > 2;
+  const crumbClass = (i: number) =>
+    i === visible.length - 1 ? "flex min-w-16 shrink-[20] items-center" : i === 0 && dropsApp ? "hidden min-w-0 items-center xl:flex" : "flex min-w-0 items-center";
   const crumbEl = (c: Crumb, last: boolean) =>
     c.href && !last ? (
       <Link href={c.href} className="truncate ds-muted hover:underline">
         {c.label}
       </Link>
     ) : (
-      <span className="truncate font-medium" aria-current={last ? "page" : undefined}>
+      <span className="truncate font-semibold" aria-current={last ? "page" : undefined} title={c.label}>
         {c.label}
       </span>
     );
@@ -417,7 +441,7 @@ function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
       <ol className="flex min-w-0 items-center gap-1.5 text-[length:var(--ds-text-sm)]">
         {visible.map((c, i) => (
           <React.Fragment key={`${c.href ?? ""}:${c.label}:${i}`}>
-            {i > 0 ? <ChevronRight className="h-3.5 w-3.5 shrink-0 ds-subtle" aria-hidden /> : null}
+            {i > 0 ? <ChevronRight className={`h-3.5 w-3.5 shrink-0 ds-subtle ${i === 1 && dropsApp ? "hidden xl:block" : ""}`} aria-hidden /> : null}
             {collapsedAt === i ? (
               <>
                 <li>
@@ -445,7 +469,7 @@ function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                 <ChevronRight className="h-3.5 w-3.5 shrink-0 ds-subtle" aria-hidden />
               </>
             ) : null}
-            <li className="flex min-w-0 items-center">{crumbEl(c, i === visible.length - 1)}</li>
+            <li className={crumbClass(i)}>{crumbEl(c, i === visible.length - 1)}</li>
           </React.Fragment>
         ))}
       </ol>
@@ -489,6 +513,7 @@ function MobileDrawer({ open, onOpenChange, apps, current, currentItemPath }: { 
                   <ShellLink href="/apps" onNavigate={close} className="ds-menu-item text-[length:var(--ds-text-base)]">
                     <LayoutGrid className="h-5 w-5" aria-hidden /> {t("newShell.allApps")}
                   </ShellLink>
+                  <MyActivitiesDrawerRow onNavigate={close} />
                   <div className="ds-menu-sep" />
                   <ul>
                     {apps.map((app) => {
@@ -577,31 +602,20 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
   const quickActions = useQuickActions();
   const mod = useModifierKey();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  // UI-5: page actions in the top bar (ShellHeaderSlot), e.g. home's "Customise" icon.
-  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const dsTheme = theme === "daylight" ? "light" : "dark";
   const aiEnabled = isEnabled("ai");
   const backButton = shellBackButton(pathname, current?.id ?? null);
   // UI_UNIFIED: back goes to the parent crumb, not the launcher (NAV-4); the app side menu
-  // replaces the app tab bar (NAV-1); a migrated page's PageHeader shows the crumbs (NAV-2).
+  // replaces the app tab bar (NAV-1).
   const backHref = uiUnified ? parentCrumbHref(crumbs, pathname) : backButton.href;
   const backParent = uiUnified ? [...crumbs].reverse().find((c) => c.href === backHref)?.label : undefined;
   const sideMenu = uiUnified && !!current && showsAppMenu({ appId: current.id, itemCount: current.items.length, pathname, settingsV2 });
-  const [crumbClaims, setCrumbClaims] = useState(0);
-  const claimCrumbs = useCallback(() => {
-    setCrumbClaims((n) => n + 1);
-    return () => setCrumbClaims((n) => n - 1);
-  }, []);
-  const chrome = useMemo<PageChromeValue>(
-    () => ({
-      crumbs,
-      labels: { breadcrumb: t("newShell.breadcrumb"), more: t("newShell.more"), backTo: t("uiUnified.backTo", { page: "{page}" }) },
-      claimCrumbs,
-    }),
-    [crumbs, t, claimCrumbs]
-  );
-  const shellCrumbs = crumbs.length > 1 && !(uiUnified && crumbClaims > 0);
+  const chrome = useMemo<PageChromeValue>(() => ({ labels: { more: t("newShell.more") } }), [t]);
+  // Phones and tablets: the page's own name under the app's name; a page below a menu page (a record,
+  // a new form) also gets the back arrow (NAV-4).
+  const mobileTitle = crumbs.length > 1 ? (crumbs.at(-1)?.label ?? "") : (current?.title ?? t("newShell.apps"));
+  const mobileBack = backButton.show && crumbs.length > 2;
 
   // The unified tokens and font (ui-unified.css) key off the root element, so portals match too.
   useEffect(() => {
@@ -653,75 +667,72 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
     <div className="flex h-dvh flex-col overflow-hidden bg-[color:var(--erp-bg-main)]">
       <DesignScope theme={dsTheme} brand={brand}>
         <header className="ds-shell-header">
-          <div className="flex h-14 items-center gap-1.5 px-3 md:gap-2 md:px-4">
-            <div className="hidden md:block">
+          {/* Desktop: three columns, so the search stays in the middle whatever the title's length. */}
+          <div className="ds-shell-bar hidden lg:grid">
+            <div className="flex min-w-0 items-center gap-2">
               <LauncherPopover apps={apps} />
-            </div>
-            <WorkspaceSwitcher />
-            <span className="mx-1 hidden h-6 w-px md:block" style={{ background: "var(--ds-border)" }} aria-hidden />
-            {current && backButton.show ? (
-              <ShellBackButton app={current} href={backHref} label={backParent ? t("uiUnified.backTo", { page: backParent }) : undefined} />
-            ) : (
-              <ShellLink href={current?.href ?? "/apps"} className="min-w-0 truncate text-[length:var(--ds-text-base)] font-semibold" style={{ color: "var(--ds-text)" }}>
-                {current?.title ?? t("newShell.apps")}
-              </ShellLink>
-            )}
-
-            <div className="flex flex-1 justify-center">
-              <button
-                type="button"
-                onClick={() => setPaletteOpen(true)}
-                className="ds-input hidden max-w-md items-center gap-2 text-left md:flex"
-                style={{ color: "var(--ds-text-subtle)", cursor: "pointer" }}
-                aria-label={t("newShell.search")}
-              >
-                <Search className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="flex-1 truncate">{t("newShell.searchHint")}</span>
-                <kbd className="ds-kbd">{mod} K</kbd>
-              </button>
+              <HomeLogo wordmark />
+              <span className="h-6 w-px shrink-0" style={{ background: "var(--ds-border)" }} aria-hidden />
+              {current && backButton.show ? (
+                <ShellBackButton app={current} href={backHref} label={backParent ? t("uiUnified.backTo", { page: backParent }) : undefined} iconOnly={crumbs.length > 1} />
+              ) : (
+                <ShellLink href={current?.href ?? "/apps"} className="min-w-0 truncate text-[length:var(--ds-text-base)] font-semibold no-underline" style={{ color: "var(--ds-text)" }}>
+                  {current?.title ?? t("newShell.apps")}
+                </ShellLink>
+              )}
+              {crumbs.length > 1 ? <Breadcrumbs crumbs={crumbs} /> : null}
             </div>
 
-            <span ref={setHeaderSlot} className="flex items-center gap-1" data-shell-page-actions="" />
-            <span className="md:hidden">
-              <button type="button" className="ds-icon-btn" aria-label={t("newShell.search")} onClick={() => setPaletteOpen(true)}>
-                <Search className="h-5 w-5" aria-hidden />
-              </button>
-            </span>
-            <div className="hidden md:block">
+            <button type="button" onClick={() => setPaletteOpen(true)} className="ds-input flex w-full items-center gap-2 text-left" style={{ color: "var(--ds-text-subtle)", cursor: "pointer" }} aria-label={t("newShell.search")}>
+              <Search className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="flex-1 truncate">{t("newShell.searchHint")}</span>
+              <kbd className="ds-kbd">{mod} K</kbd>
+            </button>
+
+            <div className="flex min-w-0 items-center justify-end gap-1">
               <QuickActions
                 trigger={
-                  // ACT-2 (UI_UNIFIED): the page's own action is the screen's one primary button.
-                  <button type="button" className={uiUnified ? "ds-btn ds-btn-sm" : "ds-btn ds-btn-primary ds-btn-sm"}>
-                    <Plus className="h-4 w-4" aria-hidden /> {t("shell.quickActions")}
+                  <button type="button" className="ds-btn ds-btn-primary ds-btn-sm ds-shell-new" aria-label={`${t("newShell.newShort")}: ${t("shell.quickActions")}`} title={t("shell.quickActions")}>
+                    <Plus className="h-4 w-4" aria-hidden /> {t("newShell.newShort")}
                   </button>
                 }
               />
-            </div>
-            <div className="hidden md:block">
-              <NotificationsButton items={notifications} />
-            </div>
-            <div>
               <MyActivitiesButton />
-            </div>
-            {aiEnabled ? (
-              <span className="hidden md:block">
-                {assistantV2 ? (
+              <NotificationsButton items={notifications} />
+              {aiEnabled ? (
+                assistantV2 ? (
                   <AssistantHeaderButton />
                 ) : (
-                  <button type="button" className="ds-icon-btn" aria-label={t("newShell.assistant")} onClick={openAi}>
+                  <button type="button" className="ds-icon-btn ds-shell-ai" aria-label={t("newShell.assistant")} onClick={openAi}>
                     <Sparkles className="h-5 w-5" aria-hidden />
                   </button>
-                )}
-              </span>
-            ) : null}
-            <div className="hidden md:block">
+                )
+              ) : null}
+              <CompanyMenu />
               <UserMenu />
             </div>
-            <span className="md:hidden">
-              <button type="button" className="ds-icon-btn" aria-label={t("newShell.menu")} onClick={() => setDrawerOpen(true)}>
-                <Menu className="h-5 w-5" aria-hidden />
-              </button>
-            </span>
+          </div>
+
+          {/* Phones and tablets: logo, page title (opens the app's page list) and the company. Search,
+              quick actions, notifications and the menu are in the bottom bar. */}
+          <div className="ds-shell-bar-phone flex lg:hidden">
+            <HomeLogo size={30} />
+            {mobileBack ? (
+              <Link href={backHref} onClick={markShellNavigation} className="ds-icon-btn shrink-0" aria-label={backParent ? t("uiUnified.backTo", { page: backParent }) : t("newShell.homeMenu")}>
+                <ArrowLeft className="h-5 w-5" aria-hidden />
+              </Link>
+            ) : null}
+            <div className="min-w-0 flex-1">
+              {sideMenu && current ? (
+                <AppMenuSheet app={current} currentPath={currentItemPath} title={mobileTitle} />
+              ) : (
+                <p className="ds-shell-title">
+                  {current && mobileTitle !== current.title ? <span className="ds-shell-title-app">{current.title}</span> : null}
+                  <span className="ds-shell-title-page">{mobileTitle}</span>
+                </p>
+              )}
+            </div>
+            <CompanyMenu compact />
           </div>
 
           {/* SETTINGS_V2: the settings side menu replaces the app tab bar (one navigation). */}
@@ -736,12 +747,6 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
                 </ShellLink>
               )}
             />
-          ) : null}
-
-          {shellCrumbs ? (
-            <div className="flex items-center px-4 py-2" style={{ borderTop: "1px solid var(--ds-border)" }}>
-              <Breadcrumbs crumbs={crumbs} />
-            </div>
           ) : null}
         </header>
 
@@ -764,26 +769,25 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
 
       {/* The one vertical scroller of every page (UI-5, docs/ui-standard.md "Page scroll"). Page wrappers,
           list chrome and grids never scroll vertically themselves; they stick inside this box. */}
-      <div data-scroll-root="" className={`ds-scroll-root ds-scroll-root-tabbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--erp-content-padding-x)] py-[var(--erp-content-padding-y)] pb-24 md:pb-[var(--erp-content-padding-y)] ${contentClassName ?? ""}`}>
+      <div data-scroll-root="" className={`ds-scroll-root ds-scroll-root-tabbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--erp-content-padding-x)] py-[var(--erp-content-padding-y)] pb-24 lg:pb-[var(--erp-content-padding-y)] ${contentClassName ?? ""}`}>
         {pageTitle ? <h3 className="erp-page-title">{pageTitle}</h3> : null}
         {uiUnified ? (
           <DesignScope theme={dsTheme} brand={brand} className="ds-scope-transparent ds-app-layout">
             <PageChromeProvider value={chrome}>
               {sideMenu && current ? <AppSideMenu app={current} currentPath={currentItemPath} /> : null}
               <div className="ds-app-main" data-side-menu={sideMenu ? "" : undefined} data-shell-app={current?.id}>
-                {sideMenu && current ? <AppMenuSheet app={current} currentPath={currentItemPath} /> : null}
-                <ShellHeaderSlotContext.Provider value={headerSlot}>{children}</ShellHeaderSlotContext.Provider>
+                {children}
               </div>
             </PageChromeProvider>
           </DesignScope>
         ) : (
-          <ShellHeaderSlotContext.Provider value={headerSlot}>{children}</ShellHeaderSlotContext.Provider>
+          children
         )}
       </div>
 
       <DesignScope theme={dsTheme} brand={brand}>
         <ReminderAlerts />
-        <nav aria-label={t("newShell.mobileNav")} className="fixed inset-x-0 bottom-0 z-30 md:hidden" style={{ background: "var(--ds-surface)", borderTop: "1px solid var(--ds-border)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <nav aria-label={t("newShell.mobileNav")} className="fixed inset-x-0 bottom-0 z-30 lg:hidden" style={{ background: "var(--ds-surface)", borderTop: "1px solid var(--ds-border)", paddingBottom: "env(safe-area-inset-bottom)" }}>
           <ul className="grid h-16 grid-cols-5 items-end pb-1.5">
             <li>
               <ShellLink href="/apps" className="flex flex-col items-center gap-0.5 text-[10px]" style={{ color: pathname === "/apps" ? "var(--ds-text)" : "var(--ds-text-muted)" }} aria-current={pathname === "/apps" ? "page" : undefined}>
