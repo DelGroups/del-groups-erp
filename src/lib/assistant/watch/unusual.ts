@@ -30,9 +30,10 @@ export function unusualSignals(draft: DocumentDraft, ctx: WatchContext): Unusual
     const times = facts.times ?? 0;
     if (docs >= RARE_MIN_DOCUMENTS && times === 0) out.push({ kind: "rare_product", product: l.productName });
     const usual = Number(facts.usual_qty);
-    // The usual quantity is in the product's unit: a line in another one is not compared with it.
-    if (historyComparable(l) && times >= MIN_HISTORY && usual > 0 && l.quantity > 0 && (l.quantity >= usual * QUANTITY_FACTOR || l.quantity * QUANTITY_FACTOR <= usual)) {
-      out.push({ kind: "quantity_far", product: l.productName, quantity: l.quantity, usual: Math.round(usual * 100) / 100 });
+    // The usual quantity is per the product's stock unit: the line's quantity is turned into it first.
+    const base = lineBaseQuantity(l) ?? 0;
+    if (historyComparable(l) && times >= MIN_HISTORY && usual > 0 && (base >= usual * QUANTITY_FACTOR || base * QUANTITY_FACTOR <= usual)) {
+      out.push({ kind: "quantity_far", product: l.productName, quantity: Math.round(base * 1000) / 1000, usual: Math.round(usual * 100) / 100 });
     }
   }
   return out.slice(0, 5);
@@ -47,7 +48,7 @@ export interface DraftSummary {
   total: number;
   /**
    * DELI-PRICE: each line also in the product's stock unit (baseQuantity, pricePerBase, costPerBase), so the model
-   * never compares a metre price with a sheet price. usualPrice / usualQty only for a line in that unit (null otherwise).
+   * never compares a metre price with a sheet price. usualPrice / usualQty are per that unit too (null when the line's unit cannot be turned into it).
    */
   lines: Array<{
     product: string;

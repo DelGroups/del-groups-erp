@@ -61,11 +61,23 @@ export function inBaseUnit(l: Pick<DraftLine, "unit" | "baseUnit" | "baseQuantit
 }
 
 /**
- * May the line be compared with this partner's usual price and quantity? Only in the product's unit, and not for a
- * product sold with cutting: its sales history mixes metres and whole sheets in one average (assistant_watch_context).
+ * May the line be compared with this partner's usual price and quantity? Those are per the product's stock unit
+ * (DELI-PRICE-2: assistant_watch_context averages each earlier line per its base_quantity), so any line whose
+ * quantity in that unit is known can be: its price and quantity are turned into that unit first.
  */
-export function historyComparable(l: Pick<DraftLine, "unit" | "baseUnit" | "baseQuantity" | "costProduct">): boolean {
-  return inBaseUnit(l) && !l.costProduct;
+export function historyComparable(l: Pick<DraftLine, "quantity" | "baseQuantity">): boolean {
+  const base = lineBaseQuantity(l);
+  return base !== null && base > 0 && l.quantity > 0;
+}
+
+/** How many stock units one line unit is (1 Vərəq = 4 m); 1 when it cannot be told. */
+export function baseRatio(l: Pick<DraftLine, "quantity" | "baseQuantity">): number {
+  return historyComparable(l) ? (lineBaseQuantity(l) as number) / l.quantity : 1;
+}
+
+/** The product's list price (products.sell_price) is per its own unit, but per a whole one for a product sold with cutting. */
+function listPricePerBase(l: Pick<DraftLine, "costProduct">, facts: ProductFacts): number | null {
+  return l.costProduct ? null : facts.sell_price ?? null;
 }
 
 /** What one stock unit of the line's product costs, from the buy price the context gives (per the product's buy unit). */
@@ -204,10 +216,13 @@ export function checkDraft(draft: DocumentDraft, ctx: WatchContext): WatchIssue[
     }
     if (l.quantity === 0) continue;
     const base = lineBaseQuantity(l);
-    const sameAsBase = historyComparable(l);
+    const comparable = historyComparable(l);
+    // Line units per stock unit: a usual or list price per stock unit times this is the price of one line unit.
+    const ratio = baseRatio(l);
     if (l.unitPrice === 0 && enabled(ctx, "B6")) {
-      // The usual and list prices are per the product's unit: a fix in another unit comes from the form's own price.
-      const price = Number(l.listPrice ?? (sameAsBase ? (sale ? facts.usual_price ?? facts.sell_price : facts.usual_price) : 0)) || 0;
+      // The usual and list prices are per the product's stock unit; the form's own price of the line's unit comes first.
+      const perBase = comparable ? (sale ? facts.usual_price ?? listPricePerBase(l, facts) : facts.usual_price) : null;
+      const price = Number(l.listPrice ?? (perBase != null ? Number(perBase) * ratio : 0)) || 0;
       issues.push({
         code: "zero_price",
         severity: sale ? "error" : "warning",
@@ -224,9 +239,10 @@ export function checkDraft(draft: DocumentDraft, ctx: WatchContext): WatchIssue[
     // Both sides per the product's stock unit: 60 a metre against 115 a 4 m sheet is 60 against 28.75.
     const cost = Number(facts.cost) > 0 && base !== null && base > 0 ? lineUnitCost(l, Number(facts.cost)) : 0;
     if (sale && enabled(ctx, "B6") && cost > 0 && base !== null && lineNet(l) < round2(cost * base) - costTol) {
-      // The fix: the form's own price of this unit, else (a line in the product's unit) the usual or list price, when above cost.
+      // The fix: the form's own price of this unit, else the usual or list price (per stock unit) in it, when above cost.
       const perLine = base / l.quantity;
-      const better = [l.listPrice, ...(sameAsBase ? [facts.usual_price, facts.sell_price] : [])].map(Number).find((p) => Number.isFinite(p) && p / perLine > cost);
+      const perBase = comparable ? [facts.usual_price, listPricePerBase(l, facts)].filter((p) => p != null).map((p) => Number(p) * perLine) : [];
+      const better = [l.listPrice, ...perBase].map(Number).find((p) => Number.isFinite(p) && p / perLine > cost);
       issues.push({
         code: "below_cost",
         severity: "warning",
@@ -235,15 +251,17 @@ export function checkDraft(draft: DocumentDraft, ctx: WatchContext): WatchIssue[
         ...(better ? { fix: { target: "line" as const, index: l.index, field: "unitPrice" as const, value: round2(better) } } : {}),
         guardRule: "B6",
       });
-    } else if (sameAsBase && (facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_price) > 0) {
+    } else if (comparable && (facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_price) > 0) {
+      // Both per stock unit (60 a metre against the usual 55 a metre, also for a line in sheets); the fix in the line's unit.
       const usual = Number(facts.usual_price);
-      const pct = Math.round((Math.abs(l.unitPrice - usual) / usual) * 100);
+      const price = l.unitPrice / ratio;
+      const pct = Math.round((Math.abs(price - usual) / usual) * 100);
       if (pct > PRICE_FAR_PCT) {
-        issues.push({ code: "price_far", severity: "warning", lineIndex: l.index, params: { product: l.productName, price: l.unitPrice, usual, pct }, fix: { target: "line", index: l.index, field: "unitPrice", value: usual } });
+        issues.push({ code: "price_far", severity: "warning", lineIndex: l.index, params: { product: l.productName, price: round2(price), usual, pct, unit: l.baseUnit || l.unit }, fix: { target: "line", index: l.index, field: "unitPrice", value: round2(usual * ratio) } });
       }
     }
-    if (sameAsBase && (facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_qty) > 0 && l.quantity >= QUANTITY_FACTOR * Number(facts.usual_qty)) {
-      issues.push({ code: "quantity_unusual", severity: "warning", lineIndex: l.index, params: { product: l.productName, quantity: l.quantity, usual: Number(facts.usual_qty) } });
+    if (comparable && (facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_qty) > 0 && (base as number) >= QUANTITY_FACTOR * Number(facts.usual_qty)) {
+      issues.push({ code: "quantity_unusual", severity: "warning", lineIndex: l.index, params: { product: l.productName, quantity: round2(base as number), usual: Number(facts.usual_qty), unit: l.baseUnit || l.unit } });
     }
     if (sale && l.availableStock !== null && l.availableStock !== undefined && l.quantity > l.availableStock + 1e-9) {
       issues.push({ code: "stock_short", severity: "warning", lineIndex: l.index, params: { product: l.productName, quantity: l.quantity, available: Math.max(0, l.availableStock) } });

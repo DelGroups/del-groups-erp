@@ -27,20 +27,23 @@ const sheet = {
   base_width: 1.22,
   buy_price: 115,
   sell_price: 190,
+  usual_price: 55,
+  usual_qty: 3,
   sell_price_cut: 60,
   extra_info: '@@PRICE_ROWS@@{"buy":[{"price":115,"unit":"piece"}],"sell":[{"price":190,"unit":"piece"},{"price":60,"unit":"meter"}]}',
 };
 // Nails kept in kg, sold by the piece (about 0.0083 kg each); screws in pieces, also sold by the box of 50.
 const nails = { id: P, name: "Mismar 50", unit: "kq", buy_price: 5 };
 const nailUnits = [{ unit: "Ədəd", factor: 0.0083, forSale: true, forPurchase: false, approx: true }];
-const screws = { id: P, name: "Vint M8", unit: "Ədəd", buy_price: 2 };
+const screws = { id: P, name: "Vint M8", unit: "Ədəd", buy_price: 2, usual_price: 2.5, usual_qty: 100 };
 const screwUnits = [{ unit: "Qutu", factor: 50, forSale: true, forPurchase: true }];
 
 const ctx = (facts) => ({
   today: TODAY,
   rules: { B6: { enabled: true, params: { tolerance: 0.01, max_discount_pct: 30 } } },
   closedMonths: [],
-  products: { [P]: { unit: facts.unit, sell_price: facts.sell_price ?? null, cost: facts.buy_price, usual_price: 190, usual_qty: 1, times: 5 } },
+  // DELI-PRICE-2: this partner's usual price and quantity are per the product's stock unit (assistant_watch_context).
+  products: { [P]: { unit: facts.unit, sell_price: facts.sell_price ?? null, cost: facts.buy_price, usual_price: facts.usual_price ?? null, usual_qty: facts.usual_qty ?? null, times: 5 } },
   partner: null,
 });
 
@@ -116,9 +119,18 @@ test("discounts count: 60 a metre less 60% is 24 a metre, below 28.75", () => {
   assert.equal(i.params.price, 24);
 });
 
-test("the history of a sheet product mixes metres and sheets: no 'far from the usual price' on it", () => {
-  const issues = checkDraft(saleDraft(sheet, undefined, { unit: "Metr", quantity: 1, unit_price: 60, polywood_sale_mode: "linear_m", polywood_length_m: 1 }), ctx(sheet));
-  assert.deepEqual(issues.map((i) => i.code), []);
+test("usual price per metre: a sheet line is compared per metre too, its fix is in sheets", () => {
+  const codes = (row) => checkDraft(saleDraft(sheet, undefined, row), ctx(sheet)).map((i) => i.code);
+  assert.deepEqual(codes({ unit: "Metr", quantity: 1, unit_price: 60, polywood_sale_mode: "linear_m", polywood_length_m: 1 }), [], "60 a metre against the usual 55");
+  assert.deepEqual(codes({ unit: "Vərəq", quantity: 1, unit_price: 190, polywood_sale_mode: "full_sheet" }), [], "47.50 a metre against 55: 14%");
+  const far = checkDraft(saleDraft(sheet, undefined, { unit: "Vərəq", quantity: 1, unit_price: 120, polywood_sale_mode: "full_sheet" }), ctx(sheet)).find((i) => i.code === "price_far");
+  assert.deepEqual([far.params.price, far.params.usual, far.params.unit, far.fix.value], [30, 55, "Metr", 220]);
+});
+
+test("usual quantity per metre: 10 sheets are 40 m against the usual 3 m", () => {
+  const i = checkDraft(saleDraft(sheet, undefined, { unit: "Vərəq", quantity: 10, unit_price: 190, polywood_sale_mode: "full_sheet" }), ctx(sheet)).find((x) => x.code === "quantity_unusual");
+  assert.deepEqual([i.params.quantity, i.params.usual, i.params.unit], [40, 3, "Metr"]);
+  assert.equal(checkDraft(saleDraft(screws, screwUnits, { unit: "Qutu", quantity: 2, unit_price: 125 }), ctx(screws)).length, 0, "2 boxes = 100 pieces, as usual");
 });
 
 test("the assistant and the form agree on every conversion (stock units, lots and cuts use the same numbers)", () => {
@@ -145,13 +157,13 @@ test("the assistant and the form agree on every conversion (stock units, lots an
   }
 });
 
-test("what Claude is sent: per stock unit, and no usual price that mixes units", () => {
+test("what Claude is sent: everything per stock unit", () => {
   const draft = saleDraft(sheet, undefined, { unit: "Vərəq", quantity: 1, unit_price: 190, polywood_sale_mode: "full_sheet" });
   const c = ctx(sheet);
   const [line] = summarizeDraft(draft, c, unusualSignals(draft, c)).lines;
   assert.deepEqual(
     [line.quantity, line.unit, line.baseQuantity, line.baseUnit, line.pricePerBase, line.costPerBase, line.usualPrice],
-    [1, "Vərəq", 4, "Metr", 47.5, 28.75, null]
+    [1, "Vərəq", 4, "Metr", 47.5, 28.75, 55]
   );
 });
 
@@ -160,4 +172,23 @@ test("the chat's product line gives the sale price per unit, from the sales form
   const text = productPrices({ ...sheet, extra_info: '@@PRICE_ROWS@@{"buy":[{"price":115,"unit":"piece"}],"sell":[{"price":190,"unit":"piece"},{"price":60,"unit":"square_meter"}]}' });
   assert.equal(text, "sale price 60 per Metr, 190 per Vərəq, 60 per m²");
   assert.equal(productPrices({ unit: "Ədəd", sell_price: 2.5 }), "sale price 2.5 per Ədəd");
+});
+
+test("analytics: the average sale price and estimated cost are per the product's stock unit", async () => {
+  const { priceChanges, grossMarginByProduct, baseQty } = await import("../src/lib/assistant/insights/compute.ts");
+  const sales = [
+    { id: "old", doc_no: "S1", doc_date: "2026-11-05", customer_id: "c", customer_name: "C", total_amount: 0, paid_amount: 0, status: "posted" },
+    { id: "now", doc_no: "S2", doc_date: "2026-12-05", customer_id: "c", customer_name: "C", total_amount: 0, paid_amount: 0, status: "posted" },
+  ];
+  const ln = (sale_id, quantity, line_total, base_quantity, cogs_amount = null) => ({ sale_id, product_id: P, product_name: "1414 MATT", quantity, unit_price: line_total / quantity, line_total, cogs_amount, base_quantity });
+  // Last month a whole sheet (190 = 47.50 a metre); this month 2 metres at 60. Per line unit that read as 190 → 60 (-68%).
+  const lines = [ln("old", 1, 190, 4), ln("now", 2, 120, 2)];
+  const r = priceChanges({ sales, lines, products: [sheet], from: "2026-12-01", to: "2026-12-31" });
+  assert.deepEqual([r.rows[0].price_before, r.rows[0].price_now, r.rows[0].price_change_pct], [47.5, 60, 26.3]);
+  // No recorded cost: 2 m × 28.75 (not 2 × 115).
+  const m = grossMarginByProduct({ sales, lines: [ln("now", 2, 120, 2)], products: [sheet], from: "2026-12-01", to: "2026-12-31" });
+  assert.deepEqual([m.rows[0].quantity, m.rows[0].cost], [2, 57.5]);
+  // A database without base_quantity yet: the quantity, as before; a unit that cannot be told: left out.
+  assert.equal(baseQty({ quantity: 3 }), 3);
+  assert.equal(baseQty({ quantity: 3, base_quantity: null }), null);
 });
