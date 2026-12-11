@@ -19,6 +19,15 @@ import { LookupScope } from "./LookupScope";
 import { QuickCreateDialog, type QuickCreateDefaults } from "./QuickCreateDialog";
 import { canQuickCreate, lookupDef, lookupQueryKey, type LookupEntity, type LookupRecord, type LookupWhere } from "./registry";
 
+/** What a form knows about a result: its second line, or that and a short tag ("Kit"). */
+export type LookupHint = string | { hint: string; badge?: string };
+
+/** One more action under the list ("+ Build a kit"). */
+export interface LookupExtraAction {
+  label: string;
+  onSelect: () => void;
+}
+
 export interface EntityLookupProps {
   entity: LookupEntity;
   /** The selected id; "" and null both mean nothing selected. */
@@ -68,7 +77,8 @@ export interface EntityLookupProps {
   onBarcodeHit?: (record: LookupRecord) => void;
   scanBarcodes?: boolean;
   /** Second lines of the results that the form knows better (e.g. stock in the line's warehouse), by id. */
-  loadHints?: (records: LookupRecord[]) => Promise<Record<string, string>>;
+  loadHints?: (records: LookupRecord[]) => Promise<Record<string, LookupHint>>;
+  extraAction?: LookupExtraAction;
 }
 
 function readRecent(entity: LookupEntity): string[] {
@@ -120,6 +130,7 @@ export function EntityLookup({
   onBarcodeMiss,
   onBarcodeHit,
   loadHints,
+  extraAction,
   ...aria
 }: EntityLookupProps) {
   const { t } = useI18n();
@@ -174,8 +185,11 @@ export function EntityLookup({
       for (const row of [...rows, ...recentRows]) merged.set(row.id, row);
       const ordered = restrictToIds(orderWithRecent([...merged.values()], recent), allowed);
       for (const row of ordered) records.current.set(row.id, row);
-      const hints = hintsRef.current && ordered.length > 0 ? await hintsRef.current(ordered).catch(() => ({}) as Record<string, string>) : {};
-      const options: ComboOption[] = ordered.map((row) => ({ value: row.id, label: def.label(row) || "—", hint: hints[row.id] ?? def.hint(row) }));
+      const hints = hintsRef.current && ordered.length > 0 ? await hintsRef.current(ordered).catch(() => ({}) as Record<string, LookupHint>) : {};
+      const options: ComboOption[] = ordered.map((row) => {
+        const own = hints[row.id];
+        return { value: row.id, label: def.label(row) || "—", hint: (typeof own === "object" ? own.hint : own) ?? def.hint(row), badge: typeof own === "object" ? own.badge : undefined };
+      });
       if (!partyRole || !searchesOtherParties(query)) return options;
       // "Other counterparties" come after the records that already have the role.
       const others = await searchOtherParties(partyRole, query, signal).catch(() => []);
@@ -278,6 +292,7 @@ export function EntityLookup({
         size={size}
         createLabel={createText}
         onCreate={mayCreate ? openCreate : undefined}
+        extraAction={extraAction}
         inlineAdd={inlineAdd}
         autoOpen={autoOpen}
         onQueryEnter={onQueryEnter}
@@ -322,6 +337,7 @@ export interface LookupFieldViewProps {
   createLabel: string;
   /** Opens the quick-create with what was typed; without it there is no "+". */
   onCreate?: (query: string) => void;
+  extraAction?: LookupExtraAction;
   /** false: no "+" next to the field (table cells); "+ New …" stays under the list. */
   inlineAdd?: boolean;
   autoOpen?: boolean;
@@ -351,6 +367,7 @@ export function LookupFieldView({
   size = "md",
   createLabel,
   onCreate,
+  extraAction,
   inlineAdd = true,
   autoOpen,
   onQueryEnter,
@@ -380,21 +397,39 @@ export function LookupFieldView({
         autoFocus={autoOpen}
         onQueryEnter={onQueryEnter}
         footer={
-          onCreate
+          onCreate || extraAction
             ? ({ query, close }) => (
-                <button
-                  type="button"
-                  className="ds-lookup-create"
-                  onClick={() => {
-                    close();
-                    onCreate(query);
-                  }}
-                >
-                  <Plus className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="min-w-0 truncate">
-                    {query.trim() ? t("lookup.createNamed", { name: query.trim() }) : createLabel}
-                  </span>
-                </button>
+                <>
+                  {onCreate ? (
+                    <button
+                      type="button"
+                      className="ds-lookup-create"
+                      onClick={() => {
+                        close();
+                        onCreate(query);
+                      }}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="min-w-0 truncate">
+                        {query.trim() ? t("lookup.createNamed", { name: query.trim() }) : createLabel}
+                      </span>
+                    </button>
+                  ) : null}
+                  {extraAction ? (
+                    <button
+                      type="button"
+                      className="ds-lookup-create"
+                      data-lookup-extra=""
+                      onClick={() => {
+                        close();
+                        extraAction.onSelect();
+                      }}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="min-w-0 truncate">{extraAction.label}</span>
+                    </button>
+                  ) : null}
+                </>
               )
             : undefined
         }

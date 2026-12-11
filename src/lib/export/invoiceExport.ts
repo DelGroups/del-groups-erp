@@ -40,6 +40,8 @@ export interface InvoiceExportLine {
   total: number;
   /** The line's own currency, when it is not the invoice's. */
   currency: string | null;
+  /** KIT-UI: a kit's components, small under the name in the PDF. */
+  kitParts?: string[];
 }
 
 export interface InvoiceExportPayment {
@@ -163,6 +165,7 @@ export function saleToExportDoc(sale: SaleRecord, ctx: InvoiceExportContext): In
         vatRate: item && (num(item.vat_rate) > 0 || (ctx.vatUnified && item.product_id)) ? num(item.vat_rate) : null,
         total: line.lineTotal,
         currency: item ? lineCurrency(item.currency, currency) : null,
+        ...(line.kitParts?.length ? { kitParts: line.kitParts } : {}),
       };
     }),
     totals: {
@@ -443,9 +446,11 @@ export function renderInvoicePdf(layout: InvoiceLayout, logoDataUrl: string | nu
   const head = columns.map((c) => ({ text: c.header, bold: true, fillColor: HEAD_BG, alignment: c.align }));
   const body: PdfNode[][] = [
     head,
-    ...layout.lines.map((line) =>
+    ...layout.lines.map((line, row) =>
       columns.map((c) => ({
-        text: value(line[c.key]),
+        ...(c.key === "product" && layout.kitParts?.[row]?.length
+          ? { stack: [{ text: value(line[c.key]) }, ...layout.kitParts[row].map((part) => ({ text: part, color: MUTED, fontSize: 7, margin: [8, 1, 0, 0] }))] }
+          : { text: value(line[c.key]) }),
         alignment: c.align,
         ...(c.muted ? { color: MUTED } : {}),
         ...(c.strong ? { bold: true } : {}),

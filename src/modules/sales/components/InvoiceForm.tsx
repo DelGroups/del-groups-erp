@@ -11,6 +11,7 @@ import {
   calcLineTotal,
   calcSaleTotals,
   calcSubtotal,
+  canDelegateInvoiceIssuer,
   createEmptySaleItem,
   type Customer,
   type DiscountType,
@@ -48,8 +49,12 @@ import {
   validateSaleInvoiceLines,
 } from "@/lib/forms/documentPreflight";
 import { fetchSaleStockAction } from "@/lib/actions/saleStock";
-import { formatStockQty, saleAvailable, saleShortageMessage, saleStockShortages } from "@/lib/sales/saleStock";
+import { formatStockQty, saleAvailable, saleShortageMessage, saleStockShortages, type SaleStockShortage } from "@/lib/sales/saleStock";
 import { useSaleStock } from "../hooks/useSaleStock";
+import { KitBuilderDrawer } from "./KitBuilderDrawer";
+import { SaleShortageBox } from "./SaleShortageBox";
+import { createSaleKitsAction, discardSaleKitsAction } from "@/lib/actions/saleKits";
+import { kitParts, newKitProduct, type PendingKit } from "@/lib/sales/saleKits";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { cn } from "@/lib/cn";
 import DocumentAdditionalExpensesSection from "@/components/documents/DocumentAdditionalExpensesSection";
@@ -143,10 +148,9 @@ import PolywoodCutConfirmModal, {
 import {
   fetchProductAvailableStockAction,
 } from "@/lib/actions/productBom";
-import InvoiceProductSelectorModal from "@/components/invoices/InvoiceProductSelectorModal";
 import { InvoiceNewProductButton, useInvoiceNewProductAllowed } from "@/components/invoices/InvoiceNewProductButton";
 import { createdProductTarget, isEmptySaleLine } from "@/lib/invoices/newProduct";
-import type { LookupRecord } from "@/components/lookups";
+import type { LookupHint, LookupRecord } from "@/components/lookups";
 import { ensurePolywoodWarehouseAction } from "@/lib/actions/polywood";
 import { createEmptySaleItems } from "@/lib/forms/invoiceDefaults";
 import InvoiceCutPieceModal, {
@@ -392,6 +396,8 @@ function BottomTabsWrap({
   return <div className="flex w-full flex-col gap-3">{children}</div>;
 }
 
+const NO_SHORTAGES: readonly SaleStockShortage[] = [];
+
 type InvoiceBottomTab = "delivery" | "expenses" | "notes" | "payments";
 
 /** A line with its total redone (VAT-INCL-1). */
@@ -457,10 +463,9 @@ export default function UniversalInvoiceForm({
     { id: "1", account_id: "", method: "Nəğd", amount: 0 },
   ]);
   const [saving, setSaving] = useState(false);
-  const [productSelectorOpen, setProductSelectorOpen] = useState(false);
-  const [productSelectorTargetRowId, setProductSelectorTargetRowId] = useState<string | null>(
-    null
-  );
+  // KIT-UI: kits built on this invoice; their products are made when it is saved.
+  const [newKits, setNewKits] = useState<PendingKit[]>([]);
+  const [kitBuilder, setKitBuilder] = useState<{ rowId: string; kit: PendingKit | null } | null>(null);
   const [cutConfirmState, setCutConfirmState] = useState<PolywoodCutConfirmState | null>(null);
   const [cutPieceModal, setCutPieceModal] = useState<{
     rowId: string;
@@ -805,8 +810,8 @@ export default function UniversalInvoiceForm({
     setItems(createEmptySaleItems(5));
     setSelectedRowIds(new Set());
     setPayments([{ id: "1", account_id: "", method: "Nəğd", amount: 0 }]);
-    setProductSelectorOpen(false);
-    setProductSelectorTargetRowId(null);
+    setNewKits([]);
+    setKitBuilder(null);
     setGlobalDiscountMode("percent");
     setGlobalDiscountValue(0);
     setGlobalVatIn(null);
@@ -1220,24 +1225,7 @@ export default function UniversalInvoiceForm({
     }
   };
 
-  const openProductSelectorModal = () => {
-    const emptyRow = items.find((row) => !row.product_id);
-    if (emptyRow) {
-      setProductSelectorTargetRowId(emptyRow.id);
-      setProductSelectorOpen(true);
-      return;
-    }
-
-    const newRow = createEmptySaleItem(
-      defaultWarehouse?.id || "",
-      defaultWarehouse?.name || ""
-    );
-    setItems((prev) => [...prev, newRow]);
-    setProductSelectorTargetRowId(newRow.id);
-    setProductSelectorOpen(true);
-  };
-
-  /** A product chosen in the selector (or created with "New product") joins the list and fills the line. */
+  /** A product chosen on a line (or created with "New product") joins the list and fills the line. */
   const applyPickedProduct = async (rowId: string, product: Product, quantity?: number) => {
     setProducts((prev) => [product, ...prev.filter((p) => p.id !== product.id)]);
     await handleProductSelect(rowId, product, quantity);
@@ -1263,37 +1251,33 @@ export default function UniversalInvoiceForm({
     void applyPickedProduct(rowId, product);
   };
 
-  const handleModalProductSelect = async (
-    product: Product,
-    quantity: number,
-    closeAfter: boolean
-  ) => {
-    if (!productSelectorTargetRowId) return;
-
-    const targetRowId = productSelectorTargetRowId;
-    await applyPickedProduct(targetRowId, product, quantity);
-
-    if (closeAfter) {
-      setProductSelectorOpen(false);
-      setProductSelectorTargetRowId(null);
+  // KIT-UI: "Build a kit" under a line's product list, or a new kit's "Change the kit".
+  const openKitBuilder = (row: SaleItem) =>
+    setKitBuilder({ rowId: row.id, kit: newKits.find((kit) => kit.id === row.product_id) ?? null });
+  const handleKitBuilt = (kit: PendingKit, components: Product[]) => {
+    if (!kitBuilder) return;
+    const changed = kitBuilder.kit;
+    setKitBuilder(null);
+    setNewKits((prev) => [...prev.filter((k) => k.id !== kit.id), kit]);
+    const product = newKitProduct(kit, components);
+    if (!changed) {
+      void applyPickedProduct(kitBuilder.rowId, product);
       return;
     }
-
-    setItems((prev) => {
-      const nextEmpty = prev.find((row) => !row.product_id && row.id !== targetRowId);
-      if (nextEmpty) {
-        setProductSelectorTargetRowId(nextEmpty.id);
-        return prev;
-      }
-
-      const source = prev.find((row) => row.id === targetRowId);
-      const newRow = createEmptySaleItem(
-        source?.warehouse_id || defaultWarehouse?.id || "",
-        source?.warehouse_name || defaultWarehouse?.name || ""
-      );
-      setProductSelectorTargetRowId(newRow.id);
-      return [...prev, newRow];
-    });
+    // Every line of the changed kit takes its name, and its price where the price was the kit's own.
+    setProducts((prev) => [product, ...prev.filter((p) => p.id !== kit.id)]);
+    for (const row of items.filter((item) => item.product_id === kit.id)) {
+      handleItemChange(row.id, {
+        product_name: kit.name,
+        ...(Math.abs(row.unit_price - doc.price(changed.sellPrice)) < 0.005 ? { unit_price: doc.price(kit.sellPrice) } : {}),
+      });
+    }
+  };
+  const handleExistingKit = (product: Product) => {
+    if (!kitBuilder) return;
+    const { rowId } = kitBuilder;
+    setKitBuilder(null);
+    void applyPickedProduct(rowId, product);
   };
 
   const applyProductToSaleRow = (
@@ -1456,11 +1440,14 @@ export default function UniversalInvoiceForm({
   const gridProductHints = async (row: SaleItem, records: LookupRecord[]) => {
     const result = await fetchSaleStockAction(records.map((record) => record.id), amending ? savedSaleId : null);
     if (!result.success) return {};
-    const hints: Record<string, string> = {};
+    const hints: Record<string, LookupHint> = {};
     for (const record of records) {
       if (record.inventory_mode === POLYWOOD_INVENTORY_MODE) continue;
       const available = saleAvailable(result.data, record.id, row.warehouse_id || defaultWarehouse?.id);
-      if (available !== null) hints[record.id] = [String(record.code ?? ""), `${formatStockQty(available)} ${record.unit ?? ""}`.trim()].filter(Boolean).join(" · ");
+      if (available === null) continue;
+      const isKit = result.data.products[record.id]?.isKit === true;
+      const amount = isKit ? t("invoice.kit.count", { count: formatStockQty(available) }) : `${formatStockQty(available)} ${record.unit ?? ""}`.trim();
+      hints[record.id] = { hint: [String(record.code ?? ""), amount].filter(Boolean).join(" · "), badge: isKit ? t("invoice.kit.badge") : undefined };
     }
     return hints;
   };
@@ -1492,6 +1479,7 @@ export default function UniversalInvoiceForm({
     const rowProduct = productOfRow(row);
     return rowProduct ? getProductSaleUnitOptions(rowProduct) : [];
   };
+  const kitRow = kitBuilder ? items.find((row) => row.id === kitBuilder.rowId) : undefined;
   // invoiceMode "polywood" (no page uses it today) keeps the old editor with its sheet fields.
   const salesGrid = uiStandard && !polywoodOnly;
 
@@ -1724,7 +1712,8 @@ export default function UniversalInvoiceForm({
     items,
     amending ? savedSaleId : null,
     isOpen && !polywoodOnly,
-    `${savedSaleId ?? ""}:${documentStatus}:${amending}`
+    `${savedSaleId ?? ""}:${documentStatus}:${amending}`,
+    newKits
   );
 
   /** How many the line's warehouse can give: Infinity when there is no limit, or while it is not known (posting checks it). */
@@ -2003,9 +1992,28 @@ export default function UniversalInvoiceForm({
       return;
     }
 
+    // KIT-UI: the products of the kits built here come first, and go again when the invoice is not saved.
+    const kitsToMake = newKits.filter((kit) => saleItems.some((item) => item.product_id === kit.id));
+    let madeKits: string[] = [];
+    let savedItems = saleItems;
+    if (kitsToMake.length > 0) {
+      const made = await createSaleKitsAction(kitsToMake);
+      if (!made.success) {
+        setSaving(false);
+        showToastError(made.error);
+        return;
+      }
+      madeKits = made.created;
+      const productOfKit = new Map(made.products.map((product) => [product.id, product]));
+      const withCode = (item: SaleItem): SaleItem => ({ ...item, product_code: productOfKit.get(item.product_id)?.code || item.product_code });
+      savedItems = saleItems.map(withCode);
+      setItems((prev) => prev.map(withCode));
+      setProducts((prev) => [...made.products, ...prev.filter((product) => !productOfKit.has(product.id))]);
+    }
+
     const result = await submitSale({
       header: salesPayload,
-      items: saleItems,
+      items: savedItems,
       payments,
       docNo: salesPayload.doc_no ?? "",
       additionalExpenses,
@@ -2022,12 +2030,19 @@ export default function UniversalInvoiceForm({
     });
 
     if (!result.success) {
+      // One that a saved draft already uses stays.
+      if (madeKits.length > 0) {
+        const taken = await discardSaleKitsAction(madeKits);
+        const removed = new Set(taken.success ? taken.removed : []);
+        setNewKits((prev) => prev.filter((kit) => removed.has(kit.id) || !madeKits.includes(kit.id)));
+      }
       setSaving(false);
       showToastError(formatRpcError(result.error ?? t("common.error"), t));
       return;
     }
 
     setSaving(false);
+    setNewKits([]);
     if (result.saleId) setSavedSaleId(result.saleId);
     if (result.saleId && result.status === "posted") setJustPostedId(result.saleId);
     if (result.docNo) setDocNo(result.docNo);
@@ -2080,7 +2095,8 @@ export default function UniversalInvoiceForm({
         is_official: isOfficial,
         // VAT-U3: the print shows "ƏDV (rate%)" and why VAT is lower.
         ...(unifiedVat ? { vat_rate: invoiceVatRate, vat_mode: "exclusive", vat_override_reason: vatReduced ? vatReason : null, contract_id: contractId } : {}),
-        items: saleItems,
+        // KIT-UI: a kit's components are printed under its line.
+        items: saleItems.map((item) => ({ ...item, kit_parts: kitParts(saleStock, item.product_id, item.warehouse_id)?.map((p) => ({ ...p, total: p.quantity * item.quantity })) })),
         payments,
         ...(doc.active ? { currency: doc.currency, exchange_rate: doc.factor, total_fc: Math.round(shownTotals.grand_total * 100) / 100 } : {}),
       }),
@@ -2622,12 +2638,6 @@ export default function UniversalInvoiceForm({
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[color:var(--gt-border-color)]">
               <CardTitle className="text-base">{t("invoice.invoiceItems")}</CardTitle>
               <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
-                {!polywoodOnly ? (
-                  <Button type="button" size="sm" className="min-w-0 max-w-full" onClick={openProductSelectorModal}>
-                    {unified ? null : <Plus className="h-4 w-4 shrink-0" />}
-                    <span className="truncate">{t(unified ? "tradeUi.pickProduct" : "invoice.productSelector.openModalButton")}</span>
-                  </Button>
-                ) : null}
                 {newProductAllowed ? (
                   <InvoiceNewProductButton outlined={unified} onCreated={handleNewProductCreated} disabled={saving || documentLocked} />
                 ) : null}
@@ -2643,16 +2653,6 @@ export default function UniversalInvoiceForm({
             <div className="app-table-section-bar flex-wrap px-4 py-3 text-xs font-bold">
               <span className="min-w-0 truncate">{t("invoice.invoiceItems")}</span>
               <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-                {!polywoodOnly ? (
-                  <button
-                    type="button"
-                    onClick={openProductSelectorModal}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[image:var(--app-gradient)] px-3 text-xs font-bold text-white shadow-sm hover:brightness-110"
-                  >
-                    <Plus className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{t("invoice.productSelector.openModalButton")}</span>
-                  </button>
-                ) : null}
                 {newProductAllowed ? (
                   <InvoiceNewProductButton
                     className="h-9 px-3 text-xs"
@@ -2720,6 +2720,10 @@ export default function UniversalInvoiceForm({
                 stockWarning={gridStockWarning}
                 availableStock={gridAvailableStock}
                 productHints={gridProductHints}
+                stock={saleStock}
+                shortages={documentLocked ? NO_SHORTAGES : stockShortages}
+                onBuildKit={openKitBuilder}
+                isNewKit={(row) => newKits.some((kit) => kit.id === row.product_id)}
                 productWhere={gridProductWhere}
                 unitOptions={gridUnitOptions}
                 canCut={gridCanCut}
@@ -2740,6 +2744,7 @@ export default function UniversalInvoiceForm({
                 onDuplicate={duplicateRow}
                 onReorder={reorderRows}
               />
+              {documentLocked ? null : <SaleShortageBox stock={saleStock} shortages={stockShortages} />}
             </div>
           ) : (
           <div
@@ -3880,23 +3885,18 @@ export default function UniversalInvoiceForm({
       </div>
     </div>
 
-    {productSelectorOpen && productSelectorTargetRowId && !polywoodOnly ? (
-      <InvoiceProductSelectorModal
-        open
-        products={filterProductsForWarehouse(
-          products,
-          items.find((row) => row.id === productSelectorTargetRowId)?.warehouse_id || "",
-          warehouses
-        )}
-        onClose={() => {
-          setProductSelectorOpen(false);
-          setProductSelectorTargetRowId(null);
-        }}
-        onSelect={(product, quantity, closeAfter) => {
-          void handleModalProductSelect(product, quantity, closeAfter);
-        }}
-        warehouseId={items.find((row) => row.id === productSelectorTargetRowId)?.warehouse_id || defaultWarehouse?.id}
-        canCreateProduct={newProductAllowed && !documentLocked}
+    {kitBuilder ? (
+      <KitBuilderDrawer
+        kit={kitBuilder.kit}
+        knownProducts={productById}
+        warehouseId={kitRow?.warehouse_id || defaultWarehouse?.id || ""}
+        warehouseName={kitRow?.warehouse_name || defaultWarehouse?.name || ""}
+        saleId={amending ? savedSaleId : null}
+        canCreate={can("can_manage_products")}
+        showCost={canDelegateInvoiceIssuer(profile?.role)}
+        onClose={() => setKitBuilder(null)}
+        onBuild={handleKitBuilt}
+        onUseExisting={handleExistingKit}
       />
     ) : null}
 

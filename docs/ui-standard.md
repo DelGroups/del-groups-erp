@@ -651,7 +651,9 @@ Every editable list of document lines (products, services, costs) is one `LineGr
 5. **Row menu (⋯):** more fields (the details drawer), duplicate, move up / down, remove. With `onReorder` a drag handle (motion `Reorder`) sits before the first column.
 6. **Rarely used fields** (HS code, weight, volume, warehouse per line, rate of a foreign currency) are `optional` columns: hidden until the user shows them with the Columns button in the header, always editable in the details drawer. The default columns fit a 1280 px window (`tests/lineGrid.test.mjs`).
 7. **Business rules stay in the form** (prices, units, sheet metres, VAT, discounts, stock checks); the grid only shows and edits the lines.
-8. **UI lab:** a 30-line grid with long names (`/dev/ui-lab`), checked by `npm run ui:guard`.
+8. **Kits** (`subRows`): an arrow before the first cell opens a line's read-only component rows; other lines keep the same indent.
+9. **Phones** (`card`, below 1024 px): each line is a card; a tap opens the line's drawer with every field, duplicate and remove. Sales invoice lines use it; a grid without `card` keeps the table.
+10. **UI lab:** a 30-line grid with long names (`/dev/ui-lab`), checked by `npm run ui:guard`.
 
 ## Which component (`@/design-system/components`)
 

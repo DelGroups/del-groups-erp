@@ -157,7 +157,7 @@ test("both editors call the same line-edit handlers; the grid adds no field of i
     assert.ok(form.includes(prop), prop);
   }
   // The payload is still built from the same items state.
-  assert.match(form, /const result = await submitSale\(\{\s*header: salesPayload,\s*items: saleItems,/);
+  assert.match(form, /const result = await submitSale\(\{\s*header: salesPayload,\s*items: savedItems,/);
   const grid = read("src/modules/sales/components/SalesLinesGrid.tsx");
   assert.doesNotMatch(grid, /submitSale|supabase|resolveInvoiceLineUnitPrice|calcLineTotal/, "no business rules in the grid (rule 7)");
 });
