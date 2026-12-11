@@ -1186,7 +1186,7 @@ export default function PurchaseForm({
         </>
       )}
       {purchasePreflightHint && !documentLocked && !supplierMissing ? (
-        <p role="status" className="basis-full text-right text-xs font-medium text-[color:var(--ds-warning)]">
+        <p role="status" className="w-0 min-w-full text-right text-xs font-medium text-[color:var(--ds-warning)]">
           {purchasePreflightHint}
         </p>
       ) : null}

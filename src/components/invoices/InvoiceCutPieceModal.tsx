@@ -28,6 +28,8 @@ interface InvoiceCutPieceModalProps {
   productName: string;
   warehouseId: string;
   defaultWidthM?: number;
+  /** "area": opened to sell by m², on the measures tab. */
+  initialMode?: CutPieceCalculationMode;
   onClose: () => void;
   onApply: (result: InvoiceCutPieceResult) => void;
 }
@@ -44,6 +46,7 @@ export default function InvoiceCutPieceModal({
   productName,
   warehouseId,
   defaultWidthM = 0,
+  initialMode,
   onClose,
   onApply,
 }: InvoiceCutPieceModalProps) {
@@ -59,13 +62,13 @@ export default function InvoiceCutPieceModal({
 
   useEffect(() => {
     if (!open) return;
-    setTab("stock");
-    setCalcMode("linear");
+    setTab(initialMode ? "custom" : "stock");
+    setCalcMode(initialMode ?? "linear");
     setSelectedPieceId(null);
     setLengthM("");
     setWidthM(defaultWidthM > 0 ? String(defaultWidthM) : "");
     setPieceCount("1");
-  }, [open, defaultWidthM, productId, warehouseId]);
+  }, [open, defaultWidthM, initialMode, productId, warehouseId]);
 
   useEffect(() => {
     if (!open || !productId || !warehouseId) return;

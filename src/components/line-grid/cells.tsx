@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Combobox, Truncate, type ComboOption } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
@@ -20,6 +22,27 @@ interface BaseCellProps {
   placeholder?: string;
 }
 
+/** The unit in a number cell as a button: the units the line can be in. */
+function UnitPicker({ unit, options, label, onChange }: { unit: string; options: readonly string[]; label: string; onChange: (unit: string) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="ds-line-unit" aria-label={`${label}: ${unit}`}>
+          <span>{unit}</span>
+          <ChevronDown aria-hidden />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-[7rem]">
+        {options.map((option) => (
+          <DropdownMenuItem key={option} aria-checked={option === unit} role="menuitemradio" className={option === unit ? "font-semibold" : undefined} onSelect={() => option !== unit && onChange(option)}>
+            {option}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /**
  * A number cell: keeps what is typed ("1," or "0."), reports the parsed value, right aligned
  * with tabular figures, the unit as a muted suffix in the same cell ("12 vərəq").
@@ -29,6 +52,7 @@ export function LineNumberCell({
   onChange,
   ctx,
   suffix,
+  units,
   min = 0,
   max,
   disabled,
@@ -38,6 +62,8 @@ export function LineNumberCell({
   value: number | null;
   onChange: (value: number | null) => void;
   suffix?: string | null;
+  /** More than one unit: the suffix is a button that changes it. */
+  units?: { options: readonly string[]; label: string; onChange: (unit: string) => void };
   min?: number;
   max?: number;
   /** The cell lost the focus (a rule that runs on the final value, e.g. a metre line's price). */
@@ -92,7 +118,11 @@ export function LineNumberCell({
           }
         }}
       />
-      {suffix ? <span className="ds-line-suffix">{suffix}</span> : null}
+      {suffix && units && !readOnly && units.options.some((option) => option !== suffix) ? (
+        <UnitPicker unit={suffix} {...units} />
+      ) : suffix ? (
+        <span className="ds-line-suffix">{suffix}</span>
+      ) : null}
     </span>
   );
 }

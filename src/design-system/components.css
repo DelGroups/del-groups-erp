@@ -1664,6 +1664,33 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
+[data-ds] .ds-line-unit {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.125rem;
+  max-width: 60%;
+  min-height: 1.5rem;
+  padding-inline: 0.25rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  color: var(--ds-text);
+  font-size: var(--ds-text-xs);
+  white-space: nowrap;
+}
+[data-ds] .ds-line-unit > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-ds] .ds-line-unit svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: 0 0 auto;
+}
+[data-ds] .ds-line-unit:hover,
+[data-ds] .ds-line-unit[data-state="open"] {
+  background: var(--ds-surface-hover);
+}
 [data-ds] .ds-line-suffix {
   flex: 0 0 auto;
   max-width: 45%;
@@ -2902,6 +2929,10 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   [data-ds].ds-app-layout:has(> .ds-side-aside[data-collapsed]) {
     grid-template-columns: 3.5rem minmax(0, 1fr);
   }
+  /* A page header that runs to the window's edges leaves half the gap free beside the menu. */
+  [data-ds].ds-app-layout > .ds-side-aside ~ .ds-app-main {
+    --ds-bleed-start: calc(var(--ds-space-6) / 2);
+  }
 }
 [data-ds] .ds-app-main {
   display: flex;
@@ -2928,6 +2959,7 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
 }
 [data-ds] .ds-side-aside[data-collapsed] .ds-side-head {
   justify-content: center;
+  margin-bottom: 0.5rem;
 }
 /* The menu never shows its own scrollbar (NAV-1); fades mark the side that hides links. */
 [data-ds] .ds-side-nav {
@@ -2979,6 +3011,9 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+[data-ds] .ds-side-group li + li {
+  margin-top: 0.125rem;
 }
 [data-ds] .ds-side-group-title {
   margin: 0 0 0.25rem;

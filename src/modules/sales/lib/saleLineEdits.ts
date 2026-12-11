@@ -19,6 +19,37 @@ export function isPolywoodMeterLine(row: SaleItem, product: Product | null | und
   return isPolywoodProductRow(product) && (row.polywood_sale_mode === "linear_m" || row.unit === "Metr");
 }
 
+/** The width an m² line is counted with: the cut's, what the saved line says, or the product's. */
+export function saleLineWidthM(row: SaleItem, product: Product | null | undefined): number {
+  const saved = row.unit === "m²" && Number(row.polywood_length_m) > 0 ? Number(row.quantity) / Number(row.polywood_length_m) : 0;
+  return Number(row.polywood_width_m) || saved || Number(product?.base_width) || 0;
+}
+
+/** The metres of sheet a metre or m² line takes out of stock. */
+export function saleLineMetres(row: SaleItem): number {
+  return (row.unit === "m²" ? Number(row.polywood_length_m) : Number(row.quantity)) || 0;
+}
+
+/**
+ * A sheet product's line in another unit. null: m² without a known width (the cut window asks for it).
+ * m² lines are cut by length like metre lines: 2.44 m² of a 1.22 m wide sheet takes 2 m.
+ */
+export function saleSheetUnitPatch(row: SaleItem, product: Product, unit: string): Partial<SaleItem> | null {
+  const patch: Partial<SaleItem> = { unit, polywood_cut_confirmed: false, polywood_pieces: null, polywood_width_m: null };
+  if (unit === "Vərəq" || unit === "Şət") return { ...patch, quantity: Math.max(1, Math.round(row.quantity)), polywood_sale_mode: "full_sheet", polywood_length_m: null };
+  if (unit !== "m²") return { ...patch, polywood_sale_mode: "linear_m", polywood_length_m: row.quantity };
+  const width = saleLineWidthM({ ...row, unit: "" }, product);
+  if (!(width > 0)) return null;
+  return { ...patch, polywood_sale_mode: "linear_m", polywood_width_m: width, polywood_length_m: Math.round((row.quantity / width) * 1000) / 1000 };
+}
+
+/** What a warehouse's pieces can give, in the line's unit. */
+export function saleSheetAvailable(row: SaleItem, product: Product | null | undefined, metres: number, fullSheets: number): number {
+  if (row.polywood_sale_mode === "full_sheet") return fullSheets;
+  if (row.unit !== "m²") return metres;
+  return Math.round(metres * saleLineWidthM(row, product) * 1000) / 1000;
+}
+
 /** A patch applied to a line; the line total is recomputed (quantity × price − discount). */
 export function applySaleLinePatch(row: SaleItem, patch: Partial<SaleItem>): SaleItem {
   const updated = { ...row, ...patch };
@@ -33,7 +64,10 @@ export function saleQuantityPatch(row: SaleItem, product: Product | undefined, n
   const patch: Partial<SaleItem> = { quantity: nextQuantity };
   if (isPolywoodMeterLine(row, product) || row.unit === "Metr") {
     patch.polywood_cut_confirmed = false;
-    patch.polywood_length_m = row.unit === "Metr" ? nextQuantity : null;
+    const width = row.unit === "m²" ? saleLineWidthM(row, product) : 0;
+    patch.polywood_length_m = row.unit === "Metr" ? nextQuantity : width > 0 ? Math.round((nextQuantity / width) * 1000) / 1000 : null;
+    if (width > 0) patch.polywood_width_m = width;
+    if (nextQuantity !== row.quantity) patch.polywood_pieces = null;
     if (product && row.unit === "Metr") {
       patch.unit_price = resolveInvoiceLineUnitPrice(product, {
         unit: row.unit,

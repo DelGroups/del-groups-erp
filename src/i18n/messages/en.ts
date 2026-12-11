@@ -4092,6 +4092,14 @@ export const enMessages: Messages = {
       shortageLine: "{product}, {warehouse}: needed {needed}, in stock {available}",
       shortPart: "{product}: not enough",
     },
+    pieces: {
+      inStock: "Pieces in stock",
+      ready: "A {length} m piece is in stock",
+      fromSheet: "Cut from a {source} m sheet, {rest} m left",
+      fromOffcut: "Cut from a {source} m piece, {rest} m left",
+      short: "Not enough in stock",
+      several: "{count} pieces of {length} m",
+    },
     salesLines: {
       lots: "Lot",
       product: "Product",

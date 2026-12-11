@@ -4090,6 +4090,14 @@ export const azMessages = {
       shortageLine: "{product}, {warehouse}: lazım {needed}, var {available}",
       shortPart: "{product} çatmır",
     },
+    pieces: {
+      inStock: "Anbardakı hissələr",
+      ready: "{length} m hazır hissə var",
+      fromSheet: "{source} m vərəqdən kəsilir, {rest} m qalır",
+      fromOffcut: "{source} m hissədən kəsilir, {rest} m qalır",
+      short: "Anbarda bu qədər yoxdur",
+      several: "{count} ədəd {length} m hissə",
+    },
     salesLines: {
       lots: "Lot",
       product: "Məhsul",

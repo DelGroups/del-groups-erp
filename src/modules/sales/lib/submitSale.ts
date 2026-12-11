@@ -12,6 +12,7 @@ import {
 } from "@/lib/forms/documentExpenses";
 import { supabase } from "@/lib/supabase";
 import { clientT } from "@/i18n/client";
+import { saleLineMetres } from "./saleLineEdits";
 import { DEFAULT_FULL_SHEET_LENGTH_M } from "@/lib/polywood/constants";
 import {
   processMixedDimensionalSaleRpc,
@@ -185,7 +186,7 @@ interface MixedDimensionalCallPlan {
   pieceCount: number;
 }
 
-function resolveMixedDimensionalCall(item: SaleItem): MixedDimensionalCallPlan | null {
+export function resolveMixedDimensionalCall(item: SaleItem): MixedDimensionalCallPlan | null {
   if (item.sale_item_type === "service") {
     return {
       itemType: "service",
@@ -213,13 +214,15 @@ function resolveMixedDimensionalCall(item: SaleItem): MixedDimensionalCallPlan |
     };
   }
   if (isPolywoodSaleItem(item)) {
-    // Legacy dedicated Polywood invoice: `quantity` is the amount itself
-    // (sheet count or total metres for a single contiguous cut).
+    // `quantity` is the amount itself: a sheet count or metres. An m² line is cut by its length,
+    // and several equal pieces ("Select a cut") are cut one by one.
+    const pieceCount = item.polywood_sale_mode === "linear_m" ? Math.max(1, Math.round(Number(item.polywood_pieces) || 1)) : 1;
+    const metres = item.polywood_sale_mode === "linear_m" ? saleLineMetres(item) : item.quantity;
     return {
       itemType: "dimensional",
       saleMode: item.polywood_sale_mode as MixedDimensionalSaleMode,
-      amount: item.quantity,
-      pieceCount: 1,
+      amount: Math.round((metres / pieceCount) * 1000) / 1000,
+      pieceCount,
     };
   }
   return null;

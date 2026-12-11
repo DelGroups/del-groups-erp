@@ -4093,6 +4093,14 @@ export const ruMessages: Messages = {
       shortageLine: "{product}, {warehouse}: нужно {needed}, есть {available}",
       shortPart: "{product}: не хватает",
     },
+    pieces: {
+      inStock: "Куски на складе",
+      ready: "Есть готовый кусок {length} м",
+      fromSheet: "Отрезать от листа {source} м, останется {rest} м",
+      fromOffcut: "Отрезать от куска {source} м, останется {rest} м",
+      short: "На складе столько нет",
+      several: "{count} шт. по {length} м",
+    },
     salesLines: {
       lots: "Партия",
       product: "Товар",
