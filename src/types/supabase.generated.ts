@@ -8245,6 +8245,7 @@ export type Database = {
           id: string
           lot_no: string | null
           mfg_date: string | null
+          piece_lengths: string | null
           product_code: string | null
           product_id: string | null
           product_name: string | null
@@ -8264,6 +8265,7 @@ export type Database = {
           id?: string
           lot_no?: string | null
           mfg_date?: string | null
+          piece_lengths?: string | null
           product_code?: string | null
           product_id?: string | null
           product_name?: string | null
@@ -8283,6 +8285,7 @@ export type Database = {
           id?: string
           lot_no?: string | null
           mfg_date?: string | null
+          piece_lengths?: string | null
           product_code?: string | null
           product_id?: string | null
           product_name?: string | null
