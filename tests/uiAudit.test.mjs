@@ -121,7 +121,6 @@ test("one vertical scroller: the shell's [data-scroll-root]; page wrappers never
   assert.match(read("src/components/shell/NewShell.tsx"), /data-scroll-root=""/);
   const chrome = read("src/components/layout/ListPageChrome.tsx");
   assert.ok(!/100dvh|overflow-y-auto/.test(chrome), "ListPageChrome has no fixed height and no own scroll");
-  assert.ok(!/overflow-y-auto/.test(read("src/components/layout/PageContent.tsx")));
   // No page wrapper (app-page-content, the settings / module page bodies) scrolls on its own.
   const offenders = SRC.filter((f) => f.endsWith(".tsx") && !f.includes("/dev/")).flatMap((f) =>
     read(f)

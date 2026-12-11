@@ -356,5 +356,5 @@ export function DataTableLayout({ children, pagination, className }: DataTableLa
   );
 }
 
-/** @deprecated Use `DataTableLayout` or `@/components/ui/data-table`. */
+/** @deprecated Use `DataTableLayout`. */
 export const DataTable = DataTableLayout;
