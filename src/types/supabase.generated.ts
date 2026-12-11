@@ -10855,6 +10855,10 @@ export type Database = {
         Args: { p_currency: string; p_date: string }
         Returns: number
       }
+      _cut_rectangles: {
+        Args: { p_l: number; p_side_l: number; p_side_w: number; p_w: number }
+        Returns: Json
+      }
       _date_change_chatter_target: {
         Args: { p_document_id: string; p_document_type: string }
         Returns: {
@@ -11291,6 +11295,16 @@ export type Database = {
         Args: { p_currency: string; p_rate: number }
         Returns: number
       }
+      _line_stock_actual: {
+        Args: {
+          p_actual: string
+          p_product_id: string
+          p_quantity: number
+          p_side: string
+          p_unit: string
+        }
+        Returns: number
+      }
       _line_stock_quantity: {
         Args: {
           p_product_id: string
@@ -11683,6 +11697,15 @@ export type Database = {
         }
         Returns: Json
       }
+      _rollback_area_cut: {
+        Args: { p_sale_item_id: string; p_step: Json }
+        Returns: undefined
+      }
+      _sale_cut_scrap_doc: {
+        Args: { p_qty: number; p_sale_item_id: string }
+        Returns: string
+      }
+      _sale_cut_scrap_undo: { Args: { p_doc: string }; Returns: undefined }
       _sale_is_consignment: { Args: { p_sale_id: string }; Returns: boolean }
       _sale_item_parts: {
         Args: { p_sale_item_id: string }
@@ -11821,6 +11844,30 @@ export type Database = {
       _vat_unified_vat_of: {
         Args: { p_amount: number; p_inclusive: boolean; p_rate: number }
         Returns: number
+      }
+      _writeoff_pieces_back: { Args: { p_doc: string }; Returns: undefined }
+      _writeoff_pieces_out: {
+        Args: {
+          p_doc: string
+          p_doc_no: string
+          p_item: Json
+          p_warehouse: string
+        }
+        Returns: undefined
+      }
+      _writeoff_post_cost: {
+        Args: {
+          p_date: string
+          p_doc: string
+          p_doc_no: string
+          p_product: string
+          p_qty: number
+        }
+        Returns: number
+      }
+      _writeoff_undo_cost: {
+        Args: { p_doc: string; p_reason: string }
+        Returns: undefined
       }
       add_import_cost: {
         Args: {
