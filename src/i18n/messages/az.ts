@@ -9757,7 +9757,7 @@ export const azMessages = {
       zero_price: "{product}: qiymət sıfırdır.",
       overpaid: "{paid} ödənilib, amma yekun {total}-dir.",
       cash_no_account: "Ödənişdə kassa və ya bank hesabı yoxdur. Birini seçin.",
-      below_cost: "{product}: {price} qiyməti maya dəyərindən ({cost}) aşağıdır.",
+      below_cost: "{product}: 1 {unit} {price} AZN-ə satılır, maya dəyəri {cost} AZN/{unit}-dir.",
       high_discount: "{product}: {discount}% endirim maksimum {max}%-dən çoxdur.",
       future_date: "{date} tarixi gələcəkdədir.",
       possible_duplicate: "Bu, {date} tarixli {doc} sənədinə bənzəyir: eyni tərəf və eyni yekun {total}.",

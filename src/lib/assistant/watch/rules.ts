@@ -13,7 +13,14 @@
  *
  * A rule returns WatchIssue with an optional DraftPatch; the form applies the patch through its own setters
  * (the form stays the source of truth; the watch never writes to the database).
+ *
+ * DELI-PRICE: prices and costs are compared per the product's stock unit (a metre, an m², a kg). The form says what
+ * its line is in that unit (baseQuantity, from the same helper stock and cuts use) and the cost is turned into that
+ * unit by the same helper the purchase and cutting code use (stockUnitBuyPrice): the watch has no unit rules of its own.
  */
+import { stockUnitBuyPrice } from "@/lib/pieces/buyPrice";
+import type { CutProduct } from "@/lib/pieces/cutProduct";
+import { sameUnit } from "@/lib/products/productUnits";
 
 export type WatchDocType = "sale" | "purchase";
 export type WatchSeverity = "warning" | "error";
@@ -30,6 +37,40 @@ export interface DraftLine {
   vatRate: number | null;
   /** What the form knows is available in the line's warehouse (sales); null when it does not know. */
   availableStock?: number | null;
+  /**
+   * DELI-PRICE: the line's quantity in the product's stock unit (1 Vərəq = 4 m); null when its unit cannot be turned
+   * into it; left out when the line is already in it (purchases are, through inStockUnit).
+   */
+  baseQuantity?: number | null;
+  /** The product's stock unit (Metr, kq…). */
+  baseUnit?: string;
+  /** The catalogue price of one line unit (AZN), the fix of a price below cost or of a zero price. */
+  listPrice?: number | null;
+  /** A product sold with cutting: what turns its buy price (per whole one) into a price per stock unit. */
+  costProduct?: (CutProduct & { extra_info?: string | null }) | null;
+}
+
+/** DELI-PRICE: the line's quantity in the product's stock unit (null: cannot be told). */
+export function lineBaseQuantity(l: Pick<DraftLine, "quantity" | "baseQuantity">): number | null {
+  return l.baseQuantity === undefined ? l.quantity : l.baseQuantity;
+}
+
+/** Is the line in the product's stock unit (so it compares with this partner's usual price and quantity)? */
+export function inBaseUnit(l: Pick<DraftLine, "unit" | "baseUnit" | "baseQuantity">): boolean {
+  return l.baseQuantity !== null && (!l.baseUnit || sameUnit(l.unit, l.baseUnit));
+}
+
+/**
+ * May the line be compared with this partner's usual price and quantity? Only in the product's unit, and not for a
+ * product sold with cutting: its sales history mixes metres and whole sheets in one average (assistant_watch_context).
+ */
+export function historyComparable(l: Pick<DraftLine, "unit" | "baseUnit" | "baseQuantity" | "costProduct">): boolean {
+  return inBaseUnit(l) && !l.costProduct;
+}
+
+/** What one stock unit of the line's product costs, from the buy price the context gives (per the product's buy unit). */
+export function lineUnitCost(l: Pick<DraftLine, "costProduct">, buyPrice: number): number {
+  return stockUnitBuyPrice(l.costProduct ?? null, buyPrice);
 }
 
 export interface DocumentDraft {
@@ -162,8 +203,11 @@ export function checkDraft(draft: DocumentDraft, ctx: WatchContext): WatchIssue[
       continue;
     }
     if (l.quantity === 0) continue;
+    const base = lineBaseQuantity(l);
+    const sameAsBase = historyComparable(l);
     if (l.unitPrice === 0 && enabled(ctx, "B6")) {
-      const price = Number(sale ? facts.usual_price ?? facts.sell_price : facts.usual_price) || 0;
+      // The usual and list prices are per the product's unit: a fix in another unit comes from the form's own price.
+      const price = Number(l.listPrice ?? (sameAsBase ? (sale ? facts.usual_price ?? facts.sell_price : facts.usual_price) : 0)) || 0;
       issues.push({
         code: "zero_price",
         severity: sale ? "error" : "warning",
@@ -177,32 +221,36 @@ export function checkDraft(draft: DocumentDraft, ctx: WatchContext): WatchIssue[
     if (sale && enabled(ctx, "B6") && l.discountPercent > maxDiscount) {
       issues.push({ code: "high_discount", severity: "warning", lineIndex: l.index, params: { product: l.productName, discount: l.discountPercent, max: maxDiscount }, fix: { target: "line", index: l.index, field: "discountPercent", value: maxDiscount }, guardRule: "B6" });
     }
-    const cost = Number(facts.cost);
-    if (sale && enabled(ctx, "B6") && cost > 0 && lineNet(l) < round2(cost * l.quantity) - costTol) {
-      // The fix: the price this customer usually pays, or the list price, when that is above cost.
-      const better = [facts.usual_price, facts.sell_price].map(Number).find((p) => Number.isFinite(p) && p > cost);
+    // Both sides per the product's stock unit: 60 a metre against 115 a 4 m sheet is 60 against 28.75.
+    const cost = Number(facts.cost) > 0 && base !== null && base > 0 ? lineUnitCost(l, Number(facts.cost)) : 0;
+    if (sale && enabled(ctx, "B6") && cost > 0 && base !== null && lineNet(l) < round2(cost * base) - costTol) {
+      // The fix: the form's own price of this unit, else (a line in the product's unit) the usual or list price, when above cost.
+      const perLine = base / l.quantity;
+      const better = [l.listPrice, ...(sameAsBase ? [facts.usual_price, facts.sell_price] : [])].map(Number).find((p) => Number.isFinite(p) && p / perLine > cost);
       issues.push({
         code: "below_cost",
         severity: "warning",
         lineIndex: l.index,
-        params: { product: l.productName, price: round2(l.unitPrice * (1 - l.discountPercent / 100)), cost: round2(cost) },
+        params: { product: l.productName, price: round2(lineNet(l) / base), cost: round2(cost), unit: l.baseUnit || l.unit },
         ...(better ? { fix: { target: "line" as const, index: l.index, field: "unitPrice" as const, value: round2(better) } } : {}),
         guardRule: "B6",
       });
-    } else if ((facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_price) > 0) {
+    } else if (sameAsBase && (facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_price) > 0) {
       const usual = Number(facts.usual_price);
       const pct = Math.round((Math.abs(l.unitPrice - usual) / usual) * 100);
       if (pct > PRICE_FAR_PCT) {
         issues.push({ code: "price_far", severity: "warning", lineIndex: l.index, params: { product: l.productName, price: l.unitPrice, usual, pct }, fix: { target: "line", index: l.index, field: "unitPrice", value: usual } });
       }
     }
-    if ((facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_qty) > 0 && l.quantity >= QUANTITY_FACTOR * Number(facts.usual_qty)) {
+    if (sameAsBase && (facts.times ?? 0) >= MIN_HISTORY && Number(facts.usual_qty) > 0 && l.quantity >= QUANTITY_FACTOR * Number(facts.usual_qty)) {
       issues.push({ code: "quantity_unusual", severity: "warning", lineIndex: l.index, params: { product: l.productName, quantity: l.quantity, usual: Number(facts.usual_qty) } });
     }
     if (sale && l.availableStock !== null && l.availableStock !== undefined && l.quantity > l.availableStock + 1e-9) {
       issues.push({ code: "stock_short", severity: "warning", lineIndex: l.index, params: { product: l.productName, quantity: l.quantity, available: Math.max(0, l.availableStock) } });
     }
-    if (facts.unit && l.unit && facts.unit.trim().toLowerCase() !== l.unit.trim().toLowerCase()) {
+    // A unit the form can turn into the product's one (Vərəq, Paket) is fine; only one it cannot is a mismatch.
+    const unitWrong = l.baseQuantity === undefined ? !!facts.unit && !!l.unit && facts.unit.trim().toLowerCase() !== l.unit.trim().toLowerCase() : l.baseQuantity === null && !!facts.unit;
+    if (unitWrong && facts.unit) {
       issues.push({ code: "unit_mismatch", severity: "warning", lineIndex: l.index, params: { product: l.productName, unit: l.unit, expected: facts.unit }, fix: { target: "line", index: l.index, field: "unit", value: facts.unit } });
     }
     if (l.vatRate !== null && !USUAL_VAT_RATES.includes(l.vatRate)) {

@@ -9758,7 +9758,7 @@ export const enMessages: Messages = {
       zero_price: "{product}: the price is zero.",
       overpaid: "Paid {paid}, but the total is {total}.",
       cash_no_account: "A payment has no cash or bank account. Choose one.",
-      below_cost: "{product}: the price {price} is below the cost {cost}.",
+      below_cost: "{product}: 1 {unit} sells for {price} AZN, below its cost of {cost} AZN/{unit}.",
       high_discount: "{product}: a {discount}% discount is above the maximum of {max}%.",
       future_date: "The date {date} is in the future.",
       possible_duplicate: "This looks like {doc} of {date}: same partner and the same total {total}.",

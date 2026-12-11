@@ -35,6 +35,8 @@ import {
   saleQuantityBlurPatch,
   saleMetricHint,
   saleQuantityPatch,
+  saleLineBaseQuantity,
+  saleLineBaseUnit,
   saleLineMetres,
   saleSheetAvailable,
   saleSheetUnitPatch,
@@ -1939,6 +1941,26 @@ export default function UniversalInvoiceForm({
     paid: totals.paid_amount,
     payments,
     availableStock: (line) => gridAvailableStock(line as SaleItem),
+    // DELI-PRICE: each line in the product's stock unit, by the same helpers stock and cuts use, so the
+    // assistant compares a metre price with a metre cost (not with a sheet's).
+    base: (_line, index) => {
+      const row = items[index];
+      const product = row ? productById.get(row.product_id) : undefined;
+      if (!row || !product) return null;
+      return {
+        baseQuantity: saleLineBaseQuantity(row, product, unitsOf(product, unitsMap)),
+        baseUnit: saleLineBaseUnit(product),
+        listPrice: resolveInvoiceLineUnitPrice(product, {
+          unit: row.unit,
+          quantity: row.quantity,
+          polywood_sale_mode: row.polywood_sale_mode,
+          polywood_length_m: row.polywood_length_m,
+          polywood_full_sheet_length_m: row.polywood_full_sheet_length_m,
+          priceTier: row.price_tier,
+        }),
+        costProduct: isPolywoodProductRow(product) ? product : null,
+      };
+    },
     creditLimit,
     openReceivables,
   });
