@@ -33,7 +33,7 @@ import { isLotTrackingEnabled, lotTrackingAudience } from "@/lib/features/lotTra
 import { CountTeamProvider, LotTrackingProvider } from "@/modules/inventory";
 import { isAccountingGuardEnabled } from "@/lib/features/accountingGuard";
 import { isGuardAgentFlagOn } from "@/lib/guard/agentConfig";
-import { assistantAudience, isAssistantV2On } from "@/lib/assistant/config";
+import { assistantAudience, isAssistantDeliOn, isAssistantV2On } from "@/lib/assistant/config";
 import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import { AccountingGuardProvider } from "@/components/guard/AccountingGuardFlag";
 import { isCountTeamEnabled } from "@/lib/features/countTeam";
@@ -180,7 +180,7 @@ export default async function RootLayout({
                           {/* ACCOUNTING_GUARD (GUARD-2): the "Find duplicate or wrong names" button, admins only. */}
                           <AccountingGuardProvider enabled={isAccountingGuardEnabled()} ai={isGuardAgentFlagOn()}>
                           {/* ASSISTANT_V2 (AST-2): the new assistant panel and avatar, admins unless ASSISTANT_V2_AUDIENCE=all. */}
-                          <AssistantProvider value={{ enabled: isAssistantV2On(), audience: assistantAudience() }}>
+                          <AssistantProvider value={{ enabled: isAssistantV2On(), audience: assistantAudience(), deli: isAssistantDeliOn() }}>
                           {/* CASH_TRANSFERS (TR-1): money transfers between cash and bank accounts. */}
                           <CashTransfersProvider enabled={isCashTransfersEnabled()}>
                           {/* OWNER_FUNDS (OWN-1): owner / founder money. */}

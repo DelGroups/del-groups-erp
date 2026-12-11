@@ -12,6 +12,8 @@ import { ASSISTANT_PANEL_ID, useAssistantUi } from "./AssistantProvider";
 export function AssistantHeaderButton({ className }: { className?: string }) {
   const ui = useAssistantUi();
   const { t } = useI18n();
+  // DELI-1: Deli floats over the page instead.
+  if (ui.deli) return null;
   const label = `${ui.panel.open ? t("assistant.close") : t("assistant.open")} (${t("assistant.shortcut")})`;
   return (
     <button
@@ -37,7 +39,7 @@ export function AssistantHeaderButton({ className }: { className?: string }) {
 export function AssistantFloatingButton({ hideFromLg }: { hideFromLg: boolean }) {
   const ui = useAssistantUi();
   const { t } = useI18n();
-  if (ui.panel.open) return null;
+  if (ui.panel.open || ui.deli) return null;
   const label = `${t("assistant.open")} (${t("assistant.shortcut")})`;
   return (
     <button

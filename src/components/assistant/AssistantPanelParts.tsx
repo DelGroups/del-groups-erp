@@ -3,8 +3,25 @@
 import React from "react";
 import { History, SquarePen } from "lucide-react";
 import { Button, IconButton } from "@/design-system/components";
-import type { AvatarState } from "@/lib/assistant/ui/avatar";
+import { avatarLabelKey, type AvatarSize, type AvatarState } from "@/lib/assistant/ui/avatar";
+import { deliFace } from "@/lib/assistant/ui/deli";
+import { useI18n } from "@/i18n/I18nProvider";
 import { AssistantAvatar } from "./AssistantAvatar";
+import { useAssistantUi } from "./AssistantProvider";
+import { DeliCharacter } from "./DeliCharacter";
+
+/** The assistant's face in the panel: Deli with ASSISTANT_DELI, else the avatar. */
+function PanelFace({ state, size, decorative }: { state: AvatarState; size: AvatarSize; decorative?: boolean }) {
+  const { deli } = useAssistantUi();
+  const { t } = useI18n();
+  if (!deli) return <AssistantAvatar state={state} size={size} decorative={decorative} />;
+  const face = deliFace({ state, moment: null, asleep: false });
+  return (
+    <span role={decorative ? undefined : "img"} aria-label={decorative ? undefined : t(avatarLabelKey(state))}>
+      <DeliCharacter mood={face.mood} calm={face.calm} talking={face.talking} size={size === 56 ? 84 : size} />
+    </span>
+  );
+}
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
@@ -23,7 +40,7 @@ export function AssistantPanelHeader(props: {
   const { t } = props;
   return (
     <header className="ds-assistant-header">
-      <AssistantAvatar state={props.avatarState} size={40} />
+      <PanelFace state={props.avatarState} size={40} />
       <div className="min-w-0 flex-1">
         {props.title}
         {props.subtitle ? (
@@ -58,7 +75,7 @@ export function AssistantEmptyState(props: {
   const { t } = props;
   return (
     <div className="ds-assistant-empty">
-      <AssistantAvatar state={props.avatarState} size={56} decorative />
+      <PanelFace state={props.avatarState} size={56} decorative />
       <p className="ds-assistant-greeting">{props.name ? t("assistant.greeting", { name: props.name }) : t("assistant.greetingNoName")}</p>
       <p className="ds-muted">{t("assistant.greetingHint")}</p>
       {props.suggestions.length > 0 ? (

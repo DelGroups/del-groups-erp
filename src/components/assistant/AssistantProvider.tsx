@@ -5,6 +5,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
 import { avatarReducer, INITIAL_AVATAR, settleAfterMs, type AvatarEvent, type AvatarMachine } from "@/lib/assistant/ui/avatar";
 import { assistantUiActive, INITIAL_PANEL, isToggleShortcut, panelReducer, type PanelAction, type PanelState } from "@/lib/assistant/ui/panel";
+import type { DeliMomentKind } from "@/lib/assistant/ui/deli";
 import type { WatchIssue } from "@/lib/assistant/watch/rules";
 
 /**
@@ -31,6 +32,8 @@ export const ASSISTANT_PANEL_ID = "ds-assistant-panel";
 export interface AssistantServerValue {
   enabled: boolean;
   audience: "admins" | "all";
+  /** ASSISTANT_DELI: the assistant is Deli, the floating companion. */
+  deli?: boolean;
 }
 
 interface AssistantUiValue {
@@ -54,6 +57,11 @@ interface AssistantUiValue {
   pendingQuestion: string | null;
   ask: (question: string) => void;
   takeQuestion: () => void;
+  /** DELI-1: the assistant is Deli; the old button, avatar and bubble are not shown. */
+  deli: boolean;
+  /** DELI-1: a short show Deli was asked for (hearts for a "thank you", pride after a fix). A new object each time. */
+  cheer: { kind: DeliMomentKind } | null;
+  playMoment: (kind: DeliMomentKind) => void;
 }
 
 const NOOP = () => undefined;
@@ -73,6 +81,9 @@ const OFF: AssistantUiValue = {
   pendingQuestion: null,
   ask: NOOP,
   takeQuestion: NOOP,
+  deli: false,
+  cheer: null,
+  playMoment: NOOP,
 };
 
 const AssistantUiContext = createContext<AssistantUiValue>(OFF);
@@ -127,6 +138,9 @@ export function AssistantProvider({ value, children }: { value: AssistantServerV
     [open]
   );
   const takeQuestion = useCallback(() => setPendingQuestion(null), []);
+  const deli = active && value.deli === true;
+  const [cheer, setCheer] = useState<{ kind: DeliMomentKind } | null>(null);
+  const playMoment = useCallback((kind: DeliMomentKind) => setCheer({ kind }), []);
 
   // Ctrl+J / Cmd+J from anywhere in the app (A11Y-5).
   useEffect(() => {
@@ -150,8 +164,8 @@ export function AssistantProvider({ value, children }: { value: AssistantServerV
 
   const ctx = useMemo<AssistantUiValue>(
     // prettier-ignore
-    () => (active ? { active, panel, avatar, dispatchPanel, dispatchAvatar, toggle, open, close, watch, setWatch, savedNotice, setSavedNotice, pendingQuestion, ask, takeQuestion } : OFF),
-    [active, panel, avatar, toggle, open, close, watch, savedNotice, pendingQuestion, ask, takeQuestion]
+    () => (active ? { active, panel, avatar, dispatchPanel, dispatchAvatar, toggle, open, close, watch, setWatch, savedNotice, setSavedNotice, pendingQuestion, ask, takeQuestion, deli, cheer, playMoment } : OFF),
+    [active, panel, avatar, toggle, open, close, watch, savedNotice, pendingQuestion, ask, takeQuestion, deli, cheer, playMoment]
   );
   return <AssistantUiContext.Provider value={ctx}>{children}</AssistantUiContext.Provider>;
 }
