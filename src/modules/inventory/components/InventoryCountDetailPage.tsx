@@ -21,6 +21,8 @@ import {
   Search,
   Trash2,
   Undo2,
+  Upload,
+  Download,
 } from "lucide-react";
 import { RowActionsMenu, type RowMenuItem } from "@/design-system/components";
 import { LookupScope } from "@/components/lookups/LookupScope";
@@ -49,6 +51,17 @@ import { useTableResize, type TableColumnSpecs } from "@/hooks/useTableResize";
 import { useToast } from "@/hooks/useToast";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { cellList, downloadTextFile, readSpreadsheet, rowsToCsv } from "@/lib/csv/csvUtils";
+import {
+  countImport,
+  countImportTemplate,
+  countPieceMode,
+  countPieces,
+  countPiecesInput,
+  countPiecesText,
+  parseCountPieces,
+  pieceSizeDifferences,
+} from "../lib/countPieces";
 import {
   addInventoryCountProductAction,
   deleteInventoryCountAction,
@@ -101,6 +114,8 @@ const COUNT_GRID_COLUMNS: TableColumnSpecs = {
   value: { width: 160, minWidth: 110 },
 };
 
+const COUNT_IMPORT_INPUT = "inventory-count-import-file";
+
 type LineFilter = "all" | "withBook" | "uncounted" | "variance" | "drift";
 
 function fmtQty(value: number | null | undefined, digits = 3): string {
@@ -115,10 +130,14 @@ function parseLengths(raw: string): number[] {
     .filter((n) => Number.isFinite(n) && n > 0);
 }
 
-function pieceSummary(full: number | null, cuts: number[] | null, len: number | null): string {
+function pieceSummary(line: InventoryCountLine, which: "expected" | "actual"): string {
+  const full = which === "expected" ? line.expected_full_sheets : line.actual_full_sheets;
+  const cuts = which === "expected" ? line.expected_cut_pieces : line.actual_cut_pieces;
+  const sides = which === "expected" ? line.expected_cut_sides : line.actual_cut_sides;
   const parts: string[] = [];
-  if (full) parts.push(`${full} × ${fmtQty(len)} m`);
-  if (cuts && cuts.length) parts.push(cuts.map((c) => fmtQty(c)).join(", "));
+  if (full) parts.push(`${full} × ${fmtQty(line.full_sheet_length_m)} ${line.unit === "m²" ? "m²" : "m"}`);
+  // PIECES-COUNT: an area piece with its sides.
+  if (cuts && cuts.length) parts.push(countPieces(cuts, sides).map((p) => (p.side_l && p.side_w ? `${fmtQty(p.side_l)}×${fmtQty(p.side_w)}` : fmtQty(p.length_m))).join(", "));
   return parts.join(" + ") || "0";
 }
 
@@ -195,7 +214,10 @@ function QtyInput({
   );
 }
 
-/** Polywood lines are counted as full sheets plus a list of cut lengths. */
+/**
+ * Polywood lines are counted as full sheets plus a list of pieces. PIECES-COUNT: "4, 4, 2.5" or "3x100" for a
+ * length product, "2.44x1.22, 5*2x1" (with their sides) for one counted in m².
+ */
 function PieceInput({
   line,
   index,
@@ -206,25 +228,31 @@ function PieceInput({
   onDraft: (line: InventoryCountLine, input: InventoryCountLineInput) => void;
 }) {
   const { t } = useI18n();
-  const signature = `${line.actual_full_sheets}|${(line.actual_cut_pieces || []).join(",")}`;
+  const mode = countPieceMode(line);
+  const savedText = countPiecesText(countPieces(line.actual_cut_pieces, line.actual_cut_sides));
+  const signature = `${line.actual_full_sheets}|${savedText}`;
   const [full, setFull] = useState(line.actual_full_sheets === null ? "" : String(line.actual_full_sheets));
-  const [cuts, setCuts] = useState((line.actual_cut_pieces || []).join(", "));
+  const [cuts, setCuts] = useState(savedText);
   const [shown, setShown] = useState(signature);
   if (signature !== shown) {
     setShown(signature);
     setFull(line.actual_full_sheets === null ? "" : String(line.actual_full_sheets));
-    setCuts((line.actual_cut_pieces || []).join(", "));
+    // A scan or a refresh: what is typed stays when it already means the same pieces.
+    if (countPiecesText(parseCountPieces(cuts, mode).pieces) !== savedText) setCuts(savedText);
   }
 
   const fullNum = full.trim() === "" ? null : Number(full.trim());
   const fullInvalid = fullNum !== null && (!Number.isInteger(fullNum) || fullNum < 0);
+  const cutsBad = parseCountPieces(cuts, mode).bad;
 
   const report = (nextFull: string, nextCuts: string) => {
     const f = nextFull.trim() === "" ? null : Number(nextFull.trim());
     if (f !== null && (!Number.isInteger(f) || f < 0)) return;
-    const cutList = parseLengths(nextCuts);
-    if (`${f}|${cutList.join(",")}` === signature) return;
-    onDraft(line, { kind: "pieces", full_sheets: f, cut_pieces: cutList });
+    const read = parseCountPieces(nextCuts, mode);
+    if (read.bad.length) return;
+    if (`${f}|${countPiecesText(read.pieces)}` === signature) return;
+    if (f === null && read.pieces.length === 0) onDraft(line, { kind: "pieces", full_sheets: null, cut_pieces: [] });
+    else onDraft(line, countPiecesInput(f, read.pieces, mode));
   };
 
   return (
@@ -248,8 +276,9 @@ function PieceInput({
       />
       <input
         value={cuts}
-        placeholder={t("inventoryCount.cutPieces")}
-        title={t("inventoryCount.cutPieces")}
+        placeholder={mode === "area" ? t("inventoryCount.cutPiecesArea") : t("inventoryCount.cutPieces")}
+        title={cutsBad.length ? t("inventoryCount.piecesBad", { text: cutsBad.join(", ") }) : mode === "area" ? t("inventoryCount.cutPiecesArea") : t("inventoryCount.cutPieces")}
+        aria-invalid={cutsBad.length > 0}
         onChange={(e) => {
           setCuts(e.target.value);
           report(full, e.target.value);
@@ -261,8 +290,25 @@ function PieceInput({
           }
         }}
         className="app-input h-8 min-w-0 flex-1 py-0 font-mono text-xs"
+        style={cutsBad.length > 0 ? { borderColor: "var(--ds-danger)" } : undefined}
       />
     </div>
+  );
+}
+
+/** PIECES-COUNT: the sizes where the count and the book differ ("2.5 m: 3 → 2"). */
+function SizeDifferences({ line }: { line: InventoryCountLine }) {
+  const { t } = useI18n();
+  const rows = pieceSizeDifferences(line);
+  if (!rows.length) return null;
+  return (
+    <p className="mt-0.5 text-xs text-app-muted" title={t("inventoryCount.sizeDiffHint")}>
+      {rows.map((r) => (
+        <span key={r.size} className="mr-2 inline-block" style={{ color: r.counted > r.expected ? "var(--ds-success)" : "var(--ds-danger)" }}>
+          {t("inventoryCount.sizeDiff", { size: r.size, book: r.expected, counted: r.counted })}
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -274,11 +320,13 @@ function applyDraft(line: InventoryCountLine, input: InventoryCountLineInput): I
   } else {
     const cuts = input.cut_pieces || [];
     const cleared = input.full_sheets === null && cuts.length === 0;
+    const sides = cleared ? null : input.cut_sides ?? null;
     const metres = (input.full_sheets || 0) * (line.full_sheet_length_m || 0) + cuts.reduce((a, b) => a + b, 0);
     next = {
       ...line,
       actual_full_sheets: cleared ? null : input.full_sheets ?? 0,
       actual_cut_pieces: cleared ? null : cuts,
+      actual_cut_sides: sides,
       actual_qty: cleared ? null : Math.round(metres * 1000) / 1000,
     };
   }
@@ -502,6 +550,40 @@ export default function InventoryCountDetailPage() {
   }, [countId]);
 
   const lines = useMemo(() => doc?.lines ?? [], [doc]);
+
+  // PIECES-COUNT: fill the count from a file (Excel / CSV): code or barcode, quantity, whole ones, pieces.
+  const openImport = () => document.getElementById(COUNT_IMPORT_INPUT)?.click();
+  const importHeaders = () => ({
+    code: t("inventoryCount.import.code"),
+    barcode: t("inventoryCount.import.barcode"),
+    name: t("inventoryCount.import.name"),
+    quantity: t("inventoryCount.import.quantity"),
+    full: t("inventoryCount.import.full"),
+    pieces: t("inventoryCount.import.pieces"),
+  });
+  const downloadImportTemplate = () => {
+    const [header, ...rows] = countImportTemplate(lines, importHeaders());
+    downloadTextFile(`${doc?.document_number || "inventory-count"}.csv`, rowsToCsv(header, rows));
+  };
+  const handleImportFile = async (file: File) => {
+    try {
+      const { rows } = await readSpreadsheet(file);
+      const result = countImport(rows, lines, importHeaders());
+      if (result.noColumns) {
+        showError(t("inventoryCount.import.noColumns"));
+        return;
+      }
+      for (const { line, input } of result.inputs) handleDraft(line, input);
+      const problems = [
+        ...(result.unknown.length ? [t("inventoryCount.import.unknown", { codes: cellList(result.unknown) })] : []),
+        ...(result.bad.length ? [t("inventoryCount.import.bad", { rows: cellList(result.bad.map((b) => `${b.row}: ${b.text}`)) })] : []),
+      ];
+      if (problems.length) showError(`${t("inventoryCount.import.done", { count: result.inputs.length })} ${problems.join(" ")}`);
+      else showSuccess(t("inventoryCount.import.done", { count: result.inputs.length }));
+    } catch (err) {
+      showError(err instanceof Error ? err.message : t("common.error"));
+    }
+  };
   const status = doc?.status ?? "draft";
   // Counting: scanner, catalog and quantities. Review: admins still edit quantities (fix F2).
   const counting = status === "in_progress";
@@ -799,6 +881,12 @@ export default function InventoryCountDetailPage() {
     ...(dateChange.allowed && isPosted
       ? [{ key: "date", label: t("dateChange.action"), icon: <CalendarClock className="h-4 w-4" />, disabled: busy, onSelect: () => dateChange.open({ type: "inventory_count", id: doc.id, label: doc.document_number, date: doc.count_date ?? null }) }]
       : []),
+    ...(status === "in_progress"
+      ? [
+          { key: "import", label: t("inventoryCount.import.action"), icon: <Upload className="h-4 w-4" />, disabled: busy, onSelect: openImport },
+          { key: "template", label: t("inventoryCount.import.template"), icon: <Download className="h-4 w-4" />, disabled: busy, onSelect: downloadImportTemplate },
+        ]
+      : []),
     ...(status === "in_progress" ? [{ key: "zero", label: t("inventoryCount.markUncountedZero"), icon: <Eraser className="h-4 w-4" />, disabled: busy || summary.uncounted === 0, onSelect: () => setConfirm("zero") }] : []),
     ...(status === "review" ? [{ key: "reopen", label: t("inventoryCount.reopen"), icon: <Undo2 className="h-4 w-4" />, disabled: busy, onSelect: () => void run(() => reopenInventoryCountAction(countId), () => showSuccess(t("inventoryCount.reopened"))) }] : []),
     ...(isPosted && isAdmin ? [{ key: "unpost", label: t("inventoryCount.unpost"), icon: <Undo2 className="h-4 w-4" />, destructive: true, disabled: busy, onSelect: () => setUnpostOpen(true) }] : []),
@@ -864,6 +952,14 @@ export default function InventoryCountDetailPage() {
         <>
           {unified ? null : (
             <>
+          <Button appearance="outline" color="secondary" onClick={openImport} disabled={busy} title={t("inventoryCount.import.hint")}>
+            <Upload className="h-4 w-4" />
+            {t("inventoryCount.import.action")}
+          </Button>
+          <Button appearance="outline" color="secondary" onClick={downloadImportTemplate} disabled={busy}>
+            <Download className="h-4 w-4" />
+            {t("inventoryCount.import.template")}
+          </Button>
           <Button
             appearance="outline"
             color="secondary"
@@ -915,6 +1011,19 @@ export default function InventoryCountDetailPage() {
           ) : null}
         </>
       ) : null}
+      <input
+        id={COUNT_IMPORT_INPUT}
+        type="file"
+        accept=".csv,.xlsx,.xls"
+        className="hidden"
+        aria-hidden
+        tabIndex={-1}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void handleImportFile(file);
+        }}
+      />
       {unified && menuActions.length ? (
         <LookupScope>
           <RowActionsMenu label={t("tradeUi.moreActions")} items={menuActions} />
@@ -1253,7 +1362,7 @@ export default function InventoryCountDetailPage() {
                           <span>{fmtQty(line.expected_qty)}</span>
                           {line.is_metric ? (
                             <p className="truncate text-[11px] text-app-muted">
-                              {pieceSummary(line.expected_full_sheets, line.expected_cut_pieces, line.full_sheet_length_m)}
+                              {pieceSummary(line, "expected")}
                             </p>
                           ) : null}
                           {drifted ? (
@@ -1281,14 +1390,15 @@ export default function InventoryCountDetailPage() {
                               {fmtQty(line.actual_qty)}
                               {line.is_metric ? (
                                 <span className="block truncate text-[11px] text-app-muted">
-                                  {pieceSummary(line.actual_full_sheets, line.actual_cut_pieces, line.full_sheet_length_m)}
+                                  {pieceSummary(line, "actual")}
                                 </span>
                               ) : null}
                             </span>
                           )}
                           {editable && line.is_metric && line.actual_qty !== null ? (
-                            <p className="mt-0.5 text-[11px] text-app-muted">= {fmtQty(line.actual_qty)} m</p>
+                            <p className="mt-0.5 text-[11px] text-app-muted">= {fmtQty(line.actual_qty)} {line.unit === "m²" ? "m²" : "m"}</p>
                           ) : null}
+                          {line.is_metric ? <SizeDifferences line={line} /> : null}
                         </td>
                         <td
                           className={cn(

@@ -57,6 +57,9 @@ export interface InventoryCountLine {
   actual_qty: number | null;
   actual_full_sheets: number | null;
   actual_cut_pieces: number[] | null;
+  /** PIECES-COUNT: the sides of each piece of an area product, in the order of the pieces (null: not known). */
+  expected_cut_sides?: (readonly [number, number] | null)[] | null;
+  actual_cut_sides?: (readonly [number, number] | null)[] | null;
   unit_cost: number;
   difference: number | null;
   variance_value: number | null;
