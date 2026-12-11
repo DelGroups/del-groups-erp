@@ -13,6 +13,7 @@ import { Modal } from "@/components/ui/modal";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { ActionsTd, ActionsTh, Table, TableWrap, THead, Th, Td, Tr } from "@/components/ui/table";
 import { useToast } from "@/hooks/useToast";
+import { formatQuantity } from "@/lib/dates/localeDate";
 import { useI18n } from "@/i18n/I18nProvider";
 import { RowActionsMenu, useUiStandard } from "@/design-system/components";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
@@ -22,6 +23,7 @@ import {
   groupDuplicateNames,
   groupStockIssues,
   remainingAutoFixable,
+  stockIssueDetails,
   type StockIssue,
   type StockIssueGroup,
   type StockIssueKind,
@@ -42,7 +44,8 @@ function fmt(value: number | null): string {
  */
 export default function StockIntegrityPage() {
   const settingsV2 = useSettingsV2();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const details = (row: StockIssue) => stockIssueDetails(row, t, (v) => formatQuantity(v, locale));
   // UI_STANDARD (UI-6): each issue group on the grid (fix / open product in the row menu); old tables with the flag off.
   const standard = useUiStandard();
   const { isAdmin } = useAuth();
@@ -140,7 +143,7 @@ export default function StockIntegrityPage() {
                       ...(group.kind === "duplicate_name"
                         ? [{ key: "stock", header: t("stockIntegrity.colStock"), type: "number", cell: (row) => fmt(row.stock_before), sortValue: (row) => row.stock_before } satisfies StandardColumn<StockIssue>]
                         : [
-                            { key: "details", header: t("stockIntegrity.colDetails"), className: "ds-muted", cell: (row) => row.details } satisfies StandardColumn<StockIssue>,
+                            { key: "details", header: t("stockIntegrity.colDetails"), className: "ds-muted", cell: (row) => details(row) } satisfies StandardColumn<StockIssue>,
                             ...(group.autoFix && group.kind !== "subcategory_lost" && group.kind !== "null_warehouse_row"
                               ? [
                                   { key: "before", header: t("stockIntegrity.colBefore"), type: "number", cell: (row) => fmt(row.stock_before), sortValue: (row) => row.stock_before } satisfies StandardColumn<StockIssue>,
@@ -217,7 +220,7 @@ export default function StockIntegrityPage() {
                             <span className="block font-medium text-app">{row.product_name}</span>
                             {row.product_code ? <span className="block text-xs text-app-muted">{row.product_code}</span> : null}
                           </Td>
-                          <Td className="text-xs text-app-muted">{row.details}</Td>
+                          <Td className="text-xs text-app-muted">{details(row)}</Td>
                           {group.autoFix && group.kind !== "subcategory_lost" && group.kind !== "null_warehouse_row" ? (
                             <>
                               <Td numeric>{fmt(row.stock_before)}</Td>
