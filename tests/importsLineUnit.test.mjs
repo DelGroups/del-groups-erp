@@ -23,11 +23,11 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const product = (extra = {}) => ({ id: "p1", code: "A-1", name: "Vida", unit: "Ədəd", sheetLengthM: null, ...extra });
 
 test("unit choices: the line's unit and the product's first, then the usual ones, none twice", () => {
-  assert.deepEqual(unitChoices("Ədəd", "Ədəd"), ["Ədəd", "Paket", "Dəst", "Kq", "Litr", "Metr", "m²", "Vərəq"]);
+  assert.deepEqual(unitChoices("Ədəd", "Ədəd"), ["Ədəd", "Qutu", "Paket", "Dəst", "Kq", "Litr", "Metr", "m²", "Vərəq"]);
   assert.deepEqual(unitChoices("vərəq", "Rulon").slice(0, 2), ["Rulon", "vərəq"]);
   assert.equal(unitChoices("vərəq", null).filter((u) => u.toLocaleLowerCase("az") === "vərəq").length, 1);
   assert.equal(unitChoices("Kvadrat Metr", null).includes("m²"), false, "the same unit under another name");
-  assert.equal(unitChoices(null, null).length, 8);
+  assert.equal(unitChoices(null, null).length, 9);
 });
 
 test("a new line takes the product's unit, a changed one is kept, another product resets it", () => {

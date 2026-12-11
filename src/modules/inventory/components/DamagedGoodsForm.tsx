@@ -23,7 +23,8 @@ import Button from "@/components/ui/button";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { Button as DsButton, useUiStandard } from "@/design-system/components";
-import { LineGrid, LineNumberCell, LineSelectCell, LineText, LineTextCell, type LineCellContext } from "@/components/line-grid";
+import { LineProductQuantityCell } from "@/components/products/NewUnit";
+import { LineGrid, LineSelectCell, LineText, LineTextCell, type LineCellContext } from "@/components/line-grid";
 import { LotAutoText, LotPicker } from "./LotPicker";
 import { useLotTracking } from "./LotTrackingFlag";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
@@ -321,7 +322,7 @@ export default function DamagedGoodsForm({
                   />
                 ),
               },
-              { key: "quantity", header: t("forms.quantity"), type: "number", width: 112, cell: (row, ctx) => <LineNumberCell ctx={ctx} value={row.quantity} onChange={(value) => updateItem(row.id, { quantity: value ?? 0 })} /> },
+              { key: "quantity", header: t("forms.quantity"), type: "number", width: 112, cell: (row, ctx) => <LineProductQuantityCell ctx={ctx} product={{ id: row.product_id, name: row.product_name, unit: row.unit }} value={row.quantity} onChange={(value) => updateItem(row.id, { quantity: value ?? 0 })} /> },
               // LOT-3: the line's lots (LOT_TRACKING); with the flag off the column is not there.
               ...(lotsOn
                 ? [

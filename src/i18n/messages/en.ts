@@ -935,6 +935,12 @@ export const enMessages: Messages = {
       add: "Add unit",
       remove: "Remove unit",
       saveFailed: "The product is saved, its units are not: {message}",
+      newUnit: "New unit",
+      newTitle: "New unit: {product}",
+      newSave: "Save and use",
+      newHint: "For example, 1 Box = 12 {base}. The unit is added to this product and can be used in every document.",
+      newTwice: "This product already has {unit}.",
+      newFailed: "The unit is not saved: {message}",
       issues: {
         unitMissing: "Units: choose the unit.",
         unitTwice: "Units: the same unit is there twice.",

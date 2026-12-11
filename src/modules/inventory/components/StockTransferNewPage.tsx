@@ -27,7 +27,8 @@ import type { Warehouse } from "@/types/database.types";
 import { generateStockTransferDocumentNumber } from "@/types/database.types";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { Button as DsButton, useUiStandard } from "@/design-system/components";
-import { LineGrid, LineNumberCell, LineProductCell, LineText, type LineCellContext } from "@/components/line-grid";
+import { LineProductQuantityCell } from "@/components/products/NewUnit";
+import { LineGrid, LineProductCell, LineText, type LineCellContext } from "@/components/line-grid";
 import { applyPickedProduct, isLineMissingProduct, pickedFromRecord, searchOutcome, TRANSFERABLE_PRODUCT_WHERE } from "../lib/stockTransferLines";
 import type { Product } from "@/types/database.types";
 import { LotAutoText, LotPicker } from "./LotPicker";
@@ -533,7 +534,7 @@ export default function StockTransferNewPage() {
                     type: "number",
                     width: 128,
                     error: (line) => (line.quantity > line.available_stock ? t("stockTransfer.qtyExceedsStock", { name: line.product_name }) : null),
-                    cell: (line, ctx) => <LineNumberCell ctx={ctx} value={line.quantity} max={line.available_stock} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />,
+                    cell: (line, ctx) => <LineProductQuantityCell ctx={ctx} product={line.offcut_id ? null : { id: line.product_id, name: line.product_name, unit: line.unit }} value={line.quantity} max={line.available_stock} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />,
                   },
                   ...(lotsOn
                     ? [

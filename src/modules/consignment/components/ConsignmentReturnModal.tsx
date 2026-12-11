@@ -7,7 +7,8 @@ import type { ConsignmentLookups } from "../actions/consignment";
 import type { ConsignmentInventoryRow } from "../lib/types";
 import { EntityLookup } from "@/components/lookups";
 import { useUiStandard } from "@/design-system/components";
-import { LineGrid, LineNumberCell, LineText } from "@/components/line-grid";
+import { LineProductQuantityCell } from "@/components/products/NewUnit";
+import { LineGrid, LineText } from "@/components/line-grid";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatQuantity } from "@/lib/dates/localeDate";
 
@@ -129,8 +130,9 @@ export default function ConsignmentReturnModal(props: ConsignmentReturnModalProp
                 cell: (row, ctx) => {
                   const raw = props.returnQtyByProduct[row.product_id];
                   return (
-                    <LineNumberCell
+                    <LineProductQuantityCell
                       ctx={ctx}
+                      product={lookups?.products.find((p) => p.id === row.product_id)}
                       value={raw ? Number(raw) : null}
                       max={row.remaining_qty}
                       onChange={(value) => props.setReturnQtyByProduct((prev) => ({ ...prev, [row.product_id]: value === null ? "" : String(value) }))}
