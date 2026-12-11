@@ -44,6 +44,7 @@ import { numberToFieldValue, parseFieldNumber } from "@/lib/forms/numericField";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { Button as DsButton, useUiStandard } from "@/design-system/components";
+import { LineProductQuantityCell } from "@/components/products/NewUnit";
 import { LineGrid, LineNumberCell, LineText, LineTextCell } from "@/components/line-grid";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatFigure, formatQuantity } from "@/lib/dates/localeDate";
@@ -514,7 +515,7 @@ export default function InitialBalanceForm({
                   row.is_metric ? (
                     <LineNumberCell ctx={ctx} value={row.metric_total_meters || null} placeholder={t("initialBalance.totalMeters")} onChange={(meters) => updateItem(row.id, { metric_total_meters: meters ?? 0, quantity: meters ?? 0 })} />
                   ) : (
-                    <LineNumberCell ctx={ctx} value={row.quantity || null} placeholder="0" onChange={(value) => updateItem(row.id, { quantity: value ?? 0 })} />
+                    <LineProductQuantityCell ctx={ctx} product={productsById.get(row.product_id)} value={row.quantity || null} placeholder="0" onChange={(value) => updateItem(row.id, { quantity: value ?? 0 })} />
                   ),
               },
               {

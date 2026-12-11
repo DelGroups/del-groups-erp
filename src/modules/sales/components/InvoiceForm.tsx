@@ -2854,6 +2854,7 @@ export default function UniversalInvoiceForm({
                 isNewKit={(row) => newKits.some((kit) => kit.id === row.product_id)}
                 productWhere={gridProductWhere}
                 unitOptions={gridUnitOptions}
+                unitOwner={productOfRow}
                 unitError={unitError}
                 stockQuantity={(row) => lineStockQuantity(row) ?? row.quantity}
                 stockUnit={(row) => productOfRow(row)?.unit || row.unit}

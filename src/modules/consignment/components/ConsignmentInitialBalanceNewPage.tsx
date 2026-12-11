@@ -26,7 +26,8 @@ import type { Product } from "@/types/database.types";
 import { ArrowLeft, PackagePlus, Trash2 } from "lucide-react";
 import { EntityLookup } from "@/components/lookups";
 import { useUiStandard } from "@/design-system/components";
-import { LineGrid, LineNumberCell, LineText } from "@/components/line-grid";
+import { LineProductQuantityCell } from "@/components/products/NewUnit";
+import { LineGrid, LineText } from "@/components/line-grid";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 
 interface InitialBalanceLine {
@@ -297,7 +298,7 @@ export default function ConsignmentInitialBalanceNewPage() {
                       header: t("consignments.colInitialQty"),
                       type: "number",
                       width: 128,
-                      cell: (line, ctx) => <LineNumberCell ctx={ctx} value={line.quantity} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />,
+                      cell: (line, ctx) => <LineProductQuantityCell ctx={ctx} product={{ id: line.product_id, name: line.product_name, unit: line.unit }} value={line.quantity} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />,
                     },
                   ]}
                 />

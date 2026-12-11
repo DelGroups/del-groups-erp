@@ -26,6 +26,7 @@ import { generateConsignmentDocNo } from "../lib/types";
 import type { ConsignmentInventoryRow } from "../lib/types";
 import { EntityLookup } from "@/components/lookups";
 import { useUiStandard } from "@/design-system/components";
+import { LineProductQuantityCell } from "@/components/products/NewUnit";
 import { LineGrid, LineNumberCell, LineText } from "@/components/line-grid";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatMoney, formatQuantity } from "@/lib/dates/localeDate";
@@ -307,7 +308,7 @@ export default function ConsignmentSettlementNewPage() {
                       width: 112,
                       error: (row) => (oversoldRow(row) ? t("consignments.qtyExceedsRemaining") : null),
                       cell: (row, ctx) => (
-                        <LineNumberCell ctx={ctx} value={numberOrNull(row.quantity_sold)} max={row.remaining_qty} onChange={(value) => updateRow(row.product_id, { quantity_sold: value === null ? "" : String(value) })} />
+                        <LineProductQuantityCell ctx={ctx} product={lookups?.products.find((p) => p.id === row.product_id)} value={numberOrNull(row.quantity_sold)} max={row.remaining_qty} onChange={(value) => updateRow(row.product_id, { quantity_sold: value === null ? "" : String(value) })} />
                       ),
                     },
                     {
@@ -317,7 +318,7 @@ export default function ConsignmentSettlementNewPage() {
                       width: 112,
                       error: (row) => (oversoldRow(row) ? t("consignments.qtyExceedsRemaining") : null),
                       cell: (row, ctx) => (
-                        <LineNumberCell ctx={ctx} value={numberOrNull(row.quantity_returned)} max={row.remaining_qty} onChange={(value) => updateRow(row.product_id, { quantity_returned: value === null ? "" : String(value) })} />
+                        <LineProductQuantityCell ctx={ctx} product={lookups?.products.find((p) => p.id === row.product_id)} value={numberOrNull(row.quantity_returned)} max={row.remaining_qty} onChange={(value) => updateRow(row.product_id, { quantity_returned: value === null ? "" : String(value) })} />
                       ),
                     },
                     {
