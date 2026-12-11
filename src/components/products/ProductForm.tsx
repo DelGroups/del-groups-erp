@@ -32,6 +32,8 @@ import { PRODUCT_CREATE_REQUEST_TIMEOUT_MS } from "@/lib/products/productCreateC
 import { isBarcodeModuleEnabled } from "@/lib/features/barcodeModule";
 import { matchesServiceCategoryName } from "@/lib/products/serviceCategory";
 import { useI18n } from "@/i18n/I18nProvider";
+import { comboboxLabels } from "@/i18n/uiStandardLabels";
+import { Combobox } from "@/design-system/components";
 import { numberToFieldValue, parseFieldNumber, parseFieldOptionalNumber } from "@/lib/forms/numericField";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import ToastMessage from "@/components/ui/ToastMessage";
@@ -160,7 +162,7 @@ export default function ProductForm({
   const sectionStackClass = isCreatePage ? "gap-4" : "gap-6";
   const pageHeader = Boolean(renderPage && formId);
   const showDrawerFooter = embedded && Boolean(formId);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const tt = useUnifiedText();
   // UI_UNIFIED: the label's own star goes, the field shows one.
   const unified = useUiUnified();
@@ -840,13 +842,19 @@ export default function ProductForm({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {piecesGeneral ? (
                     <FormField label={tt("products.cut.title")}>
-                      <UnifiedControl>
-                        <select value={cutMode} disabled={isComposite} onChange={(e) => handleCutModeChange(e.target.value)} className={formSelectClass}>
-                          <option value="">{t("products.cut.none")}</option>
-                          <option value="length">{t("products.cut.length")}</option>
-                          <option value="area">{t("products.cut.area")}</option>
-                        </select>
-                      </UnifiedControl>
+                      <Combobox
+                          aria-label={tt("products.cut.title")}
+                          value={cutMode}
+                          disabled={isComposite}
+                          onChange={(v) => handleCutModeChange(v ?? "")}
+                          options={[
+                            { value: "", label: t("products.cut.none") },
+                            { value: "length", label: t("products.cut.length") },
+                            { value: "area", label: t("products.cut.area") },
+                          ]}
+                          labels={comboboxLabels(t)}
+                          locale={locale}
+                        />
                     </FormField>
                   ) : (
                   <label className={toggleOptionClass(form.is_dimensional, isComposite)}>

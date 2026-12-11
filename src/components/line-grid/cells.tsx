@@ -46,7 +46,7 @@ export function LineUnitPicker({ unit, options, label, onChange, newUnit }: { un
           <ChevronDown aria-hidden />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[7rem]">
+      <DropdownMenuContent align="end" className="min-w-[7rem]" style={{ zIndex: "var(--ds-z-dropdown)" }}>
         {options.map((option) => (
           <DropdownMenuItem key={option} aria-checked={option === unit} role="menuitemradio" className={option === unit ? "font-semibold" : undefined} onSelect={() => option !== unit && onChange(option)}>
             {option}

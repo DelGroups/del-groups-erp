@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Package, Scissors } from "lucide-react";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import { useNewUnit, type UnitOwner } from "@/components/products/NewUnit";
 import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, LineUnitPicker, sumLines, type LineColumn, type LineMenuItem, type LineSubRow } from "@/components/line-grid";
 import type { LookupHint, LookupRecord, LookupWhere } from "@/components/lookups";
@@ -99,6 +100,7 @@ export interface SalesLinesGridProps {
  */
 export function SalesLinesGrid(props: SalesLinesGridProps) {
   const { items, warehouses, locked, saving, isOfficial, stockWarning, unitOptions, canCut, metricHint, onUpdate } = props;
+  const piecesGeneral = usePiecesGeneral();
   const newUnit = useNewUnit(props.onUnit);
   const newUnitOf = (row: SaleItem) => newUnit.newUnit(row.id, props.unitOwner(row));
   const { t, locale } = useI18n();
@@ -116,8 +118,9 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
     const count = formatQuantity(available, locale);
     if (partsOf(row)) return t("invoice.kit.count", { count });
     const other = props.approxStock(row, available);
+    const shown = other && !other.approx ? `≈${formatQuantity(Math.round(available), locale)}` : formatQuantity(available, locale);
     const also = other ? ` (${other.approx ? "≈" : ""}${formatQuantity(other.quantity, locale)} ${other.unit})` : "";
-    return `${count} ${row.unit || ""}${also}`.trim();
+    return `${shown} ${row.unit || ""}${also}`.trim();
   };
   const partName = (part: { code: string; name: string }) => [part.code, part.name].filter(Boolean).join(" · ");
   const toneClass = (bad: boolean) => (bad ? "ds-kit-bad" : "ds-kit-ok");
@@ -410,7 +413,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
     if (!weighed) return null;
     const expected = `${formatQuantity(weighed.expected, locale)} ${weighed.unit}`;
     return (
-      <span className={weighed.far ? "ds-kit-bad" : "ds-subtle"}>
+      <span className={`ds-line-sub-wrap ${weighed.far ? "ds-kit-bad" : "ds-subtle"}`}>
         {t(weighed.far ? "invoice.weight.far" : "invoice.weight.hint", { expected, percent: formatQuantity(weighed.tolerance, locale) })}
       </span>
     );
@@ -425,8 +428,8 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
           key: `${row.id}:pieces`,
           always: true,
           cells: {
-            product: <span className={pieces.bad ? "ds-kit-bad" : "ds-subtle"} title={pieces.source ?? undefined}>{pieces.source}</span>,
-            available: <span title={pieces.stock}>{pieces.stock}</span>,
+            product: <span className={`${pieces.bad ? "ds-kit-bad" : "ds-subtle"}${piecesGeneral ? " ds-line-sub-wrap" : ""}`} title={pieces.source ?? undefined}>{pieces.source}</span>,
+            available: <span className={piecesGeneral ? "ds-line-sub-wrap" : undefined} title={pieces.stock}>{pieces.stock}</span>,
             quantity: pieceChoice(row),
           },
         },

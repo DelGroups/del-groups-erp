@@ -1565,7 +1565,9 @@ export default function UniversalInvoiceForm({
     const rowProduct = productOfRow(row);
     if (piecesGeneral && rowProduct) {
       const plan = cutPlans?.get(row.id);
-      const choices = cutChoices(row, rowProduct, pieces, formatStockQty);
+      // Pieces the other lines are cut from are not a choice.
+      const used = new Set([...(cutPlans ?? [])].flatMap(([id, other]) => (id === row.id ? [] : other.steps.map((step) => step.piece.id))));
+      const choices = cutChoices(row, rowProduct, pieces.filter((piece) => !used.has(piece.id)), formatStockQty);
       return {
         stock: pieceSizes(pieces, rowProduct, formatStockQty),
         source: [plan ? cutPlanText(plan, rowProduct, t, formatStockQty) : t("invoice.pieces.inStock"), offStep(row, rowProduct) ? t("invoice.pieces.offStep", { step: formatStockQty(Number(rowProduct.cut_step)) }) : ""].filter(Boolean).join(". "),

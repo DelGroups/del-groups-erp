@@ -44,7 +44,7 @@ test("measures", () => {
   assert.equal(cutModeOf({ unit: "Metr" }), null);
   assert.equal(measureUnit(GLASS), "m²");
   assert.equal(fullMeasure(GLASS), 2);
-  assert.equal(pieceLabel(p("a", 2, "cut", { side_l: 2, side_w: 1 }), "area", fmt), "2 × 1 m");
+  assert.equal(pieceLabel(p("a", 2, "cut", { side_l: 2, side_w: 1 }), "area", fmt), "2×1 m");
 });
 
 test("the suggested piece leaves the least and lines do not share one", () => {

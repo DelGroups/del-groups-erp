@@ -756,6 +756,26 @@ begin
   end if;
 end $patch$;
 
+-- A piece that moves to another warehouse (a transfer of chosen pieces) moves its stock too:
+-- the warehouse rows of the product are rebuilt from its pieces.
+create or replace function public._pieces_moved_sync()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  if new.warehouse_id is distinct from old.warehouse_id and coalesce(new.status, 'available') = 'available' then
+    perform public._stock_sync_polywood_rows(new.product_id);
+  end if;
+  return null;
+end $$;
+
+drop trigger if exists trg_pieces_moved_sync on public.polywood_pieces;
+create trigger trg_pieces_moved_sync after update of warehouse_id on public.polywood_pieces
+  for each row execute function public._pieces_moved_sync();
+
+revoke all on function public._pieces_moved_sync() from public, anon, authenticated;
 revoke all on function public._products_cut_mode_guard() from public, anon, authenticated;
 revoke all on function public._polywood_piece_sides() from public, anon, authenticated;
 revoke all on function public._writeoff_post_cost(uuid, text, date, uuid, numeric) from public, anon, authenticated;

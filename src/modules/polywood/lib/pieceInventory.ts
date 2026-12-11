@@ -123,7 +123,8 @@ export async function fetchPieceInventory(): Promise<PieceInventory> {
   // The lot numbers are extra: without the right to see lots the page is the same.
   for (let i = 0; i < lotIds.length; i += 200) {
     const page = await supabase.from("stock_lots").select("id, lot_no").in("id", lotIds.slice(i, i + 200));
-    for (const lot of page.data ?? []) lots.set(lot.id, lot.lot_no);
+    // The lot of pieces that were in stock before lots were kept has no number of its own.
+    for (const lot of page.data ?? []) if (!lot.lot_no.startsWith("UNASSIGNED")) lots.set(lot.id, lot.lot_no);
   }
   return { products: products.data as unknown as PieceProduct[], pieces, warehouses: new Map(warehouses.data.map((w) => [w.id, String(w.name ?? "")])), lots };
 }

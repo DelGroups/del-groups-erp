@@ -93,6 +93,6 @@ export const totalMeasure = (pieces: readonly { length_m: number }[]): number =>
 
 /** One piece, for people: "2.5 m", "2.44 × 1.22 m". */
 export function pieceLabel(piece: { length_m: number | string; side_l?: number | string | null; side_w?: number | string | null }, mode: CutMode, format: (value: number) => string): string {
-  if (mode === "area" && Number(piece.side_l) > 0 && Number(piece.side_w) > 0) return `${format(Number(piece.side_l))} × ${format(Number(piece.side_w))} m`;
+  if (mode === "area" && Number(piece.side_l) > 0 && Number(piece.side_w) > 0) return `${format(Number(piece.side_l))}×${format(Number(piece.side_w))} m`;
   return `${format(Number(piece.length_m))} ${mode === "area" ? "m²" : "m"}`;
 }

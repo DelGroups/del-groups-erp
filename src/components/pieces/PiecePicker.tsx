@@ -56,7 +56,7 @@ export function PiecePicker({
           <ChevronDown aria-hidden />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-72 min-w-[15rem] overflow-y-auto p-2">
+      <DropdownMenuContent align="start" className="max-h-72 min-w-[15rem] overflow-y-auto p-2" style={{ zIndex: "var(--ds-z-dropdown)" }}>
         {free.length === 0 ? <p className="ds-muted px-1 py-2 text-[length:var(--ds-text-sm)]">{t("pieces.none")}</p> : null}
         {groupBySize(free, (piece) => pieceLabel(piece, mode, format)).map((group) => {
           const own = group.pieces.filter((piece) => chosen.has(piece.id));

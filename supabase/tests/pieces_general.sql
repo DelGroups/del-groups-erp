@@ -138,6 +138,15 @@ begin
      or _line_stock_actual(nail, 'Qutu', 2, 'sale', '9') <> 10 then
     raise exception '6';
   end if;
+
+  -- 7. A piece moved to another warehouse moves its stock with it.
+  insert into warehouses (id, code, name) values ('00000000-0000-0000-0a15-0000000000e7', 'PCG-E7', 'PCG other') on conflict (id) do nothing;
+  update polywood_pieces set warehouse_id = '00000000-0000-0000-0a15-0000000000e7' where id = (f || '1')::uuid;
+  if (select current_stock from warehouse_stocks where product_id = p and warehouse_id = '00000000-0000-0000-0a15-0000000000e7')
+       is distinct from (select length_m from polywood_pieces where id = (f || '1')::uuid)
+     or (select sum(current_stock) from warehouse_stocks where product_id = p) <> (select stock from products where id = p) then
+    raise exception '7';
+  end if;
 end $$;
 
 rollback;

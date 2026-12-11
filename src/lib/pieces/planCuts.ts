@@ -112,7 +112,7 @@ export function planCuts(lines: readonly CutLine[], stock: readonly StockPiece[]
       const rests: CutStep["rests"] = [];
       let left = round3(piece.length_m - round3(l * w));
       let lost = false;
-      for (const [x, y] of cutRectangles(Number(piece.side_l), Number(piece.side_w), l, w) ?? []) {
+      for (const [x, y] of (cutRectangles(Number(piece.side_l), Number(piece.side_w), l, w) ?? []).map((sides) => sides.map(round3))) {
         const measure = Math.min(round3(x * y), left);
         if (Math.min(x, y) < min || measure <= 0) {
           lost = true;
