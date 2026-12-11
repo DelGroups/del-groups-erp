@@ -1,4 +1,5 @@
 import { isValidUuid } from "@/lib/auth/validate";
+import { getProductSaleUnitOptions, resolveInvoiceLineUnitPrice, type InvoiceProductLike } from "@/modules/sales";
 
 /**
  * What the user is looking at (AST-1). The browser sends `{ page, recordType, recordId }`; the server never
@@ -35,6 +36,17 @@ export type ContextDb = {
   };
 };
 
+/**
+ * DELI-PRICE: the product's sale price in each unit it is sold in, from the sales form's own price rules
+ * ("190 per Vərəq, 60 per Metr"), so the model never reads a sheet price as a metre price.
+ */
+export function productPrices(r: Row): string {
+  const product = r as InvoiceProductLike;
+  const units = getProductSaleUnitOptions(product);
+  const prices = units.map((unit) => `${resolveInvoiceLineUnitPrice(product, { unit, quantity: 1 })} per ${unit}`);
+  return `sale price ${prices.join(", ") || "?"}`;
+}
+
 const LOADERS: Record<string, { table: string; columns: string; line: (r: Row) => string }> = {
   sale: {
     table: "sales",
@@ -49,8 +61,8 @@ const LOADERS: Record<string, { table: string; columns: string; line: (r: Row) =
   },
   product: {
     table: "products",
-    columns: "id, name, code, unit, stock, sell_price",
-    line: (r) => `Product ${r.name ?? r.id} (${r.code ?? "no code"}), price ${r.sell_price ?? "?"}, stock ${r.stock ?? "?"} ${r.unit ?? ""}`,
+    columns: "id, name, code, unit, stock, sell_price, sell_price_cut, extra_info, inventory_mode, is_dimensional, cut_mode, cut_unit_name, base_length, base_width, full_sheet_length_m",
+    line: (r) => `Product ${r.name ?? r.id} (${r.code ?? "no code"}), ${productPrices(r)}, stock ${r.stock ?? "?"} ${r.unit ?? ""}`,
   },
   production_order: {
     table: "production_orders",

@@ -5,7 +5,7 @@
  * at most once every 20 seconds per user and form, inside the monthly budget. Pure helpers here; the
  * server side is in unusualServer.ts and the route is /api/assistant/watch.
  */
-import { MIN_HISTORY, QUANTITY_FACTOR, type DocumentDraft, type WatchContext } from "./rules";
+import { historyComparable, lineBaseQuantity, lineNet, lineUnitCost, MIN_HISTORY, QUANTITY_FACTOR, type DocumentDraft, type WatchContext } from "./rules";
 
 /** At most one call per user and form in this window. */
 export const WATCH_AI_INTERVAL_MS = 20_000;
@@ -30,7 +30,8 @@ export function unusualSignals(draft: DocumentDraft, ctx: WatchContext): Unusual
     const times = facts.times ?? 0;
     if (docs >= RARE_MIN_DOCUMENTS && times === 0) out.push({ kind: "rare_product", product: l.productName });
     const usual = Number(facts.usual_qty);
-    if (times >= MIN_HISTORY && usual > 0 && l.quantity > 0 && (l.quantity >= usual * QUANTITY_FACTOR || l.quantity * QUANTITY_FACTOR <= usual)) {
+    // The usual quantity is in the product's unit: a line in another one is not compared with it.
+    if (historyComparable(l) && times >= MIN_HISTORY && usual > 0 && l.quantity > 0 && (l.quantity >= usual * QUANTITY_FACTOR || l.quantity * QUANTITY_FACTOR <= usual)) {
       out.push({ kind: "quantity_far", product: l.productName, quantity: l.quantity, usual: Math.round(usual * 100) / 100 });
     }
   }
@@ -44,7 +45,23 @@ export interface DraftSummary {
   partnerDocuments: number;
   partnerMedianTotal: number | null;
   total: number;
-  lines: Array<{ product: string; quantity: number; unit: string; unitPrice: number; usualPrice: number | null; usualQty: number | null; times: number }>;
+  /**
+   * DELI-PRICE: each line also in the product's stock unit (baseQuantity, pricePerBase, costPerBase), so the model
+   * never compares a metre price with a sheet price. usualPrice / usualQty only for a line in that unit (null otherwise).
+   */
+  lines: Array<{
+    product: string;
+    quantity: number;
+    unit: string;
+    unitPrice: number;
+    baseQuantity: number | null;
+    baseUnit: string;
+    pricePerBase: number | null;
+    costPerBase: number | null;
+    usualPrice: number | null;
+    usualQty: number | null;
+    times: number;
+  }>;
   signals: UnusualSignal[];
 }
 
@@ -59,13 +76,19 @@ export function summarizeDraft(draft: DocumentDraft, ctx: WatchContext, signals:
     total: Math.round(draft.total * 100) / 100,
     lines: draft.lines.slice(0, 30).map((l) => {
       const f = (l.productId && ctx.products[l.productId]) || {};
+      const base = lineBaseQuantity(l);
+      const r4 = (n: number) => Math.round(n * 10000) / 10000;
       return {
         product: clip(l.productName, 80),
         quantity: l.quantity,
         unit: clip(l.unit, 16),
         unitPrice: l.unitPrice,
-        usualPrice: f.usual_price ?? null,
-        usualQty: f.usual_qty ?? null,
+        baseQuantity: base,
+        baseUnit: clip(l.baseUnit || l.unit, 16),
+        pricePerBase: base !== null && base > 0 ? r4(lineNet(l) / base) : null,
+        costPerBase: Number(f.cost) > 0 ? r4(lineUnitCost(l, Number(f.cost))) : null,
+        usualPrice: historyComparable(l) ? f.usual_price ?? null : null,
+        usualQty: historyComparable(l) ? f.usual_qty ?? null : null,
         times: f.times ?? 0,
       };
     }),
@@ -84,7 +107,19 @@ export function parseDraftSummary(raw: unknown): DraftSummary | null {
   if (!Array.isArray(o.signals) || o.signals.length === 0 || o.signals.length > 5) return null;
   const lines = o.lines.map((x) => {
     const l = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
-    return { product: s(l.product, 80), quantity: n(l.quantity) ?? 0, unit: s(l.unit, 16), unitPrice: n(l.unitPrice) ?? 0, usualPrice: n(l.usualPrice), usualQty: n(l.usualQty), times: n(l.times) ?? 0 };
+    return {
+      product: s(l.product, 80),
+      quantity: n(l.quantity) ?? 0,
+      unit: s(l.unit, 16),
+      unitPrice: n(l.unitPrice) ?? 0,
+      baseQuantity: n(l.baseQuantity),
+      baseUnit: s(l.baseUnit, 16),
+      pricePerBase: n(l.pricePerBase),
+      costPerBase: n(l.costPerBase),
+      usualPrice: n(l.usualPrice),
+      usualQty: n(l.usualQty),
+      times: n(l.times) ?? 0,
+    };
   });
   const signals: UnusualSignal[] = [];
   for (const x of o.signals) {
@@ -114,6 +149,7 @@ export const UNUSUAL_SYSTEM_PROMPT = [
   "Say whether this is likely a mistake. Most of the time it is not: new products and big orders happen.",
   "Answer with JSON only: {\"unusual\": true|false, \"note\": \"one short sentence for the employee, at most 200 characters, in the language given\"}.",
   "Set unusual to true only when a typo or wrong product is the most likely explanation (for example a quantity of 1000 where 10 is usual, or a price that fits another unit).",
+  "A line may be in another unit than the product's stock unit (a sheet of 4 metres, a box of 50 pieces). Compare prices and costs only per the stock unit: pricePerBase, costPerBase, usualPrice and usualQty are all per baseUnit (usualPrice is null when it cannot be compared); unitPrice is per the line's unit.",
   "Never invent numbers; use only those in the document. No greetings.",
 ].join("\n");
 

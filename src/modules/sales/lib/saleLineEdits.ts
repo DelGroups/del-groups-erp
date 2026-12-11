@@ -7,6 +7,9 @@ import { POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
 import { roundLineTotal } from "@/lib/finance/vatUnified";
 import { calcLineTotal, type InvoiceCurrency, type PriceTier, type SaleItem } from "@/types/database.types";
 import { invoiceUnitToPriceEntryUnit, isDimensionalInvoiceProduct, resolveInvoiceLineUnitPrice, type InvoiceProductLike } from "./resolveInvoiceLinePrice";
+import { cutModeOf, fullMeasure, measureUnit } from "@/lib/pieces/cutProduct";
+import { baseUnit, sameUnit, unitStockQuantity, type ProductUnit } from "@/lib/products/productUnits";
+import { unitKey } from "@/lib/products/unitChoices";
 
 /** What these rules read of a product (the form keeps its own, wider product rows). */
 type Product = InvoiceProductLike;
@@ -28,6 +31,41 @@ export function saleLineWidthM(row: SaleItem, product: Product | null | undefine
 /** The metres of sheet a metre or m² line takes out of stock. */
 export function saleLineMetres(row: SaleItem): number {
   return (row.unit === "m²" ? Number(row.polywood_length_m) : Number(row.quantity)) || 0;
+}
+
+/**
+ * DELI-PRICE: the line's quantity in the product's stock unit, the same numbers stock, lots and cuts count: 1 Vərəq of a
+ * 4 m sheet = 4 m, 2.44 m² of a 1.22 m wide sheet = 2 m, 1 Paket = 50 Ədəd, a weighed line = what it weighed.
+ * `units`: the product's extra units (unitsOf). null: the line's unit cannot be turned into the stock unit.
+ */
+export function saleLineBaseQuantity(
+  row: Pick<SaleItem, "unit" | "quantity"> & Partial<Pick<SaleItem, "polywood_sale_mode" | "polywood_length_m" | "polywood_width_m" | "actual_quantity">>,
+  product: Product | null | undefined,
+  units?: readonly ProductUnit[]
+): number | null {
+  const quantity = Number(row.quantity) || 0;
+  if (!product) return quantity;
+  if (cutModeOf(product)) {
+    if (row.polywood_sale_mode === "full_sheet" || invoiceUnitToPriceEntryUnit(row.unit ?? "", product) === "piece") return Math.round(quantity * fullMeasure(product) * 1000) / 1000;
+    if (row.unit === "m²" && product.cut_mode !== "area") {
+      const metres = saleLineMetres(row as SaleItem);
+      if (metres > 0 || quantity === 0) return metres;
+      const width = saleLineWidthM(row as SaleItem, product);
+      return width > 0 ? Math.round((quantity / width) * 1000) / 1000 : null;
+    }
+    return !unitKey(row.unit) || sameUnit(row.unit, measureUnit(product)) ? quantity : null;
+  }
+  if (units) {
+    const stock = unitStockQuantity(product, units, { unit: row.unit, quantity, actual_quantity: row.actual_quantity }, "sale");
+    return stock === null ? quantity : stock > 0 || quantity === 0 ? stock : null;
+  }
+  return !unitKey(row.unit) || sameUnit(row.unit, baseUnit(product)) ? quantity : null;
+}
+
+/** The product's stock unit: metres or m² for a product sold with cutting, else its own unit. */
+export function saleLineBaseUnit(product: Product | null | undefined): string {
+  if (!product) return "";
+  return cutModeOf(product) ? measureUnit(product) : baseUnit(product);
 }
 
 /**

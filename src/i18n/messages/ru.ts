@@ -9759,7 +9759,7 @@ export const ruMessages: Messages = {
       zero_price: "{product}: цена равна нулю.",
       overpaid: "Оплачено {paid}, а итог — {total}.",
       cash_no_account: "У оплаты нет кассы или банковского счёта. Выберите его.",
-      below_cost: "{product}: цена {price} ниже себестоимости {cost}.",
+      below_cost: "{product}: 1 {unit} продаётся за {price} AZN, ниже себестоимости {cost} AZN/{unit}.",
       high_discount: "{product}: скидка {discount}% выше максимума {max}%.",
       future_date: "Дата {date} в будущем.",
       possible_duplicate: "Похоже на {doc} от {date}: тот же контрагент и тот же итог {total}.",

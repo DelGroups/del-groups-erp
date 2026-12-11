@@ -42,6 +42,11 @@ export function draftFromForm(input: {
   paid: number;
   payments: FormPayment[];
   availableStock?: (line: FormLine, index: number) => number | null;
+  /**
+   * DELI-PRICE: the line in the product's stock unit, from the form's own unit helpers (saleLineBaseQuantity…), so
+   * the watch compares prices and costs per one unit. Left out: the lines already are in it (purchases).
+   */
+  base?: (line: FormLine, index: number) => Pick<DraftLine, "baseQuantity" | "baseUnit" | "listPrice" | "costProduct"> | null;
   creditLimit?: number;
   openReceivables?: number;
 }): DocumentDraft {
@@ -58,6 +63,7 @@ export function draftFromForm(input: {
       discountPercent: l.discount_type === "fixed" ? 0 : num(l.discount_percent),
       vatRate: l.vat_rate == null || l.vat_rate === "" ? null : num(l.vat_rate),
       availableStock: input.availableStock && l.product_id ? input.availableStock(l, index) : null,
+      ...(input.base && l.product_id ? input.base(l, index) ?? {} : {}),
     });
   });
   return {
