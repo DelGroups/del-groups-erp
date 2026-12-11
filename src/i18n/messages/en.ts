@@ -1369,6 +1369,12 @@ export const enMessages: Messages = {
       suppliersDesc: "Set each supplier's opening payable balance. This is added regardless of future purchases.",
       currentBalance: "Current balance",
       openingBalanceCol: "Opening balance",
+      customerCode: "Customer code",
+      customerName: "Customer name",
+      noCustomers: "No customers",
+      supplierCode: "Supplier code",
+      supplierName: "Supplier name",
+      noSuppliers: "No suppliers",
       saved: "Opening balance saved",
     },
     permissions: {
