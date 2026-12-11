@@ -646,7 +646,7 @@ function LineGridInner<L>({
             {cardNodes.map((node, index) =>
               node === null ? null : (
                 <li key={keys[index]}>
-                  <button type="button" className="ds-line-card" onClick={() => setDrawer(keys[index])}>
+                  <button type="button" className="ds-line-card" data-line-index={index} onClick={() => setDrawer(keys[index])}>
                     {node}
                   </button>
                 </li>

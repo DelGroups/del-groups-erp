@@ -193,7 +193,7 @@ test("a warning finds its field: the line's cell, else the line, else nothing", 
 test("the forms have the anchors the warnings use", () => {
   const grid = read("src/components/line-grid/LineGrid.tsx");
   assert.match(grid, /data-assistant-anchor=\{c\.key\}/);
-  assert.equal(grid.match(/data-line-index=\{index\}/g).length, 2);
+  assert.equal(grid.match(/data-line-index=\{index\}/g).length, 3, "both kinds of row, and the phone card");
   for (const f of ["src/modules/sales/components/InvoiceForm.tsx", "src/modules/purchases/components/PurchaseForm.tsx"]) {
     const s = read(f);
     for (const a of ["date", "payments", "total"]) assert.match(s, new RegExp(`data-assistant-anchor="${a}"`), `${f}: ${a}`);
