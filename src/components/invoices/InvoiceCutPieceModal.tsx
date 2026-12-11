@@ -8,6 +8,9 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { fetchAvailablePolywoodPieces } from "@/lib/polywood/inventory";
 import type { PolywoodPiece } from "@/lib/polywood/types";
 import { cn } from "@/lib/cn";
+import { cutPieceStart, cutPieceTabFor, type CutPieceInitial } from "@/lib/pieces/cutPieceStart";
+
+export type { CutPieceInitial };
 
 export type CutPieceCalculationMode = "linear" | "area";
 
@@ -32,6 +35,8 @@ interface InvoiceCutPieceModalProps {
   initialMode?: CutPieceCalculationMode;
   /** PIECES-GENERAL: a product cut by area: only length × width. */
   areaOnly?: boolean;
+  /** DRAFT-CUTS: the line's cut as it was saved (a reopened draft): shown again instead of an empty window. */
+  initial?: CutPieceInitial | null;
   onClose: () => void;
   onApply: (result: InvoiceCutPieceResult) => void;
 }
@@ -50,6 +55,7 @@ export default function InvoiceCutPieceModal({
   defaultWidthM = 0,
   initialMode,
   areaOnly = false,
+  initial,
   onClose,
   onApply,
 }: InvoiceCutPieceModalProps) {
@@ -71,6 +77,18 @@ export default function InvoiceCutPieceModal({
     setLengthM("");
     setWidthM(defaultWidthM > 0 ? String(defaultWidthM) : "");
     setPieceCount("1");
+    // DRAFT-CUTS: a line that already has a cut opens with it (its lengths, how many, the piece picked).
+    const start = cutPieceStart(initial, initialMode);
+    if (start) {
+      setTab(start.tab);
+      setCalcMode(start.calcMode);
+      setSelectedPieceId(start.pieceId);
+      setLengthM(start.lengthM);
+      if (start.widthM) setWidthM(start.widthM);
+      setPieceCount(start.pieceCount);
+    }
+    // initial is read when the window opens; a later change of the row does not reset what is typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, defaultWidthM, initialMode, productId, warehouseId]);
 
   useEffect(() => {
@@ -79,10 +97,16 @@ export default function InvoiceCutPieceModal({
     setLoading(true);
     void fetchAvailablePolywoodPieces(productId, warehouseId)
       .then((rows) => {
-        if (!cancelled) setPieces(rows.filter((piece) => piece.piece_type === "cut"));
+        if (cancelled) return;
+        const cut = rows.filter((piece) => piece.piece_type === "cut");
+        setPieces(cut);
+        // DRAFT-CUTS: the saved piece is not a whole piece of the list: show the line's measures instead.
+        const start = cutPieceStart(initial, initialMode);
+        if (start && start.tab === "stock" && cutPieceTabFor(start, cut) === "custom") setTab("custom");
       })
       .catch(() => {
         if (!cancelled) setPieces([]);
+        if (!cancelled && cutPieceStart(initial, initialMode)) setTab("custom");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -90,6 +114,7 @@ export default function InvoiceCutPieceModal({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, productId, warehouseId]);
 
   const pieceQty = Math.max(1, Number(pieceCount) || 1);

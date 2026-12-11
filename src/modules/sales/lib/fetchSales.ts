@@ -259,6 +259,8 @@ function mapSaleItemRow(row: Record<string, unknown>): SaleItem {
       row.polywood_length_m != null ? Number(row.polywood_length_m) || null : null,
     polywood_width_m: Number(row.polywood_width_m) || null,
     polywood_pieces: Number(row.polywood_pieces) || null,
+    // DRAFT-CUTS: a line sold by m² shows its area again.
+    ...(row.unit === "m²" && row.polywood_sale_mode === "linear_m" && Number(row.quantity) > 0 ? { polywood_total_area_m2: Number(row.quantity) } : {}),
     ...(typeof row.cut_piece_id === "string" ? { cut_piece_id: row.cut_piece_id } : {}),
     ...(Number(row.stock_quantity) > 0 ? { actual_quantity: Number(row.stock_quantity) } : {}),
     price_tier:
