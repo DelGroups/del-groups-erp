@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRightLeft, FilePlus2, FileText, Lock, Printer, ReceiptText, RotateCcw, SearchX, ThumbsDown, Trophy } from "lucide-react";
-import { Chip, EmptyState, RowActionsMenu, SkeletonList, useToast, useUiStandard } from "@/design-system/components";
+import { Chip, ConfirmDialog, EmptyState, RowActionsMenu, SkeletonList, useToast, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { formatGridDate } from "@/lib/dates/localeDate";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -29,7 +29,9 @@ import { usePipeline } from "../../hooks/usePipeline";
 import { LEADS_VIEW_KEY, PIPELINE_VIEW_KEY, type PipelineRecord } from "../../views/pipeline";
 import { ConvertDialog, LostDialog } from "./PipelineDialogs";
 import { pipelineError } from "./errors";
-import { quotationToDraftInvoice } from "./quoteToInvoice";
+import { quotationToDraftInvoice, type QuoteToInvoiceResult, type QuoteVatAnswer } from "./quoteToInvoice";
+import VatReasonDialog from "@/components/invoices/VatReasonDialog";
+import { useVatUnifiedOn } from "@/components/invoices/VatUnifiedFlag";
 import { formatFigure } from "@/lib/dates/localeDate";
 
 /** One lead or opportunity of the new CRM (prompt 21, NEW_CRM). */
@@ -86,6 +88,9 @@ function DealForm({ id }: { id: string }) {
   const record = data.record as PipelineRecord | null;
   const [quote, setQuote] = useState<{ open: boolean; quotation: CrmQuotation | null }>({ open: false, quotation: null });
   const [busy, setBusy] = useState(false);
+  const vatUnified = useVatUnifiedOn();
+  /** The quotation whose lower VAT needs an answer before its invoice is made. */
+  const [vatAsk, setVatAsk] = useState<{ quotation: CrmQuotation; result: Extract<QuoteToInvoiceResult, { error: "vat" }> } | null>(null);
   const [dialog, setDialog] = useState<null | { kind: "lost"; stageId: string | null } | { kind: "convert" }>(null);
   const products = useQuery({ queryKey: ["crm", "products"], queryFn: fetchCrmProducts, enabled: quote.open });
   useRecordCrumb(record?.title);
@@ -147,7 +152,7 @@ function DealForm({ id }: { id: string }) {
     await refresh();
   };
 
-  const invoice = async (q: CrmQuotation) => {
+  const invoice = async (q: CrmQuotation, vatAnswer?: QuoteVatAnswer) => {
     setBusy(true);
     const result = await quotationToDraftInvoice({
       quotation: q,
@@ -155,9 +160,15 @@ function DealForm({ id }: { id: string }) {
       customerName: record.customer_name ?? "",
       seller: { id: record.assigned_to ?? profile?.id ?? null, name: record.salesperson ?? profile?.full_name ?? null },
       note: t("crm.pipeline.invoice.note", { quote: q.quote_number, deal: record.title }),
+      vatUnified,
+      vatAnswer,
     });
     setBusy(false);
     if (!result.ok) {
+      if (result.error === "vat") {
+        setVatAsk({ quotation: q, result });
+        return;
+      }
       const detail =
         result.error === "missingProducts"
           ? t("crm.pipeline.invoice.missingProducts", { lines: (result.missing ?? []).join(", ") })
@@ -360,6 +371,26 @@ function DealForm({ id }: { id: string }) {
             setDialog(null);
             await client.invalidateQueries({ queryKey: ["crm", "customers"] });
           }
+        }}
+      />
+      {vatAsk?.result.need === "reason" ? (
+        <VatReasonDialog
+          onCancel={() => setVatAsk(null)}
+          onConfirm={(reason) => {
+            setVatAsk(null);
+            void invoice(vatAsk.quotation, { reason });
+          }}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={Boolean(vatAsk && vatAsk.result.need !== "reason")}
+        onOpenChange={(o) => (o ? undefined : setVatAsk(null))}
+        danger={false}
+        title={t("crm.pipeline.invoice.vatTitle")}
+        description={vatAsk ? t(`crm.pipeline.invoice.vat_${vatAsk.result.need}`, { quoteRate: vatAsk.result.quoteRate, rate: vatAsk.result.companyRate }) : ""}
+        labels={{ confirm: t("crm.pipeline.invoice.vatConfirm", { rate: vatAsk?.result.companyRate ?? 0 }), cancel: t("common.cancel"), close: t("common.close"), working: t("common.saving") }}
+        onConfirm={async () => {
+          if (vatAsk) await invoice(vatAsk.quotation, { companyRate: true });
         }}
       />
       {printData ? (

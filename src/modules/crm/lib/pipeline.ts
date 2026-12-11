@@ -368,6 +368,29 @@ export interface QuotationForInvoice {
   tax: number;
 }
 
+/** The VAT % behind a quotation's tax amount: the roundest rate that gives it to the cent. */
+export function quotationVatRate(taxable: number, tax: number): number {
+  if (!(taxable > 0) || !(tax > 0)) return 0;
+  const rate = (tax / taxable) * 100;
+  for (const unit of [1, 10, 100]) {
+    const round = Math.round(rate * unit) / unit;
+    if (round > 0 && Math.abs((taxable * round) / 100 - tax) < 0.006) return round;
+  }
+  return Math.round(rate * 1e4) / 1e4;
+}
+
+/**
+ * What a quotation's VAT needs before its invoice can be saved (VAT_UNIFIED, the rules the database
+ * checks): a rate below the company's asks for a reason, or cannot stay for a company buyer or a user
+ * who may not lower VAT. Null: the invoice takes the quotation's rate as it is.
+ */
+export type QuoteVatNeed = "reason" | "legalBuyer" | "noPermission";
+export function quoteVatNeed(input: { rate: number; companyRate: number; legalBuyer: boolean; canChangeVat: boolean }): QuoteVatNeed | null {
+  if (Math.round(input.rate * 100) >= Math.round(input.companyRate * 100)) return null;
+  if (input.legalBuyer) return "legalBuyer";
+  return input.canChangeVat ? "reason" : "noPermission";
+}
+
 /**
  * Lines of the draft sales invoice made from a quotation. Every line needs a product of the
  * catalogue (the sales invoice does); lines typed by hand come back in `missing`. The quotation's
@@ -381,7 +404,7 @@ export function quotationToInvoiceLines(q: QuotationForInvoice): { lines: Invoic
   const discount = Math.min(Math.max(0, Number(q.discount) || 0), subtotal);
   const discountPercent = subtotal > 0 ? Math.round((discount / subtotal) * 1e6) / 1e4 : 0;
   const taxable = subtotal - discount;
-  const vatRate = taxable > 0 ? Math.round(((Number(q.tax) || 0) / taxable) * 1e6) / 1e4 : 0;
+  const vatRate = quotationVatRate(taxable, Number(q.tax) || 0);
   const lines = items
     .filter((i) => i.product_id)
     .map((i) => {

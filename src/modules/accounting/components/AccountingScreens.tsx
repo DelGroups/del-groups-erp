@@ -338,7 +338,7 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
         </label>
         {multiCurrency ? <AccountCurrencyField value={values.currency} locked={values.locked} onChange={(currency) => set({ currency })} /> : null}
         <label className="flex flex-col gap-1" htmlFor={`${base}-balance`}>
-          <span className="ds-label">{tt("cashBank.initialBalance")}</span>
+          <span className="ds-label">{tt("cashBank.initialBalance", { currency: foreign ? values.currency : t("common.currency") })}</span>
           <input id={`${base}-balance`} className="ds-input" type="number" step="0.01" value={values.balance} disabled={!!values.id} onChange={(e) => set({ balance: e.target.value })} />
           {values.id ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("cashBank.balanceEditHint")}</span> : foreign ? <span className="ds-muted text-[length:var(--ds-text-xs)]">{t("currency.account.openingIn", { currency: values.currency })}</span> : null}
         </label>

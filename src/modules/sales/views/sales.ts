@@ -4,6 +4,7 @@
  * so tests load it directly. Reads go through the module's own fetchers (same data and rules as
  * the classic screens); this file only shapes the rows.
  */
+import { documentTotalFc } from "../../../lib/currency/documentCurrency";
 import { normalizeSalesDocumentStatus } from "../../../lib/invoices/invoiceStatus";
 import { computeInvoiceDebtBreakdown } from "../../../lib/finance/invoiceRemainingBalance";
 import type { FilterDef, ModelDef, SelectionOption, ViewDefinition, ViewRecord } from "../../../views/types";
@@ -43,6 +44,8 @@ export interface SaleListRecord extends ViewRecord {
   payment_type: string | null;
   due_date: string | null;
   currency: string | null;
+  /** The total in the invoice's own currency; null for an AZN invoice. */
+  total_fc: number | null;
   note: string | null;
   created_at: string | null;
   /** Prompt 24c: the profile name of created_by, null when unknown. */
@@ -97,6 +100,7 @@ export function saleToRecord(row: Record<string, unknown>): SaleListRecord {
     payment_type: str(row.payment_type),
     due_date: str(row.due_date),
     currency: str(row.currency),
+    total_fc: documentTotalFc({ currency: str(row.currency), exchange_rate: num(row.exchange_rate), total_fc: num(row.total_fc) }, total),
     note: str(row.note),
     created_at: str(row.created_at),
     created_by_name: str(row.created_by_name),
@@ -167,8 +171,9 @@ export function salesModel(fetchers: Pick<ModelDef, "fetchAll" | "fetchOne">): M
  * The sales screen: list (default, like the classic page), kanban by payment state (read-only:
  * payment changes through payments, not by dragging), pivot, graph and a calendar of invoice
  * dates. The form is read-only like the classic detail page; drafts are edited in the invoice form.
+ * `multiCurrency` (MULTI_CURRENCY): the total in the invoice's own currency next to the AZN total.
  */
-export function salesDefinition(model: ModelDef<SaleListRecord>): ViewDefinition<SaleListRecord> {
+export function salesDefinition(model: ModelDef<SaleListRecord>, multiCurrency = false): ViewDefinition<SaleListRecord> {
   return {
     model,
     titleKey: "sales.title",
@@ -179,6 +184,7 @@ export function salesDefinition(model: ModelDef<SaleListRecord>): ViewDefinition
       { name: "warehouse_name", labelKey: "sales.warehouse", type: "char", searchable: true, groupable: true, readonly: true },
       { name: "seller_name", labelKey: "invoice.issuedBy", type: "char", searchable: true, groupable: true, readonly: true },
       { name: "total_amount", labelKey: "sales.totalAmount", type: "monetary", readonly: true },
+      ...(multiCurrency ? ([{ name: "total_fc", labelKey: "currency.document.total", type: "monetary", readonly: true, currencyField: "currency" }] as const) : []),
       { name: "paid_amount", labelKey: "sales.paid", type: "monetary", readonly: true },
       { name: "remaining", labelKey: "sales.remaining", type: "monetary", readonly: true },
       { name: "vat_total", labelKey: "sales.engine.fields.vat", type: "monetary", readonly: true },
@@ -204,7 +210,7 @@ export function salesDefinition(model: ModelDef<SaleListRecord>): ViewDefinition
     groupBys: ["doc_status", "payment_state", "warehouse_state", "customer_id", "warehouse_name", "seller_name", "payment_type", "is_official", "doc_date:month", "doc_date:week", "doc_date:quarter"],
     views: ["list", "kanban", "pivot", "graph", "calendar"],
     list: {
-      columns: ["doc_no", "doc_date", "customer_id", "warehouse_name", "total_amount", "paid_amount", "remaining", "doc_status", "warehouse_state"],
+      columns: ["doc_no", "doc_date", "customer_id", "warehouse_name", "total_amount", ...(multiCurrency ? ["total_fc"] : []), "paid_amount", "remaining", "doc_status", "warehouse_state"],
       sums: ["total_amount", "paid_amount", "remaining", "vat_total"],
       standard: ["created_at", "seller_name", "created_by_name"],
       optional: ["vat_total", "due_date", "payment_type", "currency", "is_official", "payment_state", "note"],
@@ -214,7 +220,7 @@ export function salesDefinition(model: ModelDef<SaleListRecord>): ViewDefinition
     form: {
       title: "doc_no",
       statusField: "doc_status",
-      fields: ["customer_id", "doc_date", "warehouse_name", "seller_name", "payment_type", "due_date", "total_amount", "paid_amount", "remaining", "payment_state"],
+      fields: ["customer_id", "doc_date", "warehouse_name", "seller_name", "payment_type", "due_date", "total_amount", ...(multiCurrency ? ["total_fc"] : []), "paid_amount", "remaining", "payment_state"],
       tabs: [{ key: "notes", labelKey: "sales.engine.fields.note", fields: ["note", "currency", "is_official", "warehouse_state", "created_at"] }],
     },
     pivot: { rows: "customer_id", cols: "doc_date:month", measure: "total_amount" },
