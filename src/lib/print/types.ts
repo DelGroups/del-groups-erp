@@ -20,6 +20,8 @@ export interface InvoicePrintLine {
   lineTotal: number;
   /** LOT-3: lot numbers printed under the line (setting lot_tracking.print_on_invoice). */
   lotNumbers?: string[] | null;
+  /** KIT-UI: a kit's components, printed under the line ("ARN-AG Aren Ağ oturacaq: 3 Ədəd"). */
+  kitParts?: string[] | null;
 }
 
 export interface InvoicePrintData {

@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { DataGrid, DesignScope, type GridColumn, type GridSelection } from "@/design-system/components";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { DataGrid, DesignScope, type GridColumn, type GridItem, type GridSelection } from "@/design-system/components";
 import type { GridDensity } from "@/design-system/grid";
 import { useNewUi } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -54,6 +55,10 @@ export interface StandardGridProps<R> {
   sort?: GridSort | null;
   onSort?: (key: string) => void;
   className?: string;
+  /** Rows under a row, opened with the arrow before its first cell (a kit's components); same columns. */
+  subRows?: (row: R) => readonly R[] | null | undefined;
+  /** Accessible name of that arrow. */
+  subRowsLabel?: string;
 }
 
 /**
@@ -87,6 +92,8 @@ export function StandardGrid<R>(props: StandardGridProps<R>) {
     sort: controlledSort,
     onSort: controlledOnSort,
     className,
+    subRows,
+    subRowsLabel,
   } = props;
   const { t, locale } = useI18n();
   const { theme } = useTheme();
@@ -99,7 +106,9 @@ export function StandardGrid<R>(props: StandardGridProps<R>) {
   const sort = controlled ? controlledSort ?? null : ownSort;
   const sortable = useMemo(() => new Set(columns.filter((c) => c.sortValue || (controlled && c.sortable)).map((c) => c.key)), [columns, controlled]);
   // Dates get the width of their full text in tabular figures ("25.10.2026" is cut at the type's 96 px).
-  const gridColumns = useMemo<GridColumn<R>[]>(
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const withSub = !!subRows && rows.some((row) => subRows(row)?.length);
+  const baseColumns = useMemo<GridColumn<R>[]>(
     () => columns.map((c) => ({ ...c, width: c.width ?? (c.type ? DATE_WIDTH[c.type] : undefined), sortable: sortable.has(c.key) })),
     [columns, sortable]
   );
@@ -109,6 +118,45 @@ export function StandardGrid<R>(props: StandardGridProps<R>) {
     return sortRows(rows, ownSort, (row, key) => byKey.get(key)?.(row), locale);
   }, [controlled, rows, columns, ownSort, locale]);
 
+  // Sub-rows: the arrow in the first cell, and the opened rows' own rows right under them.
+  const toggle = (key: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  const gridColumns = !withSub
+    ? baseColumns
+    : baseColumns.map((c, i) =>
+        i > 0
+          ? c
+          : {
+              ...c,
+              cell: (row: R) => {
+                const key = rowKey(row);
+                const expanded = open.has(key);
+                return (
+                  <span className="inline-flex max-w-full items-center gap-1">
+                    {subRows!(row)?.length ? (
+                      <button type="button" className="ds-line-expand" aria-expanded={expanded} aria-label={subRowsLabel} onClick={() => toggle(key)}>
+                        {expanded ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4" aria-hidden />}
+                      </button>
+                    ) : (
+                      <span className="ds-line-expand" aria-hidden />
+                    )}
+                    {c.cell(row)}
+                  </span>
+                );
+              },
+            }
+      );
+  const gridItems: GridItem<R>[] | undefined = withSub
+    ? shown.flatMap((row) => [
+        { kind: "row" as const, row },
+        ...(open.has(rowKey(row)) ? (subRows!(row) ?? []) : []).map((sub) => ({ kind: "row" as const, row: sub, depth: 1 })),
+      ])
+    : undefined;
+
   const emptyNode = typeof empty === "string" || empty === undefined ? <span className="ds-muted">{empty ?? t("uiStandard.grid.empty")}</span> : empty;
 
   return (
@@ -117,6 +165,7 @@ export function StandardGrid<R>(props: StandardGridProps<R>) {
         className={className}
         columns={gridColumns}
         rows={shown}
+        items={gridItems}
         rowKey={rowKey}
         label={label}
         labels={dataGridLabels(t)}

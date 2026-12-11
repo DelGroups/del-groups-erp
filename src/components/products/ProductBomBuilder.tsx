@@ -2,7 +2,10 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { UnifiedControl } from "@/components/ui/UnifiedControl";
-import type { Product } from "@/types/database.types";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { formatMoney } from "@/lib/dates/localeDate";
+import { kitSum } from "@/lib/sales/saleKits";
+import { canDelegateInvoiceIssuer, type Product } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
 import Button from "@/components/ui/button";
 import { formInputClass, formSelectClass } from "@/components/ui/form-field-styles";
@@ -24,7 +27,7 @@ function newRow(): BomBuilderRow {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     componentProductId: "",
-    quantity: "",
+    quantity: "1",
   };
 }
 
@@ -34,7 +37,13 @@ export default function ProductBomBuilder({
   rows,
   onChange,
 }: ProductBomBuilderProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { profile } = useAuth();
+  const showCost = canDelegateInvoiceIssuer(profile?.role);
+  const cost = kitSum(
+    rows.map((row) => ({ productId: row.componentProductId, quantity: Number(row.quantity) || 0 })),
+    (id) => Number(products.find((p) => p.id === id)?.buy_price)
+  );
 
   const componentOptions = products.filter((p) => p.id !== parentProductId && !p.is_composite);
 
@@ -89,7 +98,8 @@ export default function ProductBomBuilder({
                   )
                 }
                 className={`${formInputClass} col-span-3`}
-                placeholder="1"
+                required
+                aria-label={t("products.bom.quantity")}
               />
               <Button
                 type="button"
@@ -102,6 +112,12 @@ export default function ProductBomBuilder({
               </Button>
             </div>
           ))}
+          {showCost ? (
+            <p className="flex justify-between gap-2 border-t border-app pt-2 text-xs text-app-muted">
+              <span>{t("products.bom.costSum")}</span>
+              <strong className="text-app">{formatMoney(cost, locale, { currency: "AZN" })}</strong>
+            </p>
+          ) : null}
         </div>
       )}
     </div>

@@ -210,6 +210,13 @@ function InvoiceItemRow({
             {line.productCode}
           </div>
         ) : null}
+        {line.kitParts?.length ? (
+          <div style={{ fontSize: "10px", color: SLATE, marginTop: "3px", paddingLeft: "12px", lineHeight: 1.4 }} data-print-kit="">
+            {line.kitParts.map((part) => (
+              <div key={part}>{part}</div>
+            ))}
+          </div>
+        ) : null}
         {line.lotNumbers?.length ? (
           <div style={{ fontSize: "11px", color: SLATE, marginTop: "3px", lineHeight: 1.35 }} data-print-lots="">
             {t("print.lotNumbers", { lots: line.lotNumbers.join(", ") })}

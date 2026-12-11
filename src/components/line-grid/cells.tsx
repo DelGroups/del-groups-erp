@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Combobox, Truncate, type ComboOption } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
-import { EntityLookup, type LookupRecord, type LookupWhere } from "@/components/lookups";
+import { EntityLookup, type EntityLookupProps, type LookupRecord, type LookupWhere } from "@/components/lookups";
 import type { LineCellContext } from "./LineGrid";
 import { numberInputText, parseDecimalInput } from "./logic";
 
@@ -160,6 +160,7 @@ export function LineProductCell({
   placeholder,
   disabled,
   loadHints,
+  extraAction,
   entity = "product",
 }: BaseCellProps & {
   value: string | null;
@@ -171,7 +172,9 @@ export function LineProductCell({
   /** A scanned barcode found one product: the form decides (e.g. add 1 to a line that has it). */
   onBarcodeHit?: (record: LookupRecord) => void;
   /** Second lines of the results (e.g. stock in the line's warehouse), by product id. */
-  loadHints?: (records: LookupRecord[]) => Promise<Record<string, string>>;
+  loadHints?: EntityLookupProps["loadHints"];
+  /** One more action under the list ("+ Build a kit"). */
+  extraAction?: EntityLookupProps["extraAction"];
   entity?: "product";
 }) {
   if (!ctx.editable && !ctx.inDrawer) {
@@ -197,6 +200,7 @@ export function LineProductCell({
       onBarcodeMiss={onBarcodeMiss}
       onBarcodeHit={onBarcodeHit}
       loadHints={loadHints}
+      extraAction={extraAction}
       placeholder={placeholder}
       disabled={disabled || !ctx.editable}
       invalid={ctx.invalid}

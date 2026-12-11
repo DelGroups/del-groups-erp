@@ -63,5 +63,7 @@ export function lineGridLabels(t: T): LineGridLabels {
     total: k("total"),
     cancel: k("cancel"),
     close: k("close"),
+    expand: k("expand"),
+    collapse: k("collapse"),
   };
 }

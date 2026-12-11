@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { Scissors } from "lucide-react";
-import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, sumLines, type LineColumn, type LineMenuItem } from "@/components/line-grid";
-import type { LookupRecord, LookupWhere } from "@/components/lookups";
+import { Package, Scissors } from "lucide-react";
+import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, sumLines, type LineColumn, type LineMenuItem, type LineSubRow } from "@/components/line-grid";
+import type { LookupHint, LookupRecord, LookupWhere } from "@/components/lookups";
 import { useI18n } from "@/i18n/I18nProvider";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatMoney, formatQuantity } from "@/lib/dates/localeDate";
+import { kitParts } from "@/lib/sales/saleKits";
+import type { SaleStockData, SaleStockShortage } from "@/lib/sales/saleStock";
 import MetricLinePriceHint from "@/components/polywood/MetricLinePriceHint";
 import type { DiscountType, InvoiceCurrency, PriceTier, SaleItem } from "@/types/database.types";
 import { LotAutoText, LotPicker, useLotTracking } from "@/modules/inventory";
@@ -32,8 +34,15 @@ export interface SalesLinesGridProps {
   stockWarning: (row: SaleItem) => string | null;
   /** KIT-3: how many the line's warehouse can give (a kit: whole kits); null = not known or no limit. */
   availableStock: (row: SaleItem) => number | null;
+  /** KIT-UI: the stock the lines were checked against (kits with their components); null = not loaded. */
+  stock: SaleStockData | null;
+  shortages: readonly SaleStockShortage[];
+  /** KIT-UI: "Build a kit" under the product list. */
+  onBuildKit: (row: SaleItem) => void;
+  /** The line's kit has no product yet (it is made with the invoice), so it can still be changed. */
+  isNewKit: (row: SaleItem) => boolean;
   /** KIT-3: the product list's second lines, with the stock of the line's warehouse. */
-  productHints: (row: SaleItem, records: LookupRecord[]) => Promise<Record<string, string>>;
+  productHints: (row: SaleItem, records: LookupRecord[]) => Promise<Record<string, LookupHint>>;
   /** Search filter of a line's product cell (a Polywood warehouse row: Polywood products only). */
   productWhere: (row: SaleItem) => LookupWhere | undefined;
   /** Units the line may be sold in (getProductSaleUnitOptions of its product). */
@@ -75,6 +84,20 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
   const singleCurrency = new Set(items.map((r) => r.currency || "AZN")).size <= 1;
   const currency = items[0]?.currency || "AZN";
   const noProduct = (row: SaleItem) => !row.product_id;
+  // KIT-UI: a kit line opens to its components.
+  const partsOf = (row: SaleItem) => kitParts(props.stock, row.product_id, row.warehouse_id);
+  const isShort = (row: SaleItem, productId?: string) => props.shortages.some((s) => s.lineIds.includes(row.id) && (!productId || s.productId === productId));
+  const availableText = (row: SaleItem): string | null => {
+    const available = row.product_id ? props.availableStock(row) : null;
+    if (available === null) return null;
+    const count = formatQuantity(available, locale);
+    return partsOf(row) ? t("invoice.kit.count", { count }) : `${count} ${row.unit || ""}`.trim();
+  };
+  const partName = (part: { code: string; name: string }) => [part.code, part.name].filter(Boolean).join(" · ");
+  const toneClass = (bad: boolean) => (bad ? "ds-kit-bad" : "ds-kit-ok");
+  const warehouseIds = new Set(items.filter((r) => r.product_id).map((r) => r.warehouse_id));
+  const oneWarehouse = warehouseIds.size === 1 ? warehouses.find((w) => w.id === [...warehouseIds][0])?.name : undefined;
+  const availableHeader = oneWarehouse ? t("invoice.kit.availableIn", { warehouse: oneWarehouse }) : t("invoice.kit.available");
   // LOT-3: the line's lots (LOT_TRACKING); with the flag off the column is not there.
   const lotsOn = useLotTracking();
 
@@ -84,7 +107,9 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       header: k("product"),
       type: "text",
       width: 264,
-      cell: (row, ctx) => (
+      cell: (row, ctx) => {
+        const parts = partsOf(row);
+        const lookup = (
         <LineProductCell
           value={row.product_id || null}
           selectedLabel={row.product_name || undefined}
@@ -94,12 +119,33 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
           loadHints={(records) => props.productHints(row, records)}
           onBarcodeHit={(record) => props.onBarcodeHit(row.id, record)}
           onBarcodeMiss={props.onBarcodeMiss}
+          extraAction={{ label: t("invoice.kit.title"), onSelect: () => props.onBuildKit(row) }}
           onChange={(_id, record) => {
             if (row.lots?.length) onUpdate(row.id, { lots: null });
             props.onProduct(row.id, record);
           }}
         />
-      ),
+        );
+        return parts ? (
+          <span className="ds-kit-cell">
+            <span className="min-w-0 flex-1">{lookup}</span>
+            <span className="ds-line-badge" title={t("invoice.kit.parts", { count: parts.length })}>{t("invoice.kit.badge")}</span>
+          </span>
+        ) : (
+          lookup
+        );
+      },
+    },
+    {
+      key: "available",
+      header: availableHeader,
+      hint: availableHeader,
+      type: "number",
+      width: 152,
+      cell: (row) => {
+        const text = availableText(row);
+        return text === null ? <LineText muted>—</LineText> : <LineText className={toneClass(isShort(row))}>{text}</LineText>;
+      },
     },
     {
       key: "quantity",
@@ -301,8 +347,73 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
     },
   ];
 
-  const rowMenuItems = (row: SaleItem): LineMenuItem[] =>
-    canCut(row) ? [{ key: "cut", label: t("invoice.selectCut"), icon: <Scissors className="h-4 w-4" aria-hidden />, onSelect: () => props.onCut(row), disabled: locked }] : [];
+  const subRows = (row: SaleItem): LineSubRow[] | null => {
+    const parts = partsOf(row);
+    if (!parts?.length) return null;
+    return parts.map((part) => {
+      const need = part.quantity * (Number(row.quantity) || 0);
+      const bad = isShort(row, part.productId);
+      return {
+        key: `${row.id}:${part.productId}`,
+        cells: {
+          product: (
+            <span className="ds-line-sub-name">
+              {partName(part)} <span className="ds-subtle">{`${formatQuantity(part.quantity, locale)} × ${formatQuantity(row.quantity, locale)}`}</span>
+            </span>
+          ),
+          available: part.available === null ? "—" : <span className={toneClass(bad)}>{`${formatQuantity(part.available, locale)}${bad ? "" : " ✓"}`}</span>,
+          quantity: `${formatQuantity(need, locale)} ${part.unit}`.trim(),
+        },
+      };
+    });
+  };
+
+  // A phone shows each line as a card (the fields open in the drawer).
+  const card = (row: SaleItem) => {
+    if (!row.product_id && !row.product_name) return null;
+    const parts = partsOf(row);
+    const short = props.shortages.find((s) => s.lineIds.includes(row.id));
+    const rowCurrency = row.currency || "AZN";
+    const available = availableText(row);
+    const discount = Number(row.discount_percent) ? ` · −${formatQuantity(row.discount_percent, locale)}${row.discount_type === "fixed" ? ` ${rowCurrency}` : " %"}` : "";
+    return (
+      <>
+        <span className="ds-line-card-top">
+          <span className="min-w-0">
+            {row.product_name}
+            {parts ? <span className="ds-line-badge">{t("invoice.kit.badge")}</span> : null}
+          </span>
+          <span className="shrink-0">{formatMoney(row.total, locale, { currency: rowCurrency })}</span>
+        </span>
+        <span className="ds-line-card-mid">
+          <span>{`${formatQuantity(row.quantity, locale)} × ${formatMoney(row.unit_price, locale)}${discount}`}</span>
+          {short ? (
+            <span className="ds-kit-bad">{short.productId === row.product_id ? available : t("invoice.kit.shortPart", { product: short.name || short.code })}</span>
+          ) : available ? (
+            <span className="ds-kit-ok">{available}</span>
+          ) : null}
+        </span>
+        {parts?.length ? (
+          <span className="ds-line-card-parts">
+            {parts.map((part) => {
+              const bad = isShort(row, part.productId);
+              return (
+                <span key={part.productId}>
+                  <span className="min-w-0">{`${part.name || part.code} ${formatQuantity(part.quantity * (Number(row.quantity) || 0), locale)}`}</span>
+                  <span className={toneClass(bad)}>{part.available === null ? "—" : `${formatQuantity(part.available, locale)}${bad ? "" : " ✓"}`}</span>
+                </span>
+              );
+            })}
+          </span>
+        ) : null}
+      </>
+    );
+  };
+
+  const rowMenuItems = (row: SaleItem): LineMenuItem[] => [
+    ...(props.isNewKit(row) ? [{ key: "kit", label: t("invoice.kit.change"), icon: <Package className="h-4 w-4" aria-hidden />, onSelect: () => props.onBuildKit(row), disabled: locked }] : []),
+    ...(canCut(row) ? [{ key: "cut", label: t("invoice.selectCut"), icon: <Scissors className="h-4 w-4" aria-hidden />, onSelect: () => props.onCut(row), disabled: locked }] : []),
+  ];
 
   return (
     <LineGrid
@@ -319,6 +430,8 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       onDuplicate={(index) => props.onDuplicate(items[index].id)}
       onReorder={props.onReorder}
       rowMenuItems={rowMenuItems}
+      subRows={subRows}
+      card={card}
       // A line without a warehouse shows the (optional) warehouse column, so its error is seen.
       forceShown={items.some((row) => row.product_id && !row.warehouse_id) ? FORCE_WAREHOUSE : NONE}
       details={(row) => {

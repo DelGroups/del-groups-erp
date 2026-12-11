@@ -75,6 +75,8 @@ export interface InvoiceLayout {
   infoFields: LayoutField[];
   columns: LayoutColumn[];
   lines: Record<LayoutColumnKey, LayoutValue>[];
+  /** KIT-UI: per line, a kit's components (empty for other lines); missing when no line is a kit. */
+  kitParts?: string[][];
   totals: LayoutTotal[];
   /** The invoice currency (totals and amount headers). */
   currency: string;
@@ -245,6 +247,7 @@ export function buildInvoiceLayout(doc: InvoiceExportDoc, labels: InvoiceExportL
     infoFields,
     columns,
     lines,
+    ...(doc.lines.some((l) => l.kitParts?.length) ? { kitParts: doc.lines.map((l) => l.kitParts ?? []) } : {}),
     totals,
     currency: doc.currency,
     payments,
