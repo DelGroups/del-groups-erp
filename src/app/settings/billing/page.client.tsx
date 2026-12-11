@@ -6,7 +6,6 @@ import { Bot, CreditCard, Download, HardDrive, Landmark, Users } from "lucide-re
 import type { LucideIcon } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -301,7 +300,6 @@ export default function BillingSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="billing" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-4xl space-y-6">

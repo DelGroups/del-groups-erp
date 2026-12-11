@@ -222,7 +222,6 @@ test("the unified dialog is used for every payment form (UI_STANDARD) and its ac
     "src/components/documents/DocumentPaymentModal.tsx",
     "src/components/payments/PaymentFormModal.tsx",
     "src/modules/payroll/components/PayPayrollModal.tsx",
-    "src/modules/expenses/components/ExpensesPage.tsx",
     "src/modules/expenses/components/ExpensesScreen.tsx",
     "src/modules/imports/components/PostingPanel.tsx",
     "src/modules/imports/components/ImportFormScreen.tsx",

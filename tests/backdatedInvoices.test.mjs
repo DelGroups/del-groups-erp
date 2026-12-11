@@ -47,9 +47,7 @@ test("a purchase without doc_date is dated by the day it was created", () => {
 
 test("every payment dialog gets the invoice date", () => {
   for (const file of [
-    "src/modules/sales/components/SalesPage.tsx",
     "src/modules/sales/components/SaleFormScreen.tsx",
-    "src/modules/purchases/components/PurchasesPage.tsx",
     "src/modules/purchases/components/PurchasesScreen.tsx",
   ]) {
     assert.match(read(file), /documentDate=\{/, file);

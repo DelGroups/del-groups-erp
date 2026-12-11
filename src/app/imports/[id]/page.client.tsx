@@ -1,12 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import NewUiOnlyNote from "../NewUiOnlyNote";
-import { useNewUi } from "@/components/shell/NewUiProvider";
 
+// Loaded in the browser only: the view engine is a large chunk.
 const ImportFormScreen = dynamic(() => import("@/modules/imports/pages").then((m) => m.ImportFormScreen), { ssr: false });
 
-export default function ImportShipmentPageClient({ id }: { id: string }) {
-  const { active } = useNewUi();
-  return active ? <ImportFormScreen id={id} /> : <NewUiOnlyNote />;
+export default function ImportFormPage({ id }: { id: string }) {
+  return <ImportFormScreen id={id} />;
 }

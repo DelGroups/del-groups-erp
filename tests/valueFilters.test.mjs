@@ -211,11 +211,10 @@ test("a picked person no loaded row has is shown as such, not as Unknown", () =>
 
 // ── Screens, panel, texts ───────────────────────────────────────────────────
 
-test("only the new sales and purchase lists turn them on, with INVOICE_TOOLS; classic lists untouched", () => {
+test("only the new sales and purchase lists turn them on, with INVOICE_TOOLS", () => {
   assert.match(read("src/modules/sales/components/SalesScreen.tsx"), /valueFilters=\{exportOn\}/);
   assert.match(read("src/modules/purchases/components/PurchasesScreen.tsx"), /valueFilters=\{exportOn\}/);
   assert.match(read("src/views/components/EngineScreen.tsx"), /valueFilters=\{valueFilters\}/);
-  for (const p of ["src/modules/sales/components/SalesPage.tsx", "src/modules/purchases/components/PurchasesPage.tsx"]) assert.doesNotMatch(read(p), /valueFilters/, p);
 });
 
 test("FLT-2: the value filters are submenus of the Filters menu, not a row of boxes or panel sections", () => {

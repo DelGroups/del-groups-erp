@@ -9,16 +9,14 @@ import { Chatter } from "./Chatter";
 import { chatterEnabledFor } from "./logic";
 
 /**
- * The record's chatter on a classic page (phase 19), for records that have no view-engine form
- * yet (customers). Renders nothing unless the new UI is on for this user, so classic users see
- * no change.
+ * The record's chatter (phase 19) for records that have no view-engine form yet (customers).
  */
 export function RecordChatter({ model, recordId, className }: { model: string; recordId: string | null; className?: string }) {
-  const { active, brand } = useNewUi();
+  const { brand } = useNewUi();
   const { theme } = useTheme();
   const { t } = useI18n();
   const fmt = useFormatter();
-  if (!active || !recordId || !chatterEnabledFor(model, recordId)) return null;
+  if (!recordId || !chatterEnabledFor(model, recordId)) return null;
   return (
     <DesignScope theme={theme === "daylight" ? "light" : "dark"} brand={brand} className={className}>
       <ToastProvider closeLabel={t("common.close")}>

@@ -31,7 +31,6 @@ import { ActionsTd, ActionsTh, Table, TableWrap, THead, Th, Td, Tr } from "@/com
 import CustomFieldsSection, { draftFromValues, type CustomFieldDraft } from "@/components/studio/CustomFieldsSection";
 import { useStudioFields } from "@/components/studio/useStudioFields";
 import { buildCustomFieldValues, formatFieldValue } from "@/lib/studio/fields";
-import { useNewUi } from "@/components/shell/NewUiProvider";
 import { RecordChatter } from "@/views/chatter/RecordChatter";
 import { ListGrid } from "@/components/lists/ListGrid";
 import { useTableColumns, type TableColumn } from "@/components/lists/listTable";
@@ -273,12 +272,11 @@ export default function CustomersPage() {
     else showError(t("duplicates.useFailed"));
   };
 
-  // New UI: the customer's chatter in the edit dialog, and "?record=<id>" (from My activities) opens it.
-  const { active: newUi } = useNewUi();
-  const withChatter = newUi && Boolean(editingCustomerId);
+  // The customer's chatter in the edit dialog, and "?record=<id>" (from My activities) opens it.
+  const withChatter = Boolean(editingCustomerId);
   const openedFromLink = useRef(false);
   useEffect(() => {
-    if (!newUi || openedFromLink.current || !customers.length) return;
+    if (openedFromLink.current || !customers.length) return;
     const id = new URLSearchParams(window.location.search).get("record");
     const customer = id ? customers.find((c) => c.id === id) : undefined;
     if (!customer) return;
@@ -288,7 +286,7 @@ export default function CustomersPage() {
     }, 0);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open once, when the list has loaded
-  }, [newUi, customers]);
+  }, [customers]);
 
   const filteredCustomers = customers.filter(
     (c) =>

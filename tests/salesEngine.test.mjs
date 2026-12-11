@@ -182,11 +182,11 @@ test("report rows keep the classic figures, rounded for display", () => {
 // ── Routes ─────────────────────────────────────────────────────────────────
 
 test("every sales route shows its screen to everyone in the shell", () => {
-  assert.match(read("src/app/sales/page.client.tsx"), /return active \? <SalesScreen \/> : <SalesPage \/>;/);
-  assert.match(read("src/app/sales/[id]/page.client.tsx"), /return active \? <SaleFormScreen id=\{id\} \/> : <SaleDetailPage saleId=\{id\} \/>;/);
-  assert.match(read("src/app/reports/sales/page.client.tsx"), /return active \? <SalesReportScreen \/> : <SalesReportPage \/>;/);
-  // The invoice form itself is untouched; the classic screens do not import the engine.
-  for (const f of ["SalesPage", "SaleDetailPage", "SalesReportPage", "SaleNewPage", "InvoiceForm"]) {
+  assert.match(read("src/app/sales/page.client.tsx"), /return <SalesScreen \/>;/);
+  assert.match(read("src/app/sales/[id]/page.client.tsx"), /return <SaleFormScreen id=\{id\} \/>;/);
+  assert.match(read("src/app/reports/sales/page.client.tsx"), /return <SalesReportScreen \/>;/);
+  // The invoice form itself does not import the engine.
+  for (const f of ["SaleNewPage", "InvoiceForm"]) {
     assert.doesNotMatch(read(`src/modules/sales/components/${f}.tsx`), /@\/views|SalesScreen|SaleFormScreen/, f);
   }
 });

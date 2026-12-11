@@ -6684,7 +6684,6 @@ export const azMessages = {
     screens: {
       title: "Lotlar",
       lot: "Lot",
-      newUiOnly: "Lotlar yalnız yeni interfeysdə var.",
       productFilter: "Bir məhsulun lotları",
       allLots: "Bütün lotlar",
       paletteItem: "Lot {lot} · {product}",
@@ -7497,7 +7496,6 @@ export const azMessages = {
   },
   calendar: {
     title: "Təqvim",
-    newUiOnly: "Təqvim yeni interfeysin bir hissəsidir. İstifadə etmək üçün istifadəçi menyusunda yeni interfeysi açın.",
     scope: "Kimin təqvimi",
     scopes: {
       mine: "Mənim təqvimim",
@@ -7582,7 +7580,6 @@ export const azMessages = {
     title: "Tapşırıqlar",
     task: "Tapşırıq",
     new: "Yeni tapşırıq",
-    newUiOnly: "Tapşırıqlar yeni interfeysin bir hissəsidir. İstifadə etmək üçün istifadəçi menyusunda yeni interfeysi açın.",
     missing: "Bu tapşırıq artıq yoxdur və ya sizinlə paylaşılmayıb.",
     saved: "Tapşırıq saxlanıldı",
     captured: "Tapşırıq əlavə edildi",
@@ -7665,7 +7662,6 @@ export const azMessages = {
   },
   library: {
     title: "Sənədlər",
-    newUiOnly: "Sənədlər yeni interfeysin bir hissəsidir. İstifadə etmək üçün istifadəçi menyusunda yeni interfeysi açın.",
     folders: "Qovluqlar",
     path: "Qovluq yolu",
     search: "Ad və ya teqə görə axtar",
@@ -8382,7 +8378,6 @@ export const azMessages = {
     noCosts: "Hələ xərc yoxdur.",
     removeCost: "{name} sil",
     attachmentsAfterSave: "Qeyd və fayl əlavə etmək üçün qaralamanı saxlayın.",
-    newUiOnly: "İdxal yalnız yeni interfeysdə var.",
     applyWarehouse: "Bütün sətirlərə tətbiq et",
     applyWarehouseHint: "Hər sətrin anbarı sənədin anbarı olur ({name}); bölgülər silinir",
     defaultWarehouseHint: "Öz anbarı olmayan sətirlər bu anbara gedir",

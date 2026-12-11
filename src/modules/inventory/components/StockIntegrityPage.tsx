@@ -5,7 +5,6 @@ import Link from "next/link";
 import { CheckCircle2, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { useAuth } from "@/components/auth/AuthProvider";
 import Button from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -312,7 +311,6 @@ export default function StockIntegrityPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="stock-integrity" />
         {!isAdmin ? (
           <Alert variant="warning" className="m-6">
             {t("permission.deniedBody")}

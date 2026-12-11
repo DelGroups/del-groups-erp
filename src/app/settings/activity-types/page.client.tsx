@@ -4,9 +4,7 @@ import React, { useState } from "react";
 import { CalendarClock } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { useNewUi } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
@@ -25,7 +23,6 @@ export default function ActivityTypesSettingsPage() {
   // UI_STANDARD (UI-6): the activity types on the grid; old table with the flag off.
   const standard = useUiStandard();
   const { isAdmin, ready } = useAuth();
-  const { active } = useNewUi();
   const types = useActivityTypes();
   const actions = useActivityTypeActions();
   const [draft, setDraft] = useState({ code: "", name: "", icon: "todo" as ActivityIcon, default_days: "0" });
@@ -53,7 +50,7 @@ export default function ActivityTypesSettingsPage() {
   const settingsBody = (
     <>
 
-            {ready && (!isAdmin || !active) ? (
+            {ready && !isAdmin ? (
               <div className="app-card p-6 text-sm text-app-muted">{t("views.chatter.typesAdmin.unavailable")}</div>
             ) : (
               <>
@@ -183,7 +180,6 @@ export default function ActivityTypesSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="activity-types" />
         <div className="bg-app p-6">
           <div className="mx-auto max-w-3xl space-y-6">
             <header>

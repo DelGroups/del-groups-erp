@@ -37,7 +37,6 @@ field unchanged. The component lives in `src/components/lookups/` (see docs/ui-s
 | Payment `src/components/payments/PaymentFormModal.tsx` | Partner (customer / supplier) | partner | native select | EntityLookup + quick create (role follows the payment type) |
 | Payment | Cash / bank account | account | native select | EntityLookup + quick create |
 | Expense `src/modules/expenses/components/ExpenseFormModal.tsx` | Employee, category, supplier, account, VAT account | employee, expenseCategory, supplier, account | native selects | EntityLookup + quick create |
-| Expense reimbursement `src/modules/expenses/components/ExpensesPage.tsx` | Payment account | account | native select | EntityLookup + quick create |
 | Payroll `src/modules/payroll/components/PayrollModal.tsx` | Payment account | account | native select | EntityLookup + quick create |
 | Payroll pay `src/modules/payroll/components/PayPayrollModal.tsx` | Payment account | account | native select | EntityLookup + quick create |
 | Advance `src/modules/payroll/components/AdvanceFormModal.tsx` | Employee, account | employee, account | native select | EntityLookup + quick create |
@@ -55,7 +54,6 @@ field unchanged. The component lives in `src/components/lookups/` (see docs/ui-s
 | Consignment settlement `src/modules/consignment/components/ConsignmentSettlementNewPage.tsx` | Partner shop, sales rep | consignmentPartner, employee | native select | EntityLookup + quick create |
 | Consignment opening balance `src/modules/consignment/components/ConsignmentInitialBalanceNewPage.tsx` | Partner shop | consignmentPartner | native select | EntityLookup + quick create |
 | Consignment return `src/modules/consignment/components/ConsignmentReturnModal.tsx` | Partner shop, warehouse | consignmentPartner, warehouse | native select | EntityLookup + quick create |
-| Contracts `src/modules/contracts/components/ContractsPage.tsx` | Party (supplier or customer by contract type, legal) | supplier / customer | native select | EntityLookup + quick create (creates a legal entity) |
 
 ## Not changed, with the reason
 

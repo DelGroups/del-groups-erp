@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { Boxes } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getModuleOverviewAction, type ModuleOverview } from "@/lib/actions/tenantModules";
@@ -158,7 +157,6 @@ export default function ModulesSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="modules" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-5xl space-y-6">

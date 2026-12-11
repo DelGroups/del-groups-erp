@@ -1,6 +1,6 @@
 /**
  * The one list of Settings pages (SET-1). The shell's Settings app (tab bar, launcher, command
- * palette), the classic SettingsTabs, the breadcrumbs, and the SETTINGS_V2 hub and side menu all
+ * palette), the breadcrumbs, and the SETTINGS_V2 hub and side menu all
  * read it, so every place shows the same pages, in the same order, under the same name, and
  * filters them by the same rules. Pure (no React, Next or icon imports) so `node --test` covers it.
  */
@@ -27,7 +27,7 @@ export interface SettingsItem {
   id: string;
   /** Address of the page (the company profile moves to COMPANY_V2_PATH with SETTINGS_V2). */
   path: string;
-  /** Name everywhere: shell tab, SettingsTabs, breadcrumb, palette, hub card, side menu, page title. */
+  /** Name everywhere: shell tab, breadcrumb, palette, hub card, side menu, page title. */
   titleKey: string;
   /** One line under the title (hub card, page header). */
   descriptionKey: string;
@@ -38,8 +38,6 @@ export interface SettingsItem {
   /** Hidden when the tenant does not have this module. */
   module?: string;
   adminOnly?: boolean;
-  /** Shown only while the new shell (NEW_UI) is on for this user. */
-  newUiOnly?: boolean;
   flag?: SettingsItemFlag;
 }
 
@@ -70,11 +68,11 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   // Sales and purchasing
   { id: "commissions", path: "/settings/commissions", ...t("commissions"), icon: "Percent", group: "trade", permission: "can_manage_commissions", module: "commissions" },
   { id: "procurement", path: "/settings/procurement", ...t("procurement"), icon: "ShoppingBag", group: "trade", permission: "can_manage_settings", module: "purchases" },
-  { id: "imports", path: "/settings/imports", ...t("imports"), icon: "Ship", group: "trade", permission: "can_manage_settings", module: "imports", newUiOnly: true, flag: "newImports" },
+  { id: "imports", path: "/settings/imports", ...t("imports"), icon: "Ship", group: "trade", permission: "can_manage_settings", module: "imports", flag: "newImports" },
   { id: "crm", path: "/settings/crm", ...t("crm"), icon: "KanbanSquare", group: "trade", permission: "can_manage_settings", module: "crm" },
   // PARTY-1: the same company recorded as several customers / suppliers / partners / consignment shops (read-only).
   { id: "party-report", path: "/settings/party-report", ...t("partyReport"), icon: "Users", group: "trade", permission: "can_manage_settings", adminOnly: true },
-  { id: "activity-types", path: "/settings/activity-types", ...t("activityTypes"), icon: "CalendarClock", group: "trade", permission: "can_manage_settings", adminOnly: true, newUiOnly: true },
+  { id: "activity-types", path: "/settings/activity-types", ...t("activityTypes"), icon: "CalendarClock", group: "trade", permission: "can_manage_settings", adminOnly: true },
   // Inventory
   { id: "barcode", path: "/settings/barcode", ...t("barcode"), icon: "Barcode", group: "inventory", permission: "can_manage_settings", module: "barcode", flag: "barcode" },
   { id: "stock-integrity", path: "/settings/stock-integrity", ...t("stockIntegrity"), icon: "ClipboardCheck", group: "inventory", permission: "can_manage_settings", module: "inventory", adminOnly: true },
@@ -94,19 +92,16 @@ export interface SettingsAccess {
   isAdmin: boolean;
   /** Module check; `undefined` (no module) is always enabled. */
   isEnabled: (module: string | undefined) => boolean;
-  /** The new shell is on for this user. */
-  newUi: boolean;
   flags: Readonly<Record<SettingsItemFlag, boolean>>;
-  /** SETTINGS_V2 is on for this user (new shell + server flag): the company profile moves. */
+  /** SETTINGS_V2 is on for this user (server flag): the company profile moves. */
   v2?: boolean;
 }
 
-/** Whether this user may see an item: permission, admin, new shell, module and feature flag. */
+/** Whether this user may see an item: permission, admin, module and feature flag. */
 export function settingsItemVisible(item: SettingsItem, access: SettingsAccess): boolean {
   return (
     access.can(item.permission) &&
     (!item.adminOnly || access.isAdmin) &&
-    (!item.newUiOnly || access.newUi) &&
     access.isEnabled(item.module) &&
     (!item.flag || access.flags[item.flag] === true)
   );

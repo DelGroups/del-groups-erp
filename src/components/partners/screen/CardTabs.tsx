@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, HandCoins } from "lucide-react";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
-import { useNewUi } from "@/components/shell/NewUiProvider";
 import { Chip, EmptyState, ErrorState, MoneyCell } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatGridDate } from "@/lib/dates/localeDate";
@@ -132,8 +131,7 @@ export function ContractsTab({ partyId }: { partyId: string }) {
 /** The notes of the customer and supplier records the card is made of (the card has none of its own). */
 export function NotesTab({ party }: { party: Party }) {
   const { t } = useI18n();
-  const { active } = useNewUi();
-  if (!active || (!party.customerId && !party.supplierId)) return <EmptyState icon={FileText} title={t("partyScreen.notesOff")} />;
+  if (!party.customerId && !party.supplierId) return <EmptyState icon={FileText} title={t("partyScreen.notesOff")} />;
   const both = party.customerId !== null && party.supplierId !== null;
   return (
     <div className="flex flex-col gap-6">

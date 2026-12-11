@@ -317,34 +317,6 @@ test("xml patches are safe on unusual input", () => {
 
 // ── Pages, migrations, no CSV ────────────────────────────────────────────────
 
-const CLASSIC_LISTS = [
-  "src/modules/sales/components/SalesPage.tsx",
-  "src/modules/purchases/components/PurchasesPage.tsx",
-  "src/modules/accounting/components/PaymentsPage.tsx",
-  "src/modules/accounting/components/FinancePage.tsx",
-  "src/modules/expenses/components/ExpensesPage.tsx",
-  "src/modules/inventory/components/WarehouseSlipsPage.tsx",
-  "src/modules/inventory/components/InventoryCountsPage.tsx",
-  "src/modules/inventory/components/InitialBalanceListPage.tsx",
-  "src/modules/inventory/components/DamagedGoodsPage.tsx",
-  "src/modules/consignment/components/ConsignmentsPage.tsx",
-  "src/modules/contracts/components/ContractsPage.tsx",
-];
-
-test("classic lists: header, body, skeleton and export follow one column set", () => {
-  for (const file of CLASSIC_LISTS) {
-    const src = read(file);
-    assert.match(src, /useTableColumns\(/, file);
-    assert.match(src, /\.visible\.map\(|<ListHeadCells columns=\{columns\.visible\}/, `${file}: header from the visible columns`);
-    assert.match(src, /exportColumns/, `${file}: Excel from the same columns`);
-  }
-  const sales = read("src/modules/sales/components/SalesPage.tsx");
-  assert.match(sales, /<ListHeadCells columns=\{columns\.visible\} \/>/);
-  assert.match(sales, /<ListBodyCells columns=\{columns\.visible\} row=\{sale\} \/>/);
-  assert.match(sales, /TableSkeletonRows columns=\{columns\.visible\.length\}/);
-  assert.doesNotMatch(sales, /<Th className="min-w-\[7rem\]">\{t\("sales\.docNo"\)\}<\/Th>/, "no fixed header left");
-});
-
 test("new UI: ListView renders the chosen columns, export uses them", () => {
   const list = read("src/views/components/ListView.tsx");
   assert.match(list, /\(shown \?\? def\.list\.columns\)/);

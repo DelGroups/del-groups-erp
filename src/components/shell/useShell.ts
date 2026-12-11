@@ -92,7 +92,7 @@ export function useShellApps(): {
         }
       );
       // SET-1: the Settings app lists the one settings list (same pages, names and rules as
-      // SettingsTabs and the SETTINGS_V2 menu), not the module menus. With SETTINGS_V2 the hub
+      // the SETTINGS_V2 menu), not the module menus. With SETTINGS_V2 the hub
       // comes first, so the launcher tile and the palette open it.
       const settings = NAV_SECTIONS.find((s) => s.id === "settings");
       if (!settings) return visible;

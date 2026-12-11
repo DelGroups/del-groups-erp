@@ -49,13 +49,6 @@ test("a new commission rule sends the NOT NULL commission_rate", () => {
   }
 });
 
-test("the expenses row actions define the cancelled flag they use", () => {
-  // rowActions read `cancelled`, which was never declared: a ReferenceError when the menu opened.
-  const source = read("src/modules/expenses/components/ExpensesPage.tsx");
-  assert.match(source, /\bcancelled\b/);
-  assert.match(source, /const cancelled = r\.status === "cancelled";/);
-});
-
 test("payment preflight issues are keyed messages in both modes", () => {
   // Split-treasury mode returned plain strings, which preflightMessage cannot translate.
   const source = read("src/components/documents/DocumentPaymentModal.tsx");

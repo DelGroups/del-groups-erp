@@ -50,9 +50,6 @@ test("menus: counts, initial balances, write-offs and imports, only while allowe
   assert.match(screens, /dateChange\.formActions\(record\.status === "posted", \{ type: "inventory_count"/);
   assert.match(screens, /dateChange\.formActions\(isPosted, \{ type: "inventory_initial_balance"/);
   assert.match(screens, /dateChange\.formActions\(true, \{ type: "inventory_writeoff"/);
-  assert.match(read("src/modules/inventory/components/InventoryCountsPage.tsx"), /hidden: !\(dateChange\.allowed && row\.status === "posted"\)/);
-  assert.match(read("src/modules/inventory/components/InitialBalanceListPage.tsx"), /hidden: !\(dateChange\.allowed && isPosted\)/);
-  assert.match(read("src/modules/inventory/components/DamagedGoodsPage.tsx"), /dateChange\.allowed\s+\? \(\) => dateChange\.open\(\{ type: "inventory_writeoff"/);
   assert.match(read("src/modules/inventory/components/InventoryCountDetailPage.tsx"), /dateChange\.allowed && isPosted \? \(/);
   const posting = read("src/modules/imports/components/PostingPanel.tsx");
   assert.match(posting, /const changeDate = dateChange\.allowed \?/);

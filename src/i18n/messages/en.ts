@@ -6685,7 +6685,6 @@ export const enMessages: Messages = {
     screens: {
       title: "Lots",
       lot: "Lot",
-      newUiOnly: "Lots are available in the new interface only.",
       productFilter: "Lots of one product",
       allLots: "All lots",
       paletteItem: "Lot {lot} · {product}",
@@ -7498,7 +7497,6 @@ export const enMessages: Messages = {
   },
   calendar: {
     title: "Calendar",
-    newUiOnly: "The calendar is part of the new interface. Switch the new interface on in your user menu to use it.",
     scope: "Whose calendar",
     scopes: {
       mine: "My calendar",
@@ -7583,7 +7581,6 @@ export const enMessages: Messages = {
     title: "To-do",
     task: "To-do",
     new: "New to-do",
-    newUiOnly: "The to-do list is part of the new interface. Switch the new interface on in your user menu to use it.",
     missing: "This task no longer exists or is not shared with you.",
     saved: "Task saved",
     captured: "To-do added",
@@ -7666,7 +7663,6 @@ export const enMessages: Messages = {
   },
   library: {
     title: "Documents",
-    newUiOnly: "Documents are part of the new interface. Switch the new interface on in your user menu to use them.",
     folders: "Folders",
     path: "Folder path",
     search: "Search by name or tag",
@@ -8383,7 +8379,6 @@ export const enMessages: Messages = {
     noCosts: "No costs yet.",
     removeCost: "Remove {name}",
     attachmentsAfterSave: "Save the draft to add notes and files.",
-    newUiOnly: "Imports are available in the new interface only.",
     applyWarehouse: "Apply to all lines",
     applyWarehouseHint: "Every line goes to the document's warehouse ({name}); splits are removed",
     defaultWarehouseHint: "Lines without their own warehouse go here",

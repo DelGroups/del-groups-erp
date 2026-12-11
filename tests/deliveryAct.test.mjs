@@ -220,10 +220,6 @@ test("the act is offered in both lists' row menus and inside the invoice, only w
   const form = read("src/modules/sales/components/SaleFormScreen.tsx");
   assert.match(form, /deliveryActOn && record\.doc_status !== "cancelled" \? \[\{ key: DELIVERY_ACT_ACTION_KEY/);
   assert.match(read("src/components/deliveryAct/deliveryActAction.ts"), /DELIVERY_ACT_ACTION_KEY = "delivery_act"/);
-  const classic = read("src/modules/sales/components/SalesPage.tsx");
-  assert.match(classic, /onDeliveryAct=\{deliveryActOn && sale\.status !== "cancelled" \? \(\) => setActSaleId\(sale\.id\) : undefined\}/);
-  assert.match(read("src/components/documents/DocumentListActions.tsx"), /if \(onDeliveryAct\) \{/);
-  assert.match(read("src/modules/sales/components/SaleDetailPage.tsx"), /<DeliveryActButton saleId=\{sale\.id\}/);
   assert.match(read("src/modules/sales/components/InvoiceForm.tsx"), /<DeliveryActButton saleId=\{savedSaleId\} size="sm" \/>/);
   const button = read("src/components/deliveryAct/DeliveryActButton.tsx");
   assert.match(button, /if \(!on \|\| !saleId\) return null;/);

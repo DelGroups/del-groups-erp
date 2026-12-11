@@ -342,15 +342,13 @@ test("the page is a 404 without the flag or an admin; the route needs settings; 
 
 test("the section is wired into the lists, the document views, the bell and the home page", () => {
   for (const [file, entity] of [
-    ["src/modules/sales/components/SalesPage.tsx", "sale"],
     ["src/modules/sales/components/SalesScreen.tsx", "sale"],
-    ["src/modules/purchases/components/PurchasesPage.tsx", "purchase"],
     ["src/modules/purchases/components/PurchasesScreen.tsx", "purchase"],
   ]) {
     assert.match(read(file), new RegExp(`<FindSuspiciousButton entity="${entity}" />`), file);
   }
-  assert.match(read("src/modules/sales/components/SaleDetailPage.tsx"), /<DocumentFindingsChip entity="sale"/);
-  assert.match(read("src/modules/purchases/components/PurchaseViewModal.tsx"), /<DocumentFindingsChip entity="purchase"/);
+  assert.match(read("src/modules/sales/components/SaleFormScreen.tsx"), /<DocumentFindingsChip entity="sale"/);
+  assert.match(read("src/modules/purchases/components/PurchasesScreen.tsx"), /<DocumentFindingsChip entity="purchase"/);
   for (const file of ["FindSuspiciousButton", "DocumentFindingsChip"]) assert.match(read(`src/components/guard/${file}.tsx`), /if \(!active\) return null;|enabled: active/, file);
   // What "Find suspicious documents" scans, and where it lands.
   const button = read("src/components/guard/FindSuspiciousButton.tsx");
@@ -361,6 +359,9 @@ test("the section is wired into the lists, the document views, the bell and the 
   assert.match(shell, /enabled: guard,/);
   assert.match(shell, /guard\.ui\.bellNewFindings/);
   assert.match(shell, /guard\.ui\.bellNewReports/);
+  // The header chip (desktop and phone): only while new serious findings wait.
+  assert.equal(shell.match(/<GuardChip \/>/g).length, 2);
+  assert.match(shell, /const count = useGuardState\(\)\?\.newFindings \?\? 0;\s+if \(!count\) return null;/);
   // The widget: registered behind the flag, for admins; hidden otherwise.
   const def = widgetDef("accounting_guard");
   assert.equal(def.requires, "accountingGuard");

@@ -74,10 +74,10 @@ test("what only the classic pages had is in the new screens", () => {
   assert.match(expenses, /header=\{<Tabs active="records" \/>\}/);
 });
 
-test("the home page opens the app launcher in the new shell and the dashboard otherwise", () => {
+test("the home page opens the app launcher, or the widget home", () => {
   const home = read("src/app/page.client.tsx");
   // The widget home (NEW_HOME, prompt 24b) replaces the launcher only for users who get it.
-  assert.match(home, /export default function HomePage\(\) \{\s*const \{ active, newHome \} = useNewUi\(\);\s*if \(!active\) return <ManagementDashboardPage \/>;\s*return newHome \? <HomeDashboard \/> : <AppsPageClient \/>;/);
+  assert.match(home, /export default function HomePage\(\) \{\s*const \{ newHome \} = useNewUi\(\);\s*return newHome \? <HomeDashboard \/> : <AppsPageClient \/>;/);
 });
 
 // ── Apps ─────────────────────────────────────────────────────────────────────

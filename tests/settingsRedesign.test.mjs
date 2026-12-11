@@ -1,5 +1,4 @@
-// SET-1: one list of settings pages, the app tab bar without a visible scrollbar, no SettingsTabs in
-// the new shell, and the SETTINGS_V2 layout behind its flag.
+// SET-1: one list of settings pages, the app tab bar without a visible scrollbar, and the SETTINGS_V2 layout behind its flag.
 //   npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -29,7 +28,7 @@ const read = (path) => readFileSync(`${root}${path}`, "utf8");
 const lookup = (messages, key) => key.split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), messages);
 
 const ALL_FLAGS = { barcode: true, billing: true, newImports: true, docDateChange: true, lotTracking: true, assistantV2: true, coaSettings: true, multiCurrency: true };
-const admin = { can: () => true, isAdmin: true, isEnabled: () => true, newUi: true, flags: ALL_FLAGS };
+const admin = { can: () => true, isAdmin: true, isEnabled: () => true, flags: ALL_FLAGS };
 const ids = (access) => visibleSettingsItems(access).map((i) => i.id);
 
 // ── The one list ─────────────────────────────────────────────────────────────
@@ -61,7 +60,7 @@ test("names are unique: no two settings pages (or the new CRM config page) share
   }
 });
 
-test("permissions, admin, new shell, modules and flags filter the list", () => {
+test("permissions, admin, modules and flags filter the list", () => {
   assert.equal(ids(admin).length, SETTINGS_ITEMS.length);
   // Permission: the item's own permission.
   const noSettings = ids({ ...admin, isAdmin: false, can: (p) => p !== "can_manage_settings" });
@@ -69,9 +68,6 @@ test("permissions, admin, new shell, modules and flags filter the list", () => {
   // Admin-only pages.
   const notAdmin = ids({ ...admin, isAdmin: false });
   for (const id of ["modules", "billing", "activity-types", "stock-integrity"]) assert.ok(!notAdmin.includes(id), id);
-  // Classic shell: no new-UI-only pages.
-  const classic = ids({ ...admin, newUi: false });
-  assert.ok(!classic.includes("activity-types") && !classic.includes("imports"));
   // Module switched off.
   const noCrm = ids({ ...admin, isEnabled: (m) => m !== "crm" && m !== "tax-az" });
   assert.ok(!noCrm.includes("crm") && !noCrm.includes("tax-payroll") && noCrm.includes("company"));
@@ -103,17 +99,15 @@ test("module menus of the settings section use the list's paths, names and modul
   }
 });
 
-test("every consumer reads the one list (shell, palette, SettingsTabs, hub, side menu, crumbs)", () => {
-  assert.match(read("src/components/settings/SettingsTabs.tsx"), /useSettingsItems\(\)/);
-  assert.doesNotMatch(read("src/components/settings/SettingsTabs.tsx"), /SETTINGS_TABS/);
+test("every consumer reads the one list (shell, palette, hub, side menu, crumbs)", () => {
   // The shell's Settings app (tab bar, launcher, command palette and phone drawer come from it).
   assert.match(read("src/components/shell/useShell.ts"), /useSettingsItems\(\)[\s\S]*replaceSectionItems/);
   assert.match(read("src/components/settings/v2/SettingsV2Page.tsx"), /useSettingsItems\(\)/);
   assert.match(read("src/components/settings/v2/SettingsHub.tsx"), /useSettingsItems\(\)/);
   assert.match(read("src/lib/navigation/breadcrumbs.ts"), /\.\.\.settingsCrumbKeys\(\)/);
-  // useSettingsItems applies every rule SettingsTabs applied before SET-1.
+  // useSettingsItems applies every rule.
   const hook = read("src/components/settings/useSettingsItems.ts");
-  for (const part of [/can\(p as PermissionKey\)/, /isAdmin/, /newUi/, /isEnabled\(/, /isBarcodeModuleEnabled\(\)/, /billing: BILLING_PAGE/, /newImports/]) assert.match(hook, part);
+  for (const part of [/can\(p as PermissionKey\)/, /isAdmin/, /isEnabled\(/, /isBarcodeModuleEnabled\(\)/, /billing: BILLING_PAGE/, /newImports/]) assert.match(hook, part);
 });
 
 test("crumbs of settings pages use the list's names; the first crumb is the Settings app", () => {
@@ -170,20 +164,14 @@ test("app tab bar: no visible scrollbar, arrows only where tabs are hidden, acti
   assert.equal(scrollLeftToReveal(20, 80, 300, 1000), 0);
 });
 
-test("no SettingsTabs inside the new shell; the classic shell keeps them", () => {
-  const tabs = read("src/components/settings/SettingsTabs.tsx");
-  assert.match(tabs, /const \{ active: newShell \} = useNewUi\(\);/);
-  assert.match(tabs, /if \(newShell\) return null;/);
-});
-
 // ── SETTINGS_V2 ──────────────────────────────────────────────────────────────
 
-test("SETTINGS_V2 is off unless set to true, and only counts in the new shell", () => {
+test("SETTINGS_V2 is off unless set to true", () => {
   assert.equal(isSettingsV2Enabled({}), false);
   assert.equal(isSettingsV2Enabled({ SETTINGS_V2: "1" }), false);
   assert.equal(isSettingsV2Enabled({ SETTINGS_V2: " TRUE " }), true);
   assert.match(read("src/app/layout.tsx"), /settingsV2: isSettingsV2Enabled\(\)/);
-  assert.match(read("src/components/settings/useSettingsItems.ts"), /const v2 = newUi && settingsV2;/);
+  assert.match(read("src/components/settings/useSettingsItems.ts"), /settingsV2: v2 \} = useNewUi\(\)/);
   // Hidden app tab bar for Settings only while the flag is on.
   assert.match(read("src/components/shell/NewShell.tsx"), /!\(settingsV2 && current\.id === "settings"\)/);
 });
@@ -207,10 +195,9 @@ const PAGES = {
   "src/modules/inventory/components/StockIntegrityPage.tsx": "stock-integrity",
 };
 
-test("SETTINGS_V2 off = the old layout: every page still renders its SettingsTabs and old header", () => {
+test("SETTINGS_V2 off = the old layout: every page still renders its old header", () => {
   for (const [path, id] of Object.entries(PAGES)) {
     const src = read(path);
-    assert.match(src, new RegExp(`<SettingsTabs activeTab="${id}" />`), path);
     // The new frame is only reached through the flag.
     if (id !== "company") assert.match(src, /if \(settingsV2\) \{|if \(settingsV2\)/, path);
   }

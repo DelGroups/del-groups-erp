@@ -74,9 +74,8 @@ test("menus: expenses, partner payments and the cash ledger, only while allowed"
   const screen = read("src/modules/expenses/components/ExpensesScreen.tsx");
   assert.match(screen, /hidden: !\(dateChangeOn && expenseIsBooked\(r\.status\)\)/);
   assert.match(screen, /dateChange\.formActions\(expenseIsBooked\(record\.status\), \{ type: "expense"/);
-  assert.match(read("src/modules/expenses/components/ExpensesPage.tsx"), /hidden: !\(dateChange\.allowed && \(r\.status === "approved" \|\| r\.status === "posted"\)\)/);
-  const payments = read("src/modules/accounting/components/PaymentsPage.tsx");
-  assert.match(payments, /rowActions=\{dateChange\.allowed \? rowActions : undefined\}/);
+  const payments = read("src/modules/accounting/components/AccountingScreens.tsx");
+  assert.match(payments, /rowActions=\{dateChange\.allowed \? \(\): RowActionSpec\[\] => \[\{ key: DATE_CHANGE_ACTION_KEY/);
   assert.match(payments, /type: "partner_payment"/);
   const ledger = read("src/modules/accounting/components/UnifiedLedgerRowActions.tsx");
   assert.match(ledger, /hidden: !dateChange\.allowed/);

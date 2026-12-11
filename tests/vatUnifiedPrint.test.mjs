@@ -137,9 +137,4 @@ test("the print and the screens follow the flag (no official choice when it is o
   assert.match(hook, /if \(vatUnified\) \{[\s\S]*?setPrintPayload\(\{ data: \{ \.\.\.data, vatUnified: true \}, mode: "official" \}\);\s+return;\s+\}\s+if \(data\.isOfficial\)/);
   const exportHook = read("src/components/invoices/useInvoiceExport.tsx");
   assert.match(exportHook, /!doc\.isOfficial && !doc\.vatUnified/);
-  for (const page of ["src/modules/sales/components/SalesPage.tsx", "src/modules/purchases/components/PurchasesPage.tsx"]) {
-    const src = read(page);
-    assert.match(src, /\.\.\.\(vatUnified\s+\? \[\]/);
-    assert.match(src, /isOfficial=\{!vatUnified && /);
-  }
 });

@@ -130,18 +130,15 @@ test("system log lines, initials and who may change an activity", () => {
   assert.equal(canChangeActivity(act, null, false), false);
 });
 
-test("every view-engine form shows the record's chatter; only new-UI screens render forms", () => {
+test("every view-engine form shows the record's chatter", () => {
   const form = read("src/views/components/FormView.tsx");
   assert.match(form, /const showChatter = withChatter && chatterEnabledFor\(table, record\.id\);/);
   assert.match(form, /<Chatter model=\{table as ChatterModel\} recordId=\{record\.id\} fmt=\{fmt\} \/>/);
   // The chatter (with its own forms) is outside the record's <form>: posting never saves the record.
   const formEnd = form.indexOf("</form>");
   assert.ok(formEnd > 0 && formEnd < form.indexOf("<Chatter model="), "chatter must come after </form>");
-  // The classic layout and classic pages never import the view engine.
+  // The page frame never imports the view engine.
   assert.doesNotMatch(read("src/components/layout/ERPLayout.tsx"), /@\/views/);
-  for (const page of ["src/modules/sales/components/SalesPage.tsx", "src/modules/crm/components/CrmPipelinePage.tsx", "src/modules/purchases/components/PurchasesPage.tsx"]) {
-    assert.doesNotMatch(read(page), /@\/views|Chatter/, page);
-  }
 });
 
 test("activity types: labels, order, default due dates and the settings form's checks", () => {
@@ -227,19 +224,18 @@ test("My activities links open the record's new-UI screen", () => {
   assert.equal(recordHref("customers", ID), `/customers?record=${ID}`);
   assert.equal(recordHref("payrolls", ID), null);
   assert.match(read("src/components/shell/NewShell.tsx"), /<MyActivitiesButton \/>/);
-  // The customers page shows chatter and follows ?record= only with the new UI on.
+  // The customers page shows chatter and follows ?record=.
   const customers = read("src/app/customers/page.client.tsx");
-  assert.match(customers, /const withChatter = newUi && Boolean\(editingCustomerId\);/);
-  assert.match(customers, /if \(!newUi \|\| openedFromLink\.current/);
-  assert.match(read("src/views/chatter/RecordChatter.tsx"), /if \(!active \|\| !recordId/);
-  // The activity types page is an admin settings tab shown only with the new UI.
-  // (SET-1: the rule lives in the one settings list that SettingsTabs and the shell read.)
-  assert.match(read("src/lib/settings/items.ts"), /id: "activity-types",[^\n]*adminOnly: true, newUiOnly: true/);
+  assert.match(customers, /const withChatter = Boolean\(editingCustomerId\);/);
+  assert.match(customers, /if \(openedFromLink\.current/);
+  assert.match(read("src/views/chatter/RecordChatter.tsx"), /if \(!recordId/);
+  // The activity types page is an admin settings page (the one settings list, SET-1).
+  assert.match(read("src/lib/settings/items.ts"), /id: "activity-types",[^\n]*adminOnly: true/);
 });
 
 test("every chatter text exists in az, en and ru", () => {
   const keys = new Set();
-  for (const f of ["src/views/chatter/Chatter.tsx", "src/views/chatter/logic.ts", "src/components/shell/MyActivitiesButton.tsx", "src/app/settings/activity-types/page.client.tsx", "src/components/settings/SettingsTabs.tsx"]) {
+  for (const f of ["src/views/chatter/Chatter.tsx", "src/views/chatter/logic.ts", "src/components/shell/MyActivitiesButton.tsx", "src/app/settings/activity-types/page.client.tsx"]) {
     for (const m of read(f).matchAll(/["'`](views\.chatter\.[A-Za-z0-9_.]+[A-Za-z0-9_])["'`]/g)) keys.add(m[1]);
   }
   for (const x of ["todo", "call", "meeting"]) keys.add(`views.chatter.type.${x}`);

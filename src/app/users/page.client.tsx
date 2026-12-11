@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
@@ -798,7 +797,6 @@ export default function UsersPage() {
           <p className="mt-0.5 text-xs text-app-muted">{t("users.pageDescription")}</p>
         </div>
 
-        <SettingsTabs activeTab="users" />
 
         <PermissionGuard permission="can_manage_users">
           <UsersView />

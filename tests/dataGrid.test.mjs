@@ -246,21 +246,9 @@ test("grid CSS: one line, sentence-case header, hover-only handle, logical prope
 
 test("classic list pages switch to ListGrid only with the flag", () => {
   const pages = [
-    "src/modules/sales/components/SalesPage.tsx",
-    "src/modules/purchases/components/PurchasesPage.tsx",
-    "src/modules/expenses/components/ExpensesPage.tsx",
-    "src/modules/accounting/components/PaymentsPage.tsx",
-    "src/modules/accounting/components/FinancePage.tsx",
-    "src/modules/inventory/components/WarehouseSlipsPage.tsx",
-    "src/modules/inventory/components/InventoryCountsPage.tsx",
-    "src/modules/inventory/components/InitialBalanceListPage.tsx",
-    "src/modules/inventory/components/DamagedGoodsPage.tsx",
-    "src/modules/contracts/components/ContractsPage.tsx",
-    "src/modules/consignment/components/ConsignmentsPage.tsx",
     "src/app/customers/page.client.tsx",
     "src/app/suppliers/page.client.tsx",
     "src/app/dashboard/partners/page.client.tsx",
-    "src/modules/hr/components/EmployeesPage.tsx",
     "src/components/products/ProductTable.tsx",
   ];
   for (const p of pages) {
