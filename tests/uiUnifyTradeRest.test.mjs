@@ -58,3 +58,12 @@ test("contracts and quotations keep the old look while UI_UNIFIED is off", () =>
   for (const status of ["DRAFT", "SENT", "WON"]) assert.equal(quote.split(`submit("${status}")`).length, 3, `${status} in both button rows`);
   assert.equal(quote.match(/variant="primary"/g).length, 1);
 });
+
+test("quotation form: standard dialog, product search with quick-create, VAT % in the totals box under the lines", () => {
+  const form = quote.slice(quote.indexOf("if (unified) {"), quote.indexOf('<div className="fixed inset-0'));
+  assert.match(form, /<Dialog[\s\S]*size="xl"[\s\S]*dismissOutside=\{false\}/);
+  assert.match(quote, /unified \? \(\s*<LineProductCell[\s\S]*?clearable/);
+  // Every field of the old form is in the new one.
+  for (const part of ["setValidUntil", "setNotes", "setDiscount", "setTaxRate", "DocumentCurrencyFields", "AznEquivalent", "{linesGrid}"]) assert.ok(form.includes(part), part);
+  assert.ok(form.indexOf("{linesGrid}") < form.indexOf('t("crm.quote.taxRate")'));
+});

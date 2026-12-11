@@ -93,6 +93,7 @@ export default function ContractFormModal({ contract, onClose, onSaved }: { cont
       open
       onOpenChange={(next) => (next ? undefined : onClose())}
       size="lg"
+      dismissOutside={false}
       title={contract ? t("official.editContract") : t("official.newContract")}
       labels={{ close: t("common.close") }}
       busy={saving}

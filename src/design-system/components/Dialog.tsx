@@ -16,8 +16,8 @@ import { useDesignScope } from "./DesignScope";
  * bottom sheet. Texts come from the caller (src/i18n/uiUnifiedLabels.ts).
  */
 
-/** sm 400 px (confirm), md 560 px (short forms, < 5 fields), lg 800 px (longer forms). */
-export type DialogSize = "sm" | "md" | "lg";
+/** sm 400 px (confirm), md 560 px (short forms, < 5 fields), lg 800 px (longer forms), xl 1120 px (a form with a line grid). */
+export type DialogSize = "sm" | "md" | "lg" | "xl";
 
 export interface DialogLabels {
   /** Name of the close (×) button. */
@@ -34,12 +34,14 @@ interface OverlayShellProps {
   footer?: React.ReactNode;
   /** While true, Escape, the overlay and × do not close (a save is running). */
   busy?: boolean;
+  /** false: a press outside does not close (a long form that would be lost). */
+  dismissOutside?: boolean;
   /** Focus this element first instead of the first focusable one (e.g. the safe button). */
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   children?: React.ReactNode;
 }
 
-function Surface({ kind, size, open, onOpenChange, title, description, labels, footer, busy, initialFocusRef, children }: OverlayShellProps & { kind: "dialog" | "drawer"; size: DialogSize }) {
+function Surface({ kind, size, open, onOpenChange, title, description, labels, footer, busy, dismissOutside = true, initialFocusRef, children }: OverlayShellProps & { kind: "dialog" | "drawer"; size: DialogSize }) {
   const { portalContainer } = useDesignScope();
   const reduced = useReducedMotion();
   const change = (next: boolean) => {
@@ -78,7 +80,7 @@ function Surface({ kind, size, open, onOpenChange, title, description, labels, f
                 if (busy) e.preventDefault();
               }}
               onPointerDownOutside={(e) => {
-                if (busy) e.preventDefault();
+                if (busy || !dismissOutside) e.preventDefault();
               }}
             >
               <motion.div className={kind === "drawer" ? "ds-drawer" : "ds-dialog"} data-size={size} {...motionProps}>
