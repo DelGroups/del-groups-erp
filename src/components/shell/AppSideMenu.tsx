@@ -101,8 +101,8 @@ function MenuLinks({ groups, currentPath, rail, onNavigate, idPrefix }: { groups
 /**
  * The app side menu of the unified UI (UI-7, docs/ui-standard.md NAV-1): the app's pages in
  * labelled groups, the current page highlighted. Desktop (≥ 1024 px): sticky inside the page
- * scroller, 15 rem, collapsible to an icon rail with tooltips (remembered). Below 1024 px: a
- * button at the top of the page that opens the same menu as a bottom sheet. Ideas from
+ * scroller, 15 rem, collapsible to an icon rail with tooltips (remembered). Below 1024 px: the
+ * title in the top bar opens the same menu as a bottom sheet. Ideas from
  * nav/nav-collapsible-sidebar-nav and nav/nav-mobile-drawer-menu, rebuilt with our tokens.
  */
 export function AppSideMenu({ app, currentPath }: { app: ShellApp; currentPath: string | null }) {
@@ -156,27 +156,24 @@ export function AppSideMenu({ app, currentPath }: { app: ShellApp; currentPath: 
   );
 }
 
-/** Phone and tablet (< 1024 px): the current page and its app, opening the menu as a bottom sheet. */
-export function AppMenuSheet({ app, currentPath }: { app: ShellApp; currentPath: string | null }) {
+/** Phone and tablet (< 1024 px), in the top bar: the app and the current page, opening the menu as a bottom sheet. */
+export function AppMenuSheet({ app, currentPath, title }: { app: ShellApp; currentPath: string | null; /** The page's name (a record's number), else the menu page's. */ title?: string }) {
   const { t } = useI18n();
   const { portalContainer } = useDesignScope();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const groups = groupAppItems(app.id, app.items);
   const active = app.items.find((i) => i.path === currentPath) ?? null;
-  const Icon = active?.icon ?? app.icon;
+  const pageTitle = title ?? active?.title ?? app.title;
   const label = t("newShell.appMenu", { app: app.title });
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="ds-side-sheet-trigger" aria-label={t("uiUnified.menu.open", { app: app.title })}>
-        <span className="ds-side-sheet-icon" aria-hidden>
-          <Icon className="h-4 w-4" />
+      <Dialog.Trigger className="ds-shell-title ds-shell-title-btn" aria-label={`${pageTitle}. ${t("uiUnified.menu.open", { app: app.title })}`}>
+        <span className="ds-shell-title-app">{app.title}</span>
+        <span className="flex max-w-full min-w-0 items-center gap-1">
+          <span className="ds-shell-title-page">{pageTitle}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 ds-muted" aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 text-start">
-          <span className="block truncate text-[length:var(--ds-text-xs)] ds-muted">{app.title}</span>
-          <span className="block truncate font-semibold">{active?.title ?? app.title}</span>
-        </span>
-        <ChevronDown className="h-4 w-4 shrink-0 ds-muted" aria-hidden />
       </Dialog.Trigger>
       <AnimatePresence>
         {open ? (

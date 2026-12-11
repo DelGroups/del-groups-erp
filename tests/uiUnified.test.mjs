@@ -115,7 +115,15 @@ test("with UI_UNIFIED the shell has no app tabs, the side menu and crumbs come f
   assert.match(shell, /\{!uiUnified && current && current\.items\.length > 1/, "app tab bar only without the flag");
   assert.match(shell, /useBreadcrumbTrail\(uiUnified \? crumbsFor : undefined\)/);
   assert.match(shell, /<AppSideMenu app=\{current\}/);
-  assert.match(shell, /uiUnified \? "ds-btn ds-btn-sm" : "ds-btn ds-btn-primary ds-btn-sm"/, "ACT-2: quick actions are not primary");
+  // Header cleanup: one row; crumbs live in it, the search keeps its place, the logo only goes home.
+  assert.match(shell, /ds-shell-bar hidden lg:grid/);
+  assert.match(shell, /\{crumbs\.length > 1 \? <Breadcrumbs crumbs=\{crumbs\} \/> : null\}/);
+  assert.doesNotMatch(read("src/design-system/components/PageHeader.tsx"), /<Breadcrumbs/, "crumbs are in one place (NAV-2)");
+  assert.match(shell, /<HomeLogo wordmark \/>/);
+  assert.match(shell, /<CompanyMenu \/>/);
+  assert.match(shell, /<CompanyMenu compact \/>/);
+  assert.match(shell, /<MyActivitiesDrawerRow onNavigate=\{close\} \/>/, "activities stay reachable on phones");
+  assert.match(shell, /aria-label=\{`\$\{t\("newShell\.newShort"\)\}: \$\{t\("shell\.quickActions"\)\}`\}/);
   assert.match(shell, /parentCrumbHref\(crumbs, pathname\)/, "NAV-4: back to the parent crumb");
   assert.match(shell, /root\.setAttribute\(UI_UNIFIED_ATTR, ""\)/);
   // Live check: the collapse button sits in a fixed head; only the links scroll, with fades.
@@ -179,7 +187,6 @@ test("page header: at most two visible secondaries, the rest and all on phones g
   assert.deepEqual(splitHeaderActions(["a", "b"], [], true), { visible: [], overflow: ["a", "b"], more: [] });
   const header = read("src/design-system/components/PageHeader.tsx");
   assert.doesNotMatch(header, /\bback(Href|Label)?\??:/, "NAV-4: no back link in the page header");
-  assert.match(header, /useClaimCrumbs\(showCrumbs\)/, "the header claims the shell's crumbs");
   assert.match(header, /data-ui-page=""/, "PageFrame marks migrated pages for ui:guard");
 });
 
@@ -284,6 +291,7 @@ test("ui:guard rulebook checks run only with the unified UI and flag each broken
   assert.deepEqual(checks({ shellTabbar: true }), ["shell-tabbar"]);
   assert.deepEqual(checks({ crumbCount: 0 }), ["breadcrumbs"]);
   assert.deepEqual(checks({ crumbCount: 0, path: "/" }), [], "Home has no crumbs");
+  assert.deepEqual(checks({ crumbCount: 0 }, [390, 844]), [], "phones show the page name in the top bar instead");
   assert.deepEqual(checks({ h1Count: 2 }), ["h1-count"]);
   assert.deepEqual(checks({ h1InHeader: false }), ["h1-header"]);
   assert.deepEqual(checks({ primaryCount: 2 }), ["primary-count"]);

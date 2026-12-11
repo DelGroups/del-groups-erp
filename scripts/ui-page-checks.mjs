@@ -61,7 +61,7 @@ export function findUnifiedIssues(m) {
   if (!u) return [];
   const out = [];
   if (u.shellTabbar) out.push({ check: "shell-tabbar", where: "shell", detail: "the shell shows app tabs; the app side menu replaces them (NAV-1)" });
-  if (u.inApp && !NO_CRUMB_PATHS.has(u.path) && u.crumbCount < 2) out.push({ check: "breadcrumbs", where: u.path, detail: `${u.crumbCount} crumb(s); every page of an app has App › Page (NAV-2)` });
+  if (u.inApp && m.viewportWidth >= 1024 && !NO_CRUMB_PATHS.has(u.path) && u.crumbCount < 2) out.push({ check: "breadcrumbs", where: u.path, detail: `${u.crumbCount} crumb(s); every page of an app has App › Page (NAV-2)` });
   if (!u.uiPage) return out;
   if (u.h1Count !== 1) out.push({ check: "h1-count", where: u.path, detail: `${u.h1Count} <h1> on the page (exactly one, in PageHeader: PAGE-1)` });
   else if (!u.h1InHeader) out.push({ check: "h1-header", where: u.path, detail: "the <h1> is not inside .ds-page-header (PAGE-1)" });
@@ -169,7 +169,7 @@ export function measurePage() {
       uiPage: !!uiPage,
       h1Count: h1s.length,
       h1InHeader: h1s.length === 1 && !!h1s[0].closest(".ds-page-header"),
-      primaryCount: [...document.querySelectorAll(".ds-btn-primary")].filter((b) => shown(b) && !b.closest("[role='dialog']")).length,
+      primaryCount: [...document.querySelectorAll(".ds-btn-primary")].filter((b) => shown(b) && !b.closest("[role='dialog'], .ds-shell-header")).length,
       toolbarTop: toolbar ? toolbar.getBoundingClientRect().top + (scrollRoot?.scrollTop ?? 0) : null,
       smallTargets: smallTargets.slice(0, 10),
     };

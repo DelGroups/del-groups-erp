@@ -30,11 +30,11 @@ export function AssistantHeaderButton({ className }: { className?: string }) {
 }
 
 /**
- * The floating assistant button for screens without the header button: the classic shell, and phones in
+ * The floating assistant button for screens without the header button: the classic shell, and phones and tablets in
  * the new shell (where the header button is hidden). It sits where the old widget's button sat
  * (`erp-ai-fab`: above the phone tab bar) and hides while the panel is open.
  */
-export function AssistantFloatingButton({ hideFromMd }: { hideFromMd: boolean }) {
+export function AssistantFloatingButton({ hideFromLg }: { hideFromLg: boolean }) {
   const ui = useAssistantUi();
   const { t } = useI18n();
   if (ui.panel.open) return null;
@@ -43,7 +43,7 @@ export function AssistantFloatingButton({ hideFromMd }: { hideFromMd: boolean })
     <button
       type="button"
       className="erp-ai-fab ds-assistant-fab print:hidden"
-      data-hide-md={hideFromMd || undefined}
+      data-hide-lg={hideFromLg || undefined}
       aria-label={label}
       title={label}
       aria-expanded={false}

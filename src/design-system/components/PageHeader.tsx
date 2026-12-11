@@ -5,10 +5,9 @@ import Link from "next/link";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { MoreHorizontal, type LucideIcon } from "lucide-react";
 import { splitHeaderActions } from "../logic";
-import { Breadcrumbs } from "./Breadcrumbs";
 import { buttonClass } from "./Button";
 import { useDesignScope } from "./DesignScope";
-import { useClaimCrumbs, usePageChrome } from "./PageChrome";
+import { usePageChrome } from "./PageChrome";
 import { Truncate } from "./Truncate";
 
 /** A page action that is not the primary one: a visible button or an item of the "…" menu. */
@@ -30,8 +29,8 @@ export interface PageHeaderProps {
   /** Status chip of a record, next to the title (PAGE-1). */
   status?: React.ReactNode;
   /**
-   * Above the title. Default: the shell's breadcrumbs in the unified UI (NAV-2); pass `false`
-   * for none (Home) or a node of your own (old pages).
+   * Above the title. Default: nothing (the breadcrumbs are in the shell's top bar, NAV-2); pass a
+   * node of your own (old pages).
    */
   eyebrow?: React.ReactNode | false;
   /** The one primary action, rightmost (ACT-2, ACT-3): a <Button variant="primary"> or a link. */
@@ -94,7 +93,7 @@ function ActionButton({ action }: { action: HeaderAction }) {
 }
 
 /**
- * The one page header of the UI rulebook (PAGE-1, ACT-2/3/7, NAV-2): breadcrumbs above one
+ * The one page header of the UI rulebook (PAGE-1, ACT-2/3/7, NAV-2): one
  * <h1> (one line, ellipsis and tooltip), an optional status chip and one-line description, and
  * the actions on the right: at most two secondaries, then the primary; everything else in "…".
  * On phones the secondaries move into "…" too. There is no back link (NAV-4): back is the shell.
@@ -102,9 +101,6 @@ function ActionButton({ action }: { action: HeaderAction }) {
 export function PageHeader({ title, description, status, eyebrow, primary, secondary = [], more = [], moreLabel, actions, className }: PageHeaderProps) {
   const chrome = usePageChrome();
   const { portalContainer } = useDesignScope();
-  const ownEyebrow = eyebrow !== undefined;
-  const showCrumbs = !ownEyebrow && !!chrome && chrome.crumbs.length > 1;
-  useClaimCrumbs(showCrumbs);
 
   const { visible, overflow } = splitHeaderActions(secondary, more);
   const plain = more.filter((a) => !a.danger);
@@ -114,8 +110,7 @@ export function PageHeader({ title, description, status, eyebrow, primary, secon
   const menuOnDesktop = overflow.length + more.length > 0;
   const menuOnPhone = menuOnDesktop || visible.length > 0;
 
-  const crumbs = showCrumbs && chrome ? <Breadcrumbs crumbs={chrome.crumbs} label={chrome.labels.breadcrumb} moreLabel={chrome.labels.more} backToLabel={chrome.labels.backTo} /> : null;
-  const top = ownEyebrow ? (eyebrow === false ? null : eyebrow) : crumbs;
+  const top = eyebrow || null;
 
   return (
     <header className={["ds-page-header", className].filter(Boolean).join(" ")}>
