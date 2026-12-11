@@ -118,6 +118,58 @@ export function stockKpis(records: readonly StockRecord[], fmt: Formatter): Kpi[
   ];
 }
 
+// ── Warehouses ───────────────────────────────────────────────────────────────
+
+export const WAREHOUSES_VIEW_KEY = "inventory.warehouses";
+
+export interface WarehouseRecord extends ViewRecord {
+  code: string;
+  name: string;
+  location: string | null;
+  kind: "main" | "secondary";
+}
+
+export function warehouseToRecord(row: Record<string, unknown>): WarehouseRecord {
+  return { id: String(row.id), code: String(row.code ?? ""), name: String(row.name ?? ""), location: str(row.location), kind: row.is_default ? "main" : "secondary" };
+}
+
+export function warehousesDefinition(fetchers: Fetchers): ViewDefinition<WarehouseRecord> {
+  return {
+    model: { key: WAREHOUSES_VIEW_KEY, table: "warehouses", module: "inventory", readPermission: "can_manage_warehouses", writePermission: "can_manage_warehouses", select: "*", order: { field: "created_at", dir: "asc" }, toRecord: warehouseToRecord, ...fetchers },
+    titleKey: "warehouses.pageTitle",
+    fields: [
+      { name: "code", labelKey: "common.code", type: "char", searchable: true, readonly: true },
+      { name: "name", labelKey: "warehouses.warehouseName", type: "char", searchable: true, readonly: true },
+      { name: "location", labelKey: "common.location", type: "char", searchable: true, groupable: true, readonly: true },
+      {
+        name: "kind",
+        labelKey: "common.status",
+        type: "selection",
+        groupable: true,
+        readonly: true,
+        options: [
+          { value: "main", labelKey: "warehouses.mainWarehouse", color: "#10b981" },
+          { value: "secondary", labelKey: "warehouses.secondaryWarehouse", color: "#64748b" },
+        ],
+      },
+    ],
+    filters: [],
+    groupBys: ["kind", "location"],
+    views: ["list"],
+    list: { columns: ["code", "name", "location", "kind"] },
+    form: { title: "name", fields: ["code", "location", "kind"] },
+  };
+}
+
+/** The classic figures of the warehouses page: warehouses, products, value of the stock. */
+export function warehouseKpis(records: readonly WarehouseRecord[], fmt: Formatter, stock: { products: number; value: number }): Kpi[] {
+  return [
+    { key: "warehouses", label: fmt.t("warehouses.activeCount"), value: figure(records.length, fmt) },
+    { key: "products", label: fmt.t("warehouses.totalProductTypes"), value: figure(stock.products, fmt) },
+    { key: "value", label: fmt.t("warehouses.totalStockValue"), value: money(stock.value, fmt) },
+  ];
+}
+
 // ── Warehouse slips ──────────────────────────────────────────────────────────
 
 export const SLIPS_VIEW_KEY = "inventory.slips";

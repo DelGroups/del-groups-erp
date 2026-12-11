@@ -1,6 +1,6 @@
 ﻿"use client";
 import PageLayout from "@/components/layout/PageLayout";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/i18n/I18nProvider";
 import Button from "@/components/ui/button";
@@ -10,7 +10,7 @@ import PageHeader from "@/components/ui/page-header";
 import StatusBadge from "@/components/ui/status-badge";
 import { ActionsTd, ActionsTh, Table, TableWrap, THead, Th, Td } from "@/components/ui/table";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
-import { Chip, useUiStandard } from "@/design-system/components";
+import { Button as DsButton, Chip, Dialog, Field, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import ToastMessage from "@/components/ui/ToastMessage";
 import { useToast } from "@/hooks/useToast";
@@ -21,12 +21,34 @@ import { CollapsibleFigures } from "@/views/components/CollapsibleFigures";
 import { UnifiedScope } from "@/components/ui/UnifiedText";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useUnifiedText } from "@/components/ui/UnifiedText";
+import { useQueryClient } from "@tanstack/react-query";
+import { EngineScreen, invalidateModel } from "@/views";
+import { relabelKeys } from "@/lib/ui/relabelKeys";
+import { useSentenceLabels } from "@/components/ui/useSentenceLabels";
+import { dialogLabels } from "@/i18n/uiUnifiedLabels";
+import { warehouseKpis, warehousesDefinition, WAREHOUSES_VIEW_KEY, type WarehouseRecord } from "../views/inventory";
+
+const WAREHOUSES = warehousesDefinition({
+  fetchAll: async () => {
+    const { data, error } = await supabase.from("warehouses").select("*").order("created_at", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as unknown as Record<string, unknown>[];
+  },
+});
+
+const LABEL_KEYS = ["warehouses.warehouseName", "warehouses.mainWarehouse", "warehouses.secondaryWarehouse"];
+
+const FORM_ID = "warehouse-form";
 
 export default function WarehousesPage() {
   const { t } = useI18n();
   const tt = useUnifiedText();
   // UI_UNIFIED: the figure cards in a collapsible block, normal-case labels.
   const unified = useUiUnified();
+  const client = useQueryClient();
+  const sentence = useSentenceLabels();
+  // The column labels in sentence case: the engine shows a label that is no translation key as it is.
+  const definition = useMemo(() => relabelKeys(WAREHOUSES, Object.fromEntries(LABEL_KEYS.map((key) => [key, tt(key)]))), [tt]);
   // UI_STANDARD (UI-6): the warehouses on the grid; old table with the flag off.
   const standard = useUiStandard();
   const { message: toastMessage, variant: toastVariant, showError } = useToast();
@@ -90,6 +112,7 @@ export default function WarehousesPage() {
       setIsModalOpen(false);
       setEditingWarehouseId(null);
       setFormData({ code: "", name: "", location: "" });
+      if (unified) void invalidateModel(client, WAREHOUSES_VIEW_KEY);
     }
   };
 
@@ -99,7 +122,7 @@ export default function WarehousesPage() {
     setIsModalOpen(true);
   };
 
-  const openEditModal = (warehouse: Warehouse) => {
+  const openEditModal = (warehouse: Pick<Warehouse, "id" | "code" | "name" | "location">) => {
     setEditingWarehouseId(warehouse.id);
     setFormData({
       code: warehouse.code || "",
@@ -113,6 +136,60 @@ export default function WarehousesPage() {
     (sum, p) => sum + (p.stock ?? 0) * (p.buy_price ?? 0),
     0
   );
+
+  // UI_UNIFIED: the same screen as every other list (view engine) and the design system's dialog.
+  if (unified) {
+    const stock = { products: products.length, value: totalStockValuation };
+    return (
+      <>
+        <EngineScreen<WarehouseRecord>
+          definition={definition}
+          title={tt("warehouses.pageTitle")}
+          figuresKey="warehouses-figures-open"
+          kpis={(records, fmt) => sentence(warehouseKpis(records, fmt, stock))}
+          actions={
+            <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={openCreateModal}>
+              <Plus className="h-4 w-4" aria-hidden />
+              {t("warehouses.createLabel")}
+            </button>
+          }
+          renderRowActions={(r) => <TableRowActionsMenu items={[{ key: "edit", label: t("common.edit"), icon: <Pencil className="h-4 w-4" />, onClick: () => openEditModal(r) }]} />}
+        />
+        <LookupScope>
+          <Dialog
+            open={isModalOpen}
+            onOpenChange={setIsModalOpen}
+            size="md"
+            title={editingWarehouseId ? t("common.edit") : tt("warehouses.addModalTitle")}
+            labels={dialogLabels(t)}
+            footer={
+              <>
+                <DsButton variant="secondary" onClick={() => setIsModalOpen(false)}>
+                  {t("common.cancel")}
+                </DsButton>
+                <DsButton variant="primary" type="submit" form={FORM_ID}>
+                  {t("common.save")}
+                </DsButton>
+              </>
+            }
+          >
+            <form id={FORM_ID} onSubmit={handleCreateWarehouse} className="space-y-4">
+              <Field label={tt("warehouses.warehouseCode")}>
+                {({ id }) => <input id={id} className="ds-input w-full" placeholder={t("warehouses.warehouseCodePlaceholder")} value={formData.code} onChange={(e) => setFormData({ ...formData, code: e.target.value })} />}
+              </Field>
+              <Field label={tt("warehouses.warehouseName")} required>
+                {({ id }) => <input id={id} required className="ds-input w-full" placeholder={t("warehouses.warehouseNamePlaceholder")} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />}
+              </Field>
+              <Field label={tt("warehouses.locationLabel")}>
+                {({ id }) => <input id={id} className="ds-input w-full" placeholder={t("warehouses.locationPlaceholder")} value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />}
+              </Field>
+            </form>
+          </Dialog>
+        </LookupScope>
+        <ToastMessage message={toastMessage} variant={toastVariant} />
+      </>
+    );
+  }
 
   const figures = (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

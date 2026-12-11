@@ -98,8 +98,8 @@ function Body() {
         <Toolbar
           label={g("filters")}
           start={
-            <div className="flex flex-wrap items-end gap-2">
-              <Field label={g("search")} className="min-w-[12rem]">
+            <div className="grid w-full grid-cols-2 gap-2 lg:grid-cols-4">
+              <Field label={g("search")}>
                 {({ id }) => <input id={id} className="ds-input w-full" value={filter.search} placeholder={g("searchPlaceholder")} onChange={(e) => setFilter({ ...filter, search: e.target.value })} />}
               </Field>
               <Field label={g("from")}>
@@ -112,7 +112,7 @@ function Body() {
                 {({ id }) => (
                   <Combobox
                     id={id}
-                    width="sm"
+                    width="full"
                     value={filter.status}
                     labels={comboLabels}
                     options={(["all", "completed", "cancelled"] as const).map((s) => ({ value: s, label: s === "all" ? g("statusAll") : g(`status_${s}`) }))}
@@ -121,10 +121,10 @@ function Body() {
                 )}
               </Field>
               <Field label={g("colCreatedBy")}>
-                {({ id }) => <Combobox id={id} value={filter.createdBy} clearable labels={{ ...comboLabels, placeholder: g("anyone") }} options={creators} onChange={(v) => setFilter({ ...filter, createdBy: v ?? null })} />}
+                {({ id }) => <Combobox id={id} width="full" value={filter.createdBy} clearable labels={{ ...comboLabels, placeholder: g("anyone") }} options={creators} onChange={(v) => setFilter({ ...filter, createdBy: v ?? null })} />}
               </Field>
-              <Field label={g("dateFrom")}>{({ id }) => <DateField id={id} value={filter.from ?? ""} locale={locale} labels={dateLabels} onChange={(v) => setFilter({ ...filter, from: v || null })} />}</Field>
-              <Field label={g("dateTo")}>{({ id }) => <DateField id={id} value={filter.to ?? ""} locale={locale} labels={dateLabels} onChange={(v) => setFilter({ ...filter, to: v || null })} />}</Field>
+              <Field label={g("dateFrom")}>{({ id }) => <DateField id={id} width="full" value={filter.from ?? ""} locale={locale} labels={dateLabels} onChange={(v) => setFilter({ ...filter, from: v || null })} />}</Field>
+              <Field label={g("dateTo")}>{({ id }) => <DateField id={id} width="full" value={filter.to ?? ""} locale={locale} labels={dateLabels} onChange={(v) => setFilter({ ...filter, to: v || null })} />}</Field>
             </div>
           }
         />

@@ -17,6 +17,8 @@ interface BarcodeScanFieldProps {
   inputClassName?: string;
   /** Rendered at the end of the label row (e.g. last-scan feedback) without changing the field height. */
   labelAddon?: React.ReactNode;
+  /** Look like the other fields of the form (UI_UNIFIED) instead of the amber box. */
+  plain?: boolean;
 }
 
 export default function BarcodeScanField({
@@ -30,6 +32,7 @@ export default function BarcodeScanField({
   className,
   inputClassName,
   labelAddon,
+  plain = false,
 }: BarcodeScanFieldProps) {
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
@@ -62,7 +65,7 @@ export default function BarcodeScanField({
   return (
     <div className={cn("block", className)}>
       <div className="mb-1.5 flex min-w-0 items-center justify-between gap-3">
-        <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-800">
+        <span className={cn("flex shrink-0 items-center gap-1.5 text-xs", plain ? "font-semibold text-app" : "font-bold uppercase tracking-wide text-amber-800")}>
           <ScanBarcode className="h-4 w-4" />
           {label}
         </span>
@@ -78,7 +81,9 @@ export default function BarcodeScanField({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           className={cn(
-            "app-input w-full border-2 border-amber-500/40 px-4 py-3 font-mono text-sm shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 disabled:opacity-60",
+            plain
+              ? "app-input w-full font-mono text-sm disabled:opacity-60"
+              : "app-input w-full border-2 border-amber-500/40 px-4 py-3 font-mono text-sm shadow-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 disabled:opacity-60",
             inputClassName
           )}
           autoComplete="off"

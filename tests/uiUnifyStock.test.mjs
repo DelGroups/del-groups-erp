@@ -51,3 +51,19 @@ test("transfer: cancel moves into the menu; warehouse errors are said under the 
   assert.equal(form.match(/if \(!unified\) showError/g).length, 2);
   assert.match(form, /\{warehouseError\}/);
 });
+
+test("warehouses, lots and the stock forms look like the sales and purchase screens", () => {
+  const w = read(`${I}WarehousesPage.tsx`);
+  // The view engine brings its own page frame; the product figures and both actions stay.
+  const unified = w.slice(w.indexOf("if (unified) {"), w.indexOf("const figures = ("));
+  assert.match(unified, /<EngineScreen<WarehouseRecord>/);
+  assert.doesNotMatch(unified, /<PageLayout>/);
+  assert.match(unified, /onClick=\{openCreateModal\}/);
+  assert.match(unified, /openEditModal\(r\)/);
+  assert.match(read(`${I}LotsScreen.tsx`), /figuresKey=\{unified \? "lots-figures-open" : undefined\}/);
+  // The header buttons of the two new-document pages: Cancel plus what the form had.
+  assert.match(read(`${I}StockTransferNewPage.tsx`), /unified \? null : <div className="flex justify-end">\{confirmButton\}<\/div>/);
+  const intake = read(`${I}InitialBalanceForm.tsx`);
+  assert.equal(intake.match(/void handleSaveDraft\(\)/g).length, 2);
+  assert.equal(intake.match(/void handlePost\(\)/g).length, 2);
+});

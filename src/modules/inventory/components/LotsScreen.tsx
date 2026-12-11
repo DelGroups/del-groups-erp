@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileDown, Printer, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ErrorState, LoadingState } from "@/design-system/components";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { EngineScreen, type RowActionSpec } from "@/views";
 import { listLotsAction, lotWarehousesAction } from "../actions/lotScreens";
@@ -24,6 +25,7 @@ const today = () => companyToday();
 export default function LotsScreen({ productId }: { productId?: string | null }) {
   const { t } = useI18n();
   const { can } = useAuth();
+  const unified = useUiUnified();
   const warehouses = useQuery({
     queryKey: ["lots", "warehouses"],
     queryFn: async () => {
@@ -58,6 +60,7 @@ export default function LotsScreen({ productId }: { productId?: string | null })
     <EngineScreen
       definition={definition}
       title={t("lots.screens.title")}
+      figuresKey={unified ? "lots-figures-open" : undefined}
       kpis={(records, fmt) => lotKpiCards(records, fmt)}
       openHref={(r) => lotCardHref(r.id)}
       header={

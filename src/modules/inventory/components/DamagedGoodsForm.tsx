@@ -21,7 +21,8 @@ import ToastMessage from "@/components/ui/ToastMessage";
 import { FormActionsBar } from "@/components/ui/form-sticky-actions";
 import Button from "@/components/ui/button";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
-import { useUiStandard } from "@/design-system/components";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { Button as DsButton, useUiStandard } from "@/design-system/components";
 import { LineGrid, LineNumberCell, LineSelectCell, LineText, LineTextCell, type LineCellContext } from "@/components/line-grid";
 import { LotAutoText, LotPicker } from "./LotPicker";
 import { useLotTracking } from "./LotTrackingFlag";
@@ -48,6 +49,8 @@ export default function DamagedGoodsForm({
   const isEdit = mode === "edit" && !!initialWriteoff;
   const { displayName, isAdmin, loading: authLoading } = useAuth();
   const { t, locale } = useI18n();
+  // UI_UNIFIED: Cancel is in the button bar and the panel has its own close button.
+  const unified = useUiUnified();
   // UI_STANDARD (UI-2 lookups): the warehouse through EntityLookup (role scope + any created here).
   const uiStandard = useUiStandard();
   const lotsOn = useLotTracking();
@@ -171,8 +174,22 @@ export default function DamagedGoodsForm({
     onSuccess?.();
   };
 
+  const inputClass = unified ? "app-input mt-1 text-sm" : "mt-1 w-full rounded-lg border px-3 py-2 text-sm";
+
   return (
-    <div className="space-y-4">
+    <div className={unified ? "ds-sentence-case space-y-4" : "space-y-4"}>
+      {unified ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {onCancel ? (
+            <DsButton size="sm" onClick={onCancel}>
+              {t("common.cancel")}
+            </DsButton>
+          ) : null}
+          <DsButton size="sm" variant="primary" icon={Save} disabled={saving || Boolean(submitPreflightIssue)} title={submitPreflightHint} loading={saving} onClick={() => void handleSubmit()}>
+            {saving ? t("common.saving") : isEdit ? t("forms.saveChanges") : t("forms.confirmAndSave")}
+          </DsButton>
+        </div>
+      ) : (
       <FormActionsBar>
         {onCancel ? (
           <Button type="button" variant="outline" onClick={onCancel}>
@@ -190,6 +207,7 @@ export default function DamagedGoodsForm({
           {saving ? t("common.saving") : isEdit ? t("forms.saveChanges") : t("forms.confirmAndSave")}
         </Button>
       </FormActionsBar>
+      )}
 
       <div className="app-card app-card-elevated p-5">
         <div className="mb-4 flex items-center justify-between border-b border-app pb-3">
@@ -202,7 +220,7 @@ export default function DamagedGoodsForm({
               <span className="font-mono font-semibold text-app-accent">{documentNumber}</span>
             </p>
           </div>
-          {onCancel && (
+          {onCancel && !unified && (
             <button
               type="button"
               onClick={onCancel}
@@ -265,7 +283,7 @@ export default function DamagedGoodsForm({
               onChange={(e) => setCheckerName(e.target.value)}
               readOnly={lockChecker}
               placeholder={t("forms.nameSurnamePlaceholder")}
-              className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
+              className={`${inputClass} ${
                 lockChecker ? "bg-app-card-hover text-app-muted" : ""
               }`}
             />
@@ -278,7 +296,7 @@ export default function DamagedGoodsForm({
         </div>
       </div>
 
-      <div className="app-table-wrap">
+      <div className={unified ? undefined : "app-table-wrap"}>
         {uiStandard ? (
           <LineGrid<DamagedGoodsItem>
             id="damaged-goods-lines"
@@ -436,7 +454,7 @@ export default function DamagedGoodsForm({
           rows={2}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal"
+          className={`${inputClass} font-normal`}
         />
       </label>
 
