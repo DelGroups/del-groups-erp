@@ -30,6 +30,10 @@ export interface SalesLinesGridProps {
   hideCurrency?: boolean;
   /** The line's stock message (out of stock / short): an amber note on the quantity, as before. */
   stockWarning: (row: SaleItem) => string | null;
+  /** KIT-3: how many the line's warehouse can give (a kit: whole kits); null = not known or no limit. */
+  availableStock: (row: SaleItem) => number | null;
+  /** KIT-3: the product list's second lines, with the stock of the line's warehouse. */
+  productHints: (row: SaleItem, records: LookupRecord[]) => Promise<Record<string, string>>;
   /** Search filter of a line's product cell (a Polywood warehouse row: Polywood products only). */
   productWhere: (row: SaleItem) => LookupWhere | undefined;
   /** Units the line may be sold in (getProductSaleUnitOptions of its product). */
@@ -87,6 +91,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
           placeholder={t("uiStandard.combobox.placeholder")}
           ctx={ctx}
           where={props.productWhere(row)}
+          loadHints={(records) => props.productHints(row, records)}
           onBarcodeHit={(record) => props.onBarcodeHit(row.id, record)}
           onBarcodeMiss={props.onBarcodeMiss}
           onChange={(_id, record) => {
@@ -143,6 +148,8 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       header: k("price"),
       type: "money",
       width: 112,
+      // KIT-3: a kit made without a price would go out for nothing.
+      warning: (row) => (row.product_id && !(Number(row.unit_price) > 0) ? k("zeroPrice") : null),
       cell: (row, ctx) => <LineNumberCell ctx={ctx} value={row.unit_price} disabled={locked} onChange={(v) => v !== null && onUpdate(row.id, { unit_price: v })} />,
     },
     {
@@ -316,7 +323,8 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       forceShown={items.some((row) => row.product_id && !row.warehouse_id) ? FORCE_WAREHOUSE : NONE}
       details={(row) => {
         const hint = metricHint(row);
-        const stock = row.product_id ? t("invoice.salesLines.stock", { count: formatQuantity(Number(row.available_stock) || 0, locale), unit: row.unit || "" }) : null;
+        const available = props.availableStock(row);
+        const stock = row.product_id && available !== null ? t("invoice.salesLines.stock", { count: formatQuantity(available, locale), unit: row.unit || "" }) : null;
         if (!hint && !stock) return null;
         return (
           <div className="flex flex-col gap-2 text-[length:var(--ds-text-sm)]">

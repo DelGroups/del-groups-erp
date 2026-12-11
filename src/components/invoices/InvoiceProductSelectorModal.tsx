@@ -33,6 +33,8 @@ type InvoiceProductSelectorModalProps = {
    * like a picked one (quantity 1). The caller checks the flag and the product permission.
    */
   canCreateProduct?: boolean;
+  /** KIT-3: the invoice line's warehouse; the stock shown is that warehouse's. */
+  warehouseId?: string;
 };
 
 function productMatchesQuery(product: Product, query: string): boolean {
@@ -97,6 +99,7 @@ export default function InvoiceProductSelectorModal({
   onClose,
   onSelect,
   canCreateProduct = false,
+  warehouseId,
 }: InvoiceProductSelectorModalProps) {
   const { t } = useI18n();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -273,7 +276,7 @@ export default function InvoiceProductSelectorModal({
 
     let active = true;
     setLoadingStocks(true);
-    void fetchProductStocksBatchAction(ids).then((result) => {
+    void fetchProductStocksBatchAction(ids, warehouseId).then((result) => {
       if (!active) return;
       if (result.success) {
         setStockMap((prev) => ({ ...prev, ...result.stocks }));
@@ -284,7 +287,7 @@ export default function InvoiceProductSelectorModal({
     return () => {
       active = false;
     };
-  }, [open, tab, filteredProducts]);
+  }, [open, tab, filteredProducts, warehouseId]);
 
   useEffect(() => {
     if (!open || tab !== "configurator") return;
@@ -294,7 +297,7 @@ export default function InvoiceProductSelectorModal({
 
     let active = true;
     setLoadingStocks(true);
-    void fetchProductStocksBatchAction(componentIds).then((result) => {
+    void fetchProductStocksBatchAction(componentIds, warehouseId).then((result) => {
       if (!active) return;
       if (result.success) {
         setStockMap((prev) => ({ ...prev, ...result.stocks }));
@@ -305,7 +308,7 @@ export default function InvoiceProductSelectorModal({
     return () => {
       active = false;
     };
-  }, [open, tab, products]);
+  }, [open, tab, products, warehouseId]);
 
   useEffect(() => {
     if (!open || tab !== "configurator") return;
@@ -313,7 +316,7 @@ export default function InvoiceProductSelectorModal({
     if (ids.length === 0) return;
 
     let active = true;
-    void fetchProductStocksBatchAction(ids).then((result) => {
+    void fetchProductStocksBatchAction(ids, warehouseId).then((result) => {
       if (!active || !result.success) return;
       setStockMap((prev) => ({ ...prev, ...result.stocks }));
     });
@@ -321,7 +324,7 @@ export default function InvoiceProductSelectorModal({
     return () => {
       active = false;
     };
-  }, [open, tab, matchedComposite?.id]);
+  }, [open, tab, matchedComposite?.id, warehouseId]);
 
   useEffect(() => {
     setKitError(null);

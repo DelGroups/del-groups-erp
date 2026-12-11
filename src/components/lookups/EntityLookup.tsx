@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { Combobox, IconButton, type ComboOption, type ControlWidth } from "@/design-system/components";
@@ -67,6 +67,8 @@ export interface EntityLookupProps {
    */
   onBarcodeHit?: (record: LookupRecord) => void;
   scanBarcodes?: boolean;
+  /** Second lines of the results that the form knows better (e.g. stock in the line's warehouse), by id. */
+  loadHints?: (records: LookupRecord[]) => Promise<Record<string, string>>;
 }
 
 function readRecent(entity: LookupEntity): string[] {
@@ -117,6 +119,7 @@ export function EntityLookup({
   scanBarcodes,
   onBarcodeMiss,
   onBarcodeHit,
+  loadHints,
   ...aria
 }: EntityLookupProps) {
   const { t } = useI18n();
@@ -124,6 +127,11 @@ export function EntityLookup({
   const def = lookupDef(entity);
   const current = value || null;
   const records = useRef(new Map<string, LookupRecord>());
+  // The form's hints, without searching again when the form passes a new function.
+  const hintsRef = useRef(loadHints);
+  useEffect(() => {
+    hintsRef.current = loadHints;
+  }, [loadHints]);
   const [createOpen, setCreateOpen] = useState(false);
   const [createQuery, setCreateQuery] = useState("");
   // A label known from the last pick or create, until the form passes its own.
@@ -166,7 +174,8 @@ export function EntityLookup({
       for (const row of [...rows, ...recentRows]) merged.set(row.id, row);
       const ordered = restrictToIds(orderWithRecent([...merged.values()], recent), allowed);
       for (const row of ordered) records.current.set(row.id, row);
-      const options: ComboOption[] = ordered.map((row) => ({ value: row.id, label: def.label(row) || "—", hint: def.hint(row) }));
+      const hints = hintsRef.current && ordered.length > 0 ? await hintsRef.current(ordered).catch(() => ({}) as Record<string, string>) : {};
+      const options: ComboOption[] = ordered.map((row) => ({ value: row.id, label: def.label(row) || "—", hint: hints[row.id] ?? def.hint(row) }));
       if (!partyRole || !searchesOtherParties(query)) return options;
       // "Other counterparties" come after the records that already have the role.
       const others = await searchOtherParties(partyRole, query, signal).catch(() => []);

@@ -159,6 +159,7 @@ export function LineProductCell({
   onBarcodeHit,
   placeholder,
   disabled,
+  loadHints,
   entity = "product",
 }: BaseCellProps & {
   value: string | null;
@@ -169,6 +170,8 @@ export function LineProductCell({
   onBarcodeMiss?: (code: string) => void;
   /** A scanned barcode found one product: the form decides (e.g. add 1 to a line that has it). */
   onBarcodeHit?: (record: LookupRecord) => void;
+  /** Second lines of the results (e.g. stock in the line's warehouse), by product id. */
+  loadHints?: (records: LookupRecord[]) => Promise<Record<string, string>>;
   entity?: "product";
 }) {
   if (!ctx.editable && !ctx.inDrawer) {
@@ -193,6 +196,7 @@ export function LineProductCell({
       scanBarcodes
       onBarcodeMiss={onBarcodeMiss}
       onBarcodeHit={onBarcodeHit}
+      loadHints={loadHints}
       placeholder={placeholder}
       disabled={disabled || !ctx.editable}
       invalid={ctx.invalid}

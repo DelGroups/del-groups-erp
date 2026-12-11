@@ -225,7 +225,8 @@ export default function ProductForm({
   /** Length/width inputs only exist for dimensional products (progressive disclosure). */
   // A metric unit implies a dimensional product (see handleUnitChange and the payload), so it also shows them.
   const showDimensionInputs = showDimensionFields && (form.is_dimensional || metricMeasureUnit);
-  const showPriceRows = showDimensionFields;
+  // KIT-3: a kit is sold at its own price, so it keeps the price fields.
+  const showPriceRows = !isServiceCategorySelected;
 
   // DUP-1 (DUPLICATE_WARNING): look-alike products from the database (same key or a similar name).
   const duplicateCheck = useDuplicateCandidates("product", { name: form.name }, {
