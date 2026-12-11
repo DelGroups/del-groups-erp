@@ -30,7 +30,8 @@ import { ArrowLeft, PackageMinus, Trash2 } from "lucide-react";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { EntityLookup } from "@/components/lookups";
 import { useUiStandard } from "@/design-system/components";
-import { LineGrid, LineNumberCell, LineText, type LineCellContext } from "@/components/line-grid";
+import { LineProductQuantityCell } from "@/components/products/NewUnit";
+import { LineGrid, LineText, type LineCellContext } from "@/components/line-grid";
 import { LotAutoText, LotPicker, followQuantity, lotsPayload, useLotTracking, type LotChoice } from "@/modules/inventory";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatQuantity } from "@/lib/dates/localeDate";
@@ -437,7 +438,7 @@ export default function ConsignmentDispatchNewPage() {
                       width: 128,
                       error: (line) => (line.quantity > line.available_stock ? t("consignments.qtyExceedsStock", { name: line.product_name }) : null),
                       cell: (line, ctx) => (
-                        <LineNumberCell ctx={ctx} value={line.quantity} max={line.available_stock} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />
+                        <LineProductQuantityCell ctx={ctx} product={{ id: line.product_id, name: line.product_name, unit: line.unit }} value={line.quantity} max={line.available_stock} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />
                       ),
                     },
                     ...(lotsOn

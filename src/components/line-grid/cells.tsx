@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ChevronDown, Plus } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Combobox, Truncate, type ComboOption } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
@@ -22,8 +22,22 @@ interface BaseCellProps {
   placeholder?: string;
 }
 
+/** The last choice of a unit list ("+ New unit"): opens the dialog that adds one to the product (useNewUnit). */
+export interface NewUnitItem {
+  label: string;
+  onSelect: () => void;
+}
+
+/** The units a number cell offers for its suffix. */
+export interface LineUnits {
+  options: readonly string[];
+  label: string;
+  onChange: (unit: string) => void;
+  newUnit?: NewUnitItem;
+}
+
 /** The unit in a number cell as a button: the units the line can be in. */
-export function LineUnitPicker({ unit, options, label, onChange }: { unit: string; options: readonly string[]; label: string; onChange: (unit: string) => void }) {
+export function LineUnitPicker({ unit, options, label, onChange, newUnit }: { unit: string } & LineUnits) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -38,6 +52,15 @@ export function LineUnitPicker({ unit, options, label, onChange }: { unit: strin
             {option}
           </DropdownMenuItem>
         ))}
+        {newUnit ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={newUnit.onSelect}>
+              <Plus className="h-4 w-4 shrink-0" aria-hidden />
+              {newUnit.label}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -63,7 +86,7 @@ export function LineNumberCell({
   onChange: (value: number | null) => void;
   suffix?: string | null;
   /** More than one unit: the suffix is a button that changes it. */
-  units?: { options: readonly string[]; label: string; onChange: (unit: string) => void };
+  units?: LineUnits;
   min?: number;
   max?: number;
   /** The cell lost the focus (a rule that runs on the final value, e.g. a metre line's price). */
@@ -118,7 +141,7 @@ export function LineNumberCell({
           }
         }}
       />
-      {suffix && units && !readOnly && units.options.some((option) => option !== suffix) ? (
+      {suffix && units && !readOnly && (units.newUnit || units.options.some((option) => option !== suffix)) ? (
         <LineUnitPicker unit={suffix} {...units} />
       ) : suffix ? (
         <span className="ds-line-suffix">{suffix}</span>
@@ -251,12 +274,15 @@ export function LineSelectCell({
   ctx,
   disabled,
   typedLabel,
+  newUnit,
 }: BaseCellProps & {
   value: string | null;
   onChange: (value: string) => void;
   options: readonly ComboOption[];
   /** A value that is not in the list may be typed; the label of its button. */
   typedLabel?: (text: string) => string;
+  /** A last choice that opens a dialog (a unit list's "+ New unit"). */
+  newUnit?: NewUnitItem;
 }) {
   const { t, locale } = useI18n();
   if (!ctx.editable || disabled) {
@@ -275,7 +301,21 @@ export function LineSelectCell({
         width="full"
         aria-label={ctx.label}
         footer={
-          typedLabel
+          newUnit
+            ? ({ close }) => (
+                <button
+                  type="button"
+                  className="ds-btn ds-btn-sm ds-btn-ghost w-full justify-start"
+                  onClick={() => {
+                    close();
+                    newUnit.onSelect();
+                  }}
+                >
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden />
+                  {newUnit.label}
+                </button>
+              )
+            : typedLabel
             ? ({ query, close }) => {
                 const text = query.trim();
                 return text && !options.some((o) => o.label.toLocaleLowerCase("az") === text.toLocaleLowerCase("az")) ? (

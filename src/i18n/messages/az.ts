@@ -933,6 +933,12 @@ export const azMessages = {
       add: "Vahid əlavə et",
       remove: "Vahidi sil",
       saveFailed: "Məhsul yadda saxlanıldı, vahidlər saxlanılmadı: {message}",
+      newUnit: "Yeni vahid",
+      newTitle: "Yeni vahid: {product}",
+      newSave: "Saxla və seç",
+      newHint: "Məsələn, 1 Qutu = 12 {base}. Vahid bu məhsula yazılır və bütün sənədlərdə seçilə bilər.",
+      newTwice: "{unit} bu məhsulda artıq var.",
+      newFailed: "Vahid saxlanılmadı: {message}",
       issues: {
         unitMissing: "Vahidlər: vahidi seçin.",
         unitTwice: "Vahidlər: eyni vahid iki dəfə yazılıb.",

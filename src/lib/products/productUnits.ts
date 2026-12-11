@@ -55,6 +55,21 @@ export function allowedUnits(product: Pick<UnitProduct, "unit">, units: readonly
   return out;
 }
 
+/** Every unit of the product, for a form that only counts stock (transfer, return…): its own one first. */
+export function anyUnits(product: Pick<UnitProduct, "unit">, units: readonly ProductUnit[]): string[] {
+  return [...new Set([...allowedUnits(product, units, "sale"), ...allowedUnits(product, units, "purchase")])];
+}
+
+/** A quantity in the product's unit, shown in another one. */
+export function quantityInUnit(baseQuantity: number, factor: number): number {
+  return Math.round((baseQuantity / factor) * 1e4) / 1e4;
+}
+
+/** A quantity typed in another unit, in the product's one. */
+export function quantityInBase(quantity: number, factor: number): number {
+  return Math.round(quantity * factor * 1e6) / 1e6;
+}
+
 /** How many of the product's unit one `unit` is; null when the product is not bought / sold in it. */
 export function unitFactor(product: Pick<UnitProduct, "unit">, units: readonly ProductUnit[], unit: string | null | undefined, side: UnitSide): number | null {
   if (!unitKey(unit) || sameUnit(unit, baseUnit(product))) return 1;

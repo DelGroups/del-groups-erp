@@ -9,6 +9,7 @@ import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatMoney, formatQuantity } from "@/lib/dates/localeDate";
 import MetricLinePriceHint from "@/components/polywood/MetricLinePriceHint";
 import MetricStockIntakeFields, { type MetricIntakeValue } from "@/components/polywood/MetricStockIntakeFields";
+import { useNewUnit } from "@/components/products/NewUnit";
 import { unitChoices } from "@/lib/products/unitChoices";
 import { allowedUnits, unitFactor, unitsOf, type ProductUnitsMap } from "@/lib/products/productUnits";
 import { lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
@@ -81,6 +82,13 @@ export function PurchaseLinesGrid({
   const singleCurrency = new Set(items.map((r) => r.currency || "AZN")).size <= 1;
   const currency = items[0]?.currency || "AZN";
 
+  /** "+ New unit" on a line. */
+  const newUnit = useNewUnit((rowId, unit) => {
+    const row = items.find((item) => item.id === rowId);
+    const product = row && products.get(row.product_id);
+    if (row && product) onUpdate(rowId, lineUnitPatch(row, unit, product));
+  });
+
   const unitError = (row: PurchaseLineItem) => {
     const product = products.get(row.product_id);
     const extra = unitsOf(product, productUnits);
@@ -107,6 +115,7 @@ export function PurchaseLinesGrid({
             ctx={ctx}
             value={row.unit}
             options={choices.map((u) => ({ value: u, label: u }))}
+            newUnit={extra ? newUnit.newUnit(row.id, product) : undefined}
             typedLabel={extra ? undefined : (unit) => t("imports.useUnit", { unit })}
             disabled={locked || !product || isMetricProduct(product)}
             onChange={(unit) => product && onUpdate(row.id, lineUnitPatch(row, unit, product))}
@@ -264,6 +273,8 @@ export function PurchaseLinesGrid({
   ];
 
   return (
+    <>
+    {newUnit.dialog}
     <LineGrid
       id="purchase-lines"
       label={t("forms.receivedProducts")}
@@ -294,5 +305,6 @@ export function PurchaseLinesGrid({
         );
       }}
     />
+    </>
   );
 }

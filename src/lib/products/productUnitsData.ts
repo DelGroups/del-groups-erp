@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ProductUnit, ProductUnitsMap } from "@/lib/products/productUnits";
+import { addProductUnitToStore, productUnitsSnapshot, subscribeProductUnits } from "@/lib/products/productUnitsStore";
 
 const PAGE = 1000;
 
@@ -10,29 +11,33 @@ function toUnit(row: { unit: string; factor: number; for_purchase: boolean; for_
   return { unit: row.unit, factor: Number(row.factor), forPurchase: row.for_purchase, forSale: row.for_sale };
 }
 
+async function readProductUnits(): Promise<ProductUnitsMap | null> {
+  const next = new Map<string, ProductUnit[]>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase.from("product_units").select("product_id, unit, factor, for_purchase, for_sale").order("id").range(from, from + PAGE - 1);
+    if (error) return null;
+    for (const row of data ?? []) next.set(row.product_id, [...(next.get(row.product_id) ?? []), toUnit(row)]);
+    if ((data ?? []).length < PAGE) return next;
+  }
+}
+
 /**
  * The extra units of every product (PRODUCT-UNITS). null until they are read, and where the database does not have
  * them yet (20270103100000_product_units.sql): the forms then keep the old unit choices.
  */
 export function useProductUnits(): ProductUnitsMap | null {
-  const [map, setMap] = useState<ProductUnitsMap | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const next = new Map<string, ProductUnit[]>();
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await supabase.from("product_units").select("product_id, unit, factor, for_purchase, for_sale").order("id").range(from, from + PAGE - 1);
-        if (!alive || error) return;
-        for (const row of data ?? []) next.set(row.product_id, [...(next.get(row.product_id) ?? []), toUnit(row)]);
-        if ((data ?? []).length < PAGE) break;
-      }
-      setMap(next);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return map;
+  const subscribe = useCallback((listener: () => void) => subscribeProductUnits(listener, readProductUnits), []);
+  return useSyncExternalStore(subscribe, productUnitsSnapshot, () => null);
+}
+
+/** Adds one unit to a product (the "+ New unit" of a document line). Returns the error text, or null. */
+export async function addProductUnit(productId: string, unit: ProductUnit): Promise<string | null> {
+  const { error } = await supabase
+    .from("product_units")
+    .insert({ product_id: productId, unit: unit.unit, factor: unit.factor, for_purchase: unit.forPurchase, for_sale: unit.forSale });
+  if (error) return error.message;
+  addProductUnitToStore(productId, unit);
+  return null;
 }
 
 /** One product's extra units; null when the database does not have them yet. */

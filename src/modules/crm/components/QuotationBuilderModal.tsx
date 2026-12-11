@@ -21,6 +21,9 @@ import { quotationAmounts } from "../lib/quotationCurrency";
 import type { LookupRecord } from "@/components/lookups";
 import { Button, Chip, DateField, Dialog, Field, useUiStandard } from "@/design-system/components";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useNewUnit } from "@/components/products/NewUnit";
+import { useProductUnits } from "@/lib/products/productUnitsData";
+import { allowedUnits, unitFactor, unitsOf } from "@/lib/products/productUnits";
 import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, duplicateLineAt } from "@/components/line-grid";
 import { dateFieldLabels, lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatFigure } from "@/lib/dates/localeDate";
@@ -136,6 +139,41 @@ export default function QuotationBuilderModal({
     [items, discount, taxRate]
   );
 
+  // The unit of a line: the product's own one or another it is sold in; the cost follows the unit.
+  const unitsMap = useProductUnits();
+  const [pickedProducts, setPickedProducts] = useState<Record<string, CatalogProduct>>({});
+  const productOfItem = (item: FormItem) => (item.product_id ? pickedProducts[item.product_id] ?? products.find((p) => p.id === item.product_id) : undefined);
+  const changeUnit = (index: number, unit: string) =>
+    setItems((prev) =>
+      prev.map((item, i) => {
+        const product = productOfItem(item);
+        const units = unitsOf(product, unitsMap);
+        if (i !== index || !product || !units) return item;
+        const from = unitFactor(product, units, item.unit, "sale") || 1;
+        const ratio = (unitFactor(product, units, unit, "sale") || 1) / from;
+        const money = (value: number) => Math.round(value * ratio * 10000) / 10000;
+        return withPricing({
+          ...item,
+          unit,
+          cost_price: money(item.cost_price),
+          azn_cost: item.azn_cost ? { cost: money(item.azn_cost.cost), converted: money(item.azn_cost.converted) } : item.azn_cost,
+        });
+      })
+    );
+  const newUnit = useNewUnit((index, unit) => changeUnit(Number(index), unit));
+  const unitPicker = (item: FormItem, index: number) => {
+    const product = productOfItem(item);
+    const units = unitsOf(product, unitsMap);
+    if (!product || !units) return undefined;
+    const options = allowedUnits(product, units, "sale");
+    return {
+      options: options.includes(item.unit) ? options : [item.unit, ...options],
+      label: t("products.units.unit"),
+      onChange: (unit: string) => changeUnit(index, unit),
+      newUnit: newUnit.newUnit(String(index), product),
+    };
+  };
+
   if (!isOpen || !deal) return null;
 
   const currencyFields = doc.on ? { currency: doc.currency, exchangeRate: doc.factor } : {};
@@ -170,6 +208,7 @@ export default function QuotationBuilderModal({
       updateItem(index, { product_id: null });
       return;
     }
+    setPickedProducts((prev) => ({ ...prev, [product.id]: product }));
     const cost = product.buy_price || product.sell_price;
     const sell = product.sell_price || cost;
     const margin = cost > 0 ? ((sell - cost) / cost) * 100 : 20;
@@ -185,6 +224,8 @@ export default function QuotationBuilderModal({
   };
 
   const linesGrid = (
+    <>
+    {newUnit.dialog}
     <LineGrid<QuotationItem>
       id="crm-quotation-lines"
       label={t("crm.quote.title")}
@@ -245,7 +286,7 @@ export default function QuotationBuilderModal({
               <LineTextCell ctx={ctx} value={item.product_name} placeholder={t("crm.quote.itemName")} onChange={(value) => updateItem(ctx.index, { product_name: value ?? "" })} />
             ),
         },
-        { key: "qty", header: t("crm.quote.qty"), type: "number", width: 96, cell: (item, ctx) => <LineNumberCell ctx={ctx} value={item.quantity} min={0.01} onChange={(value) => updateItem(ctx.index, { quantity: value ?? 1 })} /> },
+        { key: "qty", header: t("crm.quote.qty"), type: "number", width: 128, cell: (item, ctx) => <LineNumberCell ctx={ctx} value={item.quantity} suffix={item.product_id ? item.unit : null} units={unitPicker(item, ctx.index)} min={0.01} onChange={(value) => updateItem(ctx.index, { quantity: value ?? 1 })} /> },
         { key: "cost", header: t("crm.quote.cost"), type: "money", width: 112, cell: (item, ctx) => <LineNumberCell ctx={ctx} value={item.cost_price || null} placeholder="0.00" onChange={(value) => updateItem(ctx.index, { cost_price: value ?? 0 })} /> },
         { key: "margin", header: t("crm.quote.margin"), type: "number", width: 96, cell: (item, ctx) => <LineNumberCell ctx={ctx} value={item.margin_percent} min={-100} placeholder="0" onChange={(value) => updateItem(ctx.index, { margin_percent: value ?? 0 })} /> },
         { key: "unitPrice", header: t("crm.quote.unitPrice"), type: "money", cell: (item) => <LineText>{formatFigure(item.unit_price, 2, locale)}</LineText> },
@@ -257,6 +298,7 @@ export default function QuotationBuilderModal({
         },
       ]}
     />
+    </>
   );
 
   if (unified) {

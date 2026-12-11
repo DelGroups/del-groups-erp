@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Package, Scissors } from "lucide-react";
+import { useNewUnit, type UnitOwner } from "@/components/products/NewUnit";
 import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, sumLines, type LineColumn, type LineMenuItem, type LineSubRow } from "@/components/line-grid";
 import type { LookupHint, LookupRecord, LookupWhere } from "@/components/lookups";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -47,6 +48,8 @@ export interface SalesLinesGridProps {
   productWhere: (row: SaleItem) => LookupWhere | undefined;
   /** Units the line may be sold in (getProductSaleUnitOptions of its product). */
   unitOptions: (row: SaleItem) => readonly string[];
+  /** The line's product: "+ New unit" at the end of the unit choices. */
+  unitOwner: (row: SaleItem) => UnitOwner | undefined;
   /** PRODUCT-UNITS: the product is not sold in the line's unit. */
   unitError: (row: SaleItem) => string | null;
   /** PRODUCT-UNITS: the line's quantity in the product's unit, and that unit. */
@@ -85,6 +88,8 @@ export interface SalesLinesGridProps {
  */
 export function SalesLinesGrid(props: SalesLinesGridProps) {
   const { items, warehouses, locked, saving, isOfficial, stockWarning, unitOptions, canCut, metricHint, onUpdate } = props;
+  const newUnit = useNewUnit(props.onUnit);
+  const newUnitOf = (row: SaleItem) => newUnit.newUnit(row.id, props.unitOwner(row));
   const { t, locale } = useI18n();
   const k = (key: string) => t(`invoice.salesLines.${key}`);
   const warehouseOptions = useMemo(() => warehouses.map((w) => ({ value: w.id, label: w.name })), [warehouses]);
@@ -166,7 +171,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
           ctx={ctx}
           value={row.quantity}
           suffix={row.product_id ? row.unit : null}
-          units={{ options: unitOptions(row), label: k("unit"), onChange: (unit) => props.onUnit(row.id, unit) }}
+          units={{ options: unitOptions(row), label: k("unit"), onChange: (unit) => props.onUnit(row.id, unit), newUnit: newUnitOf(row) }}
           disabled={locked}
           onChange={(v) => v !== null && props.onQuantity(row, v)}
           onCommit={() => props.onQuantityCommit(row)}
@@ -324,6 +329,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
           value={row.unit || null}
           options={unitOptions(row).map((u) => ({ value: u, label: u }))}
           disabled={locked || noProduct(row)}
+          newUnit={newUnitOf(row)}
           onChange={(unit) => props.onUnit(row.id, unit)}
         />
       ),
@@ -448,6 +454,8 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
   ];
 
   return (
+    <>
+    {newUnit.dialog}
     <LineGrid
       id="sales-lines"
       label={t("invoice.invoiceItems")}
@@ -479,5 +487,6 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
         );
       }}
     />
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Split } from "lucide-react";
 import { EntityLookup, type LookupRecord } from "@/components/lookups";
 import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, sumLines, type LineColumn } from "@/components/line-grid";
+import { useNewUnit } from "@/components/products/NewUnit";
 import { Truncate, useToast } from "@/design-system/components";
 import { useI18n } from "@/i18n/I18nProvider";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
@@ -63,6 +64,9 @@ export function ImportLinesGrid({
 
   const setLine = (key: string, update: (l: ShipmentLineDraft) => ShipmentLineDraft) =>
     setDraft((d) => ({ ...d, lines: d.lines.map((l) => (l.key === key ? update(l) : l)) }));
+  /** "+ New unit" on a line. */
+  const newUnit = useNewUnit((key, unit) => setLine(key, (line) => setLineUnit(line, unit, products.get(line.productId))));
+  const newUnitOf = newUnit.newUnit;
   const productOf = (row: LookupRecord) => products.get(row.id) ?? importProductOf(row);
   const barcodeMiss = (code: string) => toast(t("uiStandard.lineGrid.barcodeMiss", { code }), undefined, "error");
   const where = { is_service: false, is_composite: false } as const;
@@ -142,6 +146,7 @@ export function ImportLinesGrid({
             ctx={ctx}
             value={l.purchaseUnit}
             options={lineUnitChoices(l, products.get(l.productId)).map((u) => ({ value: u, label: u }))}
+            newUnit={importUnits(products.get(l.productId)) ? newUnitOf(l.key, products.get(l.productId)) : undefined}
             typedLabel={importUnits(products.get(l.productId)) ? undefined : (unit) => t("imports.useUnit", { unit })}
             onChange={(unit) => setLine(l.key, (line) => setLineUnit(line, unit, products.get(line.productId)))}
           />
@@ -350,6 +355,7 @@ export function ImportLinesGrid({
         onDuplicate={(index) => setDraft((d) => ({ ...d, lines: d.lines.flatMap((l, i) => (i === index ? [l, duplicateLine(l)] : [l])) }))}
         onReorder={(keys) => setDraft((d) => ({ ...d, lines: keys.map((k) => d.lines.find((l) => l.key === k)).filter((l): l is ShipmentLineDraft => !!l) }))}
       />
+      {newUnit.dialog}
       {splitLine ? (
         <WarehouseSplitDrawer
           line={splitLine}
