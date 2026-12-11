@@ -5,7 +5,7 @@ import { History, SquarePen } from "lucide-react";
 import { Button, IconButton } from "@/design-system/components";
 import { avatarLabelKey, type AvatarSize, type AvatarState } from "@/lib/assistant/ui/avatar";
 import { deliFace } from "@/lib/assistant/ui/deli";
-import { useI18n } from "@/i18n/I18nProvider";
+import { useAssistantT } from "./useAssistantT";
 import { AssistantAvatar } from "./AssistantAvatar";
 import { useAssistantUi } from "./AssistantProvider";
 import { DeliCharacter } from "./DeliCharacter";
@@ -13,7 +13,7 @@ import { DeliCharacter } from "./DeliCharacter";
 /** The assistant's face in the panel: Deli with ASSISTANT_DELI, else the avatar. */
 function PanelFace({ state, size, decorative }: { state: AvatarState; size: AvatarSize; decorative?: boolean }) {
   const { deli } = useAssistantUi();
-  const { t } = useI18n();
+  const t = useAssistantT();
   if (!deli) return <AssistantAvatar state={state} size={size} decorative={decorative} />;
   const face = deliFace({ state, moment: null, asleep: false });
   return (

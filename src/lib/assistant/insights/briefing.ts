@@ -137,6 +137,11 @@ export const BRIEFING_SYSTEM_PROMPT = [
   "If there are no suggestions, say in one sentence that everything looks in order. Plain, calm, no exclamation marks, no emoji.",
 ].join("\n");
 
+/** The instruction with the assistant's name: Deli with ASSISTANT_DELI (DELI-2). */
+export function briefingSystemPrompt(deli: boolean): string {
+  return deli ? BRIEFING_SYSTEM_PROMPT.replace("Del Assistant", "Deli, the friendly assistant of the ERP,") : BRIEFING_SYSTEM_PROMPT;
+}
+
 export function briefingUserMessage(facts: BriefingFacts, name: string, language: BriefingLanguage): string {
   return `Language: ${LANGUAGES[language]}.\nName: ${name}.\nFacts:\n${JSON.stringify(facts)}`;
 }

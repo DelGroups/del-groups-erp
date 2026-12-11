@@ -1,8 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { estimateCostUsd, resolveTierModels } from "@/lib/ai/native/router";
-import { assistantBudgetUsd } from "@/lib/assistant/config";
-import { LEARN_SYSTEM_PROMPT, parseProposedNotes } from "@/lib/assistant/memory";
+import { assistantBudgetUsd, isAssistantDeliOn } from "@/lib/assistant/config";
+import { learnSystemPrompt, parseProposedNotes } from "@/lib/assistant/memory";
 import { conversationTranscript, detectCorrections, detectRoutines, detectWatchPatterns, worthLearning, type AuditRow, type LearnedNote, type WatchEventRow } from "@/lib/assistant/learn";
 import { isAdminRole } from "@/types/database.types";
 
@@ -68,7 +68,7 @@ export async function learnFromConversation(input: {
     const response = await client.messages.create({
       model,
       max_tokens: 1024,
-      system: LEARN_SYSTEM_PROMPT,
+      system: learnSystemPrompt(isAssistantDeliOn(env)),
       messages: [{ role: "user", content: `${input.isAdmin ? "The user is an administrator." : "The user is an employee."}\n\n${conversationTranscript(list)}` }],
     });
     for (const block of response.content) if (block.type === "text") text += block.text;

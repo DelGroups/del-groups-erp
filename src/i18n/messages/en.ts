@@ -9418,6 +9418,30 @@ export const enMessages: Messages = {
       label: "Deli — Del assistant",
       minimize: "Minimize",
       restore: "Bring Deli back",
+      // DELI-2: the texts of `assistant.*` that name the assistant, when it is Deli.
+      names: {
+        title: "Deli",
+        open: "Open Deli",
+        close: "Close Deli",
+        greeting: "Hi {name}! I'm Deli. How can I help?",
+        greetingNoName: "Hi! I'm Deli. How can I help?",
+        inputLabel: "Message to Deli",
+        historyEmptyBody: "Your conversations with Deli appear here.",
+        avatar: {
+          idle: "Deli is ready",
+          listening: "Deli is listening",
+          thinking: "Deli is thinking",
+          speaking: "Deli is answering",
+          attention: "Deli has a warning",
+          alert: "Deli found a problem",
+          success: "Deli has finished",
+          sleeping: "Deli is resting",
+        },
+        memory: {
+          source_assistant: "Deli",
+          evidenceConversation: "A conversation with Deli",
+        },
+      },
       moods: "Deli: 8 moods",
       mood: {
         hello: "Hello",

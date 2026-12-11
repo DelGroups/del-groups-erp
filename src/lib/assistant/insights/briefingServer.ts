@@ -1,12 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { estimateCostUsd, resolveTierModels } from "@/lib/ai/native/router";
-import { assistantBudgetUsd } from "@/lib/assistant/config";
+import { assistantBudgetUsd, isAssistantDeliOn } from "@/lib/assistant/config";
 import { userHasLegacyPermission } from "@/lib/auth/permissionMatrix";
 import { fetchAllProfiles } from "@/lib/auth/profile";
 import { isAdminRole, type UserProfile } from "@/types/database.types";
 import { addDays } from "./compute";
-import { BRIEFING_SYSTEM_PROMPT, briefingFacts, briefingLinks, briefingUserMessage, cleanBriefingBody, type BriefingAccess, type BriefingData, type BriefingLanguage } from "./briefing";
+import { briefingFacts, briefingLinks, briefingSystemPrompt, briefingUserMessage, cleanBriefingBody, type BriefingAccess, type BriefingData, type BriefingLanguage } from "./briefing";
 import { readLines, readProducts, readSales, type InsightDb } from "./tools";
 import { readBriefingSetting } from "./briefingSetting";
 
@@ -61,6 +61,7 @@ export async function writeBriefing(input: {
   profile: UserProfile;
   data: BriefingData;
   today: string;
+  env?: Env;
 }): Promise<BriefingOutcome> {
   const { db, profile, today } = input;
   const existing = await db.from("assistant_briefings").select("id").eq("user_id", profile.id).eq("day", today).maybeSingle();
@@ -74,7 +75,7 @@ export async function writeBriefing(input: {
     const response = await input.client.messages.create({
       model: input.model,
       max_tokens: 700,
-      system: BRIEFING_SYSTEM_PROMPT,
+      system: briefingSystemPrompt(isAssistantDeliOn(input.env ?? process.env)),
       messages: [{ role: "user", content: briefingUserMessage(facts, name, language) }],
     });
     for (const block of response.content) if (block.type === "text") text += block.text;
@@ -115,7 +116,7 @@ export async function nightlyBriefings(input: { apiKey: string; db: SupabaseClie
       result.budget = true;
       break;
     }
-    const r = await writeBriefing({ db: input.db, client, model, profile, data, today: input.today });
+    const r = await writeBriefing({ db: input.db, client, model, profile, data, today: input.today, env });
     if (r.status === "written") result.written += 1;
     else if (r.status === "exists") result.existing += 1;
     else result.errors += 1;

@@ -6,7 +6,7 @@ import { resolveTierModels, routeRequest, type ModelTier, type RouteDecision } f
 import { nativeToolsByName, runTool } from "@/lib/ai/native/tools";
 import { GUARD_AGENT_TOOLS, runGuardAgentTool } from "@/lib/guard/agentTools";
 import type { GuardDb } from "@/lib/guard/server";
-import { assistantBudgetUsd, assistantForcedTier } from "@/lib/assistant/config";
+import { assistantBudgetUsd, assistantForcedTier, isAssistantDeliOn } from "@/lib/assistant/config";
 import { loadTurnContext, type ClientContext, type ContextDb, type TurnContext } from "@/lib/assistant/context";
 import { assistantSystemPrompt, turnPreamble, type AssistantLanguage } from "@/lib/assistant/prompt";
 import { selectSkills, skillById, type SkillId } from "@/lib/assistant/skills";
@@ -113,6 +113,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       role: input.profile?.role?.name ?? "user",
       isAdmin: input.isAdmin,
       skills,
+      deli: isAssistantDeliOn(env),
     }),
     history: input.history,
     userMessage: preamble ? `${preamble}\n\n${input.message}` : input.message,

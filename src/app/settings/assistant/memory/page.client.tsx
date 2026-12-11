@@ -11,6 +11,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Chip, Combobox, ConfirmDialog, Dialog, ErrorState, Field, PageHeader, RowActionsMenu, ToastProvider, useToast } from "@/design-system/components";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useAssistantT } from "@/components/assistant/useAssistantT";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
 import { formatGridDateTime } from "@/lib/dates/localeDate";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -50,7 +51,7 @@ async function loadNotes(): Promise<{ notes: MemoryNote[]; names: Record<string,
  * Writes go through assistant_memory_update / _delete / _save, which check the admin and log the change.
  */
 export default function AssistantMemoryPage() {
-  const { t } = useI18n();
+  const t = useAssistantT();
   return (
     <ToastProvider closeLabel={t("uiUnified.dialog.close")}>
       <MemoryPage />
@@ -59,7 +60,8 @@ export default function AssistantMemoryPage() {
 }
 
 function MemoryPage() {
-  const { t, locale } = useI18n();
+  const { locale } = useI18n();
+  const t = useAssistantT();
   const { isAdmin } = useAuth();
   const settingsV2 = useSettingsV2();
   const { toast } = useToast();
