@@ -3,7 +3,11 @@
  * fetch layer (tools.ts) gets the rows with the user's own client. Every result is compact (the model
  * writes the analysis) and carries what it counted and any caveat (estimated cost, truncated data), so
  * the answer can say how sure it is. Money is rounded to cents only at the end.
+ *
+ * DELI-PRICE-2: quantities, average prices and estimated costs are per the product's stock unit (a metre, a kg):
+ * a line's base_quantity (sale_items computed field, 20270106100000) and the shared stockUnitBuyPrice.
  */
+import { stockUnitBuyPrice } from "@/lib/pieces/buyPrice";
 
 export interface SaleRow {
   id: string;
@@ -28,6 +32,16 @@ export interface SaleLineRow {
   line_total: number;
   /** FIFO cost of the line when the inventory migration is in; null → estimated from the buy price. */
   cogs_amount: number | null;
+  /**
+   * DELI-PRICE-2: the quantity in the product's stock unit (1 Vərəq = 4 m); null when the unit cannot be turned into it;
+   * left out when the database has no base_quantity yet (the quantity is used, as before).
+   */
+  base_quantity?: number | null;
+}
+
+/** The line's quantity in the product's stock unit; null when it cannot be told. */
+export function baseQty(l: Pick<SaleLineRow, "quantity" | "base_quantity">): number | null {
+  return l.base_quantity === undefined ? Number(l.quantity) || 0 : l.base_quantity === null ? null : Number(l.base_quantity) || 0;
 }
 
 export interface ProductRow {
@@ -39,6 +53,19 @@ export interface ProductRow {
   min_stock: number | null;
   buy_price: number | null;
   sell_price: number | null;
+  /** A product sold with cutting: bought per whole one (stockUnitBuyPrice turns it into a price per stock unit). */
+  inventory_mode?: string | null;
+  is_dimensional?: boolean | null;
+  cut_mode?: string | null;
+  base_length?: number | null;
+  base_width?: number | null;
+  full_sheet_length_m?: number | null;
+  extra_info?: string | null;
+}
+
+/** What one stock unit of each product costs to buy (115 a 4 m sheet = 28.75 a metre). */
+export function unitBuyPrices(products: readonly ProductRow[]): Map<string, number> {
+  return new Map(products.map((p) => [p.id, stockUnitBuyPrice(p, Number(p.buy_price) || 0)]));
 }
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -101,7 +128,7 @@ export function salesByPeriod(input: { sales: SaleRow[]; lines: SaleLineRow[]; f
     for (const l of input.lines) {
       const isCur = curIds.has(l.sale_id);
       if (!isCur && !oldIds.has(l.sale_id)) continue;
-      add(l.product_id ?? l.product_name ?? "-", l.product_name ?? "-", Number(l.line_total) || 0, isCur, Number(l.quantity) || 0);
+      add(l.product_id ?? l.product_name ?? "-", l.product_name ?? "-", Number(l.line_total) || 0, isCur, baseQty(l) ?? 0);
     }
   } else if (input.group === "month") {
     for (const s of cur) add((s.doc_date ?? "").slice(0, 7), (s.doc_date ?? "").slice(0, 7), Number(s.total_amount) || 0, true);
@@ -137,15 +164,15 @@ export interface MarginRow {
   margin_pct: number | null;
 }
 
-/** Cost of one line: FIFO cost when recorded, else quantity × buy price (estimated). */
+/** Cost of one line: FIFO cost when recorded, else its quantity in the stock unit × the buy price of one (estimated). */
 function lineCost(l: SaleLineRow, buyPrice: Map<string, number>): { cost: number; estimated: boolean } {
   if (l.cogs_amount !== null && l.cogs_amount !== undefined && Number(l.cogs_amount) > 0) return { cost: Number(l.cogs_amount), estimated: false };
-  return { cost: (Number(l.quantity) || 0) * (buyPrice.get(l.product_id ?? "") ?? 0), estimated: true };
+  return { cost: (baseQty(l) ?? 0) * (buyPrice.get(l.product_id ?? "") ?? 0), estimated: true };
 }
 
 export function grossMarginByProduct(input: { sales: SaleRow[]; lines: SaleLineRow[]; products: ProductRow[]; from: string; to: string; limit?: number; order?: "margin" | "margin_pct_low" }) {
   const ids = new Set(input.sales.filter((s) => isPosted(s) && inPeriod(s.doc_date, input.from, input.to)).map((s) => s.id));
-  const buy = new Map(input.products.map((p) => [p.id, Number(p.buy_price) || 0]));
+  const buy = unitBuyPrices(input.products);
   const by = new Map<string, { name: string; qty: number; revenue: number; cost: number }>();
   let estimatedLines = 0;
   let lines = 0;
@@ -155,7 +182,7 @@ export function grossMarginByProduct(input: { sales: SaleRow[]; lines: SaleLineR
     const c = lineCost(l, buy);
     if (c.estimated) estimatedLines += 1;
     const b = by.get(l.product_id) ?? { name: l.product_name ?? "-", qty: 0, revenue: 0, cost: 0 };
-    b.qty += Number(l.quantity) || 0;
+    b.qty += baseQty(l) ?? 0;
     b.revenue += Number(l.line_total) || 0;
     b.cost += c.cost;
     by.set(l.product_id, b);
@@ -251,7 +278,8 @@ export function stockCover(input: { sales: SaleRow[]; lines: SaleLineRow[]; prod
   for (const l of input.lines) {
     const d = posted.get(l.sale_id);
     if (!d || !l.product_id) continue;
-    if (d > windowFrom && d <= input.today) sold.set(l.product_id, (sold.get(l.product_id) ?? 0) + (Number(l.quantity) || 0));
+    // In the stock unit, like products.stock.
+    if (d > windowFrom && d <= input.today) sold.set(l.product_id, (sold.get(l.product_id) ?? 0) + (baseQty(l) ?? 0));
     if (!lastSold.has(l.product_id) || d > (lastSold.get(l.product_id) as string)) lastSold.set(l.product_id, d);
   }
   const running: Array<{ product_id: string; code: string | null; name: string; stock: number; unit: string | null; per_day: number; days_of_cover: number; min_stock: number | null }> = [];
@@ -348,7 +376,7 @@ export function coPurchasePairs(input: { sales: SaleRow[]; lines: SaleLineRow[];
 export function priceChanges(input: { sales: SaleRow[]; lines: SaleLineRow[]; products: ProductRow[]; from: string; to: string; limit?: number }) {
   const prev = previousPeriod(input.from, input.to);
   const date = new Map(input.sales.filter(isPosted).map((s) => [s.id, s.doc_date ?? ""]));
-  const buy = new Map(input.products.map((p) => [p.id, Number(p.buy_price) || 0]));
+  const buy = unitBuyPrices(input.products);
   type Acc = { qty: number; revenue: number; cost: number };
   const by = new Map<string, { name: string; cur: Acc; old: Acc }>();
   for (const l of input.lines) {
@@ -358,7 +386,10 @@ export function priceChanges(input: { sales: SaleRow[]; lines: SaleLineRow[]; pr
     if (!isCur && !inPeriod(d, prev.from, prev.to)) continue;
     const b = by.get(l.product_id) ?? { name: l.product_name ?? "-", cur: { qty: 0, revenue: 0, cost: 0 }, old: { qty: 0, revenue: 0, cost: 0 } };
     const acc = isCur ? b.cur : b.old;
-    acc.qty += Number(l.quantity) || 0;
+    // The average price is per stock unit: a line whose unit cannot be turned into it is left out.
+    const qty = baseQty(l);
+    if (qty === null) continue;
+    acc.qty += qty;
     acc.revenue += Number(l.line_total) || 0;
     acc.cost += lineCost(l, buy).cost;
     by.set(l.product_id, b);
@@ -381,7 +412,7 @@ export function priceChanges(input: { sales: SaleRow[]; lines: SaleLineRow[]; pr
       };
     })
     .sort((a, b) => Math.abs(b.price_change_pct ?? 0) - Math.abs(a.price_change_pct ?? 0));
-  return { period: { from: input.from, to: input.to }, previous: prev, rows: rows.slice(0, input.limit ?? 15), caveats: ["Average price = net line amount ÷ quantity, so discounts lower it."] };
+  return { period: { from: input.from, to: input.to }, previous: prev, rows: rows.slice(0, input.limit ?? 15), caveats: ["Average price = net line amount ÷ quantity in the product's stock unit (a sheet sold whole counts as its metres), so discounts lower it."] };
 }
 
 // ─── What each employee did this week (admins) ──────────────────────────────

@@ -115,12 +115,13 @@ export interface ProductUnitDraft {
 export type ProductUnitsIssue = "unitMissing" | "unitTwice" | "unitBase" | "factorMissing" | "sideMissing";
 
 /** The first thing wrong in the section, or null. A row with nothing in it is left out. */
-export function productUnitsIssue(rows: readonly ProductUnitDraft[], base: string): ProductUnitsIssue | null {
+export function productUnitsIssue(rows: readonly ProductUnitDraft[], base: string, own: readonly string[] = []): ProductUnitsIssue | null {
   const seen = new Set<string>();
   for (const row of rows) {
     if (!row.unit && !row.factor.trim()) continue;
     if (!row.unit) return "unitMissing";
-    if (sameUnit(row.unit, base)) return "unitBase";
+    // `own`: units the product has anyway (UNITS-CUT: a cut product's whole one and m²).
+    if (sameUnit(row.unit, base) || own.some((u) => sameUnit(row.unit, u))) return "unitBase";
     if (seen.has(sameUnitKey(row.unit))) return "unitTwice";
     seen.add(sameUnitKey(row.unit));
     if (!(unitFactorValue(row.factor) > 0)) return "factorMissing";

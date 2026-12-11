@@ -22,6 +22,7 @@ import { findSameNameProducts } from "@/lib/products/duplicateNames";
 import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
 import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
 import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import { fullUnitName } from "@/lib/pieces/cutProduct";
 import ProductUnitsEditor, { newProductUnitDraft } from "@/components/products/ProductUnitsEditor";
 import { baseUnit, hasUnitRules, productUnitRows, productUnitsIssue, type ProductUnitDraft } from "@/lib/products/productUnits";
 import { fetchProductUnits, saveProductUnits } from "@/lib/products/productUnitsData";
@@ -261,9 +262,12 @@ export default function ProductForm({
       active = false;
     };
   }, [unitSourceId, piecesGeneral]);
+  // UNITS-CUT: a product cut by length has units in metres too (1 Rulon = 100 m).
+  const cutUnits = piecesGeneral && cutMode === "length";
+  const unitsBase = cutUnits ? "Metr" : baseUnit(form);
   const showUnits =
-    unitRows !== null && showDimensionFields && !form.is_dimensional &&
-    hasUnitRules({ unit: form.unit, inventory_mode: initialProduct?.inventory_mode });
+    unitRows !== null && showDimensionFields &&
+    (cutUnits || (!form.is_dimensional && hasUnitRules({ unit: form.unit, inventory_mode: initialProduct?.inventory_mode })));
   const saveUnits = async (productId: string): Promise<string | null> =>
     showUnits && unitRows ? saveProductUnits(productId, productUnitRows(unitRows)) : null;
 
@@ -444,7 +448,7 @@ export default function ProductForm({
       return;
     }
 
-    const unitsIssue = showUnits && unitRows ? productUnitsIssue(unitRows, baseUnit(form)) : null;
+    const unitsIssue = showUnits && unitRows ? productUnitsIssue(unitRows, unitsBase, cutUnits ? [fullUnitName({ cut_unit_name: form.cut_unit_name }), "m²"] : []) : null;
     if (unitsIssue) {
       showError(t(`products.units.issues.${unitsIssue}`));
       return;
@@ -954,7 +958,7 @@ export default function ProductForm({
                   </div>
                 ) : null}
 
-                {showUnits && unitRows ? <ProductUnitsEditor value={unitRows} onChange={setUnitRows} base={baseUnit(form)} /> : null}
+                {showUnits && unitRows ? <ProductUnitsEditor value={unitRows} onChange={setUnitRows} base={unitsBase} /> : null}
                 {piecesGeneral && showUnits && unitRows?.some((row) => row.approx) ? (
                   <FormField label={t("products.units.tolerance")}>
                     <input type="number" step="1" min="0" max="100" value={form.weight_tolerance_pct} onChange={(e) => set({ weight_tolerance_pct: e.target.value })} placeholder="10" className={formInputClass} />
