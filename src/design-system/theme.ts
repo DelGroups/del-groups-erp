@@ -63,6 +63,7 @@ export const Z_LAYERS = {
   dropdown: 80,
   toast: 90,
   tooltip: 95,
+  companion: 96,
 } as const;
 
 export type ZLayer = keyof typeof Z_LAYERS;

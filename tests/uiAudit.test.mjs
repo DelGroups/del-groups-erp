@@ -78,7 +78,7 @@ test("z-index scale: layers.css matches Z_LAYERS, in the documented order", () =
   const L = Z_LAYERS;
   assert.ok(L.gridHead < L.raised && L.raised < L.sticky && L.sticky < L.sidebar && L.sidebar < L.modal && L.modal < L.modalContent);
   assert.ok(L.modalContent < L.modalNested && L.modalNested + 9 < L.dropdown, "dropdowns above every dialog, nested ones too");
-  assert.ok(L.dropdown < L.toast && L.toast < L.tooltip);
+  assert.ok(L.dropdown < L.toast && L.toast < L.tooltip && L.tooltip < L.companion);
   assert.equal(zVar("modalNested"), "var(--ds-z-modal-nested)");
   assert.match(read("src/design-system/index.css"), /@import "\.\/layers\.css";/);
 });

@@ -262,7 +262,7 @@ test("with the flag off the old widget and the old header button stay exactly as
   const shell = read("src/components/shell/NewShell.tsx");
   assert.match(shell, /assistantV2 \? \(\s*<AssistantHeaderButton \/>\s*\) : \(\s*<button type="button" className="ds-icon-btn ds-shell-ai" aria-label=\{t\("newShell.assistant"\)\} onClick=\{openAi\}>/);
   const root = read("src/app/layout.tsx");
-  assert.match(root, /<AssistantProvider value=\{\{ enabled: isAssistantV2On\(\), audience: assistantAudience\(\) \}\}>/);
+  assert.match(root, /<AssistantProvider value=\{\{ enabled: isAssistantV2On\(\), audience: assistantAudience\(\), deli: isAssistantDeliOn\(\) \}\}>/);
   const provider = read("src/components/assistant/AssistantProvider.tsx");
   assert.match(provider, /active \? \{ active, panel, avatar/);
   assert.match(provider, /: OFF/);

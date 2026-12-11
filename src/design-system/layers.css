@@ -19,4 +19,5 @@
   --ds-z-dropdown: 80; /* every popover, menu, lookup list and date picker */
   --ds-z-toast: 90;
   --ds-z-tooltip: 95;
+  --ds-z-companion: 96; /* Deli, the assistant: in front of everything, a click-through layer (DELI-1) */
 }

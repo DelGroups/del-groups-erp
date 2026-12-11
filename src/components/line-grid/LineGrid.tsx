@@ -473,6 +473,7 @@ function LineGridInner<L>({
           <td
             key={c.key}
             data-line-col={i}
+            data-assistant-anchor={c.key}
             data-invalid={ctx.invalid ? "" : undefined}
             data-warning={!ctx.invalid && c.warning?.(line) ? "" : undefined}
             title={ctx.error ?? c.warning?.(line) ?? undefined}
@@ -645,7 +646,7 @@ function LineGridInner<L>({
             {cardNodes.map((node, index) =>
               node === null ? null : (
                 <li key={keys[index]}>
-                  <button type="button" className="ds-line-card" onClick={() => setDrawer(keys[index])}>
+                  <button type="button" className="ds-line-card" data-line-index={index} onClick={() => setDrawer(keys[index])}>
                     {node}
                   </button>
                 </li>
@@ -793,13 +794,13 @@ function LineRow({ value, index, reorder, dragLabel, children }: { value: string
   const controls = useDragControls();
   if (!reorder) {
     return (
-      <tr data-line-row={index} data-line-key={value}>
+      <tr data-line-row={index} data-line-index={index} data-line-key={value}>
         {children}
       </tr>
     );
   }
   return (
-    <Reorder.Item as="tr" value={value} dragListener={false} dragControls={controls} data-line-row={index} data-line-key={value} layout="position">
+    <Reorder.Item as="tr" value={value} dragListener={false} dragControls={controls} data-line-row={index} data-line-index={index} data-line-key={value} layout="position">
       <td className="ds-line-drag">
         <span
           className="ds-line-drag-handle"

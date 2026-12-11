@@ -2320,7 +2320,7 @@ export default function UniversalInvoiceForm({
                   <span className="font-mono font-semibold text-[color:var(--gt-navy)]">{docNo}</span>
                 </p>
               </div>
-              <label className="text-sm font-medium text-slate-600">
+              <label className="text-sm font-medium text-slate-600" data-assistant-anchor="date">
                 {t("invoice.docDate")}
                 <input
                   type="date"
@@ -2349,7 +2349,7 @@ export default function UniversalInvoiceForm({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <label className="font-semibold text-app-muted">
+              <label className="font-semibold text-app-muted" data-assistant-anchor="date">
                 {t("invoice.docDate")}
                 <input
                   type="date"
@@ -2631,7 +2631,7 @@ export default function UniversalInvoiceForm({
             </div>
           ) : null}
           {pageHeader ? (
-            <div className="min-w-0">
+            <div className="min-w-0" data-assistant-anchor="date">
               <label htmlFor="invoice-doc-date" className={INVOICE_LABEL}>{t("invoice.docDate")}</label>
                 <DateField
                   id="invoice-doc-date"
@@ -2890,6 +2890,7 @@ export default function UniversalInvoiceForm({
                 {items.map((row, idx) => (
                   <tr
                     key={row.id}
+                    data-line-index={idx}
                     className={cn(
                       "overflow-visible",
                       selectedRowIds.has(row.id) && "bg-rose-50/60"
@@ -3373,7 +3374,7 @@ export default function UniversalInvoiceForm({
         <DocumentFooter>
         {isPageLayout ? (
           <DocumentFooterTotals>
-              <Card className="text-sm">
+              <Card className="text-sm" data-assistant-anchor="total">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base">{t("common.total")}</CardTitle>
                 </CardHeader>
@@ -3658,7 +3659,7 @@ export default function UniversalInvoiceForm({
             ) : null}
 
             {bottomTab === "payments" ? (
-          <div className={`${INVOICE_CARD} space-y-3`}>
+          <div className={`${INVOICE_CARD} space-y-3`} data-assistant-anchor="payments">
             <div className="flex items-center justify-between gap-2 border-b border-app pb-2">
               <h4 className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-app">
                 <CreditCard className="h-4 w-4 shrink-0 text-emerald-600" />
