@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Save } from "lucide-react";
 import { EmptyState, SkeletonList, useToast, useUiStandard } from "@/design-system/components";
 import { EntityLookup } from "@/components/lookups";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { methodsFor, type ImportCostTypeConfig, type ImportsConfig } from "@/lib/imports/config";
 import { COST_TYPES, type CostType, type SplitMethod } from "@/lib/imports/landedCost";
@@ -148,11 +149,13 @@ function SettingsForm({ initial, suppliers, v2 }: { initial: ImportsConfig; supp
                       <input className="ds-input w-44" aria-label={`${t("imports.settings.col_name")}: ${builtIn}`} placeholder={builtIn} value={row.name ?? ""} maxLength={80} onChange={(e) => setType(type, { name: e.target.value || null })} />
                     </td>
                     <td className="px-2 py-1.5">
+                      <UnifiedControl>
                       <select className="ds-input" aria-label={`${t("imports.settings.col_method")}: ${builtIn}`} value={row.defaultMethod} onChange={(e) => setType(type, { defaultMethod: e.target.value as SplitMethod })} disabled={vatOnly}>
                         {methodsFor(type).map((m) => (
                           <option key={m} value={m}>{t(`imports.methods.${m}`)}</option>
                         ))}
                       </select>
+                      </UnifiedControl>
                     </td>
                     <td className="px-2 py-1.5">
                       <input type="checkbox" aria-label={`${t("imports.settings.col_capitalized")}: ${builtIn}`} checked={row.defaultCapitalized} disabled={vatOnly} onChange={(e) => setType(type, { defaultCapitalized: e.target.checked })} />

@@ -799,7 +799,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {editable ? (
-                <button type="button" className={savePrimary ? "ds-btn ds-btn-primary" : "ds-btn"} onClick={() => void save()} disabled={saving}>
+                <button type="button" className={`ds-btn${unified ? " ds-btn-sm" : ""}${savePrimary ? " ds-btn-primary" : ""}`} onClick={() => void save()} disabled={saving}>
                   <Save className="h-4 w-4" aria-hidden />
                   {saving ? t("common.saving") : t("imports.saveDraft")}
                 </button>
@@ -810,7 +810,7 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                 </span>
               )}
               {view.draft.id && view.financials ? (
-                <button type="button" className="ds-btn" onClick={printCostSheet} disabled={dirty} title={dirty ? t("importPosting.saveFirst") : undefined}>
+                <button type="button" className={unified ? "ds-btn ds-btn-sm" : "ds-btn"} onClick={printCostSheet} disabled={dirty} title={dirty ? t("importPosting.saveFirst") : undefined}>
                   <Printer className="h-4 w-4" aria-hidden />
                   {t("importReports.costSheet.print")}
                 </button>
