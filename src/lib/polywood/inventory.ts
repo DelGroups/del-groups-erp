@@ -7,6 +7,7 @@ import {
   POLYWOOD_WAREHOUSE_TYPE,
 } from "@/lib/polywood/constants";
 import { generatePieceBarcode } from "@/lib/products/generateBarcode";
+import type { PieceSize } from "@/lib/pieces/cutProduct";
 import type { Product, Warehouse } from "@/types/database.types";
 import type {
   PolywoodCutPieceSummary,
@@ -145,16 +146,21 @@ export async function insertPolywoodPieces(rows: PolywoodPieceInsert[]): Promise
   if (error) throw new Error(error.message);
 }
 
-export async function addPolywoodStockFromLengths(
+export async function addPolywoodStockFromLengths(productId: string, warehouseId: string, lengthsM: number[], fullSheetLengthM: number): Promise<number> {
+  return addPolywoodStockFromPieces(productId, warehouseId, lengthsM.map((length_m) => ({ length_m })), fullSheetLengthM);
+}
+
+/** Pieces of any size; the sides of an area product's piece when they are known. */
+export async function addPolywoodStockFromPieces(
   productId: string,
   warehouseId: string,
-  lengthsM: number[],
+  pieces: readonly PieceSize[],
   fullSheetLengthM: number
 ): Promise<number> {
   const now = new Date().toISOString();
-  const rows: PolywoodPieceInsert[] = lengthsM
-    .filter((length) => length > 0)
-    .map((length) => ({
+  const rows: PolywoodPieceInsert[] = pieces
+    .filter((piece) => piece.length_m > 0)
+    .map(({ length_m: length, side_l, side_w }) => ({
       product_id: productId,
       warehouse_id: warehouseId,
       length_m: Math.round(length * 1000) / 1000,
@@ -163,6 +169,7 @@ export async function addPolywoodStockFromLengths(
       notes: null,
       sale_item_id: null,
       updated_at: now,
+      ...(side_l && side_w ? { side_l, side_w } : {}),
     }));
 
   await insertPolywoodPieces(rows);

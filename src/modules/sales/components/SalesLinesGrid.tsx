@@ -2,8 +2,9 @@
 
 import { useMemo } from "react";
 import { Package, Scissors } from "lucide-react";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import { useNewUnit, type UnitOwner } from "@/components/products/NewUnit";
-import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, sumLines, type LineColumn, type LineMenuItem, type LineSubRow } from "@/components/line-grid";
+import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineTextCell, LineUnitPicker, sumLines, type LineColumn, type LineMenuItem, type LineSubRow } from "@/components/line-grid";
 import type { LookupHint, LookupRecord, LookupWhere } from "@/components/lookups";
 import { useI18n } from "@/i18n/I18nProvider";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
@@ -58,7 +59,18 @@ export interface SalesLinesGridProps {
   /** A dimensional product with a warehouse: "Select a cut" in the row menu. */
   canCut: (row: SaleItem) => boolean;
   /** A sheet product's pieces in the line's warehouse, and where its metres come from. */
-  pieceInfo: (row: SaleItem) => { stock: string; source: string | null; bad: boolean } | null;
+  pieceInfo: (row: SaleItem) => {
+    stock: string;
+    source: string | null;
+    bad: boolean;
+    /** PIECES_GENERAL: the pieces it may be cut from, and the one picked. */
+    choices?: readonly { id: string; label: string }[];
+    chosen?: string;
+  } | null;
+  /** PIECES_GENERAL: what a line in an approximate unit weighs (in the product's unit); null for other lines. */
+  weighed: (row: SaleItem) => { unit: string; value: number; expected: number; far: boolean; tolerance: number } | null;
+  /** PIECES_GENERAL: the stock in the other way of counting (25 kg: about 3000 pieces). */
+  approxStock: (row: SaleItem, available: number) => { quantity: number; unit: string; approx: boolean } | null;
   /** A metre line's price per bar hint for the details drawer, or null. */
   metricHint: (row: SaleItem) => { unitPrice: number; barLengthM: number; mode: "linear_m" | "full_sheet" } | null;
   onUpdate: (id: string, patch: Partial<SaleItem>) => void;
@@ -88,6 +100,7 @@ export interface SalesLinesGridProps {
  */
 export function SalesLinesGrid(props: SalesLinesGridProps) {
   const { items, warehouses, locked, saving, isOfficial, stockWarning, unitOptions, canCut, metricHint, onUpdate } = props;
+  const piecesGeneral = usePiecesGeneral();
   const newUnit = useNewUnit(props.onUnit);
   const newUnitOf = (row: SaleItem) => newUnit.newUnit(row.id, props.unitOwner(row));
   const { t, locale } = useI18n();
@@ -103,7 +116,11 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
     const available = row.product_id ? props.availableStock(row) : null;
     if (available === null) return null;
     const count = formatQuantity(available, locale);
-    return partsOf(row) ? t("invoice.kit.count", { count }) : `${count} ${row.unit || ""}`.trim();
+    if (partsOf(row)) return t("invoice.kit.count", { count });
+    const other = props.approxStock(row, available);
+    const shown = other && !other.approx ? `≈${formatQuantity(Math.round(available), locale)}` : formatQuantity(available, locale);
+    const also = other ? ` (${other.approx ? "≈" : ""}${formatQuantity(other.quantity, locale)} ${other.unit})` : "";
+    return `${shown} ${row.unit || ""}${also}`.trim();
   };
   const partName = (part: { code: string; name: string }) => [part.code, part.name].filter(Boolean).join(" · ");
   const toneClass = (bad: boolean) => (bad ? "ds-kit-bad" : "ds-kit-ok");
@@ -363,7 +380,47 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
     },
   ];
 
+  /** PIECES_GENERAL: another piece to cut the line from. */
+  const pieceChoice = (row: SaleItem) => {
+    const pieces = props.pieceInfo(row);
+    if (!pieces?.choices || locked) return null;
+    const auto = t("invoice.pieces.auto");
+    return (
+      <LineUnitPicker
+        unit={pieces.chosen ?? auto}
+        options={[auto, ...pieces.choices.map((c) => c.label)]}
+        label={t("invoice.pieces.choose")}
+        onChange={(label) => onUpdate(row.id, { cut_piece_id: pieces.choices?.find((c) => c.label === label)?.id ?? null })}
+      />
+    );
+  };
+  /** PIECES_GENERAL: the weight of a line sold by the piece. */
+  const weightInput = (row: SaleItem) => {
+    const weighed = props.weighed(row);
+    if (!weighed) return null;
+    return (
+      <LineNumberCell
+        ctx={{ index: 0, inDrawer: false, label: t("invoice.weight.label"), editable: !locked && !saving, invalid: weighed.far }}
+        value={weighed.value}
+        suffix={weighed.unit}
+        disabled={locked}
+        onChange={(v) => onUpdate(row.id, { actual_quantity: v })}
+      />
+    );
+  };
+  const weightText = (row: SaleItem) => {
+    const weighed = props.weighed(row);
+    if (!weighed) return null;
+    const expected = `${formatQuantity(weighed.expected, locale)} ${weighed.unit}`;
+    return (
+      <span className={`ds-line-sub-wrap ${weighed.far ? "ds-kit-bad" : "ds-subtle"}`}>
+        {t(weighed.far ? "invoice.weight.far" : "invoice.weight.hint", { expected, percent: formatQuantity(weighed.tolerance, locale) })}
+      </span>
+    );
+  };
+
   const subRows = (row: SaleItem): LineSubRow[] | null => {
+    if (props.weighed(row)) return [{ key: `${row.id}:weight`, always: true, cells: { product: weightText(row), quantity: weightInput(row) } }];
     const pieces = props.pieceInfo(row);
     if (pieces) {
       return [
@@ -371,8 +428,9 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
           key: `${row.id}:pieces`,
           always: true,
           cells: {
-            product: <span className={pieces.bad ? "ds-kit-bad" : "ds-subtle"} title={pieces.source ?? undefined}>{pieces.source}</span>,
-            available: <span title={pieces.stock}>{pieces.stock}</span>,
+            product: <span className={`${pieces.bad ? "ds-kit-bad" : "ds-subtle"}${piecesGeneral ? " ds-line-sub-wrap" : ""}`} title={pieces.source ?? undefined}>{pieces.source}</span>,
+            available: <span className={piecesGeneral ? "ds-line-sub-wrap" : undefined} title={pieces.stock}>{pieces.stock}</span>,
+            quantity: pieceChoice(row),
           },
         },
       ];
@@ -478,10 +536,14 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
         const hint = metricHint(row);
         const available = props.availableStock(row);
         const stock = row.product_id && available !== null ? t("invoice.salesLines.stock", { count: formatQuantity(available, locale), unit: row.unit || "" }) : null;
-        if (!hint && !stock) return null;
+        const choice = pieceChoice(row);
+        const weight = weightInput(row);
+        if (!hint && !stock && !choice && !weight) return null;
         return (
           <div className="flex flex-col gap-2 text-[length:var(--ds-text-sm)]">
             {stock ? <p className="ds-muted">{stock}</p> : null}
+            {choice ? <p className="flex items-center gap-2">{t("invoice.pieces.choose")} {choice}</p> : null}
+            {weight ? <div className="flex flex-col gap-1">{weightText(row)}<div className="max-w-[12rem]">{weight}</div></div> : null}
             {hint ? <MetricLinePriceHint unitPrice={hint.unitPrice} barLengthM={hint.barLengthM} mode={hint.mode} /> : null}
           </div>
         );

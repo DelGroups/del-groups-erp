@@ -10,6 +10,11 @@ export interface ProductUnit {
   factor: number;
   forPurchase: boolean;
   forSale: boolean;
+  /** PIECES-GENERAL: its own prices; none = the product's price times the factor. */
+  salePrice?: number | null;
+  purchasePrice?: number | null;
+  /** PIECES-GENERAL: the factor is approximate (1 nail is about 0.0083 kg): the line keeps the weighed quantity. */
+  approx?: boolean;
 }
 
 /** The extra units of every product that has any. */
@@ -80,10 +85,12 @@ export function unitFactor(product: Pick<UnitProduct, "unit">, units: readonly P
 export function unitStockQuantity(
   product: Pick<UnitProduct, "unit">,
   units: readonly ProductUnit[],
-  line: { unit?: string | null; quantity: number },
+  line: { unit?: string | null; quantity: number; actual_quantity?: number | null },
   side: UnitSide
 ): number | null {
   if (!unitKey(line.unit) || sameUnit(line.unit, baseUnit(product))) return null;
+  // PIECES-GENERAL: what a line in an approximate unit weighed.
+  if (Number(line.actual_quantity) > 0 && extraUnit(units, line.unit)?.approx) return Math.round(Number(line.actual_quantity) * 100) / 100;
   return Math.round((Number(line.quantity) || 0) * (unitFactor(product, units, line.unit, side) ?? 0) * 100) / 100;
 }
 
@@ -99,6 +106,10 @@ export interface ProductUnitDraft {
   factor: string;
   forPurchase: boolean;
   forSale: boolean;
+  /** Only with PIECES_GENERAL. */
+  salePrice?: string;
+  purchasePrice?: string;
+  approx?: boolean;
 }
 
 export type ProductUnitsIssue = "unitMissing" | "unitTwice" | "unitBase" | "factorMissing" | "sideMissing";
@@ -118,9 +129,10 @@ export function productUnitsIssue(rows: readonly ProductUnitDraft[], base: strin
   return null;
 }
 
-/** The factor typed ("4", "0,25"), 0 when it is not a number; 6 decimals, as the database keeps it. */
+/** The factor typed ("4", "0,25", "1/120"), 0 when it is not a number; 6 decimals, as the database keeps it. */
 export function unitFactorValue(text: string): number {
-  const value = Number(text.trim().replace(",", "."));
+  const [top, bottom = "1"] = text.trim().replace(/,/g, ".").split("/");
+  const value = top.trim() ? Number(top) / Number(bottom) : 0;
   return Number.isFinite(value) && value > 0 ? Math.round(value * 1e6) / 1e6 : 0;
 }
 
@@ -128,5 +140,48 @@ export function unitFactorValue(text: string): number {
 export function productUnitRows(rows: readonly ProductUnitDraft[]): ProductUnit[] {
   return rows
     .filter((row) => row.unit && unitFactorValue(row.factor) > 0)
-    .map((row) => ({ unit: row.unit, factor: unitFactorValue(row.factor), forPurchase: row.forPurchase, forSale: row.forSale }));
+    .map((row) => ({
+      unit: row.unit,
+      factor: unitFactorValue(row.factor),
+      forPurchase: row.forPurchase,
+      forSale: row.forSale,
+      ...(row.salePrice === undefined ? {} : { salePrice: unitPriceValue(row.salePrice), purchasePrice: unitPriceValue(row.purchasePrice ?? ""), approx: row.approx === true }),
+    }));
+}
+
+/** A unit's own price as typed; null when there is none. */
+function unitPriceValue(text: string): number | null {
+  const value = Number(text.trim().replace(",", "."));
+  return Number.isFinite(value) && value > 0 ? Math.round(value * 1e4) / 1e4 : null;
+}
+
+/** The unit of a line, when it is one of the product's extra ones. */
+export function extraUnit(units: readonly ProductUnit[], unit: string | null | undefined): ProductUnit | undefined {
+  return units.find((u) => sameUnit(u.unit, unit));
+}
+
+/** What one `unit` costs: its own price, else the product's price times the factor. */
+export function unitPrice(product: Pick<UnitProduct, "unit">, units: readonly ProductUnit[], unit: string | null | undefined, side: UnitSide, basePrice: number): number {
+  if (!unitKey(unit) || sameUnit(unit, baseUnit(product))) return basePrice;
+  const extra = extraUnit(units, unit);
+  const own = side === "sale" ? extra?.salePrice : extra?.purchasePrice;
+  return Number(own) > 0 ? Number(own) : Math.round(basePrice * (extra?.factor ?? 1) * 1e4) / 1e4;
+}
+
+/** PIECES-GENERAL: how far (in percent) the weighed quantity may be from the approximate one before the line warns. */
+export function weightTolerance(percent: number | null | undefined): number {
+  return percent === null || percent === undefined || !(Number(percent) >= 0) ? 10 : Number(percent);
+}
+
+export function weightFarOff(actual: number, expected: number, percent: number | null | undefined): boolean {
+  return expected > 0 && Math.abs(actual - expected) / expected > weightTolerance(percent) / 100 + 1e-9;
+}
+
+/** A quantity in `unit` also in the other way of counting: 25 kg is about 3000 pieces, 3000 pieces are 25 kg. */
+export function approxQuantity(product: Pick<UnitProduct, "unit">, units: readonly ProductUnit[], unit: string | null | undefined, quantity: number): { quantity: number; unit: string; approx: boolean } | null {
+  const own = extraUnit(units, unit);
+  if (own?.approx) return { quantity: Math.round(quantity * own.factor * 100) / 100, unit: baseUnit(product), approx: false };
+  const approx = units.find((u) => u.approx && u.factor > 0);
+  if (!approx || !sameUnit(unit, baseUnit(product))) return null;
+  return { quantity: Math.round(quantity / approx.factor), unit: approx.unit, approx: true };
 }

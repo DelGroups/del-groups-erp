@@ -187,7 +187,7 @@ export async function updateInventoryWriteoff(
  * Products that can be written off from a warehouse, with `stock` set to that warehouse's stock
  * (fix F3; it was the product total). Polywood, services and kits are not offered here.
  */
-export async function fetchProductsByWarehouse(warehouseId: string): Promise<Product[]> {
+export async function fetchProductsByWarehouse(warehouseId: string, withPieces = false): Promise<Product[]> {
   if (!warehouseId) return [];
   const [warehouse, stockRows, products] = await Promise.all([
     supabase.from("warehouses").select("is_default").eq("id", warehouseId).maybeSingle(),
@@ -208,5 +208,5 @@ export async function fetchProductsByWarehouse(warehouseId: string): Promise<Pro
     warehouseId,
     Boolean((warehouse.data as { is_default?: boolean | null } | null)?.is_default)
   );
-  return writeoffCandidates((products.data as Product[]) || [], stock);
+  return writeoffCandidates((products.data as Product[]) || [], stock, withPieces);
 }

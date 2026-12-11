@@ -68,6 +68,10 @@ export interface SaleItem {
   polywood_total_area_m2?: number | null;
   polywood_cutting_option?: string | null;
   polywood_edge_option?: string | null;
+  /** PIECES-GENERAL: the piece picked to cut from (null: the suggested one). */
+  cut_piece_id?: string | null;
+  /** PIECES-GENERAL: the weighed quantity, in the product's unit, of a line in an approximate unit. */
+  actual_quantity?: number | null;
   /** UI-only: user confirmed cutting from a full sheet */
   polywood_cut_confirmed?: boolean;
   /** Mixed dimensional-sale grid: which engine should process this line */
@@ -330,6 +334,13 @@ export interface Product {
   warehouse_id?: string | null;
   inventory_mode?: "standard" | "polywood" | string | null;
   full_sheet_length_m?: number | null;
+  /** PIECES-GENERAL: how it is cut (length / area), the name of a whole one, the smallest remnant kept (m), the cut step (m). */
+  cut_mode?: string | null;
+  cut_unit_name?: string | null;
+  cut_min_remnant?: number | null;
+  cut_step?: number | null;
+  /** PIECES-GENERAL: how far the weighed quantity may be from the approximate one, in percent (null: 10). */
+  weight_tolerance_pct?: number | null;
   /** FK to categories.id — resolved alongside the legacy free-text category/subcategory */
   category_id?: string | null;
   /** Full sheet/roll length in metres (e.g. 4.10 for Polywood, 3.60 for Sinelik). Null for accessories. */
@@ -410,6 +421,10 @@ export interface DamagedGoodsItem {
   available_stock: number;
   /** LOT-3 (LOT_TRACKING): the lots chosen for the line; none = automatic (FEFO). */
   lots?: { lot_id: string; qty: number }[] | null;
+  /** PIECES-GENERAL: the pieces of a product sold with cutting. */
+  piece_ids?: string[] | null;
+  /** What the line's pieces cost (set by the database). */
+  cost?: number | null;
 }
 
 export interface InventoryWriteoff {
@@ -455,6 +470,7 @@ export function toDamagedGoodsItemsJson(items: DamagedGoodsItem[]): Json {
     unit: item.unit,
     issue_description: item.issue_description,
     available_stock: item.available_stock,
+    ...(item.piece_ids?.length ? { piece_ids: item.piece_ids } : {}),
   }));
 }
 

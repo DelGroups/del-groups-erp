@@ -25,10 +25,13 @@ import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { Button as DsButton, useUiStandard } from "@/design-system/components";
 import { LineProductQuantityCell } from "@/components/products/NewUnit";
 import { LineGrid, LineSelectCell, LineText, LineTextCell, type LineCellContext } from "@/components/line-grid";
+import { PiecePicker } from "@/components/pieces/PiecePicker";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import { LotAutoText, LotPicker } from "./LotPicker";
 import { useLotTracking } from "./LotTrackingFlag";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatQuantity } from "@/lib/dates/localeDate";
+import { totalMeasure } from "@/lib/pieces/cutProduct";
 import { useToast } from "@/hooks/useToast";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 
@@ -55,6 +58,7 @@ export default function DamagedGoodsForm({
   // UI_STANDARD (UI-2 lookups): the warehouse through EntityLookup (role scope + any created here).
   const uiStandard = useUiStandard();
   const lotsOn = useLotTracking();
+  const piecesGeneral = usePiecesGeneral();
   const [createdWarehouses, setCreatedWarehouses] = useState<Warehouse[]>([]);
   const { message: toastMessage, variant: toastVariant, showError: showToastError } = useToast();
   const lockChecker = !authLoading && !isAdmin;
@@ -87,17 +91,20 @@ export default function DamagedGoodsForm({
   useEffect(() => {
     if (!warehouseId) return;
     // Stock of the chosen warehouse (fix F3): rows already filled in show the new warehouse's stock.
-    void fetchProductsByWarehouse(warehouseId).then((list) => {
+    void fetchProductsByWarehouse(warehouseId, piecesGeneral).then((list) => {
       setProducts(list);
       setItems((prev) =>
         prev.map((row) =>
           row.product_id
-            ? { ...row, available_stock: Number(list.find((p) => p.id === row.product_id)?.stock) || 0, lots: null }
+            ? { ...row, available_stock: Number(list.find((p) => p.id === row.product_id)?.stock) || 0, lots: null, ...(row.piece_ids && warehouseId !== initialWriteoff?.warehouse_id ? { piece_ids: null } : {}) }
             : row
         )
       );
     });
-  }, [warehouseId]);
+  }, [warehouseId, piecesGeneral, initialWriteoff?.warehouse_id]);
+
+  /** PIECES_GENERAL: a product with pieces is written off by the pieces chosen. */
+  const isPieceLine = (row: DamagedGoodsItem) => Boolean(row.piece_ids?.length) || products.find((p) => p.id === row.product_id)?.inventory_mode === "polywood";
 
   const updateItem = (id: string, patch: Partial<DamagedGoodsItem>) => {
     setItems((prev) =>
@@ -126,6 +133,8 @@ export default function DamagedGoodsForm({
       unit: product.unit || "Ədəd",
       available_stock: Number(product.stock) || 0,
       lots: null,
+      piece_ids: null,
+      ...(product.inventory_mode === "polywood" ? { quantity: 0 } : {}),
     });
   };
 
@@ -322,7 +331,30 @@ export default function DamagedGoodsForm({
                   />
                 ),
               },
-              { key: "quantity", header: t("forms.quantity"), type: "number", width: 112, cell: (row, ctx) => <LineProductQuantityCell ctx={ctx} product={{ id: row.product_id, name: row.product_name, unit: row.unit }} value={row.quantity} onChange={(value) => updateItem(row.id, { quantity: value ?? 0 })} /> },
+              { key: "quantity", header: t("forms.quantity"), type: "number", width: 112, cell: (row, ctx) => isPieceLine(row) ? <LineText suffix={row.unit}>{formatQuantity(row.quantity, locale)}</LineText> : <LineProductQuantityCell ctx={ctx} product={{ id: row.product_id, name: row.product_name, unit: row.unit }} value={row.quantity} onChange={(value) => updateItem(row.id, { quantity: value ?? 0 })} /> },
+              ...(piecesGeneral
+                ? [
+                    {
+                      key: "pieces",
+                      header: t("pieces.column"),
+                      width: 170,
+                      cell: (row: DamagedGoodsItem, ctx: LineCellContext) =>
+                        row.product_id && warehouseId && isPieceLine(row) ? (
+                          <PiecePicker
+                            productId={row.product_id}
+                            warehouseId={warehouseId}
+                            documentId={initialWriteoff?.id}
+                            value={row.piece_ids ?? []}
+                            taken={new Set(items.flatMap((other) => (other.id === row.id ? [] : other.piece_ids ?? [])))}
+                            onChange={(pieces, unit) => updateItem(row.id, { piece_ids: pieces.map((p) => p.id), quantity: totalMeasure(pieces), unit })}
+                            label={ctx.label}
+                          />
+                        ) : (
+                          <LineText muted>—</LineText>
+                        ),
+                    },
+                  ]
+                : []),
               // LOT-3: the line's lots (LOT_TRACKING); with the flag off the column is not there.
               ...(lotsOn
                 ? [
@@ -331,7 +363,7 @@ export default function DamagedGoodsForm({
                       header: t("lots.picker.column"),
                       width: 220,
                       cell: (row: DamagedGoodsItem, ctx: LineCellContext) =>
-                        row.product_id && warehouseId ? (
+                        row.product_id && warehouseId && !(piecesGeneral && isPieceLine(row)) ? (
                           <LotPicker
                             productId={row.product_id}
                             warehouseId={warehouseId}

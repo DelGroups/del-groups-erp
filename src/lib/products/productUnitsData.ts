@@ -7,14 +7,34 @@ import { addProductUnitToStore, productUnitsSnapshot, subscribeProductUnits } fr
 
 const PAGE = 1000;
 
-function toUnit(row: { unit: string; factor: number; for_purchase: boolean; for_sale: boolean }): ProductUnit {
-  return { unit: row.unit, factor: Number(row.factor), forPurchase: row.for_purchase, forSale: row.for_sale };
+type UnitRow = { unit: string; factor: number; for_purchase: boolean; for_sale: boolean; sale_price?: number | null; purchase_price?: number | null; is_approx?: boolean };
+
+/** The prices and is_approx come with 20270105100000_pieces_general.sql; before it they are simply not there. */
+function toUnit(row: UnitRow): ProductUnit {
+  return {
+    unit: row.unit,
+    factor: Number(row.factor),
+    forPurchase: row.for_purchase,
+    forSale: row.for_sale,
+    ...(Number(row.sale_price) > 0 ? { salePrice: Number(row.sale_price) } : {}),
+    ...(Number(row.purchase_price) > 0 ? { purchasePrice: Number(row.purchase_price) } : {}),
+    ...(row.is_approx ? { approx: true } : {}),
+  };
 }
+
+const toRow = (productId: string, u: ProductUnit) => ({
+  product_id: productId,
+  unit: u.unit,
+  factor: u.factor,
+  for_purchase: u.forPurchase,
+  for_sale: u.forSale,
+  ...(u.salePrice === undefined ? {} : { sale_price: u.salePrice, purchase_price: u.purchasePrice ?? null, is_approx: u.approx === true }),
+});
 
 async function readProductUnits(): Promise<ProductUnitsMap | null> {
   const next = new Map<string, ProductUnit[]>();
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase.from("product_units").select("product_id, unit, factor, for_purchase, for_sale").order("id").range(from, from + PAGE - 1);
+    const { data, error } = await supabase.from("product_units").select("*").order("id").range(from, from + PAGE - 1);
     if (error) return null;
     for (const row of data ?? []) next.set(row.product_id, [...(next.get(row.product_id) ?? []), toUnit(row)]);
     if ((data ?? []).length < PAGE) return next;
@@ -34,7 +54,7 @@ export function useProductUnits(): ProductUnitsMap | null {
 export async function addProductUnit(productId: string, unit: ProductUnit): Promise<string | null> {
   const { error } = await supabase
     .from("product_units")
-    .insert({ product_id: productId, unit: unit.unit, factor: unit.factor, for_purchase: unit.forPurchase, for_sale: unit.forSale });
+    .insert(toRow(productId, unit));
   if (error) return error.message;
   addProductUnitToStore(productId, unit);
   return null;
@@ -42,7 +62,7 @@ export async function addProductUnit(productId: string, unit: ProductUnit): Prom
 
 /** One product's extra units; null when the database does not have them yet. */
 export async function fetchProductUnits(productId: string | null): Promise<ProductUnit[] | null> {
-  const query = supabase.from("product_units").select("unit, factor, for_purchase, for_sale");
+  const query = supabase.from("product_units").select("*");
   const { data, error } = await (productId ? query.eq("product_id", productId).order("created_at") : query.limit(1));
   if (error) return null;
   return productId ? (data ?? []).map(toUnit) : [];
@@ -59,7 +79,7 @@ export async function saveProductUnits(productId: string, units: readonly Produc
   }
   if (units.length) {
     const { error } = await supabase.from("product_units").upsert(
-      units.map((u) => ({ product_id: productId, unit: u.unit, factor: u.factor, for_purchase: u.forPurchase, for_sale: u.forSale })),
+      units.map((u) => toRow(productId, u)),
       { onConflict: "product_id,unit" }
     );
     if (error) return error.message;

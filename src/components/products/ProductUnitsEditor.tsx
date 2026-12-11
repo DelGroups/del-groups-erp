@@ -7,9 +7,11 @@ import { LookupScope } from "@/components/lookups";
 import { formInputClass } from "@/components/ui/form-field-styles";
 import { Combobox } from "@/design-system/components";
 import { comboboxLabels } from "@/i18n/uiStandardLabels";
+import { formatQuantity } from "@/lib/dates/localeDate";
 import { useI18n } from "@/i18n/I18nProvider";
 import { IMPORT_UNITS } from "@/lib/products/productPriceUnits";
-import { sameUnit, type ProductUnitDraft } from "@/lib/products/productUnits";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import { sameUnit, unitFactorValue, type ProductUnitDraft } from "@/lib/products/productUnits";
 
 let seq = 0;
 export function newProductUnitDraft(): ProductUnitDraft {
@@ -30,6 +32,7 @@ export default function ProductUnitsEditor({
 }) {
   const { t, locale } = useI18n();
   const tt = useUnifiedText();
+  const prices = usePiecesGeneral();
   const update = (key: string, patch: Partial<ProductUnitDraft>) =>
     onChange(value.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
@@ -67,6 +70,7 @@ export default function ProductUnitsEditor({
                 value={row.factor}
                 onChange={(e) => update(row.key, { factor: e.target.value })}
                 className={`${formInputClass} !w-24 text-right tabular-nums`}
+                title={prices ? t("products.units.factorHint") : undefined}
                 aria-label={t("products.units.factor", { unit: row.unit || t("products.units.unit"), base })}
               />
               <span className="shrink-0">{base}</span>
@@ -84,6 +88,32 @@ export default function ProductUnitsEditor({
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>
+            {prices ? (
+              <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 ps-5">
+                {([["salePrice", row.forSale], ["purchasePrice", row.forPurchase]] as const).map(([field, on]) =>
+                  on ? (
+                    <label key={field} className="flex items-center gap-2 text-sm">
+                      {t(`products.units.${field}`, { unit: row.unit || t("products.units.unit") })}
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={row[field] ?? ""}
+                        placeholder={t("products.units.priceAuto")}
+                        onChange={(e) => update(row.key, { [field]: e.target.value })}
+                        className={`${formInputClass} !w-28 text-right tabular-nums`}
+                      />
+                    </label>
+                  ) : null
+                )}
+                <label className="flex items-center gap-2 text-sm" title={t("products.units.approxHint", { base })}>
+                  <input type="checkbox" className="h-4 w-4 accent-[color:var(--erp-color-primary)]" checked={row.approx === true} onChange={(e) => update(row.key, { approx: e.target.checked })} />
+                  {t("products.units.approx")}
+                </label>
+                {row.approx && unitFactorValue(row.factor) > 0 ? (
+                  <span className="text-xs text-app-muted">{t("products.units.approxIs", { base, count: formatQuantity(1 / unitFactorValue(row.factor), locale, 0), unit: row.unit })}</span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         );
       })}

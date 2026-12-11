@@ -167,7 +167,7 @@ import {
   resolveInvoiceLineUnitPrice,
 } from "../lib/resolveInvoiceLinePrice";
 import { productCode } from "@/lib/products/productOptionLabel";
-import { unitFactor, unitStockQuantity, unitsOf } from "@/lib/products/productUnits";
+import { unitFactor, unitStockQuantity, unitsOf, approxQuantity, baseUnit, extraUnit, weightFarOff, weightTolerance } from "@/lib/products/productUnits";
 import { useProductUnits } from "@/lib/products/productUnitsData";
 import ProductCombobox from "@/components/products/ProductCombobox";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
@@ -179,6 +179,10 @@ import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { plainPlaceholder } from "@/lib/ui/plainPlaceholder";
 import { reorderByKeys } from "@/components/line-grid";
 import { SalesLinesGrid } from "./SalesLinesGrid";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import { cutModeOf, fullUnitName, measureUnit } from "@/lib/pieces/cutProduct";
+import { findPieceWarehouse } from "@/lib/pieces/pieceWarehouse";
+import { cutChoices, cutPlanText, offStep, pieceSizes, planSaleCuts } from "../lib/saleCuts";
 import { DeliveryActButton } from "@/components/deliveryAct/DeliveryActButton";
 import { useAssistantWatch, useSavedDocumentWatch } from "@/components/assistant/useAssistantWatch";
 import { draftFromForm, formLinePatch } from "@/lib/assistant/watch/formDraft";
@@ -440,6 +444,7 @@ export default function UniversalInvoiceForm({
   const [productRows, setProducts] = useState<Product[]>([]);
   // PRODUCT-UNITS: the units each product is sold in.
   const unitsMap = useProductUnits();
+  const piecesGeneral = usePiecesGeneral();
   const products = useMemo(() => (unitsMap ? productRows.map((p) => ({ ...p, units: unitsOf(p, unitsMap) })) : productRows), [productRows, unitsMap]);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
@@ -489,6 +494,7 @@ export default function UniversalInvoiceForm({
     productName: string;
     defaultWidthM: number;
     mode?: "area";
+    areaOnly?: boolean;
   } | null>(null);
   const [isOfficialChoice, setIsOfficial] = useState(false);
   const [vatMode, setVatMode] = useState<VatMode>("none");
@@ -659,7 +665,8 @@ export default function UniversalInvoiceForm({
           (w) => (w.warehouse_type ?? "general") === POLYWOOD_WAREHOUSE_TYPE
         )
       : allWarehouses;
-    setWarehouses(warehouseRows);
+    // PIECES_GENERAL: the Polywood warehouse is an ordinary one.
+    setWarehouses(piecesGeneral && !polywoodOnly ? warehouseRows.map((w) => ({ ...w, warehouse_type: "general" })) : warehouseRows);
     const firstWh = polywoodOnly
       ? warehouseRows[0]
       : warehouseRows.find(
@@ -974,7 +981,22 @@ export default function UniversalInvoiceForm({
   const cataloguePrice = (patch: Partial<SaleItem>): Partial<SaleItem> =>
     patch.unit_price === undefined ? patch : { ...patch, unit_price: doc.price(patch.unit_price) };
   const handleQuantityChange = (row: SaleItem, nextQuantity: number) =>
-    handleItemChange(row.id, cataloguePrice(saleQuantityPatch(row, productOfRow(row), nextQuantity)));
+    handleItemChange(row.id, { ...cataloguePrice(saleQuantityPatch(row, productOfRow(row), nextQuantity)), ...(row.actual_quantity ? { actual_quantity: null } : {}) });
+  /** PIECES_GENERAL: a line in an approximate unit (500 nails): what it weighs in the product's unit, and whether that is far off. */
+  const gridWeighed = (row: SaleItem) => {
+    const product = productOfRow(row);
+    const units = unitsOf(product, unitsMap);
+    if (!piecesGeneral || !product || !units || !extraUnit(units, row.unit)?.approx) return null;
+    const expected = unitStockQuantity(product, units, { unit: row.unit, quantity: row.quantity }, "sale") ?? 0;
+    const value = lineStockQuantity(row) ?? expected;
+    return { unit: baseUnit(product), value, expected, far: weightFarOff(value, expected, product.weight_tolerance_pct), tolerance: weightTolerance(product.weight_tolerance_pct) };
+  };
+  /** "≈3 000 ədəd" next to a stock kept in kg. */
+  const gridApproxStock = (row: SaleItem, available: number) => {
+    const product = productOfRow(row);
+    const units = unitsOf(product, unitsMap);
+    return piecesGeneral && product && units ? approxQuantity(product, units, row.unit, available) : null;
+  };
   const handleQuantityBlur = (row: SaleItem) => {
     const patch = saleQuantityBlurPatch(row, productOfRow(row));
     if (!patch) return;
@@ -1022,6 +1044,7 @@ export default function UniversalInvoiceForm({
       patch.polywood_length_m = null;
       // Chosen lots are in the product's unit, for the old quantity.
       if (row.lots?.length) patch.lots = null;
+      if (row.actual_quantity) patch.actual_quantity = null;
     } else if (nextUnit === "Metr") {
       patch.polywood_sale_mode = "linear_m";
       patch.polywood_length_m = row.quantity;
@@ -1072,6 +1095,7 @@ export default function UniversalInvoiceForm({
       polywood_total_area_m2: result.areaM2,
       polywood_sale_mode: "linear_m",
       polywood_cut_confirmed: true,
+      ...(piecesGeneral ? { cut_piece_id: result.pieceId ?? null } : {}),
     });
     setCutPieceModal(null);
   };
@@ -1080,6 +1104,8 @@ export default function UniversalInvoiceForm({
     async (rowId: string, current?: SaleItem) => {
       const row = current ?? items.find((item) => item.id === rowId);
       if (!row?.product_id) return;
+      // PIECES_GENERAL: the line shows where it is cut from, and all lines are checked together.
+      if (piecesGeneral) return;
       // Several equal pieces were chosen in the cut window: nothing to ask.
       if (Number(row.polywood_pieces) > 1) return;
 
@@ -1137,7 +1163,7 @@ export default function UniversalInvoiceForm({
         showToastError(error instanceof Error ? error.message : t("common.error"));
       }
     },
-    [handleItemChange, items, products, showToastError, t, warehouses, doc]
+    [handleItemChange, items, piecesGeneral, products, showToastError, t, warehouses, doc]
   );
 
   const resolveProductAvailableStock = async (
@@ -1224,14 +1250,11 @@ export default function UniversalInvoiceForm({
     const polywoodWarehouse = findPolywoodWarehouse(warehouses);
     const polywoodRow =
       isPolywoodProd || (row ? isPolywoodWarehouseRow(row.warehouse_id, warehouses) : false);
-    const warehouseId =
-      isPolywoodProd && polywoodWarehouse
-        ? polywoodWarehouse.id
-        : row?.warehouse_id || defaultWarehouse?.id || "";
-    const warehouseName =
-      isPolywoodProd && polywoodWarehouse
-        ? polywoodWarehouse.name
-        : row?.warehouse_name || defaultWarehouse?.name || "";
+    // PIECES_GENERAL: where its pieces are.
+    const pieceWarehouseId = piecesGeneral && isPolywoodProd ? await findPieceWarehouse(prod.id, row?.warehouse_id || defaultWarehouse?.id || null) : null;
+    const pieceWarehouse = warehouses.find((w) => w.id === pieceWarehouseId) ?? (isPolywoodProd ? polywoodWarehouse : undefined);
+    const warehouseId = pieceWarehouse?.id ?? (row?.warehouse_id || defaultWarehouse?.id || "");
+    const warehouseName = pieceWarehouse?.name ?? (row?.warehouse_name || defaultWarehouse?.name || "");
 
     if (polywoodRow && !isPolywoodProd) {
       showToastError(t("polywood.invoice.onlyPolywoodProducts"));
@@ -1251,7 +1274,8 @@ export default function UniversalInvoiceForm({
     };
 
     const nextQuantity = quantityOverride ?? row?.quantity ?? 1;
-    const nextMode = (row?.polywood_sale_mode || "linear_m") as "linear_m" | "full_sheet";
+    const nextMode = (piecesGeneral ? (cutModeOf(prod) === "area" ? "full_sheet" : "linear_m") : row?.polywood_sale_mode || "linear_m") as "linear_m" | "full_sheet";
+    const nextUnit = polywoodRow ? (piecesGeneral && nextMode === "full_sheet" ? fullUnitName(prod) : "Metr") : prod.unit || "Ədəd";
     const polywoodDraftRow = {
       polywood_sale_mode: nextMode,
       polywood_length_m: polywoodRow ? nextQuantity : null,
@@ -1267,16 +1291,21 @@ export default function UniversalInvoiceForm({
       warehouse_id: warehouseId,
       warehouse_name: warehouseName,
       quantity: nextQuantity,
-      unit: polywoodRow ? "Metr" : prod.unit || "Ədəd",
+      unit: nextUnit,
       price_tier: rowPriceTier,
       unit_price: doc.price(
-        polywoodRow ? resolvePolywoodRowUnitPrice(prod, polywoodDraftRow) : productPrice(prod, rowPriceTier)
+        polywoodRow
+          ? piecesGeneral
+            ? resolveInvoiceLineUnitPrice(prod, { ...polywoodDraftRow, unit: nextUnit, priceTier: rowPriceTier })
+            : resolvePolywoodRowUnitPrice(prod, polywoodDraftRow)
+          : productPrice(prod, rowPriceTier)
       ),
       discount_percent: 0,
       vat_rate: resolveLineVatRate(),
       available_stock: stockResult.availableStock,
-      polywood_sale_mode: polywoodRow ? row?.polywood_sale_mode || "linear_m" : null,
-      polywood_length_m: polywoodRow ? quantityOverride ?? row?.quantity ?? 1 : null,
+      polywood_sale_mode: polywoodRow ? nextMode : null,
+      polywood_length_m: polywoodRow && (!piecesGeneral || nextMode === "linear_m") ? quantityOverride ?? row?.quantity ?? 1 : null,
+      ...(piecesGeneral ? { cut_piece_id: null, actual_quantity: null, polywood_width_m: null, polywood_pieces: null } : {}),
       polywood_full_sheet_length_m: fullSheetLengthM,
       polywood_total_length_m: polywoodSummary.total,
       polywood_full_sheet_count: polywoodSummary.fullSheets,
@@ -1349,18 +1378,19 @@ export default function UniversalInvoiceForm({
     row: SaleItem,
     prod: Product,
     quantity?: number,
-    availableStock?: number
+    availableStock?: number,
+    pieceWarehouse?: Warehouse
   ): SaleItem => {
     const isPolywoodProd = isPolywoodProductRow(prod);
-    const polywoodWarehouse = findPolywoodWarehouse(warehouses);
+    const polywoodWarehouse = pieceWarehouse ?? findPolywoodWarehouse(warehouses);
     const polywoodRow = isPolywoodProd || isPolywoodWarehouseRow(row.warehouse_id, warehouses);
     const fullSheetLengthM = Number(prod.full_sheet_length_m) || 4;
-    const mode = polywoodRow ? row.polywood_sale_mode || "linear_m" : null;
+    const mode = polywoodRow ? (piecesGeneral ? (row.product_id === prod.id && row.polywood_sale_mode) || (cutModeOf(prod) === "area" ? "full_sheet" : "linear_m") : row.polywood_sale_mode || "linear_m") : null;
     const nextQuantity = quantity ?? row.quantity;
     const defaultUnit = polywoodRow
       ? mode === "full_sheet"
-        ? "Vərəq"
-        : "Metr"
+        ? fullUnitName(prod)
+        : measureUnit(prod)
       : defaultInvoiceUnitForProduct({ ...prod, units: unitsOf(prod, unitsMap) });
     const priceTier = row.price_tier || selectedCustomer?.default_price_tier || "retail";
     const updated: SaleItem = {
@@ -1427,10 +1457,12 @@ export default function UniversalInvoiceForm({
 
     const isPolywoodProd = isPolywoodProductRow(product);
     const polywoodWarehouse = findPolywoodWarehouse(warehouses);
+    const pieceWarehouseId = piecesGeneral && isPolywoodProd ? await findPieceWarehouse(product.id, defaultWarehouse?.id ?? null) : null;
+    const pieceWarehouse = warehouses.find((w) => w.id === pieceWarehouseId);
     const stockResult = await resolveProductAvailableStock(
       product,
       isPolywoodProd || polywoodOnly,
-      isPolywoodProd && polywoodWarehouse ? polywoodWarehouse.id : defaultWarehouse?.id,
+      pieceWarehouse?.id ?? (isPolywoodProd && polywoodWarehouse ? polywoodWarehouse.id : defaultWarehouse?.id),
       Number(product.full_sheet_length_m) || 4
     );
 
@@ -1438,7 +1470,7 @@ export default function UniversalInvoiceForm({
       addScannedLine(
         prev,
         product.id,
-        (row, quantity) => applyProductToSaleRow(row, product, quantity, stockResult.availableStock),
+        (row, quantity) => applyProductToSaleRow(row, product, quantity, stockResult.availableStock, pieceWarehouse),
         () => createEmptySaleItem(defaultWarehouse?.id || "", defaultWarehouse?.name || ""),
         intoRowId,
         // A line in another unit (packs) is not raised: the scanned one is in the product's unit.
@@ -1530,6 +1562,20 @@ export default function UniversalInvoiceForm({
   const gridPieceInfo = (row: SaleItem) => {
     const pieces = piecesOfRow(row);
     if (!pieces || documentLocked) return null;
+    const rowProduct = productOfRow(row);
+    if (piecesGeneral && rowProduct) {
+      const plan = cutPlans?.get(row.id);
+      // Pieces the other lines are cut from are not a choice.
+      const used = new Set([...(cutPlans ?? [])].flatMap(([id, other]) => (id === row.id ? [] : other.steps.map((step) => step.piece.id))));
+      const choices = cutChoices(row, rowProduct, pieces.filter((piece) => !used.has(piece.id)), formatStockQty);
+      return {
+        stock: pieceSizes(pieces, rowProduct, formatStockQty),
+        source: [plan ? cutPlanText(plan, rowProduct, t, formatStockQty) : t("invoice.pieces.inStock"), offStep(row, rowProduct) ? t("invoice.pieces.offStep", { step: formatStockQty(Number(rowProduct.cut_step)) }) : ""].filter(Boolean).join(". "),
+        bad: plan?.short === true,
+        choices: choices.length > 1 ? choices : undefined,
+        chosen: choices.find((c) => c.id === row.cut_piece_id)?.label,
+      };
+    }
     const length = row.polywood_full_sheet_length_m || Number(productOfRow(row)?.full_sheet_length_m) || 4;
     const summary = buildInventorySummary(row.product_id, row.warehouse_id || "", pieces, length);
     const stock = formatPieceBreakdown(summary.full_sheet_count, length, summary.cut_pieces);
@@ -1556,7 +1602,8 @@ export default function UniversalInvoiceForm({
       warehouseId: row.warehouse_id,
       productName: row.product_name,
       defaultWidthM: Number(rowProduct.base_width) || 0,
-      mode,
+      mode: cutModeOf(rowProduct) === "area" ? "area" : mode,
+      areaOnly: cutModeOf(rowProduct) === "area",
     });
   };
   const gridMetricHint = (row: SaleItem) => saleMetricHint(row, productOfRow(row));
@@ -1831,6 +1878,9 @@ export default function UniversalInvoiceForm({
   }, [isOpen, sheetKeys, documentStatus]);
   const piecesOfRow = (row: SaleItem) => (row.polywood_sale_mode ? sheetPieces.get(`${row.product_id}:${row.warehouse_id}`) : undefined);
 
+  // PIECES_GENERAL: which pieces every line is cut from.
+  const cutPlans = piecesGeneral ? planSaleCuts(items, (row) => productById.get(row.product_id), piecesOfRow) : null;
+
   /** How many the line's warehouse can give: Infinity when there is no limit, or while it is not known (posting checks it). */
   const resolveItemAvailableStock = useCallback(
     (item: SaleItem) => {
@@ -2040,7 +2090,14 @@ export default function UniversalInvoiceForm({
       return;
     }
 
-    if (mode === "post") {
+    if (mode === "post" && cutPlans) {
+      const short = saleItems.find((item) => cutPlans.get(item.id)?.short);
+      if (short) {
+        showToastError(t("invoice.pieces.shortLine", { product: short.product_name }));
+        return;
+      }
+    }
+    if (mode === "post" && !piecesGeneral) {
       for (const item of saleItems) {
         const product = products.find((row) => row.id === item.product_id);
         if (!isPolywoodMeterLine(item, product)) continue;
@@ -2860,6 +2917,8 @@ export default function UniversalInvoiceForm({
                 stockUnit={(row) => productOfRow(row)?.unit || row.unit}
                 canCut={gridCanCut}
                 pieceInfo={gridPieceInfo}
+                weighed={gridWeighed}
+                approxStock={gridApproxStock}
                 metricHint={gridMetricHint}
                 onUpdate={handleLineEdit}
                 onProduct={handleGridProduct}
@@ -4042,6 +4101,7 @@ export default function UniversalInvoiceForm({
         warehouseId={cutPieceModal.warehouseId}
         defaultWidthM={cutPieceModal.defaultWidthM}
         initialMode={cutPieceModal.mode}
+        areaOnly={cutPieceModal.areaOnly}
         onClose={() => setCutPieceModal(null)}
         onApply={handleCutPieceApply}
       />

@@ -9,6 +9,8 @@ import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatMoney, formatQuantity } from "@/lib/dates/localeDate";
 import MetricLinePriceHint from "@/components/polywood/MetricLinePriceHint";
 import MetricStockIntakeFields, { type MetricIntakeValue } from "@/components/polywood/MetricStockIntakeFields";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import { cutModeOf, fullMeasure, fullUnitName } from "@/lib/pieces/cutProduct";
 import { useNewUnit } from "@/components/products/NewUnit";
 import { unitChoices } from "@/lib/products/unitChoices";
 import { allowedUnits, unitFactor, unitsOf, type ProductUnitsMap } from "@/lib/products/productUnits";
@@ -68,6 +70,7 @@ export function PurchaseLinesGrid({
   onBarcodeMiss: (code: string) => void;
 }) {
   const { t, locale } = useI18n();
+  const piecesGeneral = usePiecesGeneral();
   // LOT_TRACKING (LOT-2): optional lot fields per line (empty = an automatic lot when posted).
   const lotOn = useLotTracking();
   const products = useMemo(() => new Map(productList.map((p) => [p.id, p])), [productList]);
@@ -107,7 +110,7 @@ export function PurchaseLinesGrid({
       error: (row) => unitError(row),
       cell: (row, ctx) => {
         const product = products.get(row.product_id);
-        if (product && isMetricProduct(product)) return <LineText muted>{`${formatQuantity(row.quantity, locale)} m`}</LineText>;
+        if (product && isMetricProduct(product)) return <LineText muted>{`${formatQuantity(row.quantity, locale)} ${piecesGeneral && cutModeOf(product) === "area" ? "m²" : "m"}`}</LineText>;
         const extra = unitsOf(product, productUnits);
         const choices = product && extra ? [...(unitError(row) ? [row.unit] : []), ...allowedUnits(product, extra, "purchase")] : unitChoices(product?.unit, row.unit);
         return (
@@ -181,8 +184,9 @@ export function PurchaseLinesGrid({
           // The quantity of a metric product is the sum of its bar lengths: a number of whole sheets, or
           // any lengths (4,4,2.5) typed in the details.
           const value = { mode: row.metric_receive_mode || "full_bars", fullBarCount: row.metric_full_bar_count || 0, customLengths: row.metric_custom_lengths || "" } as const;
-          const sheetLabel = t("metricIntake.sheet");
-          const metreLabel = t("metricIntake.metre");
+          const area = piecesGeneral && cutModeOf(metric) === "area";
+          const sheetLabel = piecesGeneral ? fullUnitName(metric) : t("metricIntake.sheet");
+          const metreLabel = area ? "m²" : t("metricIntake.metre");
           const picker = {
             options: [sheetLabel, metreLabel],
             label: t("imports.fields.purchaseUnit"),
@@ -192,7 +196,7 @@ export function PurchaseLinesGrid({
                 onMetricChange(row.id, metric, { ...value, mode: "full_bars", fullBarCount: value.fullBarCount || Math.floor((Number(row.quantity) || 0) / bar) });
                 return;
               }
-              onMetricChange(row.id, metric, { ...value, mode: "custom_pieces", customLengths: buildMetricLengths("full_bars", value.fullBarCount, "", bar).join(",") || value.customLengths });
+              onMetricChange(row.id, metric, { ...value, mode: "custom_pieces", customLengths: (area ? Array.from({ length: value.fullBarCount }, () => `${metric.base_length}x${metric.base_width}`) : buildMetricLengths("full_bars", value.fullBarCount, "", bar)).join(",") || value.customLengths });
               ctx.openDetails?.();
             },
           };
@@ -215,7 +219,7 @@ export function PurchaseLinesGrid({
               <Ruler className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />
               <span className="min-w-0 flex-1 truncate text-end tabular-nums">{formatQuantity(row.quantity, locale)}</span>
             </button>
-            {locked || !ctx.editable ? <span className="ds-line-suffix">m</span> : <LineUnitPicker unit={metreLabel} {...picker} />}
+            {locked || !ctx.editable ? <span className="ds-line-suffix">{area ? "m²" : "m"}</span> : <LineUnitPicker unit={metreLabel} {...picker} />}
             </span>
           );
         }
@@ -228,7 +232,21 @@ export function PurchaseLinesGrid({
       header: t("forms.buyPrice"),
       type: "money",
       width: 120,
-      cell: (row, ctx) => <LineNumberCell ctx={ctx} value={row.unit_price} suffix={metricOf(row) ? "/ m" : undefined} disabled={locked} onChange={(v) => onUpdate(row.id, { unit_price: v ?? 0 })} />,
+      cell: (row, ctx) => {
+        const metric = metricOf(row);
+        const area = piecesGeneral && cutModeOf(metric) === "area";
+        // PIECES_GENERAL: a line of whole ones has the price of a whole one; the document keeps it per metre (m²).
+        const whole = piecesGeneral && metric && row.metric_receive_mode === "full_bars" ? (area ? fullMeasure(metric) : resolveStandardBarLengthM(metric)) : 1;
+        return (
+          <LineNumberCell
+            ctx={ctx}
+            value={whole === 1 ? row.unit_price : Math.round(row.unit_price * whole * 100) / 100}
+            suffix={metric ? (whole === 1 ? `/ ${area ? "m²" : "m"}` : `/ ${fullUnitName(metric)}`) : undefined}
+            disabled={locked}
+            onChange={(v) => onUpdate(row.id, { unit_price: whole === 1 ? v ?? 0 : Math.round(((v ?? 0) / whole) * 10000) / 10000 })}
+          />
+        );
+      },
     },
     {
       key: "currency",
@@ -297,10 +315,11 @@ export function PurchaseLinesGrid({
             <MetricStockIntakeFields
               value={{ mode: row.metric_receive_mode || "full_bars", fullBarCount: row.metric_full_bar_count || 0, customLengths: row.metric_custom_lengths || "" }}
               standardLengthM={barLengthM}
+              product={metric}
               disabled={saving || locked}
               onChange={(value) => onMetricChange(row.id, metric, value)}
             />
-            {row.unit_price ? <MetricLinePriceHint unitPrice={row.unit_price} barLengthM={barLengthM} mode="linear_m" /> : null}
+            {row.unit_price && !piecesGeneral ? <MetricLinePriceHint unitPrice={row.unit_price} barLengthM={barLengthM} mode="linear_m" /> : null}
           </div>
         );
       }}

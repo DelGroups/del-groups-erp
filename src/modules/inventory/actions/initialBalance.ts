@@ -4,6 +4,8 @@ import { serverT } from "@/i18n/server";
 import { syncPolywoodProductStockFromPieces } from "@/lib/inventory/polywoodStock";
 import { adjustProductStockAtWarehouse } from "@/lib/inventory/warehouseProductStock";
 import { isFullSheetLength } from "@/lib/polywood/constants";
+import { readStoredPieces } from "../lib/initialBalanceHelpers";
+import { formatPieces, totalMeasure, type PieceSize } from "@/lib/pieces/cutProduct";
 import { isMetricProduct, resolveStandardBarLengthM } from "@/lib/polywood/metricReceive";
 import { recordStockMovement } from "@/lib/inventory/stockMovements";
 import { lotFromRow, lotPayloadKeys } from "../lib/lotFields";
@@ -29,14 +31,6 @@ export type InitialBalanceActionResult<T = void> =
 
 function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-function toNumberArray(raw: unknown): number[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((value) => Number(value))
-    .filter((value) => Number.isFinite(value) && value > 0)
-    .map((value) => Math.round(value * 1000) / 1000);
 }
 
 const DOC_NO_PREFIX: Record<InitialBalanceEntryType, string> = {
@@ -132,7 +126,7 @@ export async function fetchInitialBalanceByIdAction(
         line_total: Number(row.line_total) || 0,
         is_metric: Boolean(row.is_metric),
         metric_total_meters: Number(row.metric_total_meters) || 0,
-        piece_lengths_input: toNumberArray(row.piece_lengths).join(", "),
+        piece_lengths_input: formatPieces(readStoredPieces(row.piece_lengths)),
         lot: lotFromRow(row as Record<string, unknown>),
       })) || [];
 
@@ -284,14 +278,14 @@ async function insertMetricPieces(
   admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
   productId: string,
   warehouseId: string,
-  pieceLengths: number[],
+  pieces: readonly PieceSize[],
   fullSheetLengthM: number,
   sourceDocumentId: string,
   lotDoc?: Record<string, string>,
   lotFields?: Record<string, string>
 ): Promise<number> {
   const now = new Date().toISOString();
-  const rows = pieceLengths.map((length) => {
+  const rows = pieces.map(({ length_m: length, side_l, side_w }) => {
     const barcode = generatePieceBarcode();
     return {
       product_id: productId,
@@ -305,6 +299,7 @@ async function insertMetricPieces(
       barcode,
       qr_code: barcode,
       updated_at: now,
+      ...(side_l && side_w ? { side_l, side_w } : {}),
     };
   });
 
@@ -312,12 +307,12 @@ async function insertMetricPieces(
   // LOT-2: the pieces on the line's lot (lot_insert_inbound_pieces); before the migration as before.
   if (lotDoc) {
     const { error: lotError } = await lotRpc(admin, "lot_insert_inbound_pieces", { p_doc: lotDoc, p_fields: lotFields ?? {}, p_rows: rows });
-    if (!lotError) return pieceLengths.reduce((sum, length) => sum + length, 0);
+    if (!lotError) return totalMeasure(pieces);
     if (!isMissingFunction(lotError)) throw new Error(lotError.message);
   }
   const { error } = await admin.from("polywood_pieces").insert(rows);
   if (error) throw new Error(error.message);
-  return pieceLengths.reduce((sum, length) => sum + length, 0);
+  return totalMeasure(pieces);
 }
 
 type LotRpcError = { code?: string; message: string } | null;
@@ -441,7 +436,7 @@ export async function postInitialBalanceDocumentAction(
       const productId = item.product_id as string;
       const unitCost = Number(item.unit_cost) || 0;
       const isMetric = Boolean(item.is_metric);
-      const pieceLengths = toNumberArray(item.piece_lengths);
+      const pieces = readStoredPieces(item.piece_lengths);
 
       const { data: productRow } = await admin
         .from("products")
@@ -463,7 +458,7 @@ export async function postInitialBalanceDocumentAction(
       const oldBuy = Number(stockBefore?.buy_price) || 0;
 
       if (isMetric || isMetricProduct(product)) {
-        if (pieceLengths.length === 0) {
+        if (pieces.length === 0) {
           return {
             success: false,
             error: `${item.product_name}: piece breakdown is required for metric products`,
@@ -474,7 +469,7 @@ export async function postInitialBalanceDocumentAction(
           admin,
           productId,
           warehouseId,
-          pieceLengths,
+          pieces,
           barLengthM,
           documentId,
           { ...lotDoc, doc_line_id: String((item as Record<string, unknown>).id ?? "") },

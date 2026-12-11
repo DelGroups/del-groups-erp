@@ -25,11 +25,11 @@ export function warehouseStockMap(
   return exact;
 }
 
-/** Products a write-off can take from this warehouse: stocked here, not a service, kit or Polywood. */
+/** Products a write-off can take from this warehouse: stocked here, not a service or kit; a product with pieces (Polywood) only `withPieces` (PIECES_GENERAL). */
 export function writeoffCandidates<
   P extends { id: string; stock?: number | null; is_service?: boolean | null; is_composite?: boolean | null; inventory_mode?: string | null },
->(products: readonly P[], stock: Map<string, number>): P[] {
+>(products: readonly P[], stock: Map<string, number>, withPieces = false): P[] {
   return products
-    .filter((p) => !p.is_service && !p.is_composite && p.inventory_mode !== "polywood" && (stock.get(p.id) ?? 0) > 0)
+    .filter((p) => !p.is_service && !p.is_composite && (withPieces || p.inventory_mode !== "polywood") && (stock.get(p.id) ?? 0) > 0)
     .map((p) => ({ ...p, stock: stock.get(p.id) ?? 0 }));
 }

@@ -10,6 +10,8 @@ import PageLayout from "@/components/layout/PageLayout";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { UnifiedScope } from "@/components/ui/UnifiedText";
 import { ErrorState } from "@/design-system/components";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import PieceInventoryPage from "./PieceInventoryPage";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatQuantity } from "@/lib/dates/localeDate";
 import { fetchSheetPieceRows, sheetPieceLines, type SheetPieceRow } from "../lib/sheetPieces";
@@ -19,6 +21,10 @@ import { fetchSheetPieceRows, sheetPieceLines, type SheetPieceRow } from "../lib
  * off-cuts; a row opens to its piece lengths. Read only: pieces come from purchases, sales and the import.
  */
 export default function PolywoodPiecesPage() {
+  return usePiecesGeneral() ? <PieceInventoryPage /> : <SheetPieces />;
+}
+
+function SheetPieces() {
   const { t, locale } = useI18n();
   const { can } = useAuth();
   const [search, setSearch] = useState("");

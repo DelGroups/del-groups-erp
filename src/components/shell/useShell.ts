@@ -1,5 +1,6 @@
 "use client";
 
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, ArrowRightLeft, BarChart3, Landmark, Percent, CalendarDays, ChartColumn, FileBarChart, FileCheck2, FolderOpen, Inbox, Layers, ListTodo, Scale, Ship, ShieldCheck, SlidersHorizontal, Tags, Users, type LucideIcon } from "lucide-react";
@@ -68,6 +69,7 @@ export function useShellApps(): {
   const cashTransfers = useCashTransfersFlag();
   const ownerFunds = useOwnerFundsFlag();
   const vatGl = useVatGlFlag();
+  const piecesGeneral = usePiecesGeneral();
   const stockTransfersV2 = useStockTransfersV2();
   // Any one of three permissions opens the counterparty list; a route rule holds only one.
   const partyScreen = usePartyScreen() && (isAdmin || can("can_view_customers") || can("can_view_suppliers") || can("can_view_consignments"));
@@ -79,7 +81,7 @@ export function useShellApps(): {
       const visible = visibleSections<NavItem, NavSection>(
         withExtraItems<NavItem, NavSection>(NAV_SECTIONS, extraItemsFor(SHELL_EXTRA_ITEMS, { newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, cashTransfers, ownerFunds, stockTransfersV2, vatGl, partyScreen }), (e) => ({
           path: e.path,
-          titleKey: e.titleKey,
+          titleKey: e.path === "/polywood" && piecesGeneral ? "pieces.pageTitle" : e.titleKey,
           module: e.module as NavItem["module"],
           icon: EXTRA_ICONS[e.path] ?? Layers,
         })),

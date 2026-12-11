@@ -166,7 +166,7 @@ function Body({ id }: { id: string }) {
                 { key: "name", header: g("colProduct"), width: 260, cell: (l) => l.productName },
                 { key: "unit", header: g("colUnit"), width: 90, cell: (l) => l.unit },
                 { key: "qty", header: g("colQuantity"), type: "number", cell: (l) => formatQuantity(l.quantity, locale) },
-                { key: "offcut", header: g("colOffcut"), type: "number", cell: (l) => (l.offcutLength != null ? `${formatQuantity(l.offcutLength, locale)} m` : "—") },
+                { key: "offcut", header: g("colOffcut"), type: "number", cell: (l) => (l.offcutLength != null ? `${formatQuantity(l.offcutLength, locale)} ${l.unit || "m"}` : "—") },
               ]}
             />
           </section>

@@ -633,7 +633,7 @@ function WriteoffRecordView({ record }: { record: WriteoffViewRecord }) {
           canWrite={false}
           fmt={fmt}
           actions={unified ? arrangeDocumentActions(actions) : actions}
-          extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: items.length }), content: <Lines items={items} extra={(i) => items[i].issue_description} /> }]}
+          extraTabs={[{ key: "lines", label: t("sales.engine.tabs.lines", { count: items.length }), content: <Lines items={items} extra={(i) => [items[i].issue_description, Number(items[i].cost) > 0 ? `${t("pieces.cost")}: ${`${formatFigure(Number(items[i].cost), 2)} AZN`}` : ""].filter(Boolean).join(". ")} /> }]}
         />
       </UnifiedScope>
       {dateChange.dialog}

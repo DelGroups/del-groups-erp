@@ -93,7 +93,7 @@ import { LookupScope } from "@/components/lookups/LookupScope";
 import { unitChoices } from "@/lib/products/unitChoices";
 import { fromStockUnit, inStockUnit, lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
 import { usePurchaseLineUnits } from "../lib/useLineUnits";
-import { allowedUnits, unitFactor, unitStockQuantity, unitsOf } from "@/lib/products/productUnits";
+import { allowedUnits, unitFactor, unitStockQuantity, unitsOf, extraUnit } from "@/lib/products/productUnits";
 import { useProductUnits } from "@/lib/products/productUnitsData";
 import { EntityLookup, mergeRecord, type LookupRecord } from "@/components/lookups";
 import { InvoiceNewProductButton, useInvoiceNewProductAllowed } from "@/components/invoices/InvoiceNewProductButton";
@@ -142,7 +142,11 @@ import {
   isMetricProduct,
   resolveStandardBarLengthM,
   totalMetricMeters,
+  buildMetricPieces,
 } from "@/lib/polywood/metricReceive";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import { cutBuyPrice } from "@/lib/pieces/buyPrice";
+import { formatPieces, measureUnit, totalMeasure } from "@/lib/pieces/cutProduct";
 import { resolveMetricPurchaseUnitPrice } from "@/lib/polywood/metricPricing";
 
 interface Account {
@@ -348,6 +352,7 @@ export default function PurchaseForm({
   const doc = useDocumentCurrency(docDate, (factor, change) =>
     setItems((prev) => prev.map((row) => purchaseLineWithTotal(convertLinePrice(row, factor, change))))
   );
+  const piecesGeneral = usePiecesGeneral();
   // An old invoice with a currency per line is read only.
   const documentLocked = postedLocked || doc.mixed;
   const canEditPosted = mayEditPosted && !doc.mixed;
@@ -664,8 +669,23 @@ export default function PurchaseForm({
     );
   };
 
+  /** PIECES_GENERAL: another unit has another price: its own, else the line's price for as many as the new unit is. */
+  const withUnitPrice = (id: string, patch: Partial<PurchaseLineItem>): Partial<PurchaseLineItem> => {
+    const row = items.find((item) => item.id === id);
+    const product = productList.find((p) => p.id === row?.product_id);
+    const units = unitsOf(product, productUnits);
+    if (!piecesGeneral || !row || !product || !units || !patch.unit || patch.unit === row.unit || patch.unit_price !== undefined) return patch;
+    const own = extraUnit(units, patch.unit)?.purchasePrice;
+    const wasOwn = Number(extraUnit(units, row.unit)?.purchasePrice) > 0;
+    const before = unitFactor(product, units, row.unit, "purchase") ?? 1;
+    const factor = unitFactor(product, units, patch.unit, "purchase") ?? 1;
+    const price = Number(own) > 0 ? doc.price(Number(own)) : wasOwn ? doc.price((Number(product.buy_price) || 0) * factor) : (Number(row.unit_price) * factor) / before;
+    return { ...patch, unit_price: Math.round(price * 10000) / 10000 };
+  };
+
   /** A line edited by hand: a price typed while the prices include VAT is the net price (VAT-INCL-1). */
-  const handleLineEdit = (id: string, patch: Partial<PurchaseLineItem>) => {
+  const handleLineEdit = (id: string, edit: Partial<PurchaseLineItem>) => {
+    const patch = withUnitPrice(id, edit);
     const row = unifiedVat && pricesIncludeVat ? items.find((item) => item.id === id) : undefined;
     updateItem(id, row ? typedNetPricePatch(row, patch, invoiceVatRate) : patch);
   };
@@ -675,6 +695,22 @@ export default function PurchaseForm({
     product: Product,
     intake: MetricIntakeValue
   ) => {
+    if (piecesGeneral) {
+      const pieces = buildMetricPieces(intake.mode, intake.fullBarCount, intake.customLengths, product);
+      const row = items.find((item) => item.id === rowId);
+      const price = doc.price(cutBuyPrice(product, intake.mode === "full_bars"));
+      const newPrice = row && (row.metric_receive_mode !== intake.mode || !row.unit_price) ? { unit_price: price } : {};
+      updateItem(rowId, {
+        metric_receive_mode: intake.mode,
+        metric_full_bar_count: intake.fullBarCount,
+        metric_custom_lengths: intake.customLengths,
+        piece_lengths: formatPieces(pieces) || null,
+        quantity: totalMeasure(pieces),
+        unit: measureUnit(product),
+        ...newPrice,
+      });
+      return;
+    }
     const standardLengthM = resolveStandardBarLengthM(product);
     const lengths = buildMetricLengths(
       intake.mode,
@@ -751,12 +787,12 @@ export default function PurchaseForm({
     const existingRow = items.find((r) => r.id === rowId);
     const qty = existingRow?.quantity || 1;
     const metric = isMetricProduct(product);
-    const unitPrice = metric ? 0 : doc.price(Number(product.buy_price) || 0);
+    const unitPrice = metric ? (piecesGeneral ? doc.price(cutBuyPrice(product, true)) : 0) : doc.price(Number(product.buy_price) || 0);
     updateItem(rowId, {
       product_id: product.id,
       product_code: product.code,
       product_name: product.name,
-      unit: metric ? "Metr" : product.unit || "Ədəd",
+      unit: metric ? (piecesGeneral ? measureUnit(product) : "Metr") : product.unit || "Ədəd",
       stock_quantity: null,
       unit_price: unitPrice,
       quantity: metric ? 0 : qty,
@@ -1681,6 +1717,7 @@ export default function PurchaseForm({
                               customLengths: row.metric_custom_lengths || "",
                             }}
                             standardLengthM={resolveStandardBarLengthM(product)}
+                            product={product}
                             disabled={saving}
                             onChange={(value) => handleMetricIntakeChange(row.id, product, value)}
                           />

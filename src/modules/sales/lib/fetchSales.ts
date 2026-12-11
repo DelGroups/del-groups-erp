@@ -257,6 +257,10 @@ function mapSaleItemRow(row: Record<string, unknown>): SaleItem {
     polywood_sale_mode: toPolywoodSaleMode(row.polywood_sale_mode),
     polywood_length_m:
       row.polywood_length_m != null ? Number(row.polywood_length_m) || null : null,
+    polywood_width_m: Number(row.polywood_width_m) || null,
+    polywood_pieces: Number(row.polywood_pieces) || null,
+    ...(typeof row.cut_piece_id === "string" ? { cut_piece_id: row.cut_piece_id } : {}),
+    ...(Number(row.stock_quantity) > 0 ? { actual_quantity: Number(row.stock_quantity) } : {}),
     price_tier:
       row.price_tier === "wholesale" || row.price_tier === "distributor"
         ? row.price_tier

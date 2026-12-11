@@ -3235,6 +3235,11 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   color: var(--ds-text-muted);
   font-size: var(--ds-text-xs);
 }
+[data-ds] .ds-line-sub .ds-line-text:has(.ds-line-sub-wrap) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 [data-ds] .ds-line-sub-name {
   overflow: hidden;
   padding-inline-start: 1.75rem;
