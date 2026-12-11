@@ -97,6 +97,40 @@ export function groupDuplicateNames(rows: readonly StockIssue[]): DuplicateNameG
   return [...byKey.entries()].map(([key, list]) => ({ key, rows: list }));
 }
 
+const NUMBER = "(-?[\\d.]+)";
+const DETAILS: Partial<Record<StockIssueKind, RegExp>> = {
+  total_mismatch: new RegExp(`^products\\.stock = ${NUMBER}, warehouses sum = ${NUMBER}$`),
+  stock_only_in_list: new RegExp(`^products\\.stock = ${NUMBER}, every warehouse row = 0$`),
+  no_stock_row: new RegExp(`^products\\.stock = ${NUMBER}$`),
+  null_warehouse_row: new RegExp(`^stock without warehouse = ${NUMBER}$`),
+  null_row_no_default: new RegExp(`^stock without warehouse = ${NUMBER}$`),
+  polywood_mismatch: new RegExp(`^products\\.stock = ${NUMBER} m, available pieces = ${NUMBER} m$`),
+  polywood_no_pieces: new RegExp(`^products\\.stock = ${NUMBER} m$`),
+  fifo_mismatch: new RegExp(`^warehouses sum = ${NUMBER}, FIFO layers = ${NUMBER}$`),
+  subcategory_lost: /^sub_categories\.name = (.*)$/,
+  category_text_differs: /^category_id → (.*), text = (.*)$/,
+  duplicate_code: /^code = (.*)$/,
+  duplicate_barcode: /^barcode = (.*)$/,
+  duplicate_name: /^name = (.*)$/,
+};
+const NUMERIC_DETAILS: readonly StockIssueKind[] = ["total_mismatch", "stock_only_in_list", "no_stock_row", "null_warehouse_row", "null_row_no_default", "polywood_mismatch", "polywood_no_pieces", "fifo_mismatch"];
+
+/**
+ * The report's details (English, from the database) in the user's language: the numbers and names in it
+ * go into a message of stockIntegrity.details. Text in an unknown form stays as it is.
+ */
+export function stockIssueDetails(
+  row: Pick<StockIssue, "issue" | "details">,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  quantity: (value: number) => string
+): string {
+  if (row.issue === "service_or_composite") return ["service", "composite"].includes(row.details) ? t(`stockIntegrity.details.${row.details}`) : row.details;
+  const found = DETAILS[row.issue]?.exec(row.details);
+  if (!found) return row.details;
+  const show = (v: string | undefined) => (v === undefined ? "" : NUMERIC_DETAILS.includes(row.issue) && Number.isFinite(Number(v)) ? quantity(Number(v)) : v);
+  return t(`stockIntegrity.details.${row.issue}`, { a: show(found[1]), b: show(found[2]) });
+}
+
 /** Number of rows "Fix all" would still correct; 0 means the page is clean. */
 export function remainingAutoFixable(rows: readonly StockIssue[]): number {
   return rows.filter((row) => row.fixable && AUTO_FIX_KINDS.includes(row.issue)).length;

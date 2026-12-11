@@ -319,6 +319,8 @@ export function appCrumbs(input: {
     { label: app.title, href: app.href },
     { label: item.title, href: item.path },
   ];
+  // A page with an address of its own (HOME_ITEM) is one crumb: its address is not below the menu page's.
+  if (HOME_ITEM[path]) return [...crumbs, { label: crumbLabel(path, path.slice(path.lastIndexOf("/") + 1), t) }];
   const rest = path === item.path ? [] : path.slice(item.path === "/" ? 1 : item.path.length + 1).split("/").filter(Boolean);
   let acc = item.path === "/" ? "" : item.path;
   for (const segment of rest) {
