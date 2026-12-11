@@ -94,10 +94,10 @@ type CreateSaleAtomicItemPayload = {
 };
 
 /** The chosen lots of a line for the payload, or undefined (automatic: no key is sent). */
-export function saleLineLots(item: Pick<SaleItem, "lots" | "quantity" | "polywood_sale_mode">): { lot_id: string; qty: number }[] | undefined {
+export function saleLineLots(item: Pick<SaleItem, "lots" | "quantity" | "stock_quantity" | "polywood_sale_mode">): { lot_id: string; qty: number }[] | undefined {
   const lots = (item.lots ?? []).filter((l) => l && typeof l.lot_id === "string" && Number(l.qty) > 0);
   if (!lots.length || item.polywood_sale_mode) return undefined;
-  if (lots.length === 1) return [{ lot_id: lots[0].lot_id, qty: Math.round(Number(item.quantity) * 1000) / 1000 }];
+  if (lots.length === 1) return [{ lot_id: lots[0].lot_id, qty: Math.round(Number(item.stock_quantity ?? item.quantity) * 1000) / 1000 }];
   return lots.map((l) => ({ lot_id: l.lot_id, qty: Math.round(Number(l.qty) * 1000) / 1000 }));
 }
 

@@ -77,6 +77,7 @@ const UNITS = ["Ədəd", "Vərəq", "Şət"];
  * aliases, search keywords).
  */
 const ALLOW = {
+  "src/lib/products/productUnits.ts": ["Ədəd", "ədəd", "şət"],
   "src/modules/sales/components/InvoiceForm.tsx": ["Nəğd", ...UNITS],
   "src/modules/sales/lib/fetchSales.ts": ["Ədəd", "Əsas Anbar"],
   "src/modules/sales/lib/mapSaleToInvoicePrint.ts": ["Kəsim", "Ədəd"],

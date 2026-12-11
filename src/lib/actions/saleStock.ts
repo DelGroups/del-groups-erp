@@ -92,7 +92,7 @@ async function heldByPostedSale(
   const { data: sale } = await admin.from("sales").select("status").eq("id", saleId).maybeSingle();
   if (sale?.status !== "posted") return held;
   const [items, parts] = await Promise.all([
-    admin.from("sale_items").select("id, product_id, warehouse_id, quantity, polywood_sale_mode").eq("sale_id", saleId),
+    admin.from("sale_items").select("*").eq("sale_id", saleId),
     admin.from("sale_item_components").select("sale_item_id, component_product_id, warehouse_id, total_qty").eq("sale_id", saleId),
   ]);
   const add = (productId: string, warehouseId: string | null, qty: number) => {
@@ -106,7 +106,7 @@ async function heldByPostedSale(
   }
   for (const item of items.data ?? []) {
     if (!item.product_id || kitLines.has(item.id) || (item.polywood_sale_mode ?? "").trim()) continue;
-    if (!data.products[item.product_id]?.isKit) add(item.product_id, item.warehouse_id, Number(item.quantity) || 0);
+    if (!data.products[item.product_id]?.isKit) add(item.product_id, item.warehouse_id, Number(item.stock_quantity ?? item.quantity) || 0);
   }
   return held;
 }

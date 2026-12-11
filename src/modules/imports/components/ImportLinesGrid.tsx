@@ -11,7 +11,7 @@ import { formatFigure, formatMoney, formatQuantity } from "@/lib/dates/localeDat
 import { round2, type LandedCostResult, type SplitMethod } from "@/lib/imports/landedCost";
 import type { ImportLookups } from "../actions/imports";
 import { applySplit, effectiveWarehouses, followLineQuantity, removeSplit } from "../lib/lineWarehouses";
-import { changeLineProduct, duplicateLine, newLine, setLineQtyPurchase, stockQtyToCheck, stockUnitName, unitChoices, unitDiffers, type ImportProduct, type ShipmentDraft, type ShipmentLineDraft } from "../lib/shipment";
+import { changeLineProduct, duplicateLine, importUnits, lineUnitChoices, lineUnitRefused, newLine, setLineQtyPurchase, setLineUnit, stockQtyToCheck, stockUnitName, unitDiffers, type ImportProduct, type ShipmentDraft, type ShipmentLineDraft } from "../lib/shipment";
 import { WarehouseSplitDrawer } from "./WarehouseSplitDrawer";
 import { lotLineColumns, useLotTracking } from "@/modules/inventory";
 
@@ -133,13 +133,17 @@ export function ImportLinesGrid({
         header: label("purchaseUnit"),
         type: "text",
         width: 92,
+        error: (l) =>
+          lineUnitRefused(l, products.get(l.productId))
+            ? t("rpcErrors.unitNotAllowed", { product: products.get(l.productId)?.name ?? "", unit: l.purchaseUnit ?? "" })
+            : null,
         cell: (l, ctx) => (
           <LineSelectCell
             ctx={ctx}
             value={l.purchaseUnit}
-            options={unitChoices(products.get(l.productId)?.unit, l.purchaseUnit).map((u) => ({ value: u, label: u }))}
-            typedLabel={(unit) => t("imports.useUnit", { unit })}
-            onChange={(unit) => setLine(l.key, (line) => ({ ...line, purchaseUnit: unit.slice(0, 40) }))}
+            options={lineUnitChoices(l, products.get(l.productId)).map((u) => ({ value: u, label: u }))}
+            typedLabel={importUnits(products.get(l.productId)) ? undefined : (unit) => t("imports.useUnit", { unit })}
+            onChange={(unit) => setLine(l.key, (line) => setLineUnit(line, unit, products.get(line.productId)))}
           />
         ),
       },
@@ -151,7 +155,7 @@ export function ImportLinesGrid({
         error: (l) => (l.qtyStock > 0 ? null : issue("line_quantity")),
         warning: (l) => {
           const p = products.get(l.productId);
-          return stockQtyToCheck(l, p) ? t("imports.stockUnitHint", { unit: l.purchaseUnit ?? "", stock: p?.unit ?? "" }) : null;
+          return !importUnits(p) && stockQtyToCheck(l, p) ? t("imports.stockUnitHint", { unit: l.purchaseUnit ?? "", stock: p?.unit ?? "" }) : null;
         },
         cell: (l, ctx) => {
           const sheet = products.get(l.productId)?.sheetLengthM;
@@ -159,6 +163,8 @@ export function ImportLinesGrid({
             <span title={t("imports.sheetHint", { length: sheet })} className="block">
               <LineText muted suffix={t("imports.units.metre")}>{formatQuantity(l.qtyStock, locale)}</LineText>
             </span>
+          ) : importUnits(products.get(l.productId)) ? (
+            <LineText muted suffix={unitDiffers(l, products.get(l.productId)) ? products.get(l.productId)?.unit : undefined}>{formatQuantity(l.qtyStock, locale)}</LineText>
           ) : (
             <LineNumberCell ctx={ctx} value={l.qtyStock} suffix={unitDiffers(l, products.get(l.productId)) ? products.get(l.productId)?.unit : undefined} onChange={(v) => setLine(l.key, (line) => ({ ...line, qtyStock: v ?? 0 }))} />
           );

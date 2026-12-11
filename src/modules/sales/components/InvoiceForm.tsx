@@ -163,6 +163,8 @@ import {
   resolveInvoiceLineUnitPrice,
 } from "../lib/resolveInvoiceLinePrice";
 import { productCode } from "@/lib/products/productOptionLabel";
+import { unitFactor, unitStockQuantity, unitsOf } from "@/lib/products/productUnits";
+import { useProductUnits } from "@/lib/products/productUnitsData";
 import ProductCombobox from "@/components/products/ProductCombobox";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
 import { useDocumentDateChange } from "@/components/documents/DocumentDateChange";
@@ -425,7 +427,10 @@ export default function UniversalInvoiceForm({
   >([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [productRows, setProducts] = useState<Product[]>([]);
+  // PRODUCT-UNITS: the units each product is sold in.
+  const unitsMap = useProductUnits();
+  const products = useMemo(() => (unitsMap ? productRows.map((p) => ({ ...p, units: unitsOf(p, unitsMap) })) : productRows), [productRows, unitsMap]);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -934,6 +939,26 @@ export default function UniversalInvoiceForm({
   // GRID-2: line edits shared by the old table and SalesLinesGrid (rules in saleLineEdits).
   const productById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const productOfRow = (row: SaleItem) => productById.get(row.product_id);
+  /** PRODUCT-UNITS: how many of the product's unit one of the line's is; null when it is not sold in that unit. */
+  const lineFactor = useCallback(
+    (row: SaleItem): number | null => {
+      const product = productById.get(row.product_id);
+      const units = unitsOf(product, unitsMap);
+      return product && units ? unitFactor(product, units, row.unit, "sale") : 1;
+    },
+    [productById, unitsMap]
+  );
+  /** The line's quantity in the product's unit, when the line is in another one: what stock and lots count. */
+  const lineStockQuantity = useCallback(
+    (row: SaleItem): number | null => {
+      const product = productById.get(row.product_id);
+      const units = unitsOf(product, unitsMap);
+      return product && units ? unitStockQuantity(product, units, row, "sale") : null;
+    },
+    [productById, unitsMap]
+  );
+  const unitError = (row: SaleItem): string | null =>
+    row.product_id && lineFactor(row) === null ? t("rpcErrors.unitNotAllowed", { product: row.product_name, unit: row.unit }) : null;
   /** CUR-4: a price from the catalogue (AZN) in the document currency. */
   const cataloguePrice = (patch: Partial<SaleItem>): Partial<SaleItem> =>
     patch.unit_price === undefined ? patch : { ...patch, unit_price: doc.price(patch.unit_price) };
@@ -960,7 +985,13 @@ export default function UniversalInvoiceForm({
       unit: nextUnit,
       polywood_cut_confirmed: false,
     };
-    if (nextUnit === "Metr") {
+    if (prod && unitsOf(prod, unitsMap)) {
+      // PRODUCT-UNITS: not a metre / sheet product, whatever the unit is called.
+      patch.polywood_sale_mode = null;
+      patch.polywood_length_m = null;
+      // Chosen lots are in the product's unit, for the old quantity.
+      if (row.lots?.length) patch.lots = null;
+    } else if (nextUnit === "Metr") {
       patch.polywood_sale_mode = "linear_m";
       patch.polywood_length_m = row.quantity;
     } else if (nextUnit === "Vərəq" || nextUnit === "Şət") {
@@ -1296,7 +1327,7 @@ export default function UniversalInvoiceForm({
       ? mode === "full_sheet"
         ? "Vərəq"
         : "Metr"
-      : defaultInvoiceUnitForProduct(prod);
+      : defaultInvoiceUnitForProduct({ ...prod, units: unitsOf(prod, unitsMap) });
     const priceTier = row.price_tier || selectedCustomer?.default_price_tier || "retail";
     const updated: SaleItem = {
       ...row,
@@ -1309,7 +1340,7 @@ export default function UniversalInvoiceForm({
       unit: defaultUnit,
       price_tier: priceTier,
       unit_price: doc.price(
-        resolveInvoiceLineUnitPrice(prod, {
+        resolveInvoiceLineUnitPrice({ ...prod, units: unitsOf(prod, unitsMap) }, {
           unit: defaultUnit,
           quantity: nextQuantity,
           polywood_sale_mode: mode,
@@ -1375,7 +1406,9 @@ export default function UniversalInvoiceForm({
         product.id,
         (row, quantity) => applyProductToSaleRow(row, product, quantity, stockResult.availableStock),
         () => createEmptySaleItem(defaultWarehouse?.id || "", defaultWarehouse?.name || ""),
-        intoRowId
+        intoRowId,
+        // A line in another unit (packs) is not raised: the scanned one is in the product's unit.
+        (row) => lineStockQuantity(row) === null
       )
     );
   };
@@ -1477,7 +1510,10 @@ export default function UniversalInvoiceForm({
     isPolywoodWarehouseRow(row.warehouse_id, warehouses) ? POLYWOOD_ONLY_WHERE : undefined;
   const gridUnitOptions = (row: SaleItem): readonly string[] => {
     const rowProduct = productOfRow(row);
-    return rowProduct ? getProductSaleUnitOptions(rowProduct) : [];
+    if (!rowProduct) return [];
+    const options = getProductSaleUnitOptions(rowProduct);
+    // A unit that is not allowed (any more) stays visible, with its error.
+    return unitError(row) ? [row.unit, ...options] : options;
   };
   const kitRow = kitBuilder ? items.find((row) => row.id === kitBuilder.rowId) : undefined;
   // invoiceMode "polywood" (no page uses it today) keeps the old editor with its sheet fields.
@@ -1708,8 +1744,9 @@ export default function UniversalInvoiceForm({
 
   const amending = amendReason !== null;
   // KIT-3: stock of the lines' warehouses, kits through their components, as posting checks it.
+  const stockLines = useMemo(() => items.map((row) => ({ ...row, quantity: lineStockQuantity(row) ?? row.quantity })), [items, lineStockQuantity]);
   const { stock: saleStock, shortages: stockShortages } = useSaleStock(
-    items,
+    stockLines,
     amending ? savedSaleId : null,
     isOpen && !polywoodOnly,
     `${savedSaleId ?? ""}:${documentStatus}:${amending}`,
@@ -1720,7 +1757,7 @@ export default function UniversalInvoiceForm({
   const resolveItemAvailableStock = useCallback(
     (item: SaleItem) => {
       if (!polywoodOnly && !item.polywood_sale_mode) {
-        return saleAvailable(saleStock, item.product_id, item.warehouse_id) ?? Infinity;
+        return (saleAvailable(saleStock, item.product_id, item.warehouse_id) ?? Infinity) / (lineFactor(item) || 1);
       }
       if (item.available_stock != null && Number.isFinite(Number(item.available_stock))) {
         return Number(item.available_stock);
@@ -1728,7 +1765,7 @@ export default function UniversalInvoiceForm({
       const product = (products ?? []).find((p) => p.id === item.product_id);
       return Number(product?.stock) || 0;
     },
-    [products, polywoodOnly, saleStock]
+    [lineFactor, products, polywoodOnly, saleStock]
   );
 
   const salePreflightIssue = useMemo(() => {
@@ -1854,7 +1891,14 @@ export default function UniversalInvoiceForm({
     const filledItems = items.filter((i) => i.product_id || i.product_name.trim());
     // VAT-U5: every line carries the invoice rate (the database writes it again on save).
     const saleItems = (unifiedVat ? withInvoiceVatRate(filledItems, invoiceVatRate) : filledItems)
-      .map((item) => normalizeSaleItemProductId(item, products ?? []));
+      .map((item) => normalizeSaleItemProductId(item, products ?? []))
+      .map((item): SaleItem => ({ ...item, stock_quantity: lineStockQuantity(item) }));
+
+    const badUnit = saleItems.map(unitError).find(Boolean);
+    if (badUnit) {
+      showToastError(badUnit);
+      return;
+    }
 
     const productIdError = validateSaleItemsHaveProductIds(saleItems, products ?? []);
     if (productIdError) {
@@ -1862,7 +1906,7 @@ export default function UniversalInvoiceForm({
       return;
     }
 
-    const lineIssue = validateSaleInvoiceLines(saleItems, resolveItemAvailableStock, saleStockShortages(saleStock, saleItems));
+    const lineIssue = validateSaleInvoiceLines(saleItems, resolveItemAvailableStock, saleStockShortages(saleStock, saleItems.map((item) => ({ ...item, quantity: item.stock_quantity ?? item.quantity }))));
     if (mode !== "draft" && lineIssue) {
       showToastError(preflightMessage(t, lineIssue));
       return;
@@ -2726,6 +2770,9 @@ export default function UniversalInvoiceForm({
                 isNewKit={(row) => newKits.some((kit) => kit.id === row.product_id)}
                 productWhere={gridProductWhere}
                 unitOptions={gridUnitOptions}
+                unitError={unitError}
+                stockQuantity={(row) => lineStockQuantity(row) ?? row.quantity}
+                stockUnit={(row) => productOfRow(row)?.unit || row.unit}
                 canCut={gridCanCut}
                 metricHint={gridMetricHint}
                 onUpdate={handleLineEdit}

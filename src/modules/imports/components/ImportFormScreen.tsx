@@ -5,6 +5,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useProductUnits } from "@/lib/products/productUnitsData";
 import { AlertTriangle, ArrowLeft, BarChart3, ChevronDown, ChevronRight, Lock, Printer, RefreshCw, Save, Settings2, Trash2, Warehouse } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
@@ -59,7 +60,10 @@ import {
   setLineBatch,
   stockQtyToCheck,
   suggestedVat,
-  unitChoices,
+  importUnits,
+  lineUnitChoices,
+  setLineQtyPurchase,
+  setLineUnit,
   type CostLineDraft,
   type ShipmentDraft,
   type ShipmentLineDraft,
@@ -256,7 +260,12 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
   };
 
   const editable = draft.status === "draft" && view.financials && can("can_manage_imports");
-  const products = useMemo(() => new Map(lookups.products.map((p) => [p.id, p])), [lookups.products]);
+  // PRODUCT-UNITS: the units each product is bought in.
+  const unitsMap = useProductUnits();
+  const products = useMemo(
+    () => new Map(lookups.products.map((p) => [p.id, unitsMap ? { ...p, units: unitsMap.get(p.id) ?? [] } : p])),
+    [lookups.products, unitsMap]
+  );
   const sheetLengths = useMemo(() => new Map(lookups.products.map((p) => [p.id, p.sheetLengthM])), [lookups.products]);
   const deferred = useDeferredValue(draft);
   const result = useMemo(() => landedCostOf(deferred, config, marginPct), [deferred, config, marginPct]);
@@ -1053,16 +1062,16 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                         </th>
                         <td className="px-2 py-1.5 text-end">
                           <span className="inline-flex items-center gap-1">
-                            <NumberField label={`${label("qtyPurchase")}: ${name}`} value={l.qtyPurchase} onChange={(v) => setLine(l.key, { qtyPurchase: v ?? 0, ...(p?.sheetLengthM ? { qtyStock: stockQuantity(v ?? 0, p.sheetLengthM) } : {}) })} disabled={!editable} />
+                            <NumberField label={`${label("qtyPurchase")}: ${name}`} value={l.qtyPurchase} onChange={(v) => setLine(l.key, setLineQtyPurchase(l, v ?? 0, p))} disabled={!editable} />
                           </span>
                         </td>
                         <td className="min-w-[7rem] px-2 py-1.5">
                           <LineSelectCell
                             ctx={{ index: 0, label: `${label("purchaseUnit")}: ${name}`, invalid: false, editable, inDrawer: false }}
                             value={l.purchaseUnit}
-                            options={unitChoices(p?.unit, l.purchaseUnit).map((u) => ({ value: u, label: u }))}
-                            typedLabel={(unit) => t("imports.useUnit", { unit })}
-                            onChange={(unit) => setLine(l.key, { purchaseUnit: unit.slice(0, 40) })}
+                            options={lineUnitChoices(l, p).map((u) => ({ value: u, label: u }))}
+                            typedLabel={importUnits(p) ? undefined : (unit) => t("imports.useUnit", { unit })}
+                            onChange={(unit) => setLine(l.key, setLineUnit(l, unit, p))}
                           />
                         </td>
                         <td className="px-2 py-1.5 text-end">
@@ -1071,9 +1080,9 @@ export function ImportShipmentForm({ view, lookups, config }: { view: ShipmentVi
                               {l.qtyStock} {t("imports.units.metre")}
                             </span>
                           ) : (
-                            <NumberField label={`${label("qtyStock")}: ${name}`} value={l.qtyStock} onChange={(v) => setLine(l.key, { qtyStock: v ?? 0 })} disabled={!editable} />
+                            <NumberField label={`${label("qtyStock")}: ${name}`} value={l.qtyStock} onChange={(v) => setLine(l.key, { qtyStock: v ?? 0 })} disabled={!editable || Boolean(importUnits(p))} />
                           )}
-                          {stockQtyToCheck(l, p) ? (
+                          {!importUnits(p) && stockQtyToCheck(l, p) ? (
                             <span className="mt-1 block max-w-[14rem] text-[length:var(--ds-text-xs)] ds-muted">{t("imports.stockUnitHint", { unit: l.purchaseUnit ?? "", stock: p?.unit ?? "" })}</span>
                           ) : null}
                         </td>

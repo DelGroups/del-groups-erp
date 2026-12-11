@@ -93,6 +93,8 @@ import { LookupScope } from "@/components/lookups/LookupScope";
 import { unitChoices } from "@/lib/products/unitChoices";
 import { fromStockUnit, inStockUnit, lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
 import { usePurchaseLineUnits } from "../lib/useLineUnits";
+import { allowedUnits, unitFactor, unitStockQuantity, unitsOf } from "@/lib/products/productUnits";
+import { useProductUnits } from "@/lib/products/productUnitsData";
 import { EntityLookup, mergeRecord, type LookupRecord } from "@/components/lookups";
 import { InvoiceNewProductButton, useInvoiceNewProductAllowed } from "@/components/invoices/InvoiceNewProductButton";
 import { createdProductTarget, isEmptyPurchaseLine } from "@/lib/invoices/newProduct";
@@ -637,12 +639,20 @@ export default function PurchaseForm({
 
   // PURCHASE-UNIT: the unit of a line can be another one than its product's.
   const lineUnits = usePurchaseLineUnits();
+  // PRODUCT-UNITS: the units each product is bought in.
+  const productUnits = useProductUnits();
+  /** The line with its stock quantity from the factor of its unit. */
+  const withStockQuantity = (row: PurchaseLineItem): PurchaseLineItem => {
+    const product = productList.find((p) => p.id === row.product_id);
+    const units = unitsOf(product, productUnits);
+    return product && units ? { ...row, stock_quantity: unitStockQuantity(product, units, row, "purchase") } : row;
+  };
 
   const updateItem = (id: string, patch: Partial<PurchaseLineItem>) => {
     setItems((prev) =>
       prev.map((row) => {
         if (row.id !== id) return row;
-        const updated = { ...row, ...patch };
+        const updated = withStockQuantity({ ...row, ...patch });
         updated.total = purchaseLineWithTotal(updated).total;
         return updated;
       })
@@ -924,6 +934,15 @@ export default function PurchaseForm({
     const lineIssue = validatePurchaseInvoiceLines(items);
     if (lineIssue) {
       showToastError(preflightMessage(t, lineIssue));
+      return;
+    }
+    const badUnit = items.find((row) => {
+      const product = productList.find((p) => p.id === row.product_id);
+      const units = unitsOf(product, productUnits);
+      return product && units && unitFactor(product, units, row.unit, "purchase") === null;
+    });
+    if (badUnit) {
+      showToastError(t("rpcErrors.unitNotAllowed", { product: badUnit.product_name, unit: badUnit.unit }));
       return;
     }
     const noStockQuantity = items.find(stockQuantityMissing);
@@ -1529,6 +1548,7 @@ export default function PurchaseForm({
                 isOfficial={isOfficial}
                 hideCurrency={doc.on}
                 units={lineUnits}
+                productUnits={productUnits}
                 saving={saving}
                 onUpdate={handleLineEdit}
                 onProduct={handleProductRecord}
@@ -1684,14 +1704,16 @@ export default function PurchaseForm({
                         const product = productList.find((item) => item.id === row.product_id);
                         const editable = lineUnits && !documentLocked && Boolean(product) && !isMetricProduct(product!);
                         const label = t("imports.fields.purchaseUnit");
+                        const extra = unitsOf(product, productUnits);
+                        const allowed = product && extra ? allowedUnits(product, extra, "purchase") : null;
                         return (
                           <>
                             <LookupScope>
                               <LineSelectCell
                                 ctx={{ index: idx, label, invalid: false, editable, inDrawer: false }}
                                 value={row.unit}
-                                options={unitChoices(product?.unit, row.unit).map((u) => ({ value: u, label: u }))}
-                                typedLabel={(unit) => t("imports.useUnit", { unit })}
+                                options={(allowed ? [...(allowed.includes(row.unit) ? [] : [row.unit]), ...allowed] : unitChoices(product?.unit, row.unit)).map((u) => ({ value: u, label: u }))}
+                                typedLabel={allowed ? undefined : (unit) => t("imports.useUnit", { unit })}
                                 onChange={(unit) => product && updateItem(row.id, lineUnitPatch(row, unit, product))}
                               />
                             </LookupScope>
@@ -1705,7 +1727,7 @@ export default function PurchaseForm({
                                   min="0"
                                   step="0.01"
                                   value={row.stock_quantity || ""}
-                                  readOnly={!editable}
+                                  readOnly={!editable || Boolean(extra)}
                                   placeholder={t("imports.fields.qtyStockShort")}
                                   aria-label={t("imports.fields.qtyStockShort")}
                                   onChange={(e) => updateItem(row.id, { stock_quantity: Number(e.target.value) || 0 })}

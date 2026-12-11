@@ -13,6 +13,7 @@ import {
   type LandedCostResult,
   type SplitMethod,
 } from "@/lib/imports/landedCost";
+import { allowedUnits, hasUnitRules, unitFactor, type ProductUnit } from "@/lib/products/productUnits";
 import { unitChoices, unitKey } from "@/lib/products/unitChoices";
 import { checkSplit, parseSplits, type LineWarehouseSplit } from "./lineWarehouses";
 import type { LotFieldsValue } from "@/modules/inventory";
@@ -35,6 +36,8 @@ export interface ImportProduct {
   sheetLengthM: number | null;
   /** For the receiving sheet (IMP-2). */
   barcode?: string | null;
+  /** PRODUCT-UNITS: its extra units, when the unit rules are installed. */
+  units?: readonly ProductUnit[];
 }
 
 export interface ShipmentLineDraft {
@@ -207,7 +210,37 @@ export function lotsToCorrect(
 
 /** The line with a new purchase quantity; sheet products follow in metres (stock is kept in metres). */
 export function setLineQtyPurchase(line: ShipmentLineDraft, qty: number, product: ImportProduct | undefined): ShipmentLineDraft {
-  return { ...line, qtyPurchase: qty, ...(product?.sheetLengthM ? { qtyStock: stockQuantity(qty, product.sheetLengthM) } : {}) };
+  return withUnitStock({ ...line, qtyPurchase: qty, ...(product?.sheetLengthM ? { qtyStock: stockQuantity(qty, product.sheetLengthM) } : {}) }, product);
+}
+
+/** PRODUCT-UNITS: the product's extra units, or undefined when the unit rules do not apply to it. */
+export function importUnits(product: ImportProduct | undefined): readonly ProductUnit[] | undefined {
+  return product && !product.sheetLengthM && hasUnitRules(product) ? product.units : undefined;
+}
+
+/** The line with its stock quantity from its unit's factor (in a unit that is not allowed it stays). */
+function withUnitStock(line: ShipmentLineDraft, product: ImportProduct | undefined): ShipmentLineDraft {
+  const units = importUnits(product);
+  const factor = product && units ? unitFactor(product, units, line.purchaseUnit, "purchase") : null;
+  return factor === null ? line : { ...line, qtyStock: Math.round(line.qtyPurchase * factor * 1000) / 1000 };
+}
+
+/** The line in another purchase unit. */
+export function setLineUnit(line: ShipmentLineDraft, unit: string, product: ImportProduct | undefined): ShipmentLineDraft {
+  return withUnitStock({ ...line, purchaseUnit: unit.slice(0, 40) }, product);
+}
+
+/** The product is not bought in the line's unit. */
+export function lineUnitRefused(line: Pick<ShipmentLineDraft, "purchaseUnit">, product: ImportProduct | undefined): boolean {
+  const units = importUnits(product);
+  return !!product && !!units && unitFactor(product, units, line.purchaseUnit, "purchase") === null;
+}
+
+/** The unit choices of a line. */
+export function lineUnitChoices(line: Pick<ShipmentLineDraft, "purchaseUnit">, product: ImportProduct | undefined): string[] {
+  const units = importUnits(product);
+  if (!product || !units) return unitChoices(product?.unit, line.purchaseUnit);
+  return [...(lineUnitRefused(line, product) && line.purchaseUnit ? [line.purchaseUnit] : []), ...allowedUnits(product, units, "purchase")];
 }
 
 /** A copy of the line with its own key (line grid "Duplicate"). */
