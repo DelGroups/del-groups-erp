@@ -3392,13 +3392,13 @@ export default function UniversalInvoiceForm({
                     </div>
                     <div className="space-y-2 rounded-lg border border-[color:var(--gt-border-color)] bg-[color:var(--gt-bg-main)] p-3">
                       <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--gt-text-primary)]">
-                        {t("invoice.globalDiscount")}
+                        {t("invoice.globalDiscount", { currency: shownCurrency })}
                       </p>
                       <div className="flex gap-2">
                         {unified ? (
                           <SegmentedControl
                             size="sm"
-                            label={t("invoice.globalDiscount")}
+                            label={t("invoice.globalDiscount", { currency: shownCurrency })}
                             value={globalDiscountMode}
                             onValueChange={(next) => changeGlobalDiscount(next as GlobalDiscountMode, globalDiscountValue)}
                             options={[
@@ -3800,7 +3800,7 @@ export default function UniversalInvoiceForm({
                 </div>
                 <div className="space-y-1 rounded-lg border border-white/10 bg-white/5 p-2">
                   <p className="text-[10px] font-bold uppercase tracking-wide text-slate-300">
-                    {t("invoice.globalDiscount")}
+                    {t("invoice.globalDiscount", { currency: shownCurrency })}
                   </p>
                   <div className="flex gap-2">
                     <select
