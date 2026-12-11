@@ -13,7 +13,6 @@ const root = fileURLToPath(new URL("../src/modules/", import.meta.url));
 // use a hook or a slot passed in by the route file (see SaleSavedHook, EmployeesPageTab) or erp_events.
 const KNOWN = new Map([
   ["crm -> production", "CRM's 'send to production' (fails cleanly when production is off)"],
-  ["payroll -> commissions", "unused PayrollModal"],
   ["purchases -> production", "type-only import of PurchaseRequest"],
 ]);
 

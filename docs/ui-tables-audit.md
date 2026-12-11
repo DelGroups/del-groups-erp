@@ -96,12 +96,9 @@ This file lists every component that renders a raw `<table>` or imports the old
 | `src/app/dev/ui-lab/UiLab.tsx` | /dev/ui-lab | not a list | keep | Lab fixtures |
 | `src/components/lists/listTable.tsx` | (helper) | not a list | keep | Header and body cells of the flag-off list tables |
 | `src/components/ui/table.tsx` | (component) | not a list | keep | The old table component; goes with the flag-off branches |
-| `src/components/ui/data-table.tsx` | (component) | not a list | keep | Old generic table, only re-exported, not used by any screen |
-| `src/components/ui/pagination.tsx` | (component) | not a list | keep | Re-exports `TablePagination` (also used as a grid footer) |
 | `src/components/ui/TableColumnResizer.tsx` | (global) | not a list | keep | Resizer of the old tables; skips grids |
 | `src/hooks/useTableResize.ts` | (hook) | not a list | keep | Column widths of the old tables |
 | `src/modules/consignment/components/ConsignmentInvoiceForm.tsx` | — | line items | keep | Not imported anywhere (dead code; listed in the PR) |
-| `src/modules/payroll/components/PayrollModal.tsx` | — | line items | keep | Not imported anywhere (dead code; listed in the PR) |
 | `src/modules/polywood/components/PolywoodInventoryPage.tsx` | — | list | keep | Not imported anywhere (dead code; listed in the PR) |
 
 Print layouts are exempt from the guard by path and need no entry. They are: `InvoicePrintLayout`, all `*PrintTemplate` files (consignment delivery and settlement, contract, quotation, write-off, transfer, purchase, production contract and job card, inventory audit voucher, warehouse slip), `CostSheet` and `ReceivingSheet`.

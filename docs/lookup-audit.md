@@ -37,7 +37,6 @@ field unchanged. The component lives in `src/components/lookups/` (see docs/ui-s
 | Payment `src/components/payments/PaymentFormModal.tsx` | Partner (customer / supplier) | partner | native select | EntityLookup + quick create (role follows the payment type) |
 | Payment | Cash / bank account | account | native select | EntityLookup + quick create |
 | Expense `src/modules/expenses/components/ExpenseFormModal.tsx` | Employee, category, supplier, account, VAT account | employee, expenseCategory, supplier, account | native selects | EntityLookup + quick create |
-| Payroll `src/modules/payroll/components/PayrollModal.tsx` | Payment account | account | native select | EntityLookup + quick create |
 | Payroll pay `src/modules/payroll/components/PayPayrollModal.tsx` | Payment account | account | native select | EntityLookup + quick create |
 | Advance `src/modules/payroll/components/AdvanceFormModal.tsx` | Employee, account | employee, account | native select | EntityLookup + quick create |
 | Leave `src/modules/hr/components/LeaveFormModal.tsx` | Employee | employee | native select | EntityLookup + quick create |
