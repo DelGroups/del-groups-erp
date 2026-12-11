@@ -89,6 +89,8 @@ function buildDraftRpcPayload(payload: SubmitPurchasePayload, validItems: Purcha
       exchange_rate: item.exchange_rate || 1,
       // PURCHASE-UNIT: the quantity in the product's unit, when the line is bought in another one.
       ...(item.stock_quantity ? { stock_quantity: item.stock_quantity } : {}),
+      // WEIGHT-PURCHASE: what a line in an approximate unit weighed (the server keeps it as its stock quantity).
+      ...(Number(item.actual_quantity) > 0 ? { actual_quantity: Number(item.actual_quantity) } : {}),
       // A sheet product: the lengths of its pieces, so a draft still makes them when it is posted.
       ...(item.piece_lengths ? { piece_lengths: item.piece_lengths } : {}),
       // LOT-2: the line's lot fields; none when empty (saved exactly as before).

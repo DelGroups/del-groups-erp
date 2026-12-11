@@ -93,7 +93,8 @@ import { LookupScope } from "@/components/lookups/LookupScope";
 import { unitChoices } from "@/lib/products/unitChoices";
 import { fromStockUnit, inStockUnit, lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
 import { usePurchaseLineUnits } from "../lib/useLineUnits";
-import { allowedUnits, unitFactor, unitStockQuantity, unitsOf, extraUnit } from "@/lib/products/productUnits";
+import { formatQuantity } from "@/lib/dates/localeDate";
+import { allowedUnits, unitFactor, unitStockQuantity, unitsOf, extraUnit, weighedLine } from "@/lib/products/productUnits";
 import { useProductUnits } from "@/lib/products/productUnitsData";
 import { EntityLookup, mergeRecord, type LookupRecord } from "@/components/lookups";
 import { InvoiceNewProductButton, useInvoiceNewProductAllowed } from "@/components/invoices/InvoiceNewProductButton";
@@ -658,11 +659,21 @@ export default function PurchaseForm({
     return product && units ? { ...row, stock_quantity: unitStockQuantity(product, units, row, "purchase") } : row;
   };
 
+  /** WEIGHT-PURCHASE: a line in an approximate unit (3000 nails) and its weight. */
+  const weighOf = (row: PurchaseLineItem) => {
+    const product = productList.find((p) => p.id === row.product_id);
+    const units = unitsOf(product, productUnits);
+    return piecesGeneral && product && units ? weighedLine(product, units, row, "purchase") : null;
+  };
+  const weighable = (row: PurchaseLineItem) => Boolean(weighOf(row));
+
   const updateItem = (id: string, patch: Partial<PurchaseLineItem>) => {
     setItems((prev) =>
       prev.map((row) => {
         if (row.id !== id) return row;
-        const updated = withStockQuantity({ ...row, ...patch });
+        // WEIGHT-PURCHASE: another quantity or unit is weighed again.
+        const reweigh = row.actual_quantity && !("actual_quantity" in patch) && ((patch.quantity !== undefined && patch.quantity !== row.quantity) || (patch.unit !== undefined && patch.unit !== row.unit));
+        const updated = withStockQuantity({ ...row, ...patch, ...(reweigh ? { actual_quantity: null } : {}) });
         updated.total = purchaseLineWithTotal(updated).total;
         return updated;
       })
@@ -1772,15 +1783,29 @@ export default function PurchaseForm({
                                   min="0"
                                   step="0.01"
                                   value={row.stock_quantity || ""}
-                                  readOnly={!editable || Boolean(extra)}
+                                  readOnly={documentLocked || (!weighable(row) && (!editable || Boolean(extra)))}
                                   placeholder={t("imports.fields.qtyStockShort")}
-                                  aria-label={t("imports.fields.qtyStockShort")}
-                                  onChange={(e) => updateItem(row.id, { stock_quantity: Number(e.target.value) || 0 })}
+                                  aria-label={weighable(row) ? t("invoice.weight.label") : t("imports.fields.qtyStockShort")}
+                                  title={weighable(row) ? t("invoice.weight.label") : undefined}
+                                  onChange={(e) =>
+                                    // WEIGHT-PURCHASE: a line in an approximate unit takes what it weighed.
+                                    weighable(row)
+                                      ? updateItem(row.id, { actual_quantity: Number(e.target.value) > 0 ? Number(e.target.value) : null })
+                                      : updateItem(row.id, { stock_quantity: Number(e.target.value) || 0 })
+                                  }
                                   className={cn(formTableCompactControlClass, "min-w-0 flex-1 text-center font-mono", stockQuantityMissing(row))}
                                 />
                                 <span className="shrink-0">{stockUnit(product)}</span>
                               </label>
                             ) : null}
+                            {(() => {
+                              const weighed = weighOf(row);
+                              return weighed?.far ? (
+                                <p className="mt-0.5 text-xs" style={{ color: "var(--ds-warning, var(--ds-danger))" }}>
+                                  {t("invoice.weight.far", { expected: `${formatQuantity(weighed.expected, locale)} ${weighed.unit}`, percent: formatQuantity(weighed.tolerance, locale) })}
+                                </p>
+                              ) : null;
+                            })()}
                           </>
                         );
                       })()}

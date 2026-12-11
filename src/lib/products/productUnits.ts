@@ -177,6 +177,24 @@ export function weightFarOff(actual: number, expected: number, percent: number |
   return expected > 0 && Math.abs(actual - expected) / expected > weightTolerance(percent) / 100 + 1e-9;
 }
 
+/**
+ * WEIGHT-PURCHASE: a line in an approximate unit (3000 nails) and what it weighed in the product's unit: the expected
+ * weight from the factor, the weighed one (or the expected one while nothing is typed), and whether it is too far off.
+ * null for any other line.
+ */
+export function weighedLine(
+  product: Pick<UnitProduct, "unit"> & { weight_tolerance_pct?: number | null },
+  units: readonly ProductUnit[],
+  line: { unit?: string | null; quantity: number; actual_quantity?: number | null },
+  side: UnitSide
+): { unit: string; value: number; expected: number; weighed: boolean; far: boolean; tolerance: number } | null {
+  if (!extraUnit(units, line.unit)?.approx) return null;
+  const expected = unitStockQuantity(product, units, { unit: line.unit, quantity: line.quantity }, side) ?? 0;
+  const weighed = Number(line.actual_quantity) > 0;
+  const value = weighed ? Math.round(Number(line.actual_quantity) * 100) / 100 : expected;
+  return { unit: baseUnit(product), value, expected, weighed, far: weightFarOff(value, expected, product.weight_tolerance_pct), tolerance: weightTolerance(product.weight_tolerance_pct) };
+}
+
 /** A quantity in `unit` also in the other way of counting: 25 kg is about 3000 pieces, 3000 pieces are 25 kg. */
 export function approxQuantity(product: Pick<UnitProduct, "unit">, units: readonly ProductUnit[], unit: string | null | undefined, quantity: number): { quantity: number; unit: string; approx: boolean } | null {
   const own = extraUnit(units, unit);

@@ -50,6 +50,8 @@ function mapItemRow(row: {
     quantity: Number(row.quantity) || 0,
     unit: row.unit || "Ədəd",
     stock_quantity: row.stock_quantity != null ? Number(row.stock_quantity) : null,
+    // WEIGHT-PURCHASE: what was kept is what a line in an approximate unit weighed (any other line ignores it).
+    ...(Number(row.stock_quantity) > 0 ? { actual_quantity: Number(row.stock_quantity) } : {}),
     piece_lengths: row.piece_lengths ?? null,
     unit_price: Number(row.unit_price) || 0,
     total: Number(row.total_price) || 0,

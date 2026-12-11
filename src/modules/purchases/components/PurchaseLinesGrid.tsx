@@ -13,7 +13,7 @@ import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import { cutModeOf, fullMeasure, fullUnitName } from "@/lib/pieces/cutProduct";
 import { useNewUnit } from "@/components/products/NewUnit";
 import { unitChoices } from "@/lib/products/unitChoices";
-import { allowedUnits, unitFactor, unitsOf, type ProductUnitsMap } from "@/lib/products/productUnits";
+import { allowedUnits, unitFactor, unitsOf, weighedLine, type ProductUnitsMap } from "@/lib/products/productUnits";
 import { lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
 import { buildMetricLengths, isMetricProduct, resolveStandardBarLengthM } from "@/lib/polywood/metricReceive";
 import type { InvoiceCurrency, Product, PurchaseLineItem } from "@/types/database.types";
@@ -100,6 +100,13 @@ export function PurchaseLinesGrid({
       : null;
   };
 
+  /** WEIGHT-PURCHASE: a line in an approximate unit (3000 nails): its weight, typed as weighed. */
+  const weighOf = (row: PurchaseLineItem) => {
+    const product = products.get(row.product_id);
+    const extra = unitsOf(product, productUnits);
+    return piecesGeneral && product && extra ? weighedLine(product, extra, row, "purchase") : null;
+  };
+
   // The line's unit; when one differs from its product's, also the quantity that goes into stock.
   const unitColumns: LineColumn<PurchaseLineItem>[] = [
     {
@@ -133,11 +140,25 @@ export function PurchaseLinesGrid({
             header: t("imports.fields.qtyStockShort"),
             type: "number",
             width: 96,
-            warning: (row) => (stockQuantityMissing(row) && !unitError(row) ? stockHint(row) : null),
+            warning: (row) => {
+              // WEIGHT-PURCHASE: the weighed quantity far from what the pieces should weigh.
+              const weighed = weighOf(row);
+              if (weighed?.far) return t("invoice.weight.far", { expected: `${formatQuantity(weighed.expected, locale)} ${weighed.unit}`, percent: formatQuantity(weighed.tolerance, locale) });
+              return stockQuantityMissing(row) && !unitError(row) ? stockHint(row) : null;
+            },
             cell: (row, ctx) => {
               const product = products.get(row.product_id);
+              const weighed = weighOf(row);
               return row.stock_quantity == null ? (
                 <LineText muted>—</LineText>
+              ) : weighed ? (
+                <LineNumberCell
+                  ctx={{ ...ctx, label: t("invoice.weight.label") }}
+                  value={weighed.value || null}
+                  suffix={weighed.unit}
+                  disabled={locked}
+                  onChange={(v) => onUpdate(row.id, { actual_quantity: v && v > 0 ? v : null })}
+                />
               ) : unitsOf(product, productUnits) ? (
                 <LineText muted suffix={product ? stockUnit(product) : undefined}>{row.stock_quantity ? formatQuantity(row.stock_quantity, locale) : "—"}</LineText>
               ) : (
