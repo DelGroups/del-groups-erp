@@ -363,6 +363,10 @@ select 'pending', '20270104100000_sheet_pieces: sheet products, sales longer tha
        case when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'purchase_items' and column_name = 'piece_lengths')
             then 'missing' else 'present' end
 union all
+select 'pending', '20270105100000_pieces_general: any product sold with cutting, scrap documents, approximate units (PIECES-GENERAL)',
+       case when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'products' and column_name = 'cut_mode')
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261228100000_consignment_return_atomic: consignment return in one transaction, stock function closed to users (CONS-1)',
        case when to_regprocedure('public.create_consignment_return_atomic(jsonb)') is null
             then 'missing' else 'present' end

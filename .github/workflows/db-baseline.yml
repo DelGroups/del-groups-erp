@@ -448,6 +448,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/sheet_pieces.sql | tee "$RUNNER_TEMP/sheet_pieces.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/sheet_pieces.txt"
 
+      # Any product sold with cutting: piece choice, scrap documents, area cuts, write-off of pieces, weighed quantities.
+      - name: General piece checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/pieces_general.sql | tee "$RUNNER_TEMP/pieces_general.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/pieces_general.txt"
+
       # VAT-U1: with company_settings.vat_unified_enabled the sales invoice header comes from its lines (VAT in the price).
       - name: Unified sales VAT checks
         run: |
