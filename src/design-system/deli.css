@@ -172,6 +172,15 @@
   inset: 0;
   z-index: var(--ds-z-companion);
   pointer-events: none;
+  overflow: clip; /* on a phone Deli may lean out of the screen */
+}
+/* On a phone the last buttons of a page scroll clear of Deli. */
+@media (max-width: 767.98px) {
+  html:has(.ds-deli-overlay) .ds-scroll-root-tabbar:not(:has(.erp-sticky-actions))::after {
+    content: "";
+    display: block;
+    height: 3.5rem;
+  }
 }
 [data-ds] .ds-deli-overlay[hidden] { display: none; }
 [data-ds] .ds-deli-button {

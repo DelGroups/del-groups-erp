@@ -841,7 +841,7 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
 
       <DesignScope theme={dsTheme} brand={brand}>
         <ReminderAlerts />
-        <nav aria-label={t("newShell.mobileNav")} className="fixed inset-x-0 bottom-0 z-30 lg:hidden" style={{ background: "var(--ds-surface)", borderTop: "1px solid var(--ds-border)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <nav aria-label={t("newShell.mobileNav")} data-phone-tabbar="" className="fixed inset-x-0 bottom-0 z-30 lg:hidden" style={{ background: "var(--ds-surface)", borderTop: "1px solid var(--ds-border)", paddingBottom: "env(safe-area-inset-bottom)" }}>
           <ul className="grid h-16 grid-cols-5 items-end pb-1.5">
             <li>
               <ShellLink href="/apps" className="flex flex-col items-center gap-0.5 text-[10px]" style={{ color: pathname === "/apps" ? "var(--ds-text)" : "var(--ds-text-muted)" }} aria-current={pathname === "/apps" ? "page" : undefined}>
