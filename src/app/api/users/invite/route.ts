@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { serverLocale } from "@/i18n/server";
 import { getSiteUrl } from "@/lib/env";
 import { handleOptions, jsonWithCors } from "@/lib/apiSecurity";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
@@ -103,7 +104,8 @@ export async function POST(request: NextRequest) {
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
     email,
     {
-      data: { full_name: fullName, role_name: role.name },
+      // locale: the invite email is written in the inviting user's language.
+      data: { full_name: fullName, role_name: role.name, locale: await serverLocale() },
       redirectTo: redirectTo.toString(),
     }
   );

@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -15,10 +16,12 @@ import {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
   intlLocale,
-  resolveLocale,
+  isLocale,
   type Locale,
 } from "@/i18n/types";
 import { updateUserLocaleAction } from "@/lib/actions/locale";
+import { isPublicAuthPath } from "@/lib/auth/publicRoutes";
+import { supabase } from "@/lib/supabase";
 
 interface I18nContextValue {
   locale: Locale;
@@ -45,23 +48,36 @@ function writeCookieLocale(locale: Locale) {
 }
 
 export default function I18nProvider({ children }: { children: React.ReactNode }) {
-  const { profile, ready, user } = useAuth();
+  const { ready, user } = useAuth();
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+
+  // The language saved on the account (user_metadata.locale), which emails from Supabase also use
+  // (docs/email-templates). profiles has no locale column, so profile.locale is always "az".
+  const userId = user?.id ?? null;
+  const savedLocale = user?.user_metadata?.locale;
+  const accountLocale = isLocale(savedLocale) ? savedLocale : null;
+  const triedSync = useRef("");
 
   useEffect(() => {
     if (!ready) return;
-    const profileLocale = profile?.locale;
-    if (profileLocale) {
-      const resolved = resolveLocale(profileLocale);
-      setLocaleState(resolved);
-      writeCookieLocale(resolved);
-      return;
-    }
-    const cookieLocale = readCookieLocale();
-    if (cookieLocale) {
-      setLocaleState(cookieLocale);
-    }
-  }, [ready, profile?.locale]);
+    const known = accountLocale ?? readCookieLocale();
+    if (!known) return;
+    setLocaleState(known);
+    if (accountLocale) writeCookieLocale(accountLocale);
+  }, [ready, userId, accountLocale]);
+
+  const saveToAccount = useCallback(async (next: Locale) => {
+    const { error } = await supabase.auth.updateUser({ data: { locale: next } });
+    if (error) console.warn("Locale account update failed:", error.code ?? error.message);
+  }, []);
+
+  // An account with no saved language yet gets the one shown, once.
+  useEffect(() => {
+    if (!ready || !userId || accountLocale || triedSync.current === userId) return;
+    if (isPublicAuthPath(window.location.pathname)) return;
+    triedSync.current = userId;
+    void saveToAccount(readCookieLocale() ?? DEFAULT_LOCALE);
+  }, [ready, userId, accountLocale, saveToAccount]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -75,11 +91,12 @@ export default function I18nProvider({ children }: { children: React.ReactNode }
       if (user) {
         const result = await updateUserLocaleAction(next);
         if (!result.success) {
-          console.warn("Locale profile update failed:", result.error);
+          console.warn("Locale cookie update failed:", result.error);
         }
+        await saveToAccount(next);
       }
     },
-    [user]
+    [user, saveToAccount]
   );
 
   const messages = useMemo(() => getMessages(locale), [locale]);

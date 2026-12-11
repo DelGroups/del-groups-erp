@@ -1,0 +1,1 @@
+{{ $lang := printf "%v" .Data.locale }}{{ if eq $lang "en" }}Del ERP: invitation{{ else if eq $lang "ru" }}Del ERP: приглашение{{ else }}Del ERP: dəvət{{ end }}
