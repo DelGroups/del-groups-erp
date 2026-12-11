@@ -58,7 +58,7 @@ export function ListGrid<Row>({ columns, rows, total, countText, rowKey, label, 
             : raw && type === "datetime"
               ? (row: Row) => formatGridDateTime(raw(row) as string | null)
               : c.cell;
-        return { key: c.key, header: c.label, type, samples: c.gridSamples, cell };
+        return { key: c.key, header: c.label, type, samples: c.gridSamples, width: c.gridWidth, cell };
       }),
     [columns.visible]
   );

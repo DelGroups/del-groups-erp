@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/table";
 import { ListGrid } from "@/components/lists/ListGrid";
 import { useTableColumns, type TableColumn } from "@/components/lists/listTable";
-import { useUiStandard } from "@/design-system/components";
+import { Chip, useUiStandard } from "@/design-system/components";
 import { formatMoney } from "@/lib/dates/localeDate";
 
 function isMeterStockProduct(product: Product): boolean {
@@ -387,6 +387,14 @@ function renderGridCell(key: ProductColumnKey, product: Product, t: (key: string
       return formatMoney(Number(product.buy_price || 0), locale);
     case "sell_price":
       return formatMoney(Number(product.sell_price || 0), locale);
+    case "name":
+      return (
+        <span className="flex min-w-0 items-center gap-2.5" title={product.name}>
+          <ProductImageField value={product.image_url || null} alt={product.name} size="xs" editable={false} />
+          <span className="min-w-0 truncate font-medium">{product.name}</span>
+          {product.is_composite ? <Chip className="shrink-0">{t("products.bom.compositeBadge")}</Chip> : null}
+        </span>
+      );
     case "barcode":
       return <span className="font-mono">{product.barcode || "-"}</span>;
     case "extra_info":
@@ -431,6 +439,7 @@ function ProductGrid({
           labelKey: `products.columnLabels.${key}`,
           defaultVisible: true,
           numeric: isNumericColumn(key),
+          gridWidth: key === "name" ? 300 : undefined,
           gridType: key === "code" ? "code" : key === "category" ? "status" : undefined,
           cell: (product: Product) => renderGridCell(key, product, t, locale),
         })

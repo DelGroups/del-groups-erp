@@ -14,6 +14,9 @@ import type {
 } from "@/lib/reports/inventoryTurnover";
 import { fetchReportFilterOptions } from "@/lib/reports/fetchFilterOptions";
 import type { Category, EmployeeOption, ReportFilters, Warehouse } from "@/types/database.types";
+import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { UnifiedScope, useUnifiedText } from "@/components/ui/UnifiedText";
 import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ArrowLeft, Package, RefreshCw, X } from "lucide-react";
@@ -58,6 +61,8 @@ export default function InventoryTurnoverPage({
   productId?: string | null;
 }) {
   const { t } = useI18n();
+  const tt = useUnifiedText();
+  const unified = useUiUnified();
   const [filters, setFilters] = useState<ReportFilters>(DEFAULT_REPORT_FILTERS);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -124,6 +129,16 @@ export default function InventoryTurnoverPage({
 
   return (
     <PageLayout>
+      <UnifiedScope>
+      {unified ? (
+        // The filter bar below has the refresh button.
+        <DocumentPageHeader
+          icon={null}
+          title={tt("inventoryTurnover.pageTitle")}
+          description={t("inventoryTurnover.pageDescription")}
+          backLink={{ href: "/reports", label: t("reports.backToReports") }}
+        />
+      ) : (
       <header className="app-glass border-b border-app px-6 py-4">
         <Link href="/reports" className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-app-accent hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" />
@@ -143,6 +158,7 @@ export default function InventoryTurnoverPage({
           </button>
         </div>
       </header>
+      )}
 
       <main className="app-page-content flex-1 space-y-3 md:space-y-4">
         <ReportFiltersPanel
@@ -214,6 +230,7 @@ export default function InventoryTurnoverPage({
 
         <InventoryTurnoverTable data={displayData} loading={loading} />
       </main>
+      </UnifiedScope>
     </PageLayout>
   );
 }

@@ -3969,7 +3969,7 @@ export const enMessages: Messages = {
     sellMeterPricePlaceholder: "60",
     lengthPlaceholder: "4.0",
     widthPlaceholder: "0.60",
-    addPriceRow: "+ Add price row",
+    addPriceRow: "Add price row",
     removePriceRow: "Remove price row",
     optionalPricePlaceholder: "0.00",
     badgeAznPiece: "AZN/pc",

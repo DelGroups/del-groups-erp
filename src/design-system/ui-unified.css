@@ -101,6 +101,20 @@ html[data-ui-unified] [data-ds] .app-page-content {
   }
 }
 
+/* A settings page's buttons go under its title on a phone instead of off the screen. */
+@media (max-width: 640px) {
+  html[data-ui-unified] [data-ds] .ds-settings-main > .ds-page-header,
+  html[data-ui-unified] [data-ds] .ds-settings-main > .ds-page-header > .ds-section-actions {
+    flex-wrap: wrap;
+  }
+  html[data-ui-unified] [data-ds] .ds-settings-main > .ds-page-header > .ds-section-heading {
+    flex-basis: 100%;
+  }
+  html[data-ui-unified] [data-ds] .ds-settings-main > .ds-page-header > .ds-section-actions {
+    flex-shrink: 1;
+  }
+}
+
 /* 2. Inter everywhere (next/font sets --font-sans on <body>). */
 html[data-ui-unified] body,
 html[data-ui-unified] [data-ds] {
