@@ -104,6 +104,8 @@
   "payments.amountRequired": "Məbləğ düzgün deyil",
   "payments.partnerRequired": "Tərəfdaş seçilməlidir",
   "payments.serverErrors.amountPositive": "Məbləğ sıfırdan böyük olmalıdır",
+  "polywood.errors.categoryNotCreated": "Kateqoriya yaradılmadı: {name}",
+  "polywood.errors.subCategoryNotCreated": "Alt kateqoriya yaradılmadı: {name}",
   "production.dbErrors.contractNotSaved": "Müqavilə saxlanılmadı",
   "production.dbErrors.failed": "Əməliyyat alınmadı",
   "production.dbErrors.schemaMismatch": "Verilənlər bazası sxemi uyğun deyil («{column}» sütunu mövcud deyil). Material/xərc məlumatları yalnız mövcud sütunlarla yazılır — administratora miqrasiya skriptini yoxlatın.",
