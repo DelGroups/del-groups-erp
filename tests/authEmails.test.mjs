@@ -11,15 +11,15 @@ const read = (path) => readFileSync(url(path), "utf8");
 const EMAILS = {
   "reset-password": {
     type: "recovery",
-    az: ["Şifrənin bərpası", "Yeni şifrə təyin et", "Del ERP: şifrənin bərpası"],
-    en: ["Reset your password", "Set new password", "Del ERP: reset your password"],
-    ru: ["Восстановление пароля", "Задать новый пароль", "Del ERP: восстановление пароля"],
+    az: ["Şifrənin bərpası", "Yeni şifrə təyin et", "DEL ERP: şifrənin bərpası"],
+    en: ["Reset your password", "Set new password", "DEL ERP: reset your password"],
+    ru: ["Восстановление пароля", "Задать новый пароль", "DEL ERP: восстановление пароля"],
   },
   "invite-user": {
     type: "invite",
-    az: ["Del ERP-yə dəvət olundunuz", "Dəvəti qəbul et", "Del ERP: dəvət"],
-    en: ["You&#39;re invited to Del ERP", "Accept invitation", "Del ERP: invitation"],
-    ru: ["Вас пригласили в Del ERP", "Принять приглашение", "Del ERP: приглашение"],
+    az: ["DEL ERP-yə dəvət olundunuz", "Dəvəti qəbul et", "DEL ERP: dəvət"],
+    en: ["You&#39;re invited to DEL ERP", "Accept invitation", "DEL ERP: invitation"],
+    ru: ["Вас пригласили в DEL ERP", "Принять приглашение", "DEL ERP: приглашение"],
   },
 };
 

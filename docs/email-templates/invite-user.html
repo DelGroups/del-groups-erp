@@ -1,22 +1,22 @@
 {{- $lang := printf "%v" .Data.locale }}
 {{- if and (ne $lang "en") (ne $lang "ru") }}{{ $lang = "az" }}{{ end }}
 {{- $preheader := "Hesabınızı aktivləşdirmək üçün linki açın." }}
-{{- $title := "Del ERP-yə dəvət olundunuz" }}
-{{- $text := "Sizin üçün Del ERP hesabı yaradıldı. Şifrənizi təyin edib başlamaq üçün düyməni basın." }}
+{{- $title := "DEL ERP-yə dəvət olundunuz" }}
+{{- $text := "Sizin üçün DEL ERP hesabı yaradıldı. Şifrənizi təyin edib başlamaq üçün düyməni basın." }}
 {{- $button := "Dəvəti qəbul et" }}
 {{- $fallback := "Düymə işləmirsə, bu linki brauzerdə açın:" }}
 {{- $ignore := "Bu dəvəti gözləmirdinizsə, bu məktuba əhəmiyyət verməyin." }}
 {{- if eq $lang "en" }}
   {{- $preheader = "Open the link to activate your account." }}
-  {{- $title = "You're invited to Del ERP" }}
-  {{- $text = "A Del ERP account has been created for you. Press the button to set your password and get started." }}
+  {{- $title = "You're invited to DEL ERP" }}
+  {{- $text = "A DEL ERP account has been created for you. Press the button to set your password and get started." }}
   {{- $button = "Accept invitation" }}
   {{- $fallback = "If the button doesn't work, open this link in your browser:" }}
   {{- $ignore = "If you weren't expecting this invitation, ignore this email." }}
 {{- else if eq $lang "ru" }}
   {{- $preheader = "Откройте ссылку, чтобы активировать аккаунт." }}
-  {{- $title = "Вас пригласили в Del ERP" }}
-  {{- $text = "Для вас создан аккаунт Del ERP. Нажмите кнопку, чтобы задать пароль и начать работу." }}
+  {{- $title = "Вас пригласили в DEL ERP" }}
+  {{- $text = "Для вас создан аккаунт DEL ERP. Нажмите кнопку, чтобы задать пароль и начать работу." }}
   {{- $button = "Принять приглашение" }}
   {{- $fallback = "Если кнопка не работает, откройте эту ссылку в браузере:" }}
   {{- $ignore = "Если вы не ждали этого приглашения, не обращайте внимания на это письмо." }}
@@ -39,7 +39,7 @@
     <tr><td align="center" style="padding:36px 32px 0;">
       <img src="https://erp.del-groups.com/email/logo.png" width="88" height="88" alt="DEL" style="display:block;border:0;width:88px;height:88px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;font-weight:700;color:#1a2431;">
     </td></tr>
-    <tr><td align="center" style="padding:12px 32px 0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;font-weight:600;color:#56637a;">Del ERP</td></tr>
+    <tr><td align="center" style="padding:12px 32px 0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;font-weight:600;color:#56637a;">DEL ERP</td></tr>
     <tr><td style="padding:28px 40px 0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:24px;line-height:32px;font-weight:700;color:#1a2431;">{{ $title }}</td></tr>
     <tr><td style="padding:12px 40px 0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:25px;color:#1a2431;">{{ $text }}</td></tr>
     <tr><td style="padding:28px 40px 0;">
