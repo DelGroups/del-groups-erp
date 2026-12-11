@@ -10,28 +10,11 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { supabase, ensureSupabaseReady, getSupabaseClientInfo } from "@/lib/supabase";
 import type { SupabaseConfigIssue } from "@/lib/env";
 import { usePublicCompanyInfo } from "@/hooks/useCompanyProfile";
-
-function mapLoginError(
-  message: string,
-  t: (key: string) => string
-): string {
-  switch (message) {
-    case "Invalid login credentials":
-      return t("auth.invalidCredentials");
-    case "Email not confirmed":
-      return t("auth.emailNotConfirmed");
-    case "Too many requests":
-      return t("auth.tooManyRequests");
-    case "Failed to fetch":
-      return t("auth.networkError");
-    case "account_inactive":
-      return t("auth.accountInactive");
-    case "no_profile":
-      return t("auth.noProfile");
-    default:
-      return message;
-  }
-}
+import { useAuth } from "@/components/auth/AuthProvider";
+import { authErrorKey, loginErrorParamKey } from "@/lib/auth/authErrors";
+import { hasAuthLink, readAuthLink } from "@/lib/auth/authLink";
+import { fetchProfileQueryRow } from "@/lib/auth/profile";
+import { safeNextPath } from "@/lib/auth/safeNextPath";
 
 function CompanyLogo({ initials }: { initials: string }) {
   return (
@@ -45,15 +28,15 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useI18n();
-  const nextPath = searchParams.get("next") || "/";
+  const nextPath = safeNextPath(searchParams.get("next"));
+  const { user, ready: authReady } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const company = usePublicCompanyInfo();
-  const [error, setError] = useState(() => {
-    const param = searchParams.get("error");
-    return param ? mapLoginError(param, t) : "";
-  });
+  // An i18n key, so the message follows the language switcher on this page.
+  const [errorKey, setErrorKey] = useState<string | null>(() => loginErrorParamKey(searchParams.get("error")));
+  const error = errorKey ? t(errorKey) : "";
   const [submitting, setSubmitting] = useState(false);
   const [configReady, setConfigReady] = useState(() => getSupabaseClientInfo().isConfigured);
   const [configIssue, setConfigIssue] = useState<SupabaseConfigIssue>(
@@ -67,13 +50,20 @@ function LoginForm() {
     });
   }, []);
 
+  // Supabase falls back to the site root (and so here) when it cannot use a link's own page;
+  // the token or the error is in the hash, which no server sees.
   useEffect(() => {
-    if (!configReady) return;
+    const link = readAuthLink(window.location.href);
+    if (!window.location.hash || !hasAuthLink(link)) return;
+    const page = link.type === "invite" || link.type === "signup" ? "/auth/set-password" : "/update-password";
+    window.location.replace(`${page}${window.location.hash}`);
+  }, []);
 
-    void supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) router.replace(nextPath);
-    }).catch(() => undefined);
-  }, [nextPath, router, configReady]);
+  // Already signed in. AuthProvider's user has an active profile; a session without one
+  // (deactivated, no profile) must stay here, or this page and the app redirect forever.
+  useEffect(() => {
+    if (authReady && user && !submitting) router.replace(nextPath);
+  }, [authReady, user, submitting, nextPath, router]);
 
   const configError = (() => {
     if (configReady) return "";
@@ -85,7 +75,7 @@ function LoginForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    setError("");
+    setErrorKey(null);
 
     const ready = await ensureSupabaseReady();
     setConfigReady(ready);
@@ -93,7 +83,7 @@ function LoginForm() {
 
     if (!ready) {
       console.error("[login] Supabase env invalid:", getSupabaseClientInfo());
-      setError(configError || t("auth.envNotConfigured"));
+      // configError is shown
       setSubmitting(false);
       return;
     }
@@ -107,28 +97,26 @@ function LoginForm() {
       });
 
       if (signInError) {
-        console.error("[login] signInWithPassword failed:", {
-          message: signInError.message,
-          status: signInError.status,
-          code: signInError.code,
-          email: normalizedEmail,
-          supabase: getSupabaseClientInfo(),
-        });
-        setError(mapLoginError(signInError.message, t));
+        console.error("[login] signInWithPassword failed:", signInError.code ?? signInError.message);
+        setErrorKey(authErrorKey(signInError));
         return;
       }
 
       if (!data.session || !data.user) {
-        console.error("[login] No session returned after sign-in:", data);
-        setError(t("auth.sessionFailed"));
+        console.error("[login] No session returned after sign-in");
+        setErrorKey("auth.sessionFailed");
         return;
       }
 
-      console.info("[login] Session established:", {
-        userId: data.user.id,
-        email: data.user.email,
-        expiresAt: data.session.expires_at,
-      });
+      const { row, error: profileError } = await fetchProfileQueryRow(supabase, data.user.id);
+      if (!row || row.is_active === false) {
+        console.error("[login] profile not usable:", profileError ?? "inactive");
+        await supabase.auth.signOut({ scope: "local" });
+        setErrorKey(
+          row ? "auth.accountInactive" : profileError === "Profile not found" ? "auth.noProfile" : "auth.networkError"
+        );
+        return;
+      }
 
       const {
         data: { session: verifiedSession },
@@ -137,26 +125,15 @@ function LoginForm() {
 
       if (sessionError || !verifiedSession) {
         console.error("[login] getSession after sign-in failed:", sessionError?.message);
-        setError(t("auth.sessionStorageFailed"));
+        setErrorKey("auth.sessionStorageFailed");
         return;
       }
-
-      console.info("[login] Session verified in client storage for:", verifiedSession.user.email);
 
       router.replace(nextPath);
       router.refresh();
     } catch (err) {
       console.error("[login] Network/fetch error during signInWithPassword:", err);
-      console.error("[login] Error details:", {
-        message: err instanceof Error ? err.message : String(err),
-        name: err instanceof Error ? err.name : undefined,
-        stack: err instanceof Error ? err.stack : undefined,
-        cause: err instanceof Error ? err.cause : undefined,
-        supabase: getSupabaseClientInfo(),
-      });
-      setError(
-        mapLoginError(err instanceof Error ? err.message : "Failed to fetch", t)
-      );
+      setErrorKey(authErrorKey(err instanceof Error ? err : { message: String(err) }));
     } finally {
       setSubmitting(false);
     }
@@ -168,7 +145,7 @@ function LoginForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="app-glass relative w-full max-w-[420px] overflow-hidden rounded-2xl p-8 shadow-md"
+      className="app-glass relative w-full max-w-[420px] overflow-clip rounded-2xl p-8 shadow-md"
     >
       <div
         aria-hidden

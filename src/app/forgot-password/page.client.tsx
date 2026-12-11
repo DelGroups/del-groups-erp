@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Mail, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { supabase } from "@/lib/supabase";
+import { authErrorKey } from "@/lib/auth/authErrors";
 import { usePublicCompanyInfo } from "@/hooks/useCompanyProfile";
 
 function ForgotPasswordForm() {
@@ -29,17 +30,12 @@ function ForgotPasswordForm() {
     });
 
     if (resetError) {
-      console.error("[forgot-password] resetPasswordForEmail error:", {
-        message: resetError.message,
-        status: resetError.status,
-        code: resetError.code,
-      });
-      setError(resetError.message);
+      console.error("[forgot-password] resetPasswordForEmail error:", resetError.code ?? resetError.message);
+      setError(t(authErrorKey(resetError)));
       setSubmitting(false);
       return;
     }
 
-    console.info("[forgot-password] Reset email requested for:", normalizedEmail);
     setSuccess(true);
     setSubmitting(false);
   };

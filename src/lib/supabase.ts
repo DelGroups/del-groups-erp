@@ -11,6 +11,12 @@ import {
   type SupabaseConfigIssue,
 } from "@/lib/tenant/config";
 
+/**
+ * Links from emails carry a one-time code. Only src/lib/auth/inviteSession.ts may spend it:
+ * with detection on, the client would spend it first, on any page, before that code runs.
+ */
+const BROWSER_CLIENT_OPTIONS = { auth: { detectSessionInUrl: false } };
+
 let browserClient: SupabaseClient<Database> | null = null;
 let browserConfig: PublicTenantConfig | null = null;
 let loadPromise: Promise<boolean> | null = null;
@@ -36,7 +42,7 @@ function applyConfig(config: PublicTenantConfig) {
   if (browserClient && browserConfig?.url === config.url && browserConfig.anonKey === config.anonKey) {
     return;
   }
-  browserClient = createBrowserClient<Database>(config.url, config.anonKey);
+  browserClient = createBrowserClient<Database>(config.url, config.anonKey, BROWSER_CLIENT_OPTIONS);
   browserConfig = config;
   runtimeIssue = null;
   runtimeUrlPreview = config.url.slice(0, 32);
@@ -46,7 +52,7 @@ function applyConfig(config: PublicTenantConfig) {
 export function getSupabaseClient(): SupabaseClient<Database> {
   if (typeof window === "undefined") {
     const { url, anonKey } = supabaseClientCredentials(getTenantConfig());
-    return createBrowserClient<Database>(url, anonKey);
+    return createBrowserClient<Database>(url, anonKey, BROWSER_CLIENT_OPTIONS);
   }
   if (!browserClient) {
     const config = knownConfig();
@@ -54,7 +60,7 @@ export function getSupabaseClient(): SupabaseClient<Database> {
       applyConfig(config);
     } else {
       const { url, anonKey } = supabaseClientCredentials(getTenantConfig());
-      browserClient = createBrowserClient<Database>(url, anonKey);
+      browserClient = createBrowserClient<Database>(url, anonKey, BROWSER_CLIENT_OPTIONS);
     }
   }
   return browserClient!;

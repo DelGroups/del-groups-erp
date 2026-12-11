@@ -51,7 +51,8 @@ function redirectToLogin(pathname: string) {
   if (pathname === "/dev/ui-lab" && document.documentElement.hasAttribute("data-ui-lab-open")) return;
   // The same for the assistant avatar review (AST-2 screenshots).
   if (pathname === "/settings/dev/avatar" && document.documentElement.hasAttribute("data-ui-lab-open")) return;
-  const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
+  const path = `${pathname}${window.location.search}`;
+  const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(path)}` : "";
   window.location.replace(`/login${next}`);
 }
 
@@ -75,7 +76,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     async (nextUser: User) => {
       // /update-password, /auth/set-password (and friends) manage their own
       // session lifecycle around a one-time invite/recovery token
-      // (see establishInviteSession). A profile-fetch hiccup there must not
+      // (see openLinkFromUrl). A profile-fetch hiccup there must not
       // force-sign-out and hard-redirect to /login mid-flow — that's what
       // was stranding invited/reset users and burning their one-time link.
       // Read the path fresh (not from a closed-over `pathname`) since the

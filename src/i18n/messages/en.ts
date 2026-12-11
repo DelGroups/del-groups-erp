@@ -290,8 +290,7 @@ export const enMessages: Messages = {
     noProfile: "No profile was found for your account. Contact an administrator.",
     sessionFailed: "Sign-in failed — session could not be created.",
     sessionStorageFailed: "Session could not be saved. Please try again.",
-    networkError:
-      "Could not reach the server. Check NEXT_PUBLIC_SUPABASE_URL in your environment.",
+    networkError: "Could not reach the server. Check your internet connection and try again.",
     envNotConfigured:
       "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel → Settings → Environment Variables, then redeploy.",
     envBadUrl:
@@ -308,13 +307,12 @@ export const enMessages: Messages = {
     setPassword: "Set password",
     forgotPasswordSubtitle:
       "Enter your email address — we will send a password reset link.",
-    resetLinkSent: "Password reset link has been sent to your email.",
+    resetLinkSent: "If an account uses this email, a reset link is on its way. Open it in this browser. If it doesn't arrive, check your spam folder.",
     sending: "Sending...",
     backToLogin: "Back to sign in",
     checkingResetLink: "Verifying reset link...",
     invalidLinkTitle: "Link invalid or expired",
-    invalidResetLinkBody:
-      "The password reset link may have expired. Please request a new reset.",
+    invalidResetLinkBody: "This link was not recognized. Request a new one.",
     requestNewLink: "Request new link",
     updatePasswordSubtitle:
       "Create a new password for your account. Use your email address to sign in.",
@@ -326,8 +324,7 @@ export const enMessages: Messages = {
     updatePasswordAndContinue: "Update password and continue",
     passwordRepeat: "Confirm password",
     checkingInviteLink: "Verifying invite link...",
-    invalidInviteLinkBody:
-      "Invite links are single-use and require clearing the current session. Ask an administrator for a new invite and open the link directly.",
+    invalidInviteLinkBody: "This invite link was not recognized. Ask an administrator to send a new one.",
     loginPage: "Sign in page",
     setPasswordSubtitle:
       "Create a new password to activate your account. You will use your email address to sign in.",
@@ -337,6 +334,16 @@ export const enMessages: Messages = {
     sessionNotFoundInvite:
       "Session not found. Please open the invite link again.",
     invalidInviteCallback: "Invite link invalid or expired",
+    tooManyEmails: "Too many emails were requested. Wait a few minutes and try again.",
+    samePassword: "The new password must be different from the old one.",
+    weakPassword: "This password is too simple. Choose a longer, more complex one.",
+    sessionExpired: "Your session has expired. Request a new link.",
+    unexpectedError: "That didn't work. Please try again.",
+    linkMissing: "This page only opens from the link in your email. Open the link in the email.",
+    linkExpired: "This link has expired or was already used. Request a new one and open the link in the newest email.",
+    inviteExpired: "This invite link has expired or was already used. Ask an administrator to send a new one.",
+    linkOtherBrowser: "This link was requested in another browser or device. Open it there, or request a new link here.",
+    linkNetwork: "Could not reach the server. Check your internet connection and reload the page.",
     actionErrors: {
       authRequired: "Sign-in required",
       forbidden: "You don't have permission",

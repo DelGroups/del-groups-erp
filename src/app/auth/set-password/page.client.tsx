@@ -2,17 +2,25 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CheckCircle2, KeyRound, Lock, Mail, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { supabase } from "@/lib/supabase";
-import { establishInviteSession } from "@/lib/auth/inviteSession";
+import { authErrorKey } from "@/lib/auth/authErrors";
+import type { AuthLinkProblem } from "@/lib/auth/authLink";
+import { finishAuthLink, openLinkFromUrl } from "@/lib/auth/inviteSession";
+
+const PROBLEM_KEYS: Record<AuthLinkProblem, string> = {
+  missing: "auth.linkMissing",
+  expired: "auth.inviteExpired",
+  other_browser: "auth.linkOtherBrowser",
+  network: "auth.linkNetwork",
+  invalid: "auth.invalidInviteLinkBody",
+};
 
 export default function SetPasswordPage() {
-  const router = useRouter();
   const { t } = useI18n();
   const [checkingSession, setCheckingSession] = useState(true);
-  const [hasSession, setHasSession] = useState(false);
+  const [problem, setProblem] = useState<AuthLinkProblem | null>(null);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
@@ -24,18 +32,12 @@ export default function SetPasswordPage() {
     let active = true;
 
     void (async () => {
-      const session = await establishInviteSession();
+      const { session, problem: linkProblem } = await openLinkFromUrl();
       if (!active) return;
 
-      if (!session?.user.email) {
-        setHasSession(false);
-        setCheckingSession(false);
-        return;
-      }
-
-      setHasSession(true);
-      setEmail(session.user.email);
-      if (session.user.user_metadata?.full_name) {
+      setProblem(linkProblem);
+      setEmail(session?.user.email ?? "");
+      if (session?.user.user_metadata?.full_name) {
         setFullName(String(session.user.user_metadata.full_name));
       }
       setCheckingSession(false);
@@ -76,7 +78,7 @@ export default function SetPasswordPage() {
     });
 
     if (updateError) {
-      setError(updateError.message);
+      setError(t(authErrorKey(updateError)));
       setSubmitting(false);
       return;
     }
@@ -92,8 +94,9 @@ export default function SetPasswordPage() {
       }
     }
 
-    router.replace("/");
-    router.refresh();
+    // A full page load: nothing of the previous user's session stays in memory.
+    finishAuthLink();
+    window.location.replace("/");
   };
 
   if (checkingSession) {
@@ -104,13 +107,13 @@ export default function SetPasswordPage() {
     );
   }
 
-  if (!hasSession) {
+  if (problem) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-app p-4">
         <div className="w-full max-w-sm space-y-3 rounded-2xl app-card p-7 text-center shadow-sm">
           <TriangleAlert className="mx-auto h-7 w-7 text-amber-500" />
           <h1 className="text-sm font-bold text-app">{t("auth.invalidLinkTitle")}</h1>
-          <p className="text-[11px] text-app-muted">{t("auth.invalidInviteLinkBody")}</p>
+          <p className="text-[11px] text-app-muted">{t(PROBLEM_KEYS[problem])}</p>
           <Link
             href="/login"
             className="inline-block rounded-xl bg-[image:var(--app-gradient)] px-5 py-2 text-xs font-semibold text-white hover:brightness-110"
