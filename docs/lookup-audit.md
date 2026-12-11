@@ -30,7 +30,6 @@ field unchanged. The component lives in `src/components/lookups/` (see docs/ui-s
 | Purchase | Payment account | account | native select | EntityLookup + quick create |
 | Sales invoice `src/modules/sales/components/InvoiceForm.tsx` | Customer | customer | select + separate "Yeni müştəri" inline form | EntityLookup + quick create (the old inline form is hidden under the flag) |
 | Sales invoice | Payment account | account | native select | EntityLookup + quick create |
-| Polywood invoice `src/modules/polywood/components/MixedDimensionalInvoiceForm.tsx` | Customer, warehouse, payment account rows | customer, warehouse, account | native select | EntityLookup + quick create |
 | Invoice / purchase / polywood `src/components/documents/ResponsiblePersonField.tsx` | Issuer / seller (responsible person) | employee | native select | EntityLookup + quick create |
 | Document payment `src/components/documents/DocumentPaymentModal.tsx` | Account (single account) | account | native select | EntityLookup + quick create |
 | Document expenses `src/components/documents/DocumentAdditionalExpensesSection.tsx` | Paid-from account per expense row | account | native select | EntityLookup + quick create (compact; category already had its quick-add) |

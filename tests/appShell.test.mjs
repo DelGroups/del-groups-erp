@@ -137,7 +137,7 @@ test("launcher search: app or page names, every word, accents and İ/ı ignored"
 
 test("extra pages join their app without duplicates; missing apps are skipped", () => {
   const out = withExtraItems(SECTIONS, [...SHELL_EXTRA_ITEMS, { section: "inventory", path: "/products", titleKey: "x", module: "core" }], (e) => ({ path: e.path, titleKey: e.titleKey, module: e.module }));
-  assert.deepEqual(out.find((s) => s.id === "inventory").items.map((i) => i.path), ["/inventory", "/inventory/counts", "/products", "/polywood", "/inventory/lots", "/inventory/transfers"]);
+  assert.deepEqual(out.find((s) => s.id === "inventory").items.map((i) => i.path), ["/inventory", "/inventory/counts", "/products", "/inventory/lots", "/inventory/transfers"]);
   assert.deepEqual(out.find((s) => s.id === "hr").items.map((i) => i.path), ["/employees", "/comissions/report"]);
 });
 
@@ -169,7 +169,6 @@ const NOT_NAVIGATION = new Set([
 // Pages reached by a link on a page that is itself reachable (checked in the source).
 const LINKED_FROM = {
   "/comissions": ["src/modules/commissions/components/MonthlyCommissionReportPage.tsx", 'href="/comissions"'],
-  "/dashboard/inventory/polywood/import": ["src/modules/polywood/components/PolywoodInventoryPage.tsx", 'href="/dashboard/inventory/polywood/import"'],
 };
 
 test("with the flag on, every existing page is reachable from the launcher", () => {

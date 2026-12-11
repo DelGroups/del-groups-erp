@@ -359,8 +359,6 @@ test("no CSV export left: only import templates may still write .csv", () => {
     "src/lib/products/bulkImport.ts",
     "src/lib/initial-setup/productImport.ts",
     "src/app/settings/initial-setup/page.client.tsx",
-    "src/modules/polywood/components/PolywoodImportPanel.tsx",
-    "src/modules/polywood/lib/import.ts",
     "src/components/products/BulkImportModal.tsx",
   ].map((p) => join(root, p));
   const offenders = walk(join(root, "src"))

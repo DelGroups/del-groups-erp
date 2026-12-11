@@ -1,9 +1,8 @@
-// Stock check rows and the plywood import crumb in the user's language.
+// Stock check rows in the user's language.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { azMessages, enMessages, ruMessages } from "../src/i18n/messages/index.ts";
 import { stockIssueDetails, STOCK_ISSUE_KINDS } from "../src/modules/inventory/lib/stockIntegrity.ts";
-import { appCrumbs } from "../src/lib/shell/shell.ts";
 
 const tOf = (messages) => (key, params = {}) => {
   const text = key.split(".").reduce((o, k) => o?.[k], messages);
@@ -43,9 +42,4 @@ test("every detail the report writes has a text in the three languages", () => {
 test("a detail in an unknown form stays as it is", () => {
   assert.equal(stockIssueDetails({ issue: "total_mismatch", details: "something new" }, tOf(azMessages), String), "something new");
   assert.equal(stockIssueDetails({ issue: "no_category", details: "" }, tOf(azMessages), String), "");
-});
-
-test("the plywood import is one crumb under the plywood page, with its name", () => {
-  const crumbs = appCrumbs({ app: { title: "Stock", href: "/products" }, item: { path: "/polywood", title: "Plywood" }, pathname: "/dashboard/inventory/polywood/import", t: tOf(azMessages) });
-  assert.deepEqual(crumbs, [{ label: "Stock", href: "/products" }, { label: "Plywood", href: "/polywood" }, { label: "Polywood idxal" }]);
 });

@@ -37,7 +37,7 @@ import {
   type TrailEntry,
 } from "@/lib/shell/shell";
 
-const EXTRA_ICONS: Record<string, LucideIcon> = { "/polywood": Layers, "/comissions/report": FileBarChart, "/calendar": CalendarDays, "/todo": ListTodo, "/documents": FolderOpen, "/crm/leads": Inbox, "/crm/reports": ChartColumn, "/crm/config": SlidersHorizontal, "/imports": Ship, "/settings/imports": Ship, "/imports/reports": BarChart3, "/dashboard/reports/partner-statement": FileCheck2, "/dashboard/reports/debtors": Scale, "/inventory/lots": Tags, "/finance/guard": ShieldCheck, "/cash-bank/transfers": ArrowLeftRight, "/finance/owner-funds": Landmark, "/finance/vat": Percent, "/inventory/transfers": ArrowRightLeft, "/partners": Users };
+const EXTRA_ICONS: Record<string, LucideIcon> = { "/comissions/report": FileBarChart, "/calendar": CalendarDays, "/todo": ListTodo, "/documents": FolderOpen, "/crm/leads": Inbox, "/crm/reports": ChartColumn, "/crm/config": SlidersHorizontal, "/imports": Ship, "/settings/imports": Ship, "/imports/reports": BarChart3, "/dashboard/reports/partner-statement": FileCheck2, "/dashboard/reports/debtors": Scale, "/inventory/lots": Tags, "/finance/guard": ShieldCheck, "/cash-bank/transfers": ArrowLeftRight, "/finance/owner-funds": Landmark, "/finance/vat": Percent, "/inventory/transfers": ArrowRightLeft, "/partners": Users };
 
 export interface ShellApp {
   id: string;

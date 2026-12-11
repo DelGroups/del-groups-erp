@@ -73,7 +73,6 @@ test("pages map to the module that owns them", () => {
   assert.equal(moduleForPath("/settings/crm"), "crm");
   assert.equal(moduleForPath("/settings"), "core");
   assert.equal(moduleForPath("/settings/modules"), "core");
-  assert.equal(moduleForPath("/sales/polywood/new"), "polywood");
   assert.equal(moduleForPath("/sales/123"), "sales");
   assert.equal(moduleForPath("/comissions/report"), "commissions");
   assert.equal(moduleForPath("/"), "core");
