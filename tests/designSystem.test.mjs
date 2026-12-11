@@ -51,7 +51,6 @@ import {
   toastVariants,
   transitions,
 } from "../src/design-system/motion.ts";
-import { isNewUiEnabled } from "../src/lib/features/newUi.ts";
 import { azMessages, enMessages, ruMessages } from "../src/i18n/messages/index.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -301,12 +300,8 @@ test("components take every text from the caller and colours from tokens", () =>
 
 // ── /dev/design gate and texts ───────────────────────────────────────────────
 
-test("/dev/design: 404 unless NEW_UI=true and the visitor is an active admin", () => {
-  assert.equal(isNewUiEnabled({}), false);
-  assert.equal(isNewUiEnabled({ NEW_UI: "1" }), false);
-  assert.equal(isNewUiEnabled({ NEW_UI: " true " }), true);
+test("/dev/design: 404 unless the visitor is an active admin", () => {
   const page = read("src/app/dev/design/page.tsx");
-  assert.match(page, /if \(!isNewUiEnabled\(\)\) notFound\(\);/);
   assert.match(page, /if \(!user \|\| !isActive \|\| !isAdminRole\(profile\?\.role\)\) notFound\(\);/);
 });
 

@@ -213,7 +213,6 @@ test("the calendar module is registered, depends on core, opens from the new she
   assert.deepEqual(m.menus, [], "no classic sidebar item");
   assert.deepEqual(m.routes, [{ prefix: "/calendar", permission: "can_view_dashboard" }]);
   assert.ok(SHELL_EXTRA_ITEMS.some((i) => i.path === "/calendar" && i.module === "calendar"));
-  assert.match(read("src/app/calendar/page.tsx"), /if \(!isNewUiEnabled\(\)\) notFound\(\);/);
   assert.match(read("control-panel/supabase/migrations/20261024100000_calendar_module.sql"), /\('calendar', 'Calendar', '\{core\}', false\)/);
 });
 

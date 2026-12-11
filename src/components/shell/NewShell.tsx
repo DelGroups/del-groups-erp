@@ -353,7 +353,6 @@ function UserMenu() {
   const { t, locale, setLocale } = useI18n();
   const { displayName, roleName, email, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
-  const { canToggle, setPreferred } = useNewUi();
   const { portalContainer } = useDesignScope();
   const dark = theme !== "daylight";
   return (
@@ -386,11 +385,6 @@ function UserMenu() {
             {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
             {dark ? t("newShell.themeLight") : t("newShell.themeDark")}
           </Dropdown.Item>
-          {canToggle ? (
-            <Dropdown.Item className="ds-menu-item" onSelect={() => setPreferred(false)}>
-              <LayoutGrid className="h-4 w-4" aria-hidden /> {t("newShell.classic")}
-            </Dropdown.Item>
-          ) : null}
           <Dropdown.Separator className="ds-menu-sep" />
           <Dropdown.Item className="ds-menu-item" onSelect={() => void signOut()}>
             <LogOut className="h-4 w-4" aria-hidden /> {t("newShell.signOut")}
@@ -524,7 +518,7 @@ function MobileDrawer({ open, onOpenChange, apps, current, currentItemPath }: { 
                     })}
                   </ul>
                 </nav>
-                <DrawerFooter onDone={close} />
+                <DrawerFooter />
               </motion.div>
             </Dialog.Content>
           </Dialog.Portal>
@@ -534,11 +528,10 @@ function MobileDrawer({ open, onOpenChange, apps, current, currentItemPath }: { 
   );
 }
 
-function DrawerFooter({ onDone }: { onDone: () => void }) {
+function DrawerFooter() {
   const { t, locale, setLocale } = useI18n();
   const { displayName, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
-  const { canToggle, setPreferred } = useNewUi();
   const dark = theme !== "daylight";
   return (
     <div className="flex flex-col gap-2 border-t p-3" style={{ borderColor: "var(--ds-border)" }}>
@@ -554,18 +547,6 @@ function DrawerFooter({ onDone }: { onDone: () => void }) {
         {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
         {dark ? t("newShell.themeLight") : t("newShell.themeDark")}
       </button>
-      {canToggle ? (
-        <button
-          type="button"
-          className="ds-btn w-full justify-start"
-          onClick={() => {
-            onDone();
-            setPreferred(false);
-          }}
-        >
-          <LayoutGrid className="h-4 w-4" aria-hidden /> {t("newShell.classic")}
-        </button>
-      ) : null}
       <button type="button" className="ds-btn w-full justify-start" onClick={() => void signOut()}>
         <LogOut className="h-4 w-4" aria-hidden /> {t("newShell.signOut")}
       </button>
@@ -576,8 +557,7 @@ function DrawerFooter({ onDone }: { onDone: () => void }) {
 // ── The shell ────────────────────────────────────────────────────────────────
 
 /**
- * The new app shell (prompt 16), shown instead of the classic sidebar and top bar when
- * useNewUi().active. Existing pages render unchanged as `children` below the header.
+ * The app shell (prompt 16) of every signed-in user. Pages render unchanged as `children` below the header.
  * References: nav/nav-multi-product-launcher-nav (launcher), nav/nav-app-bar-with-search-and-tabs
  * (search, bell, avatar, app tabs), nav/nav-workspace-switcher-nav (company switcher),
  * nav/nav-breadcrumb-page-header (breadcrumbs), nav/nav-mobile-drawer-menu and

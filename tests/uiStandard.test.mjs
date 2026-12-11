@@ -249,7 +249,6 @@ test("the lab, the script and every new text in az, en and ru", async () => {
     for (const m of [azMessages, enMessages, ruMessages]) for (const k of keys) assert.ok(m.uiStandard[group][k].trim(), `${group}.${k}`);
   }
   const page = read("src/app/dev/ui-lab/page.tsx");
-  assert.match(page, /isNewUiEnabled\(\)/);
   assert.match(page, /isAdminRole/);
   const lab = read("src/app/dev/ui-lab/UiLab.tsx");
   // Every uiStandard key the lab and the label helpers use exists (no raw keys on screen).

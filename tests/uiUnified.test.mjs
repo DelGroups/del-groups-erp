@@ -50,8 +50,7 @@ test("the unified UI shows only in the new shell, to admins unless the audience 
 
 test("the flag reaches the client like the other server flags, and the env example lists it", () => {
   const layout = read("src/app/layout.tsx");
-  assert.match(layout, /uiUnified = \{ enabled: isUiUnifiedEnabled\(\), audience: uiUnifiedAudience\(\) \}/);
-  assert.equal((layout.match(/newHome, uiUnified \}/g) ?? []).length, 2, "both server values carry it");
+  assert.match(layout, /uiUnified: \{ enabled: isUiUnifiedEnabled\(\), audience: uiUnifiedAudience\(\) \}/);
   const provider = read("src/components/shell/NewUiProvider.tsx");
   assert.match(provider, /uiUnified: uiUnifiedActive\(/);
   assert.match(provider, /export function useUiUnified\(\)/);

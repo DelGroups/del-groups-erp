@@ -125,7 +125,7 @@ test("API: a non-admin gets 403 for every financial widget; unknown is 404; admi
   assert.equal(widgetAccess("nope", ctxFor(ADMIN)), 404);
   assert.equal(widgetAccess("my_activities", ctxFor(CUSTOM)), 200);
   const route = read("src/app/api/home/widgets/[id]/route.ts");
-  assert.match(route, /if \(!isNewUiEnabled\(\) \|\| !isNewHomeEnabled\(\)\) return \{ status: 404/);
+  assert.match(route, /if \(!isNewHomeEnabled\(\)\) return \{ status: 404/);
   assert.match(route, /const access = widgetAccess\(id,/);
   assert.match(route, /if \(access !== 200\) return \{ status: access \};/);
   // The 403 comes before the loader: LOADERS is only called after the access check.

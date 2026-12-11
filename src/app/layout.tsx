@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/auth/AuthProvider";
@@ -14,7 +14,6 @@ import { publicConfigScript, toPublicTenantConfig } from "@/lib/tenant/config";
 import { getServerTenant } from "@/lib/tenant/server";
 import ReadOnlyBanner from "@/components/tenant/ReadOnlyBanner";
 import { NewUiProvider, type NewUiServerValue } from "@/components/shell/NewUiProvider";
-import { isNewUiEnabled, newUiAudienceSetting } from "@/lib/features/newUi";
 import { isNewCrmEnabled } from "@/lib/features/newCrm";
 import { isNewImportsEnabled } from "@/lib/features/newImports";
 import { isSettingsV2Enabled } from "@/lib/features/settingsV2";
@@ -40,7 +39,6 @@ import { AccountingGuardProvider } from "@/components/guard/AccountingGuardFlag"
 import { isCountTeamEnabled } from "@/lib/features/countTeam";
 import { isPartnerLedgersEnabled, partnerLedgersAudience } from "@/lib/features/partnerLedgers";
 import { PartnerLedgersProvider } from "@/components/reports/PartnerLedgersFlag";
-import { NEW_UI_COOKIE, parseNewUiAudience, parseNewUiCookie } from "@/lib/shell/shell";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { loadBrandColor } from "@/design-system/server";
 import LimitBanner from "@/components/limits/LimitBanner";
@@ -252,21 +250,15 @@ export default async function RootLayout({
   );
 }
 
-/**
- * New shell (prompt 16): only while NEW_UI is on does this read the user's choice (cookie) and,
- * when they chose it, the tenant brand colour. With NEW_UI off nothing is read.
- */
+/** What the shell needs on the first paint: the tenant brand colour and the feature flags. */
 async function newUiServerValue(): Promise<NewUiServerValue> {
-  if (!isNewUiEnabled()) return { available: false, preferred: false, brand: null };
-  // NEW_UI_AUDIENCE=all: the new shell is everyone's default until they switch back (cookie "0").
-  const audience = parseNewUiAudience(newUiAudienceSetting());
-  const newCrm = isNewCrmEnabled();
-  const newImports = isNewImportsEnabled();
-  const settingsV2 = isSettingsV2Enabled();
-  const newHome = { enabled: isNewHomeEnabled(), audience: newHomeAudience() };
-  const uiUnified = { enabled: isUiUnifiedEnabled(), audience: uiUnifiedAudience() };
-  const preferred = parseNewUiCookie((await cookies()).get(NEW_UI_COOKIE)?.value, audience);
-  if (!preferred) return { available: true, preferred: false, brand: null, audience, newCrm, newImports, settingsV2, newHome, uiUnified };
   const client = await createSupabaseServerClient();
-  return { available: true, preferred: true, brand: await loadBrandColor(client as unknown as Parameters<typeof loadBrandColor>[0]), audience, newCrm, newImports, settingsV2, newHome, uiUnified };
+  return {
+    brand: await loadBrandColor(client as unknown as Parameters<typeof loadBrandColor>[0]),
+    newCrm: isNewCrmEnabled(),
+    newImports: isNewImportsEnabled(),
+    settingsV2: isSettingsV2Enabled(),
+    newHome: { enabled: isNewHomeEnabled(), audience: newHomeAudience() },
+    uiUnified: { enabled: isUiUnifiedEnabled(), audience: uiUnifiedAudience() },
+  };
 }

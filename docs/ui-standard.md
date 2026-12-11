@@ -760,7 +760,7 @@ warehouse, account, employee, expense or product category, consignment shop, par
   To run it locally (it needs no sign-in and no database):
 
   ```
-  UI_STANDARD=true UI_LAB_OPEN=true NEW_UI=true npm run dev
+  UI_STANDARD=true UI_LAB_OPEN=true npm run dev
   npm run ui:guard -- --url http://localhost:3000 --screens design/screenshots/ui-lab
   ```
 

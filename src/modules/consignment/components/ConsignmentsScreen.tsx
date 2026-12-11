@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Printer } from "lucide-react";
+import { Plus, Printer, Undo2 } from "lucide-react";
 import { formatFigure } from "@/design-system/logic";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { InvoicePrintSystem, useInvoicePrintSystem } from "@/components/print/InvoicePrintSystem";
@@ -18,6 +18,7 @@ import { mapConsignmentReportToInvoicePrint } from "../lib/mapConsignmentReportT
 import type { ConsignmentDispatch, ConsignmentMonthlyReport, ConsignmentReturn } from "../lib/types";
 import { consignmentDocuments, consignmentKpis, documentsDefinition, DOCS_VIEW_KEY, partnerStockDefinition, repPerformance, STOCK_VIEW_KEY, type ConsignmentDocRecord } from "../views/consignment";
 import ConsignmentDeliveryPrintTemplate from "./ConsignmentDeliveryPrintTemplate";
+import ConsignmentReturnButton from "./ConsignmentReturnButton";
 import ConsignmentRepPerformanceChart from "./ConsignmentRepPerformanceChart";
 import { useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
@@ -81,6 +82,10 @@ function CreateLinks() {
         <Plus className="h-4 w-4" aria-hidden />
         {t("consignments.opTypeDispatch")}
       </Link>
+      <ConsignmentReturnButton>
+        <Undo2 className="h-4 w-4" aria-hidden />
+        {t("consignments.opTypeReturn")}
+      </ConsignmentReturnButton>
       <Link href="/consignments/settlement/new" className="ds-btn ds-btn-sm ds-btn-primary">
         <Plus className="h-4 w-4" aria-hidden />
         {t("consignments.opTypeActualSale")}

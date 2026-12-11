@@ -119,7 +119,6 @@ test("dropdowns fit the room Radix found: menus and lookup lists scroll inside, 
 
 test("one vertical scroller: the shell's [data-scroll-root]; page wrappers never scroll themselves", () => {
   assert.match(read("src/components/shell/NewShell.tsx"), /data-scroll-root=""/);
-  assert.match(read("src/components/layout/ERPLayout.tsx"), /data-scroll-root=""/);
   const chrome = read("src/components/layout/ListPageChrome.tsx");
   assert.ok(!/100dvh|overflow-y-auto/.test(chrome), "ListPageChrome has no fixed height and no own scroll");
   assert.ok(!/overflow-y-auto/.test(read("src/components/layout/PageContent.tsx")));
