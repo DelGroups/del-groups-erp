@@ -7,7 +7,7 @@
  */
 
 /** Product name shown in the browser title, PWA and AI assistant. */
-export const PRODUCT_NAME = "DEL GROUPS ERP";
+export const PRODUCT_NAME = "DEL ERP";
 
 /**
  * Machine id of the product. Backups are stamped with it and browser storage
@@ -17,6 +17,6 @@ export const PRODUCT_NAME = "DEL GROUPS ERP";
 export const PRODUCT_SLUG = "del-groups-erp";
 
 /** Short name under the PWA icon. */
-export const PRODUCT_SHORT_NAME = "Del ERP";
+export const PRODUCT_SHORT_NAME = "DEL ERP";
 
 export const PRODUCT_DESCRIPTION = `${PRODUCT_NAME} — İdarəetmə və biznes prosesləri sistemi`;

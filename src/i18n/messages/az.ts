@@ -1,6 +1,5 @@
 export const azMessages = {
   nav: {
-    erpSubtitle: "ERP İdarəetmə Sistemi",
     sections: {
       dashboard: "Əsas Panel",
       trade: "Ticarət",
@@ -274,7 +273,10 @@ export const azMessages = {
     netAmountZero: "Net maaş məbləği sıfırdan böyük olmalıdır",
   },
   auth: {
-    loginTitle: "ERP İdarəetmə Sisteminə giriş",
+    claim: "Bütün biznesiniz bir yerdə",
+    claimSub: "Satış, anbar, idxal, kassa və maliyyə: hər sənəd hər bölmədə dərhal görünür.",
+    welcome: "Xoş gəlmisiniz",
+    welcomeSub: "Hesabınıza daxil olun",
     email: "E-poçt (Giriş ID)",
     password: "Şifrə",
     forgotPassword: "Şifrəni unutmusunuz?",

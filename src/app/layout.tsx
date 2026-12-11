@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
-import { Inter } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/auth/AuthProvider";
 import QueryProvider from "@/components/providers/QueryProvider";
@@ -79,6 +79,15 @@ const inter = Inter({
   display: "swap",
 });
 
+/** The DEL ERP name and the headlines of the sign-in pages. */
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-brand",
+  // No Cyrillic in this font: Russian text takes the next family, not an Arial resized to fit.
+  adjustFontFallback: false,
+  display: "swap",
+});
+
 const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}")||"${DEFAULT_THEME}";document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","${DEFAULT_THEME}");}})();`;
 
 export const metadata: Metadata = {
@@ -148,7 +157,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: supabaseConfigScript }} />
       </head>
-      <body className={`${inter.variable} min-h-dvh bg-app font-sans text-app antialiased`}>
+      <body className={`${inter.variable} ${spaceGrotesk.variable} min-h-dvh bg-app font-sans text-app antialiased`}>
         <ThemeProvider>
           <CompanyInfoProvider value={companyInfo}>
             <EnabledModulesProvider value={enabledModules}>

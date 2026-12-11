@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, KeyRound, Lock, Mail, TriangleAlert } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import { AuthAlert, AuthField, AuthScene, authStyles } from "@/components/auth/AuthScene";
 import { useI18n } from "@/i18n/I18nProvider";
 import { supabase } from "@/lib/supabase";
 import { authErrorKey } from "@/lib/auth/authErrors";
@@ -83,104 +84,58 @@ export default function UpdatePasswordPage() {
 
   if (checkingSession) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-xs text-app-muted">
-        {t("auth.checkingResetLink")}
-      </div>
+      <AuthScene>
+        <p className={authStyles.subtitle} role="status">
+          {t("auth.checkingResetLink")}
+        </p>
+      </AuthScene>
     );
   }
 
   if (problem) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-app p-4">
-        <div className="w-full max-w-sm space-y-3 rounded-2xl app-card p-7 text-center shadow-sm">
-          <TriangleAlert className="mx-auto h-7 w-7 text-amber-500" />
-          <h1 className="text-sm font-bold text-app">{t("auth.invalidLinkTitle")}</h1>
-          <p className="text-[11px] text-app-muted">{t(PROBLEM_KEYS[problem])}</p>
-          <Link
-            href="/forgot-password"
-            className="inline-block rounded-xl bg-[image:var(--app-gradient)] px-5 py-2 text-xs font-semibold text-white hover:brightness-110"
-          >
-            {t("auth.requestNewLink")}
-          </Link>
+      <AuthScene>
+        <div>
+          <h1 className={authStyles.title}>{t("auth.invalidLinkTitle")}</h1>
+          <p className={authStyles.subtitle}>{t(PROBLEM_KEYS[problem])}</p>
         </div>
-      </div>
+        <Link href="/forgot-password" className={authStyles.submit}>
+          {t("auth.requestNewLink")}
+        </Link>
+      </AuthScene>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-app p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl app-card p-7 shadow-sm"
-      >
-        <div className="space-y-1 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[image:var(--app-gradient)]">
-            <KeyRound className="h-5 w-5 text-white" />
-          </div>
-          <h1 className="pt-2 text-base font-bold text-app">{t("auth.updatePasswordTitle")}</h1>
-          <p className="text-[11px] text-app-muted">{t("auth.updatePasswordSubtitle")}</p>
-        </div>
-
-        {error && (
-          <div className="flex items-start gap-2 rounded-xl alert-danger rounded-xl p-3 text-[11px] font-semibold">
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-            {error}
-          </div>
-        )}
-
-        <label className="block text-xs font-semibold text-app">
-          {t("auth.email")}
-          <div className="relative mt-1">
-            <Mail className="absolute left-3 top-2.5 h-4 w-4 text-app-muted" />
-            <input
-              type="email"
-              value={email}
-              readOnly
-              disabled
-              className="w-full cursor-not-allowed rounded-lg border border-app bg-app-card-hover py-2 pl-9 pr-3 text-sm text-app-muted"
-            />
-          </div>
-        </label>
-
-        <label className="block text-xs font-semibold text-app">
-          {t("auth.newPassword")}
-          <div className="relative mt-1">
-            <Lock className="absolute left-3 top-2.5 h-4 w-4 text-app-muted" />
-            <input
-              type="password"
-              required
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-app py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--app-accent-ring)]"
-            />
-          </div>
-        </label>
-
-        <label className="block text-xs font-semibold text-app">
-          {t("auth.passwordRepeat")}
-          <div className="relative mt-1">
-            <Lock className="absolute left-3 top-2.5 h-4 w-4 text-app-muted" />
-            <input
-              type="password"
-              required
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-lg border border-app py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--app-accent-ring)]"
-            />
-          </div>
-        </label>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[image:var(--app-gradient)] py-2.5 text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-60"
-        >
-          <CheckCircle2 className="h-4 w-4" />
+    <AuthScene>
+      <div>
+        <h1 className={authStyles.title}>{t("auth.updatePasswordTitle")}</h1>
+        <p className={authStyles.subtitle}>{t("auth.updatePasswordSubtitle")}</p>
+      </div>
+      <form onSubmit={handleSubmit} className={authStyles.form}>
+        {error && <AuthAlert>{error}</AuthAlert>}
+        <AuthField label={t("auth.email")} type="email" value={email} readOnly disabled />
+        <AuthField
+          label={t("auth.newPassword")}
+          type="password"
+          required
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <AuthField
+          label={t("auth.passwordRepeat")}
+          type="password"
+          required
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+        />
+        <button type="submit" disabled={submitting} className={authStyles.submit}>
+          <CheckCircle2 className="h-4 w-4" aria-hidden />
           {submitting ? t("auth.saving") : t("auth.updatePasswordAndContinue")}
         </button>
       </form>
-    </div>
+    </AuthScene>
   );
 }

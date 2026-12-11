@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { DelErpMark, DelErpWordmark } from "@/components/brand/DelErpLogo";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { useI18n } from "@/i18n/I18nProvider";
 import LanguageSwitcher from "@/components/i18n/LanguageSwitcher";
 import ThemeSwitcher from "@/components/theme/ThemeSwitcher";
@@ -19,7 +21,6 @@ import {
 import { useShellStore } from "@/stores/shellStore";
 import SidebarSectionFlyout from "@/components/layout/SidebarSectionFlyout";
 import {
-  Building2,
   Menu,
   X,
   ChevronDown,
@@ -132,21 +133,14 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         style={{ borderColor: "var(--app-sidebar-border)" }}
       >
         <div className="flex items-center space-x-3 overflow-hidden">
-          {logoUrl ? (
-            <img
-              src={logoUrl}
-              alt="Logo"
-              className="h-8 w-8 flex-shrink-0 rounded-lg border border-app bg-app-surface object-contain p-0.5 shadow-sm"
-            />
-          ) : (
-            <div className="flex-shrink-0 rounded-lg bg-[image:var(--app-gradient)] p-2 shadow-md shadow-indigo-500/20">
-              <Building2 className="h-5 w-5 text-white" />
-            </div>
-          )}
+          <DelErpMark size={32} tone="dark" label={PRODUCT_NAME} />
           <div className={`truncate ${desktopExpanded ? "md:block" : "md:hidden"}`}>
-            <h1 className="truncate text-lg font-bold tracking-wide text-white">{companyName}</h1>
-            <p className="text-[10px]" style={{ color: "var(--app-sidebar-muted)" }}>
-              {t("nav.erpSubtitle")}
+            <h1 className="truncate text-lg">
+              <DelErpWordmark tone="dark" />
+            </h1>
+            <p className="flex items-center gap-1.5 text-xs" style={{ color: "var(--app-sidebar-muted)" }}>
+              {logoUrl ? <img src={logoUrl} alt="" className="h-4 w-4 shrink-0 rounded bg-white object-contain" /> : null}
+              {companyName !== PRODUCT_NAME ? <span className="truncate">{companyName}</span> : null}
             </p>
           </div>
         </div>

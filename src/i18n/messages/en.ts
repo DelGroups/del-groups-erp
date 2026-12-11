@@ -2,7 +2,6 @@ import type { Messages } from "./az";
 
 export const enMessages: Messages = {
   nav: {
-    erpSubtitle: "ERP Management System",
     sections: {
       dashboard: "Main Panel",
       trade: "Trade",
@@ -276,7 +275,10 @@ export const enMessages: Messages = {
     netAmountZero: "Net salary must be greater than zero",
   },
   auth: {
-    loginTitle: "Sign in to ERP Management System",
+    claim: "Your whole business in one place",
+    claimSub: "Sales, stock, imports, cash and finance: every document shows up everywhere at once.",
+    welcome: "Welcome back",
+    welcomeSub: "Sign in to your account",
     email: "Email (Login ID)",
     password: "Password",
     forgotPassword: "Forgot password?",

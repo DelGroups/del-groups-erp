@@ -15,6 +15,8 @@ import {
 export interface PublicCompanyInfo {
   displayName: string;
   emailDomain: string;
+  /** The company's own logo, "" when none is set. Files in the public assets bucket. */
+  logoUrl: string;
 }
 
 const PUBLIC_TTL_MS = 60_000;
@@ -60,10 +62,11 @@ export async function getPublicCompanyInfo(requested?: TenantConfigSource): Prom
     value = {
       displayName: companyDisplayName(profile, PRODUCT_NAME),
       emailDomain: profile.email.split("@")[1]?.trim().toLowerCase() ?? "",
+      logoUrl: profile.logoUrl.startsWith("https://") ? profile.logoUrl : "",
     };
   } catch (error) {
     console.warn("[company] public profile unavailable:", error instanceof Error ? error.message : error);
-    value = { displayName: PRODUCT_NAME, emailDomain: "" };
+    value = { displayName: PRODUCT_NAME, emailDomain: "", logoUrl: "" };
     ttl = FAILURE_TTL_MS;
   }
   publicCache.set(tenantId, { value, expires: Date.now() + ttl });

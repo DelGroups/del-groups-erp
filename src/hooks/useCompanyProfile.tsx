@@ -21,6 +21,7 @@ export const COMPANY_PROFILE_QUERY_KEY = ["company-profile"] as const;
 const PublicCompanyContext = createContext<PublicCompanyInfo>({
   displayName: PRODUCT_NAME,
   emailDomain: "",
+  logoUrl: "",
 });
 
 /** Provides the server-read public company info for the first paint and the login page. */

@@ -2,7 +2,6 @@ import type { Messages } from "./az";
 
 export const ruMessages: Messages = {
   nav: {
-    erpSubtitle: "ERP Система управления",
     sections: {
       dashboard: "Главная панель",
       trade: "Торговля",
@@ -276,7 +275,10 @@ export const ruMessages: Messages = {
     netAmountZero: "Чистая зарплата должна быть больше нуля",
   },
   auth: {
-    loginTitle: "Вход в ERP систему управления",
+    claim: "Весь ваш бизнес в одном месте",
+    claimSub: "Продажи, склад, импорт, касса и финансы: каждый документ сразу виден везде.",
+    welcome: "С возвращением",
+    welcomeSub: "Войдите в свой аккаунт",
     email: "Email (ID входа)",
     password: "Пароль",
     forgotPassword: "Забыли пароль?",
