@@ -43,7 +43,7 @@ export default function ImportsScreen() {
       actions={
         <div className="flex flex-wrap gap-2">
           {can("can_manage_settings") ? (
-            <Link href="/settings/imports" className="ds-btn ds-btn-sm ds-btn-ghost">
+            <Link href="/settings/imports" className={unified ? "ds-btn ds-btn-sm" : "ds-btn ds-btn-sm ds-btn-ghost"}>
               <Settings2 className="h-4 w-4" aria-hidden />
               {t("imports.settings.title")}
             </Link>

@@ -161,6 +161,7 @@ export function LineProductCell({
   disabled,
   loadHints,
   extraAction,
+  clearable = false,
   entity = "product",
 }: BaseCellProps & {
   value: string | null;
@@ -175,6 +176,8 @@ export function LineProductCell({
   loadHints?: EntityLookupProps["loadHints"];
   /** One more action under the list ("+ Build a kit"). */
   extraAction?: EntityLookupProps["extraAction"];
+  /** The product can be taken off the line again (a quotation line without a product). */
+  clearable?: boolean;
   entity?: "product";
 }) {
   if (!ctx.editable && !ctx.inDrawer) {
@@ -194,7 +197,7 @@ export function LineProductCell({
       size="sm"
       width="full"
       inlineAdd={false}
-      clearable={false}
+      clearable={clearable}
       autoOpen={autoOpen}
       scanBarcodes
       onBarcodeMiss={onBarcodeMiss}

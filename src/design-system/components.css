@@ -2740,6 +2740,9 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
 [data-ds] .ds-dialog[data-size="lg"] {
   max-width: 50rem;
 }
+[data-ds] .ds-dialog[data-size="xl"] {
+  max-width: 70rem;
+}
 [data-ds] .ds-drawer {
   top: 0;
   bottom: 0;
