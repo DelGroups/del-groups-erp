@@ -411,10 +411,6 @@
       "permission": "can_view_reports"
     },
     {
-      "prefix": "/sales/polywood/new",
-      "permission": "can_create_invoice"
-    },
-    {
       "prefix": "/sales/new",
       "permission": "can_create_invoice"
     },
@@ -437,14 +433,6 @@
     {
       "prefix": "/dashboard/partners",
       "permission": "can_view_customers"
-    },
-    {
-      "prefix": "/dashboard/inventory/polywood/import",
-      "permission": "can_manage_products"
-    },
-    {
-      "prefix": "/polywood",
-      "permission": "can_view_products"
     },
     {
       "prefix": "/production",
@@ -579,16 +567,13 @@
   "navPathPermissions": {
     "/": "can_view_dashboard",
     "/sales": "can_view_sales",
-    "/sales/polywood/new": "can_create_invoice",
     "/contracts": "can_view_sales",
     "/purchases": "can_view_purchases",
     "/consignments": "can_view_consignments",
     "/inventory/transfers/new": "can_manage_warehouses",
     "/inventory": "can_view_products",
     "/products": "can_view_products",
-    "/polywood": "can_view_products",
     "/dashboard/partners": "can_view_customers",
-    "/dashboard/inventory/polywood/import": "can_manage_products",
     "/production": "can_view_production",
     "/production/bom": "can_view_production",
     "/inventory/counts": "can_writeoff_inventory",

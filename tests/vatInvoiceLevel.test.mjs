@@ -23,7 +23,6 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const FORMS = [
   "src/modules/sales/components/InvoiceForm.tsx",
   "src/modules/purchases/components/PurchaseForm.tsx",
-  "src/modules/polywood/components/MixedDimensionalInvoiceForm.tsx",
 ];
 
 test("the typed rate: 0–100, two decimals, comma or %; anything else is refused", () => {
@@ -92,8 +91,6 @@ test("no per-line VAT control or 'without VAT' option is left in the forms", () 
 test("the forms send the invoice rate and the price mode to the database", () => {
   const sale = read("src/modules/sales/components/InvoiceForm.tsx");
   assert.match(sale, /vat_rate: invoiceVatRate,[\s\S]{0,200}prices_include_vat: false,\s*vat_inclusive: pricesIncludeVat \?/);
-  const poly = read("src/modules/polywood/components/MixedDimensionalInvoiceForm.tsx");
-  assert.match(poly, /vat_rate: invoiceVatRate,[\s\S]{0,200}prices_include_vat: false,\s*vat_inclusive: pricesIncludeVat \?/);
   const purchase = read("src/modules/purchases/components/PurchaseForm.tsx");
   assert.match(purchase, /vat_rate: invoiceVatRate,/);
   assert.match(purchase, /prices_include_vat: false,\s*vat_inclusive: pricesIncludeVat \?/);

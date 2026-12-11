@@ -50,7 +50,6 @@ This file lists every component that renders a raw `<table>` or imports the old
 | `src/modules/inventory/components/DamagedGoodsForm.tsx` | Inventory › New write-off | line items | LineGrid | converted |
 | `src/modules/inventory/components/StockTransferNewPage.tsx` | Inventory › New transfer | line items | LineGrid | converted: one "Add a line" (the grid's) |
 | `src/modules/inventory/components/InitialBalanceForm.tsx` | Inventory › Initial balance | line items | LineGrid | converted: piece breakdown as its own column, price hint in the details drawer |
-| `src/modules/polywood/components/PolywoodImportPanel.tsx` | Polywood › Stock import preview | list | DataGrid | converted |
 | `src/modules/production/components/ProductionInProgressPhase.tsx` | Production › Workflow (materials, services, payments) | list | DataGrid | converted |
 | `src/modules/production/components/ProductionOrderDetailPage.tsx` | Production › Order (outsourcing, materials, expenses) | list | DataGrid | converted |
 | `src/modules/purchases/components/PurchaseRequisitionsPanel.tsx` | Purchases › Requisitions | list | DataGrid | converted |
@@ -99,7 +98,6 @@ This file lists every component that renders a raw `<table>` or imports the old
 | `src/components/ui/TableColumnResizer.tsx` | (global) | not a list | keep | Resizer of the old tables; skips grids |
 | `src/hooks/useTableResize.ts` | (hook) | not a list | keep | Column widths of the old tables |
 | `src/modules/consignment/components/ConsignmentInvoiceForm.tsx` | — | line items | keep | Not imported anywhere (dead code; listed in the PR) |
-| `src/modules/polywood/components/PolywoodInventoryPage.tsx` | — | list | keep | Not imported anywhere (dead code; listed in the PR) |
 
 Print layouts are exempt from the guard by path and need no entry. They are: `InvoicePrintLayout`, all `*PrintTemplate` files (consignment delivery and settlement, contract, quotation, write-off, transfer, purchase, production contract and job card, inventory audit voucher, warehouse slip), `CostSheet` and `ReceivingSheet`.
 
@@ -108,7 +106,6 @@ Print layouts are exempt from the guard by path and need no entry. They are: `In
 | File | Screen | Kind | Decision | Why it was left |
 | --- | --- | --- | --- | --- |
 | `src/modules/sales/components/InvoiceForm.tsx` | Sales › Invoice form (classic) | line items | later | A 3,283-line editor: metric sheets and pieces, per-line discounts, a warehouse per line, price lists, a barcode flow and its own column resizer. It needs its own task (a `SaleLinesGrid` like `PurchaseLinesGrid`). |
-| `src/modules/polywood/components/MixedDimensionalInvoiceForm.tsx` | Polywood › New sale | line items | later | Line types (sheet, offcut, service, accessory) change which cells exist, plus sale modes and offcut picking. |
 | `src/modules/inventory/components/InventoryCountDetailPage.tsx` | Inventory › Count sheet | line items | later | Scanner focus flow, piece inputs for metric goods, and drift warnings that today sit on extra lines. They need LineGrid cell errors and keyboard care. |
 | `src/modules/imports/components/PostingPanel.tsx` (receive dialog) | Imports › Receive | line items | later | Sheet-aware quantity inputs, row splits per warehouse, and per-row issue messages under the name. The payables and journal in the same file are converted. |
 | `src/modules/imports/components/ImportSettingsScreen.tsx` | Imports › Settings › Cost types | line items | later | A settings matrix with seven controls per row, including checkboxes and a native method select. It needs Combobox and checkbox cells in LineGrid. |

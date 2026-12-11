@@ -54,7 +54,6 @@ export interface Access {
  * rules are the same as for menu items (module enabled, route permission).
  */
 export const SHELL_EXTRA_ITEMS = [
-  { section: "inventory", path: "/polywood", titleKey: "newShell.extra_polywood", module: "polywood", icon: "Layers" },
   { section: "hr", path: "/comissions/report", titleKey: "newShell.extra_commissionReport", module: "commissions", icon: "FileBarChart" },
   { section: "crm", path: "/calendar", titleKey: "newShell.extra_calendar", module: "calendar", icon: "CalendarDays" },
   { section: "dashboard", path: "/todo", titleKey: "newShell.extra_todo", module: "todo", icon: "ListTodo" },
@@ -173,9 +172,6 @@ export function scrollLeftToReveal(tabLeft: number, tabWidth: number, scrollLeft
   return scrollLeft;
 }
 
-/** Pages reached only through another page, at an address of their own: shown in that page's app. */
-const HOME_ITEM: Record<string, string> = { "/dashboard/inventory/polywood/import": "/polywood" };
-
 /** Is `path` (a menu item) the page at `pathname`? Longest-prefix logic lives in bestItem(). */
 function covers(path: string, pathname: string): boolean {
   if (path === "/") return pathname === "/";
@@ -184,7 +180,6 @@ function covers(path: string, pathname: string): boolean {
 
 /** The menu item a page belongs to: the most specific item covering the path, across all apps. */
 export function bestItem<I extends ShellItem, S extends ShellSection<I>>(sections: readonly S[], pathname: string): { section: S; item: I } | null {
-  pathname = HOME_ITEM[pathname] ?? pathname;
   let best: { section: S; item: I } | null = null;
   for (const section of sections) {
     for (const item of section.items) {
@@ -319,8 +314,6 @@ export function appCrumbs(input: {
     { label: app.title, href: app.href },
     { label: item.title, href: item.path },
   ];
-  // A page with an address of its own (HOME_ITEM) is one crumb: its address is not below the menu page's.
-  if (HOME_ITEM[path]) return [...crumbs, { label: crumbLabel(path, path.slice(path.lastIndexOf("/") + 1), t) }];
   const rest = path === item.path ? [] : path.slice(item.path === "/" ? 1 : item.path.length + 1).split("/").filter(Boolean);
   let acc = item.path === "/" ? "" : item.path;
   for (const segment of rest) {

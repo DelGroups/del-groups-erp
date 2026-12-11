@@ -44,7 +44,6 @@ const SCOPE = [
   "src/modules/consignment",
   "src/modules/hr",
   "src/modules/imports",
-  "src/modules/polywood",
   "src/modules/core",
   // I18N-3
   "src/lib/actions",
@@ -118,8 +117,6 @@ const ALLOW = {
   "src/modules/consignment/components/ConsignmentDispatchNewPage.tsx": ["Ədəd"],
   "src/modules/consignment/components/ConsignmentInitialBalanceNewPage.tsx": ["Ədəd"],
   "src/modules/consignment/lib/mapConsignmentReportToInvoicePrint.ts": ["Ədəd"],
-  "src/modules/polywood/actions/polywood.ts": ["Polywood hissəsi silindi"],
-  "src/modules/polywood/lib/import.ts": ["məhsul kodu", "məhsul adı", "kateqoriya adı", "alt kateqoriya adı", "alış qiyməti", "satış qiyməti", "tam vərəq uzunluğu (m)", "vərəq uzunluğu", "hissə uzunluqları", "tam vərəq", "Vərəq", "Ədəd", "ölçü vahidi"],
   "src/modules/core/manifest.ts": ["müştəri", "təchizatçı"],
   // I18N-3. Fallback expense categories and the contractor fallback are stored names; "Layihə: " and
   // "İş həcmi: " are folded into the saved contract text; CSV headers are the import template's columns.
@@ -128,7 +125,6 @@ const ALLOW = {
   "src/lib/actions/finance.ts": ["İcarə", "İnternet", "Təmir", "Maaş", "Digər"],
   "src/lib/actions/initialSetup.ts": ["Ədəd"],
   "src/lib/actions/sendToWarehouse.ts": ["Ədəd"],
-  "src/lib/actions/serviceProducts.ts": ["Kəsim Xidməti", "Kənar Bantlama Xidməti", "Xidmət", "is_service.eq.true,category.eq.Services,category.eq.Xidmət"],
   "src/lib/products/api.ts": ["Ümumi", "Ədəd", "Xidmət"],
   "src/lib/products/bulkImport.ts": ["Məhsul kodu", "Məhsul adı", "Alış qiyməti (Şət/Ədəd)", "Alış qiyməti (Metr/m²)", "Satış qiyməti (Şət/Ədəd)", "Satış qiyməti (Metr/m²)", "Ölçü vahidi", "Ümumi", "Ədəd"],
   "src/lib/products/bulkImportUnits.ts": ["ədəd", "şit", "şət", "vərəq", "Ədəd"],

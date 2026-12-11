@@ -1,6 +1,6 @@
 import { defineModule } from "../types";
 
-/** Sheet cutting (Polywood): mixed-dimension sales and stock import. */
+/** Sheet cutting (Polywood): the licence and database objects of the sheet products. It has no pages. */
 export default defineModule({
   id: "polywood",
   name: "Polywood",
@@ -9,12 +9,8 @@ export default defineModule({
   permissions: [],
   matrix: [],
   menus: [],
-  routes: [
-    { prefix: "/sales/polywood/new", permission: "can_create_invoice" },
-    { prefix: "/polywood", permission: "can_view_products" },
-    { prefix: "/dashboard/inventory/polywood/import", permission: "can_manage_products" },
-  ],
-  links: ["/sales/polywood/new", "/polywood", "/dashboard/inventory/polywood/import"],
+  routes: [],
+  links: [],
   aiTools: [],
   settings: [],
 });
