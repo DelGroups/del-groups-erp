@@ -6984,6 +6984,51 @@ export type Database = {
           },
         ]
       }
+      product_units: {
+        Row: {
+          created_at: string
+          factor: number
+          for_purchase: boolean
+          for_sale: boolean
+          id: string
+          product_id: string
+          unit: string
+        }
+        Insert: {
+          created_at?: string
+          factor: number
+          for_purchase?: boolean
+          for_sale?: boolean
+          id?: string
+          product_id: string
+          unit: string
+        }
+        Update: {
+          created_at?: string
+          factor?: number
+          for_purchase?: boolean
+          for_sale?: boolean
+          id?: string
+          product_id?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_units_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_category_paths"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "product_units_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_bom_items: {
         Row: {
           bom_id: string
@@ -8808,6 +8853,7 @@ export type Database = {
           sale_id: string | null
           sale_item_type: string
           sku: string | null
+          stock_quantity: number | null
           tax_amount: number | null
           tax_percent: number | null
           total_amount: number | null
@@ -8850,6 +8896,7 @@ export type Database = {
           sale_id?: string | null
           sale_item_type?: string
           sku?: string | null
+          stock_quantity?: number | null
           tax_amount?: number | null
           tax_percent?: number | null
           total_amount?: number | null
@@ -8892,6 +8939,7 @@ export type Database = {
           sale_id?: string | null
           sale_item_type?: string
           sku?: string | null
+          stock_quantity?: number | null
           tax_amount?: number | null
           tax_percent?: number | null
           total_amount?: number | null
@@ -11201,6 +11249,19 @@ export type Database = {
         Args: { p_currency: string; p_rate: number }
         Returns: number
       }
+      _line_stock_quantity: {
+        Args: {
+          p_product_id: string
+          p_quantity: number
+          p_side: string
+          p_unit: string
+        }
+        Returns: number
+      }
+      _line_unit_factor: {
+        Args: { p_product_id: string; p_side: string; p_unit: string }
+        Returns: number
+      }
       _lot_alert: {
         Args: { p_code: string; p_lot?: string; p_message: string }
         Returns: undefined
@@ -11675,6 +11736,7 @@ export type Database = {
           shortfall: number
         }[]
       }
+      _unit_key: { Args: { p_unit: string }; Returns: string }
       _vat_gl_net_purchase_layers: {
         Args: { p_purchase_id: string; p_vat: number }
         Returns: undefined

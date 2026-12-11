@@ -21,6 +21,9 @@ import DuplicateNameWarning from "@/components/products/DuplicateNameWarning";
 import { findSameNameProducts } from "@/lib/products/duplicateNames";
 import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
 import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
+import ProductUnitsEditor, { newProductUnitDraft } from "@/components/products/ProductUnitsEditor";
+import { baseUnit, hasUnitRules, productUnitRows, productUnitsIssue, type ProductUnitDraft } from "@/lib/products/productUnits";
+import { fetchProductUnits, saveProductUnits } from "@/lib/products/productUnitsData";
 import { supabase } from "@/lib/supabase";
 import { getCategoryFullName, updateProduct } from "@/lib/products/api";
 import { FetchTimeoutError, fetchWithTimeout } from "@/lib/fetchWithTimeout";
@@ -228,6 +231,24 @@ export default function ProductForm({
   // KIT-3: a kit is sold at its own price, so it keeps the price fields.
   const showPriceRows = !isServiceCategorySelected;
 
+  // PRODUCT-UNITS: null until read, and where the database has no product_units yet (the section is not there).
+  const [unitRows, setUnitRows] = useState<ProductUnitDraft[] | null>(null);
+  const unitSourceId = (isClone ? cloneSourceId : initialProduct?.id) ?? null;
+  useEffect(() => {
+    let active = true;
+    void fetchProductUnits(unitSourceId).then((units) => {
+      if (active && units) setUnitRows(units.map((u) => ({ ...newProductUnitDraft(), unit: u.unit, factor: String(u.factor), forPurchase: u.forPurchase, forSale: u.forSale })));
+    });
+    return () => {
+      active = false;
+    };
+  }, [unitSourceId]);
+  const showUnits =
+    unitRows !== null && showDimensionFields && !form.is_dimensional &&
+    hasUnitRules({ unit: form.unit, inventory_mode: initialProduct?.inventory_mode });
+  const saveUnits = async (productId: string): Promise<string | null> =>
+    showUnits && unitRows ? saveProductUnits(productId, productUnitRows(unitRows)) : null;
+
   // DUP-1 (DUPLICATE_WARNING): look-alike products from the database (same key or a similar name).
   const duplicateCheck = useDuplicateCandidates("product", { name: form.name }, {
     excludeId: isEditMode ? initialProduct?.id : null,
@@ -393,6 +414,12 @@ export default function ProductForm({
       }
     }
 
+    const unitsIssue = showUnits && unitRows ? productUnitsIssue(unitRows, baseUnit(form)) : null;
+    if (unitsIssue) {
+      showError(t(`products.units.issues.${unitsIssue}`));
+      return;
+    }
+
     let customFields: Record<string, unknown> | undefined;
     if (studioFields.length > 0) {
       const custom = buildCustomFieldValues(studioFields, customDraft, isEditMode ? initialCustomValues : {});
@@ -487,6 +514,12 @@ export default function ProductForm({
           return;
         }
 
+        const unitsError = await saveUnits(initialProduct.id);
+        if (unitsError) {
+          showError(t("products.units.saveFailed", { message: formatRpcError(unitsError, t) }));
+          return;
+        }
+
         showSuccess(t("common.success"));
         await invalidateProductsCatalog();
         onSuccess?.();
@@ -530,7 +563,10 @@ export default function ProductForm({
         return;
       }
 
-      showSuccess(t("forms.productCreated"));
+      // The product is there either way: its units can be set again on its page.
+      const unitsError = body.data ? await saveUnits(body.data.id) : null;
+      if (unitsError) showError(t("products.units.saveFailed", { message: formatRpcError(unitsError, t) }));
+      else showSuccess(t("forms.productCreated"));
       await invalidateProductsCatalog();
       if (action === "SAVE_AND_DUPLICATE") {
         resetForDuplicate();
@@ -845,6 +881,8 @@ export default function ProductForm({
                     ) : null}
                   </div>
                 ) : null}
+
+                {showUnits && unitRows ? <ProductUnitsEditor value={unitRows} onChange={setUnitRows} base={baseUnit(form)} /> : null}
 
                 {showPriceRows ? (
                   <ProductPriceRowsEditor

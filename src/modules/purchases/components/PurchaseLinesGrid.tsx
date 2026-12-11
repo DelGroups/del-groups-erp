@@ -10,6 +10,7 @@ import { formatMoney, formatQuantity } from "@/lib/dates/localeDate";
 import MetricLinePriceHint from "@/components/polywood/MetricLinePriceHint";
 import MetricStockIntakeFields, { type MetricIntakeValue } from "@/components/polywood/MetricStockIntakeFields";
 import { unitChoices } from "@/lib/products/unitChoices";
+import { allowedUnits, unitFactor, unitsOf, type ProductUnitsMap } from "@/lib/products/productUnits";
 import { lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
 import { isMetricProduct, resolveStandardBarLengthM } from "@/lib/polywood/metricReceive";
 import type { InvoiceCurrency, Product, PurchaseLineItem } from "@/types/database.types";
@@ -33,6 +34,7 @@ export function PurchaseLinesGrid({
   isOfficial,
   hideCurrency,
   units,
+  productUnits,
   saving,
   onUpdate,
   onProduct,
@@ -51,6 +53,8 @@ export function PurchaseLinesGrid({
   hideCurrency?: boolean;
   /** PURCHASE-UNIT: the unit of a line can be changed (usePurchaseLineUnits). */
   units: boolean;
+  /** PRODUCT-UNITS: the units each product is bought in; null: any unit, and the stock quantity is typed. */
+  productUnits: ProductUnitsMap | null;
   saving: boolean;
   onUpdate: (id: string, patch: Partial<PurchaseLineItem>) => void;
   /** A product picked or created in a line's cell. */
@@ -77,6 +81,14 @@ export function PurchaseLinesGrid({
   const singleCurrency = new Set(items.map((r) => r.currency || "AZN")).size <= 1;
   const currency = items[0]?.currency || "AZN";
 
+  const unitError = (row: PurchaseLineItem) => {
+    const product = products.get(row.product_id);
+    const extra = unitsOf(product, productUnits);
+    return product && extra && unitFactor(product, extra, row.unit, "purchase") === null
+      ? t("rpcErrors.unitNotAllowed", { product: product.name, unit: row.unit })
+      : null;
+  };
+
   // The line's unit; when one differs from its product's, also the quantity that goes into stock.
   const unitColumns: LineColumn<PurchaseLineItem>[] = [
     {
@@ -84,14 +96,17 @@ export function PurchaseLinesGrid({
       header: t("imports.fields.purchaseUnit"),
       type: "text",
       width: 92,
+      error: (row) => unitError(row),
       cell: (row, ctx) => {
         const product = products.get(row.product_id);
+        const extra = unitsOf(product, productUnits);
+        const choices = product && extra ? [...(unitError(row) ? [row.unit] : []), ...allowedUnits(product, extra, "purchase")] : unitChoices(product?.unit, row.unit);
         return (
           <LineSelectCell
             ctx={ctx}
             value={row.unit}
-            options={unitChoices(product?.unit, row.unit).map((u) => ({ value: u, label: u }))}
-            typedLabel={(unit) => t("imports.useUnit", { unit })}
+            options={choices.map((u) => ({ value: u, label: u }))}
+            typedLabel={extra ? undefined : (unit) => t("imports.useUnit", { unit })}
             disabled={locked || !product || isMetricProduct(product)}
             onChange={(unit) => product && onUpdate(row.id, lineUnitPatch(row, unit, product))}
           />
@@ -105,11 +120,13 @@ export function PurchaseLinesGrid({
             header: t("imports.fields.qtyStockShort"),
             type: "number",
             width: 96,
-            warning: (row) => (stockQuantityMissing(row) ? stockHint(row) : null),
+            warning: (row) => (stockQuantityMissing(row) && !unitError(row) ? stockHint(row) : null),
             cell: (row, ctx) => {
               const product = products.get(row.product_id);
               return row.stock_quantity == null ? (
                 <LineText muted>—</LineText>
+              ) : unitsOf(product, productUnits) ? (
+                <LineText muted suffix={product ? stockUnit(product) : undefined}>{row.stock_quantity ? formatQuantity(row.stock_quantity, locale) : "—"}</LineText>
               ) : (
                 <LineNumberCell
                   ctx={ctx}

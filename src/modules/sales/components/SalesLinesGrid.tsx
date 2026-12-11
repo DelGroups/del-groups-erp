@@ -47,6 +47,11 @@ export interface SalesLinesGridProps {
   productWhere: (row: SaleItem) => LookupWhere | undefined;
   /** Units the line may be sold in (getProductSaleUnitOptions of its product). */
   unitOptions: (row: SaleItem) => readonly string[];
+  /** PRODUCT-UNITS: the product is not sold in the line's unit. */
+  unitError: (row: SaleItem) => string | null;
+  /** PRODUCT-UNITS: the line's quantity in the product's unit, and that unit. */
+  stockQuantity: (row: SaleItem) => number;
+  stockUnit: (row: SaleItem) => string;
   /** A dimensional product with a warehouse: "Select a cut" in the row menu. */
   canCut: (row: SaleItem) => boolean;
   /** A metre line's price per bar hint for the details drawer, or null. */
@@ -176,8 +181,8 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
                 <LotPicker
                   productId={row.product_id}
                   warehouseId={row.warehouse_id}
-                  quantity={Number(row.quantity) || 0}
-                  unit={row.unit}
+                  quantity={Number(props.stockQuantity(row)) || 0}
+                  unit={props.stockUnit(row)}
                   value={(row.lots ?? []).map((l) => ({ lotId: l.lot_id, qty: Number(l.qty) || 0 }))}
                   onChange={(next) => onUpdate(row.id, { lots: next ? next.map((c) => ({ lot_id: c.lotId, qty: c.qty })) : null })}
                   label={ctx.label}
@@ -308,6 +313,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       type: "text",
       width: 96,
       optional: true,
+      error: (row) => props.unitError(row),
       cell: (row, ctx) => (
         <LineSelectCell
           ctx={ctx}

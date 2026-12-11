@@ -119,9 +119,11 @@ export function addScannedLine(
   apply: (row: SaleItem, quantity: number) => SaleItem,
   newRow: () => SaleItem,
   /** The line the scan was typed into (a grid product cell): filled first when it is empty. */
-  intoId?: string
+  intoId?: string,
+  /** PRODUCT-UNITS: a line in another unit (packs) is not raised, the scanned one is in the product's unit. */
+  inProductUnit: (row: SaleItem) => boolean = () => true
 ): SaleItem[] {
-  const existing = lines.find((r) => r.product_id === productId);
+  const existing = lines.find((r) => r.product_id === productId && inProductUnit(r));
   if (existing) return lines.map((row) => (row.id === existing.id ? apply(row, row.quantity + 1) : row));
   const isEmpty = (r: SaleItem) => !r.product_id && !r.product_name.trim();
   const empty = lines.find((r) => r.id === intoId && isEmpty(r)) ?? lines.find(isEmpty);

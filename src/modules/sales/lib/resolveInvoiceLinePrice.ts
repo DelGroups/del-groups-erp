@@ -4,6 +4,7 @@ import {
   type ProductPriceRowsMeta,
 } from "@/lib/products/productPriceRows";
 import type { PriceEntryUnit } from "@/lib/products/productPriceUnits";
+import { allowedUnits, baseUnit, sameUnit, unitFactor, type ProductUnit } from "@/lib/products/productUnits";
 
 export type InvoiceLineUnit = "Şət" | "Metr" | "m²" | "Ədəd" | "Vərəq";
 
@@ -23,6 +24,8 @@ export interface InvoiceProductLike {
   base_length?: number | null;
   full_sheet_length_m?: number | null;
   base_width?: number | null;
+  /** PRODUCT-UNITS: its extra units, when the unit rules apply to it (unitsOf). */
+  units?: readonly ProductUnit[];
 }
 
 export interface InvoiceLinePricingContext {
@@ -81,8 +84,9 @@ function uniqueUnits(units: string[]): InvoiceLineUnit[] {
 
 export function getProductSaleUnitOptions(
   product: InvoiceProductLike | null | undefined
-): InvoiceLineUnit[] {
+): string[] {
   if (!product) return ["Ədəd"];
+  if (product.units) return allowedUnits(product, product.units, "sale");
 
   const meta = parsePriceMetaFromExtraInfo(product.extra_info);
   const fromMeta =
@@ -124,6 +128,14 @@ export function resolveInvoiceLineUnitPrice(
   if (!product) return 0;
 
   const unit = context.unit;
+  // PRODUCT-UNITS: another unit than the product's costs as many of them as it is, unless it has its own price.
+  if (product.units && !sameUnit(unit, baseUnit(product))) {
+    const entry = invoiceUnitToPriceEntryUnit(unit);
+    const own = entry && entry !== "piece" ? resolveFromMeta(parsePriceMetaFromExtraInfo(product.extra_info), entry) : null;
+    if (own !== null) return own;
+    const price = resolveInvoiceLineUnitPrice(product, { ...context, unit: baseUnit(product) });
+    return Math.round(price * (unitFactor(product, product.units, unit, "sale") ?? 1) * 10000) / 10000;
+  }
   const quantity = Number(context.quantity) || 0;
   const barLengthM =
     context.polywood_full_sheet_length_m ||
@@ -162,9 +174,10 @@ export function resolveInvoiceLineUnitPrice(
 
 export function defaultInvoiceUnitForProduct(
   product: InvoiceProductLike | null | undefined
-): InvoiceLineUnit {
+): string {
   const options = getProductSaleUnitOptions(product);
   if (!product) return "Ədəd";
+  if (product.units) return baseUnit(product);
   if (product.unit === "Metr" && options.includes("Metr")) return "Metr";
   if (product.unit === "Kvadrat Metr" && options.includes("m²")) return "m²";
   return options[0] || "Ədəd";

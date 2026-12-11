@@ -39,6 +39,8 @@ export interface SaleItem {
   warehouse_name: string;
   quantity: number;
   unit: string;
+  /** PRODUCT-UNITS: quantity in the product's own unit, when unit is another one. */
+  stock_quantity?: number | null;
   unit_price: number;
   /** Discount value: a percent (0-100) when discount_type is "percentage", or a flat AZN-line amount when "fixed". */
   discount_percent: number;

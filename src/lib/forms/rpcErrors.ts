@@ -75,6 +75,15 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
       ) || DELIVERY_FINISHED_NOT_POSTED.has(raw),
     key: "rpcErrors.insufficientFinishedStock",
   },
+  // PRODUCT-UNITS: "unit_not_allowed: product: unit" (a unit the product is not bought / sold in).
+  {
+    match: (raw) => /unit_not_allowed: .+: /.test(raw),
+    key: "rpcErrors.unitNotAllowed",
+    params: (raw) => {
+      const m = /unit_not_allowed: ([\s\S]+): ([^:]+)$/.exec(raw);
+      return { product: m?.[1] ?? "", unit: m?.[2] ?? "" };
+    },
+  },
   // KIT-3: the database names the product, the warehouse and the quantities; so does the message.
   {
     match: (raw) => parseStockShortage(raw) !== null,
