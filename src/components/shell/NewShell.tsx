@@ -32,6 +32,7 @@ import {
   Receipt,
   Search,
   Settings,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   UserPlus,
@@ -52,7 +53,7 @@ import type { PaletteGroup } from "@/design-system/logic";
 import { motionPreset, overlayVariants, transitions } from "@/design-system/motion";
 import { AssistantHeaderButton } from "@/components/assistant/AssistantLauncher";
 import { useAssistantUi } from "@/components/assistant/AssistantProvider";
-import { AI_OPEN_EVENT, collapseCrumbs, filterApps, parentCrumbHref, shellBackButton, shortcutModifier, type Crumb } from "@/lib/shell/shell";
+import { AI_OPEN_EVENT, HOME_CUSTOMISE_EVENT, collapseCrumbs, filterApps, parentCrumbHref, shellBackButton, shortcutModifier, type Crumb } from "@/lib/shell/shell";
 import { showsAppMenu } from "@/lib/shell/appMenu";
 import { UI_UNIFIED_ATTR } from "@/lib/features/uiUnified";
 import { useNewUi } from "./NewUiProvider";
@@ -593,7 +594,7 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
   const router = useRouter();
   const pathname = usePathname();
   const { theme } = useTheme();
-  const { brand, settingsV2, uiUnified } = useNewUi();
+  const { brand, settingsV2, uiUnified, newHome } = useNewUi();
   const { isEnabled } = useEnabledModules();
   const { apps, current, currentItemPath, crumbsFor } = useShellApps();
   // UI_UNIFIED (UI-7): crumbs are App › Page › Record from the shell's page list (NAV-2).
@@ -660,6 +661,19 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
   }, [apps, quickActions, router, t, lotGroup, searchGroups]);
 
   const openAi = () => window.dispatchEvent(new CustomEvent(AI_OPEN_EVENT));
+  // The widget home page: a quiet button after its title opens the customise panel.
+  const customise =
+    newHome && pathname === "/" ? (
+      <button
+        type="button"
+        className="ds-shell-customise"
+        aria-label={t("home.edit.customise")}
+        title={t("home.edit.customise")}
+        onClick={() => window.dispatchEvent(new CustomEvent(HOME_CUSTOMISE_EVENT))}
+      >
+        <SlidersHorizontal className="h-4 w-4" aria-hidden />
+      </button>
+    ) : null;
   // ASSISTANT_V2 (AST-2): the avatar button opens the new panel; with the flag off, the old sparkle button.
   const assistantV2 = useAssistantUi().active;
 
@@ -680,6 +694,7 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
                   {current?.title ?? t("newShell.apps")}
                 </ShellLink>
               )}
+              {customise}
               {crumbs.length > 1 ? <Breadcrumbs crumbs={crumbs} /> : null}
             </div>
 
@@ -722,7 +737,7 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
                 <ArrowLeft className="h-5 w-5" aria-hidden />
               </Link>
             ) : null}
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 items-center">
               {sideMenu && current ? (
                 <AppMenuSheet app={current} currentPath={currentItemPath} title={mobileTitle} />
               ) : (
@@ -731,6 +746,7 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
                   <span className="ds-shell-title-page">{mobileTitle}</span>
                 </p>
               )}
+              {customise}
             </div>
             <CompanyMenu compact />
           </div>

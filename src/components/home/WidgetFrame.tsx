@@ -15,8 +15,8 @@ export interface EditControls {
   onRemove?: () => void;
   onResize: (size: WidgetSize) => void;
   onSettings?: () => void;
-  /** Starts a drag from the handle (motion drag controls). */
-  onHandlePointerDown: (e: React.PointerEvent) => void;
+  /** Starts a drag from the handle (motion drag controls); without it there is no handle. */
+  onHandlePointerDown?: (e: React.PointerEvent) => void;
 }
 
 /**
@@ -78,20 +78,22 @@ export function WidgetFrame({
   );
 }
 
-function EditTools({ def, name, size, controls }: { def: WidgetDef; name: string; size: WidgetSize; controls: EditControls }) {
+export function EditTools({ def, name, size, controls }: { def: WidgetDef; name: string; size: WidgetSize; controls: EditControls }) {
   const { t } = useI18n();
   const { column, index, count } = controls;
   const colIndex = HOME_COLUMNS.indexOf(column);
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <button
-        type="button"
-        className="ds-btn ds-btn-ghost ds-btn-sm cursor-grab touch-none active:cursor-grabbing"
-        aria-label={t("home.edit.dragHandle", { name })}
-        onPointerDown={controls.onHandlePointerDown}
-      >
-        <GripVertical className="h-4 w-4" aria-hidden />
-      </button>
+      {controls.onHandlePointerDown ? (
+        <button
+          type="button"
+          className="ds-btn ds-btn-ghost ds-btn-sm cursor-grab touch-none active:cursor-grabbing"
+          aria-label={t("home.edit.dragHandle", { name })}
+          onPointerDown={controls.onHandlePointerDown}
+        >
+          <GripVertical className="h-4 w-4" aria-hidden />
+        </button>
+      ) : null}
       {def.sizes.length > 1 ? (
         <div role="radiogroup" aria-label={t("home.edit.size", { name })} className="ds-home-sizes inline-flex gap-0.5 p-0.5" style={{ background: "var(--ds-surface-sunken)", borderRadius: "var(--ds-radius-md)" }}>
           {def.sizes.map((s) => (

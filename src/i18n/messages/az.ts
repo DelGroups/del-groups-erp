@@ -7962,8 +7962,10 @@ export const azMessages = {
     },
     edit: {
       customise: "Fərdiləşdir",
+      done: "Hazırdır",
+      arrange: "Səhifədə düzənlə",
+      onPage: "Səhifədəki vidcetlər",
       hint: "Vidcetləri sürükləyin və ya menyudan köçürün.",
-      add: "Vidcet əlavə et",
       reset: "Standarta qaytar",
       saveCompany: "Şirkət üçün standart et",
       saved: "Ana səhifə yadda saxlandı",

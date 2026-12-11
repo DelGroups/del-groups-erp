@@ -300,3 +300,13 @@ test("texts: every home key exists in az, en and ru with the same placeholders",
     assert.equal(vars(get(ruMessages, k)), vars(get(enMessages, k)), k);
   }
 });
+
+test("customise: a button after the title in the top bar opens the panel; no row above the widgets", () => {
+  const shell = read("src/components/shell/NewShell.tsx");
+  const home = read("src/components/home/HomeDashboard.tsx");
+  assert.match(shell, /newHome && pathname === "\/" \?/);
+  assert.equal(shell.match(/\{customise\}/g).length, 2, "desktop and phone top bars");
+  assert.match(shell, /aria-label=\{t\("home\.edit\.customise"\)\}/);
+  assert.match(home, /addEventListener\(HOME_CUSTOMISE_EVENT/);
+  assert.doesNotMatch(home, /LayoutGrid/);
+});

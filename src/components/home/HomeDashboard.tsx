@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { MotionConfig, Reorder, motion, useDragControls, useReducedMotion } from "motion/react";
-import { Building2, Check, LayoutGrid, Plus, RotateCcw, Settings2, X } from "lucide-react";
+import { MotionConfig, Reorder, useDragControls } from "motion/react";
+import { Check, Settings2, SlidersHorizontal } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { DesignScope, ToastProvider, useDesignScope, useToast } from "@/design-system/components";
-import { motionPreset, overlayVariants } from "@/design-system/motion";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useNewUi } from "@/components/shell/NewUiProvider";
@@ -23,8 +22,10 @@ import {
   type HomeLayout,
   type WidgetPlacement,
 } from "@/lib/home/layout";
-import { HOME_COLUMNS, WIDGET_CATEGORIES, widgetDef, type HomeColumn, type WidgetDef } from "@/lib/home/registry";
+import { HOME_COLUMNS, widgetDef, type HomeColumn, type WidgetDef } from "@/lib/home/registry";
 import { cleanCity } from "@/lib/home/weather";
+import { HOME_CUSTOMISE_EVENT } from "@/lib/shell/shell";
+import HomeCustomiseDrawer from "./HomeCustomiseDrawer";
 import { WIDGET_COMPONENTS } from "./widgets";
 import { useHomeLayout } from "./useHomeLayout";
 
@@ -35,7 +36,7 @@ export default function HomeDashboard() {
   const { t } = useI18n();
   return (
     <PageLayout permission={null}>
-      <DesignScope theme={theme === "daylight" ? "light" : "dark"} brand={brand} className="w-full rounded-[var(--ds-radius-xl)] p-3 md:p-5">
+      <DesignScope theme={theme === "daylight" ? "light" : "dark"} brand={brand} className="ds-scope-transparent w-full">
         <ToastProvider closeLabel={t("common.close")}>
           <MotionConfig reducedMotion="user">
             <Home />
@@ -58,7 +59,7 @@ function Home() {
   const { toast } = useToast();
   const home = useHomeLayout();
   const [draft, setDraft] = useState<HomeLayout | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [settingsFor, setSettingsFor] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
   const editing = draft !== null;
@@ -77,10 +78,23 @@ function Home() {
     update(next, at ? t("home.edit.moved", { name: name(id), column: t(`home.columns.${at.column}`), position: at.index + 1 }) : undefined);
   };
 
-  const save = async () => {
+  const removeFrom = (id: string) => update(removeWidget(layout, id), t("home.edit.removed", { name: name(id) }));
+  const resizeTo = (id: string, size: WidgetPlacement["size"]) =>
+    update(resizeWidget(layout, id, size), t("home.edit.resized", { name: name(id), size: t(`home.edit.size${size}`) }));
+
+  const dirty = editing && !sameLayout(draft, home.layout);
+
+  /** "Done": saves the changes, if any, and ends editing. */
+  const done = async () => {
     if (!draft) return;
+    if (!dirty) {
+      setPanelOpen(false);
+      setDraft(null);
+      return;
+    }
     try {
       await home.save.mutateAsync(draft);
+      setPanelOpen(false);
       setDraft(null);
       toast(t("home.edit.saved"), undefined, "success");
     } catch {
@@ -103,15 +117,28 @@ function Home() {
     setAnnounce(t("home.edit.resetDone"));
   };
 
+  // The button after the page title in the top bar (NewShell).
+  const { ready, layout: savedLayout } = home;
+  useEffect(() => {
+    if (!ready) return;
+    const onCustomise = () => {
+      setDraft((d) => d ?? savedLayout);
+      setPanelOpen(true);
+    };
+    window.addEventListener(HOME_CUSTOMISE_EVENT, onCustomise);
+    return () => window.removeEventListener(HOME_CUSTOMISE_EVENT, onCustomise);
+  }, [ready, savedLayout]);
+
   // Escape leaves edit mode without saving.
   useEffect(() => {
     if (!editing) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !adding && !settingsFor && !document.querySelector("[data-radix-menu-content]")) setDraft(null);
+      // An Escape that closed a panel, dialog or menu was prevented by it.
+      if (e.key === "Escape" && !e.defaultPrevented && !panelOpen && !settingsFor && !document.querySelector("[data-radix-menu-content]")) setDraft(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, adding, settingsFor]);
+  }, [editing, panelOpen, settingsFor]);
 
   if (!home.ready) {
     return (
@@ -125,44 +152,8 @@ function Home() {
     );
   }
 
-  const dirty = editing && !sameLayout(draft, home.layout);
-
   return (
     <div className="flex flex-col gap-4">
-      {editing ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <>
-            <p className="me-auto ds-muted" role="status">{t("home.edit.hint")}</p>
-            <button type="button" className="ds-btn ds-btn-sm" onClick={() => setAdding(true)}>
-              <Plus className="h-4 w-4" aria-hidden />
-              {t("home.edit.add")}
-            </button>
-            <button type="button" className="ds-btn ds-btn-sm ds-btn-ghost" onClick={resetToDefault}>
-              <RotateCcw className="h-4 w-4" aria-hidden />
-              {t("home.edit.reset")}
-            </button>
-            {home.isAdmin ? (
-              <button type="button" className="ds-btn ds-btn-sm ds-btn-ghost" onClick={() => void saveCompany()} disabled={home.saveCompanyDefault.isPending}>
-                <Building2 className="h-4 w-4" aria-hidden />
-                {t("home.edit.saveCompany")}
-              </button>
-            ) : null}
-            <button type="button" className="ds-btn ds-btn-sm" onClick={() => setDraft(null)}>{t("common.cancel")}</button>
-            <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => void save()} disabled={!dirty || home.save.isPending}>
-              <Check className="h-4 w-4" aria-hidden />
-              {t("common.save")}
-            </button>
-          </>
-        </div>
-      ) : (
-        <div className="flex justify-end">
-          <button type="button" className="ds-btn ds-btn-sm" onClick={() => setDraft(home.layout)}>
-            <LayoutGrid className="h-4 w-4" aria-hidden />
-            {t("home.edit.customise")}
-          </button>
-        </div>
-      )}
-
       <p className="sr-only" aria-live="polite">{announce}</p>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-12">
@@ -175,21 +166,58 @@ function Home() {
             editing={editing}
             onReorder={(items) => setDraft({ ...layout, columns: { ...layout.columns, [column]: items } })}
             onMove={moveTo}
-            onRemove={(id) => update(removeWidget(layout, id), t("home.edit.removed", { name: name(id) }))}
-            onResize={(id, size) => update(resizeWidget(layout, id, size), t("home.edit.resized", { name: name(id), size: t(`home.edit.size${size}`) }))}
+            onRemove={removeFrom}
+            onResize={resizeTo}
             onSettings={(id) => setSettingsFor(id)}
             setSettings={(id, s) => update(setWidgetSettings(layout, id, s))}
           />
         ))}
       </div>
 
-      <AddWidgetSheet
-        open={adding}
-        onOpenChange={setAdding}
+      {/* Arranging on the page: the drawer is closed, so the tools float over the page's bottom edge. */}
+      {editing && !panelOpen ? (
+        <div className="ds-home-editbar">
+          <p className="sr-only ds-muted sm:not-sr-only" role="status">{t("home.edit.hint")}</p>
+          <button type="button" className="ds-btn ds-btn-sm ds-btn-ghost" onClick={() => setPanelOpen(true)}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            {t("home.edit.customise")}
+          </button>
+          <button type="button" className="ds-btn ds-btn-sm" onClick={() => setDraft(null)}>{t("common.cancel")}</button>
+          <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => void done()} disabled={home.save.isPending}>
+            <Check className="h-4 w-4" aria-hidden />
+            {t("home.edit.done")}
+          </button>
+        </div>
+      ) : null}
+
+      <HomeCustomiseDrawer
+        open={editing && panelOpen}
+        layout={layout}
         options={addable(layout, home.ctx)}
-        onAdd={(id) => {
-          update(addWidget(layout, id, home.ctx), t("home.edit.added", { name: name(id) }));
+        saving={home.save.isPending}
+        onClose={() => {
+          setPanelOpen(false);
+          if (!dirty) setDraft(null);
         }}
+        onArrange={() => setPanelOpen(false)}
+        onDone={() => void done()}
+        onCancel={() => {
+          setPanelOpen(false);
+          setDraft(null);
+        }}
+        onReset={resetToDefault}
+        onSaveCompany={home.isAdmin ? () => void saveCompany() : undefined}
+        savingCompany={home.saveCompanyDefault.isPending}
+        onAdd={(id) => update(addWidget(layout, id, home.ctx), t("home.edit.added", { name: name(id) }))}
+        controlsFor={(p, column, index, count) => ({
+          column,
+          index,
+          count,
+          onMove: (c, i) => moveTo(p.id, c, i),
+          onRemove: widgetDef(p.id)?.pinned ? undefined : () => removeFrom(p.id),
+          onResize: (size) => resizeTo(p.id, size),
+          onSettings: HAS_SETTINGS.has(p.id) ? () => setSettingsFor(p.id) : undefined,
+        })}
       />
       <WidgetSettingsDialog
         id={settingsFor}
@@ -341,73 +369,6 @@ function WidgetItem({
         }
       />
     </Reorder.Item>
-  );
-}
-
-// ── Add widget (side sheet) ─────────────────────────────────────────────
-
-function AddWidgetSheet({ open, onOpenChange, options, onAdd }: { open: boolean; onOpenChange: (o: boolean) => void; options: WidgetDef[]; onAdd: (id: string) => void }) {
-  const { t } = useI18n();
-  const { portalContainer } = useDesignScope();
-  const reduced = useReducedMotion();
-  const grouped = useMemo(() => WIDGET_CATEGORIES.map((c) => ({ category: c, items: options.filter((o) => o.category === c) })).filter((g) => g.items.length), [options]);
-  return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal container={portalContainer ?? undefined}>
-        <Dialog.Overlay asChild>
-          <motion.div className="ds-overlay" variants={motionPreset(overlayVariants, reduced)} initial="initial" animate="enter" />
-        </Dialog.Overlay>
-        <Dialog.Content asChild>
-          <motion.aside
-            className="ds-panel fixed inset-y-0 end-0 z-[var(--ds-z-modal-content)] flex w-full max-w-md flex-col gap-4 overflow-y-auto p-5"
-            initial={reduced ? { opacity: 0 } : { x: "100%" }}
-            animate={reduced ? { opacity: 1 } : { x: 0 }}
-            transition={{ type: "spring", stiffness: 380, damping: 36 }}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <Dialog.Title className="text-[length:var(--ds-text-lg)] font-semibold">{t("home.add.title")}</Dialog.Title>
-                <Dialog.Description className="ds-muted">{t("home.add.description")}</Dialog.Description>
-              </div>
-              <Dialog.Close asChild>
-                <button type="button" className="ds-btn ds-btn-ghost ds-btn-sm" aria-label={t("common.close")}>
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              </Dialog.Close>
-            </div>
-            {grouped.length === 0 ? <p className="ds-muted">{t("home.add.none")}</p> : null}
-            {grouped.map((g) => (
-              <section key={g.category} aria-labelledby={`add-${g.category}`} className="flex flex-col gap-2">
-                <h3 id={`add-${g.category}`} className="font-medium">{t(`home.categories.${g.category}`)}</h3>
-                <ul className="flex flex-col gap-2">
-                  {g.items.map((d) => {
-                    const Preview = WIDGET_COMPONENTS[d.id];
-                    return (
-                      <li key={d.id} className="flex flex-col gap-2 p-3" style={{ border: "1px solid var(--ds-border)", borderRadius: "var(--ds-radius-lg)" }}>
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <p className="font-medium">{t(d.titleKey)}</p>
-                            <p className="text-[length:var(--ds-text-xs)] ds-muted">{t(d.descriptionKey)}</p>
-                          </div>
-                          <button type="button" className="ds-btn ds-btn-sm ds-btn-primary shrink-0" onClick={() => onAdd(d.id)}>
-                            <Plus className="h-4 w-4" aria-hidden />
-                            {t("home.add.add")}
-                          </button>
-                        </div>
-                        {/* A small, inert preview: no data is loaded for it. */}
-                        <div className="pointer-events-none max-h-32 overflow-hidden opacity-80 [mask-image:linear-gradient(to_bottom,black_60%,transparent)]" aria-hidden inert>
-                          {Preview ? <div className="origin-top-left scale-[0.8]" style={{ width: "125%" }}><Preview def={d} placement={{ id: d.id, size: d.defaultSize }} editing={false} preview setSettings={() => undefined} /></div> : null}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </motion.aside>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }
 
