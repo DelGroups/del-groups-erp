@@ -12044,6 +12044,10 @@ export type Database = {
           taxable_income: number
         }[]
       }
+      base_quantity: {
+        Args: { si: Database["public"]["Tables"]["sale_items"]["Row"] }
+        Returns: number
+      }
       build_and_validate_sale_stock_demand: {
         Args: { p_items: Json }
         Returns: Json

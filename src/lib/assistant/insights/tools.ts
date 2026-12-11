@@ -134,15 +134,22 @@ export async function readSales(db: InsightDb, from: string | null, to: string |
 export async function readLines(db: InsightDb, saleIds: string[]): Promise<SaleLineRow[]> {
   const out: SaleLineRow[] = [];
   let withCogs = true;
+  // DELI-PRICE-2: base_quantity (the line in the product's stock unit) is a computed field of 20270106100000.
+  let withBase = true;
   for (let i = 0; i < saleIds.length; i += 200) {
     const chunk = saleIds.slice(i, i + 200);
     const cols: string = "sale_id, product_id, product_name, quantity, unit_price, line_total, total_price, currency, exchange_rate";
     type Res = { data: unknown; error: { message: string } | null };
     const read = (columns: string) => db.from("sale_items").select(columns).in("sale_id", chunk).limit(10_000) as unknown as PromiseLike<Res>;
-    let res = await read(withCogs ? `${cols}, cogs_amount` : cols);
+    const columns = () => [cols, withCogs ? "cogs_amount" : "", withBase ? "base_quantity" : ""].filter(Boolean).join(", ");
+    let res = await read(columns());
+    if (res.error && withBase && res.error.message.includes("base_quantity")) {
+      withBase = false;
+      res = await read(columns());
+    }
     if (res.error && withCogs && res.error.message.includes("cogs_amount")) {
       withCogs = false;
-      res = await read(cols);
+      res = await read(columns());
     }
     if (res.error) throw new InsightError(res.error.message);
     for (const r of (res.data ?? []) as unknown as Array<Record<string, unknown>>) {
@@ -156,14 +163,18 @@ export async function readLines(db: InsightDb, saleIds: string[]): Promise<SaleL
         unit_price: (Number(r.unit_price) || 0) * rate,
         line_total: (Number(r.line_total ?? r.total_price) || 0) * rate,
         cogs_amount: withCogs && r.cogs_amount !== undefined && r.cogs_amount !== null ? Number(r.cogs_amount) : null,
+        ...(withBase ? { base_quantity: r.base_quantity === null || r.base_quantity === undefined ? null : Number(r.base_quantity) } : {}),
       });
     }
   }
   return out;
 }
 
+/** With what turns a cut product's buy price (per whole one) into a price per stock unit. */
+const PRODUCT_COLUMNS = "id, code, name, unit, stock, min_stock, buy_price, sell_price, inventory_mode, is_dimensional, cut_mode, base_length, base_width, full_sheet_length_m, extra_info";
+
 export async function readProducts(db: InsightDb): Promise<ProductRow[]> {
-  const { rows } = await pages<ProductRow>((a, b) => db.from("products").select("id, code, name, unit, stock, min_stock, buy_price, sell_price").order("id").range(a, b), 20_000);
+  const { rows } = await pages<ProductRow>((a, b) => db.from("products").select(PRODUCT_COLUMNS).order("id").range(a, b), 20_000);
   return rows.map((p) => ({ ...p, stock: Number(p.stock) || 0 }));
 }
 
