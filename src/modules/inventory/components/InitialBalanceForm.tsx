@@ -19,7 +19,7 @@ import {
   calcInitialBalanceLineTotal,
   createEmptyInitialBalanceLine,
   formatPieceLengthsInput,
-  parsePieceLengthsInput,
+  storedPieces,
   syncMetricLineFromPieces,
 } from "../lib/initialBalanceHelpers";
 import {
@@ -183,10 +183,10 @@ export default function InitialBalanceForm({
           let next: InitialBalanceLineItem;
           if (existing.is_metric) {
             const barLengthM = resolveStandardBarLengthM(product);
-            const lengths = [...parsePieceLengthsInput(existing.piece_lengths_input), barLengthM];
+            const more = existing.unit === "m²" ? `${product.base_length}x${product.base_width}` : String(barLengthM);
             next = syncMetricLineFromPieces({
               ...existing,
-              piece_lengths_input: formatPieceLengthsInput(lengths),
+              piece_lengths_input: existing.piece_lengths_input.trim() ? `${existing.piece_lengths_input}, ${more}` : more,
             });
           } else {
             next = { ...existing, quantity: (existing.quantity || 0) + 1 };
@@ -201,7 +201,7 @@ export default function InitialBalanceForm({
           const barLengthM = resolveStandardBarLengthM(product);
           Object.assign(filled, syncMetricLineFromPieces({
             ...filled,
-            piece_lengths_input: formatPieceLengthsInput([barLengthM]),
+            piece_lengths_input: filled.unit === "m²" ? `${product.base_length}x${product.base_width}` : formatPieceLengthsInput([barLengthM]),
           }));
         } else {
           filled.quantity = 1;
@@ -263,7 +263,7 @@ export default function InitialBalanceForm({
         line_total: row.line_total,
         is_metric: row.is_metric,
         metric_total_meters: row.is_metric ? row.metric_total_meters : null,
-        piece_lengths: row.is_metric ? parsePieceLengthsInput(row.piece_lengths_input) : null,
+        piece_lengths: row.is_metric ? storedPieces(row) : null,
         lot: row.lot,
       })),
   });

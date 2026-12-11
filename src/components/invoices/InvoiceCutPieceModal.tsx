@@ -30,6 +30,8 @@ interface InvoiceCutPieceModalProps {
   defaultWidthM?: number;
   /** "area": opened to sell by m², on the measures tab. */
   initialMode?: CutPieceCalculationMode;
+  /** PIECES-GENERAL: a product cut by area: only length × width. */
+  areaOnly?: boolean;
   onClose: () => void;
   onApply: (result: InvoiceCutPieceResult) => void;
 }
@@ -47,6 +49,7 @@ export default function InvoiceCutPieceModal({
   warehouseId,
   defaultWidthM = 0,
   initialMode,
+  areaOnly = false,
   onClose,
   onApply,
 }: InvoiceCutPieceModalProps) {
@@ -173,7 +176,7 @@ export default function InvoiceCutPieceModal({
           </div>
         </div>
 
-        <div className="border-b border-app px-5 pt-3">
+        <div className={cn("border-b border-app px-5 pt-3", areaOnly && "hidden")}>
           <div className="flex gap-2">
             <button
               type="button"
@@ -271,7 +274,7 @@ export default function InvoiceCutPieceModal({
             </div>
           ) : (
             <div className="space-y-3">
-              <fieldset>
+              <fieldset className={areaOnly ? "hidden" : undefined}>
                 <legend className="mb-2 text-xs font-semibold text-app">
                   {t("invoice.cutPiece.calculationMode")}
                 </legend>

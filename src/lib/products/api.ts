@@ -124,7 +124,14 @@ export function buildProductInsert(
     base_width: isDimensional && input.base_width ? Number(input.base_width) || null : null,
     // Studio custom fields: only sent when the form has any, so older databases are unaffected.
     ...customFieldsOf(input),
+    ...cutFieldsOf(input),
   } as ProductInsert;
+}
+
+/** PIECES-GENERAL: only sent when the form has them (older databases do not have the columns). */
+function cutFieldsOf(input: Partial<ProductInsert>) {
+  const keys = ["cut_mode", "cut_unit_name", "cut_min_remnant", "cut_step", "weight_tolerance_pct"] as const;
+  return Object.fromEntries(keys.filter((key) => input[key] !== undefined).map((key) => [key, input[key]]));
 }
 
 function customFieldsOf(input: unknown): { custom_fields?: Record<string, unknown> } {

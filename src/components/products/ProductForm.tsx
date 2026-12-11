@@ -21,6 +21,7 @@ import DuplicateNameWarning from "@/components/products/DuplicateNameWarning";
 import { findSameNameProducts } from "@/lib/products/duplicateNames";
 import { DuplicateCandidatesPanel, useDuplicateCandidates } from "@/components/duplicates/DuplicateWarning";
 import type { DuplicateCandidate } from "@/lib/duplicates/duplicateCandidates";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import ProductUnitsEditor, { newProductUnitDraft } from "@/components/products/ProductUnitsEditor";
 import { baseUnit, hasUnitRules, productUnitRows, productUnitsIssue, type ProductUnitDraft } from "@/lib/products/productUnits";
 import { fetchProductUnits, saveProductUnits } from "@/lib/products/productUnitsData";
@@ -209,6 +210,11 @@ export default function ProductForm({
       initialProduct?.base_length ?? initialProduct?.full_sheet_length_m ?? null
     ),
     base_width: numberToFieldValue(initialProduct?.base_width),
+    cut_mode: initialProduct?.cut_mode || "",
+    cut_unit_name: initialProduct?.cut_unit_name || "",
+    cut_min_remnant: numberToFieldValue(initialProduct?.cut_min_remnant),
+    cut_step: numberToFieldValue(initialProduct?.cut_step),
+    weight_tolerance_pct: numberToFieldValue(initialProduct?.weight_tolerance_pct),
     brand: initialProduct?.brand || "",
     country_of_origin: initialProduct?.country_of_origin || "",
     mfg_date: toDateFieldValue(initialProduct?.mfg_date),
@@ -235,18 +241,24 @@ export default function ProductForm({
   // KIT-3: a kit is sold at its own price, so it keeps the price fields.
   const showPriceRows = !isServiceCategorySelected;
 
+  // PIECES_GENERAL: sold with cutting, by length or by area.
+  const piecesGeneral = usePiecesGeneral();
+  const cutMode = showDimensionInputs ? (form.cut_mode === "area" ? "area" : "length") : "";
   // PRODUCT-UNITS: null until read, and where the database has no product_units yet (the section is not there).
   const [unitRows, setUnitRows] = useState<ProductUnitDraft[] | null>(null);
   const unitSourceId = (isClone ? cloneSourceId : initialProduct?.id) ?? null;
   useEffect(() => {
     let active = true;
     void fetchProductUnits(unitSourceId).then((units) => {
-      if (active && units) setUnitRows(units.map((u) => ({ ...newProductUnitDraft(), unit: u.unit, factor: String(u.factor), forPurchase: u.forPurchase, forSale: u.forSale })));
+      if (active && units) setUnitRows(units.map((u) => ({
+        ...newProductUnitDraft(), unit: u.unit, factor: String(u.factor), forPurchase: u.forPurchase, forSale: u.forSale,
+        ...(piecesGeneral ? { salePrice: numberToFieldValue(u.salePrice), purchasePrice: numberToFieldValue(u.purchasePrice), approx: u.approx === true } : {}),
+      })));
     });
     return () => {
       active = false;
     };
-  }, [unitSourceId]);
+  }, [unitSourceId, piecesGeneral]);
   const showUnits =
     unitRows !== null && showDimensionFields && !form.is_dimensional &&
     hasUnitRules({ unit: form.unit, inventory_mode: initialProduct?.inventory_mode });
@@ -292,8 +304,15 @@ export default function ProductForm({
     set({
       unit,
       is_dimensional: form.is_dimensional || metric,
+      ...(piecesGeneral && metric ? { cut_mode: unit === "Metr" ? "length" : "area" } : {}),
     });
   };
+
+  /** PIECES_GENERAL: "Sold with cutting": no, by length, by area. */
+  const handleCutModeChange = (mode: string) =>
+    mode
+      ? set({ is_dimensional: true, cut_mode: mode, unit: mode === "area" ? "Kvadrat Metr" : "Metr" })
+      : set({ is_dimensional: false, cut_mode: "", unit: metricMeasureUnit ? "Ədəd" : form.unit, ...clearedDimensions });
 
   /** Dimension fields are hidden for non-dimensional products; clear them so stale values never submit. */
   const clearedDimensions = { base_length: "", base_width: "" };
@@ -418,6 +437,11 @@ export default function ProductForm({
       }
     }
 
+    if (piecesGeneral && cutMode === "area" && !(parseFieldNumber(form.base_length, 0) > 0 && parseFieldNumber(form.base_width, 0) > 0)) {
+      showError(t("products.cut.sizeMissing"));
+      return;
+    }
+
     const unitsIssue = showUnits && unitRows ? productUnitsIssue(unitRows, baseUnit(form)) : null;
     if (unitsIssue) {
       showError(t(`products.units.issues.${unitsIssue}`));
@@ -482,6 +506,15 @@ export default function ProductForm({
       price_wholesale: isServiceCategorySelected ? null : parseFieldOptionalNumber(form.price_wholesale),
       price_distributor: isServiceCategorySelected ? null : parseFieldOptionalNumber(form.price_distributor),
       ...(customFields ? { custom_fields: customFields } : {}),
+      ...(piecesGeneral
+        ? {
+            cut_mode: cutMode || null,
+            cut_unit_name: (cutMode && form.cut_unit_name.trim().slice(0, 40)) || null,
+            cut_min_remnant: cutMode ? parseFieldOptionalNumber(form.cut_min_remnant) : null,
+            cut_step: cutMode ? parseFieldOptionalNumber(form.cut_step) : null,
+            weight_tolerance_pct: showUnits && unitRows?.some((row) => row.approx) ? parseFieldOptionalNumber(form.weight_tolerance_pct) : null,
+          }
+        : {}),
     };
 
     try {
@@ -805,6 +838,17 @@ export default function ProductForm({
                 embedded={isDrawerLayout}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {piecesGeneral ? (
+                    <FormField label={tt("products.cut.title")}>
+                      <UnifiedControl>
+                        <select value={cutMode} disabled={isComposite} onChange={(e) => handleCutModeChange(e.target.value)} className={formSelectClass}>
+                          <option value="">{t("products.cut.none")}</option>
+                          <option value="length">{t("products.cut.length")}</option>
+                          <option value="area">{t("products.cut.area")}</option>
+                        </select>
+                      </UnifiedControl>
+                    </FormField>
+                  ) : (
                   <label className={toggleOptionClass(form.is_dimensional, isComposite)}>
                     <input
                       type="checkbox"
@@ -815,6 +859,7 @@ export default function ProductForm({
                     />
                     <span className="font-medium leading-snug">{t("forms.isDimensionalProduct")}</span>
                   </label>
+                  )}
 
                   <label className={toggleOptionClass(isComposite, form.is_dimensional)}>
                     <input
@@ -886,7 +931,27 @@ export default function ProductForm({
                   </div>
                 ) : null}
 
+                {piecesGeneral && cutMode ? (
+                  <div className={isDrawerLayout ? "grid grid-cols-1 gap-4 sm:grid-cols-3" : "grid grid-cols-2 gap-4"}>
+                    <FormField label={t("products.cut.unitName")}>
+                      <input type="text" maxLength={40} value={form.cut_unit_name} onChange={(e) => set({ cut_unit_name: e.target.value })} placeholder={t("products.cut.unitNameExample")} className={formInputClass} />
+                    </FormField>
+                    <FormField label={t("products.cut.minRemnant")}>
+                      <input type="number" step="0.01" min="0" value={form.cut_min_remnant} onChange={(e) => set({ cut_min_remnant: e.target.value })} placeholder="0" title={t("products.cut.minRemnantHint")} className={formInputClass} />
+                    </FormField>
+                    <FormField label={t("products.cut.step")}>
+                      <input type="number" step="0.01" min="0" value={form.cut_step} onChange={(e) => set({ cut_step: e.target.value })} placeholder={t("products.cut.stepNone")} className={formInputClass} />
+                    </FormField>
+                    <p className="col-span-full text-xs text-app-muted">{t("products.cut.minRemnantHint")}</p>
+                  </div>
+                ) : null}
+
                 {showUnits && unitRows ? <ProductUnitsEditor value={unitRows} onChange={setUnitRows} base={baseUnit(form)} /> : null}
+                {piecesGeneral && showUnits && unitRows?.some((row) => row.approx) ? (
+                  <FormField label={t("products.units.tolerance")}>
+                    <input type="number" step="1" min="0" max="100" value={form.weight_tolerance_pct} onChange={(e) => set({ weight_tolerance_pct: e.target.value })} placeholder="10" className={formInputClass} />
+                  </FormField>
+                ) : null}
 
                 {showPriceRows ? (
                   <ProductPriceRowsEditor

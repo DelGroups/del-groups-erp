@@ -47,6 +47,8 @@ end $$;
 
 alter table public.product_units add column if not exists is_approx boolean not null default false;
 alter table public.product_units add column if not exists sale_price numeric;
+alter table public.product_units add column if not exists purchase_price numeric;
+comment on column public.product_units.sale_price is 'The price of one of this unit; null: the product''s price times the factor.';
 comment on column public.product_units.is_approx is 'The factor is approximate (1 piece is about 0.0083 kg): the line keeps the weighed quantity.';
 
 update public.products set cut_mode = 'length' where cut_mode is null and is_dimensional and inventory_mode = 'polywood';

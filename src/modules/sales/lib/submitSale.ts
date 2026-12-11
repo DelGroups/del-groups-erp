@@ -86,6 +86,11 @@ type CreateSaleAtomicItemPayload = {
   extra_info: string | null;
   polywood_sale_mode?: string | null;
   polywood_length_m?: number | null;
+  /** PIECES-GENERAL */
+  polywood_width_m?: number;
+  polywood_pieces?: number;
+  cut_piece_id?: string;
+  actual_quantity?: number;
   skip_stock: boolean;
   price_tier: string;
   currency: string;
@@ -129,7 +134,9 @@ export function mapSaleItemToRpcPayload(
 
   if (!item.polywood_sale_mode) {
     const lots = saleLineLots(item);
-    return lots ? { ...base, lots } : base;
+    const line = lots ? { ...base, lots } : base;
+    // A line in an approximate unit: what it weighed.
+    return Number(item.actual_quantity) > 0 ? { ...line, actual_quantity: Number(item.actual_quantity) } : line;
   }
 
   const polywoodLengthM =
@@ -144,6 +151,9 @@ export function mapSaleItemToRpcPayload(
     ...base,
     polywood_sale_mode: item.polywood_sale_mode,
     polywood_length_m: polywoodLengthM ?? null,
+    ...(Number(item.polywood_width_m) > 0 ? { polywood_width_m: Number(item.polywood_width_m) } : {}),
+    ...(Number(item.polywood_pieces) > 1 ? { polywood_pieces: Number(item.polywood_pieces) } : {}),
+    ...(item.cut_piece_id ? { cut_piece_id: item.cut_piece_id } : {}),
   };
 }
 

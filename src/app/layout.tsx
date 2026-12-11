@@ -55,6 +55,8 @@ import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
 import { MultiCurrencyProvider } from "@/components/currency/MultiCurrencyFlag";
 import { VatUnifiedProvider } from "@/components/invoices/VatUnifiedFlag";
 import { isDuplicateWarningEnabled } from "@/lib/features/duplicateWarning";
+import { isPiecesGeneralEnabled } from "@/lib/features/piecesGeneral";
+import { PiecesGeneralProvider } from "@/components/products/PiecesGeneral";
 import { DuplicateWarningProvider } from "@/components/duplicates/DuplicateWarning";
 import { isPartyLookupEnabled } from "@/lib/features/partyLookup";
 import { PartyLookupProvider } from "@/components/lookups/PartyLookupProvider";
@@ -199,6 +201,8 @@ export default async function RootLayout({
                           <MultiCurrencyProvider enabled={isMultiCurrencyEnabled()}>
                           {/* DUPLICATE_WARNING (DUP-1): similar products / customers / suppliers / partners before create. */}
                           <DuplicateWarningProvider enabled={isDuplicateWarningEnabled()}>
+                          {/* PIECES_GENERAL: any product sold with cutting, its pieces in any warehouse, a price per unit. */}
+                          <PiecesGeneralProvider enabled={isPiecesGeneralEnabled()}>
                           {/* PARTY_LOOKUP (PARTY-7): customer / supplier lookups find other counterparties and add the role. */}
                           <PartyLookupProvider enabled={isPartyLookupEnabled()}>
                           {/* PARTY_BALANCES (PARTY-8): customer / supplier lists show the partner ledger balance. */}
@@ -219,6 +223,7 @@ export default async function RootLayout({
                           </PartyDocumentsProvider>
                           </PartyBalancesProvider>
                           </PartyLookupProvider>
+                          </PiecesGeneralProvider>
                           </DuplicateWarningProvider>
                           </MultiCurrencyProvider>
                           </VatUnifiedProvider>

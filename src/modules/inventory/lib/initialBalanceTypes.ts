@@ -52,7 +52,8 @@ export interface SaveInitialBalanceInput {
     line_total: number;
     is_metric: boolean;
     metric_total_meters: number | null;
-    piece_lengths: number[] | null;
+    /** Metres, or "2.44x1.22" for an area product. */
+    piece_lengths: (number | string)[] | null;
     lot?: LotFieldsValue;
   }>;
 }

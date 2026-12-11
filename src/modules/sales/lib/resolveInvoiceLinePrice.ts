@@ -4,7 +4,8 @@ import {
   type ProductPriceRowsMeta,
 } from "@/lib/products/productPriceRows";
 import type { PriceEntryUnit } from "@/lib/products/productPriceUnits";
-import { allowedUnits, baseUnit, sameUnit, unitFactor, type ProductUnit } from "@/lib/products/productUnits";
+import { fullMeasure, fullUnitName } from "@/lib/pieces/cutProduct";
+import { allowedUnits, baseUnit, extraUnit, sameUnit, unitFactor, type ProductUnit } from "@/lib/products/productUnits";
 
 export type InvoiceLineUnit = "Şət" | "Metr" | "m²" | "Ədəd" | "Vərəq";
 
@@ -24,6 +25,11 @@ export interface InvoiceProductLike {
   base_length?: number | null;
   full_sheet_length_m?: number | null;
   base_width?: number | null;
+  /** PIECES-GENERAL */
+  cut_mode?: string | null;
+  cut_unit_name?: string | null;
+  cut_min_remnant?: number | null;
+  cut_step?: number | null;
   /** PRODUCT-UNITS: its extra units, when the unit rules apply to it (unitsOf). */
   units?: readonly ProductUnit[];
 }
@@ -56,8 +62,10 @@ export function isDimensionalInvoiceProduct(product: InvoiceProductLike | null |
   return product?.inventory_mode === "polywood" || Boolean(product?.is_dimensional);
 }
 
-export function invoiceUnitToPriceEntryUnit(unit: string): PriceEntryUnit | null {
+/** `product`: a product sold with cutting, whose whole one may have a name of its own (Rulon). */
+export function invoiceUnitToPriceEntryUnit(unit: string, product?: InvoiceProductLike | null): PriceEntryUnit | null {
   const normalized = unit.trim();
+  if (product?.cut_unit_name && normalized === fullUnitName(product)) return "piece";
   if (normalized === "Metr") return "meter";
   if (normalized === "m²" || normalized === "Kvadrat Metr") return "square_meter";
   if (normalized === "Şət" || normalized === "Vərəq" || normalized === "Ədəd") return "piece";
@@ -91,10 +99,11 @@ export function getProductSaleUnitOptions(
   const meta = parsePriceMetaFromExtraInfo(product.extra_info);
   // A sheet product: metres, whole sheets, and m² when it has a price for it.
   if (isDimensionalInvoiceProduct(product)) {
+    if (product.cut_mode === "area") return ["m²", fullUnitName(product)];
     const byArea = meta?.sell?.length
       ? meta.sell.some((row) => row.unit === "square_meter")
       : Number(product.sell_price_cut) > 0 || product.unit === "Kvadrat Metr";
-    return ["Metr", "Vərəq", ...(byArea ? ["m²"] : [])];
+    return ["Metr", fullUnitName(product), ...(byArea ? ["m²"] : [])];
   }
   const fromMeta =
     meta?.sell?.map((row) => priceEntryUnitToInvoiceUnit(row.unit)) ?? [];
@@ -126,6 +135,8 @@ export function resolveInvoiceLineUnitPrice(
   const unit = context.unit;
   // PRODUCT-UNITS: another unit than the product's costs as many of them as it is, unless it has its own price.
   if (product.units && !sameUnit(unit, baseUnit(product))) {
+    const unitOwn = Number(extraUnit(product.units, unit)?.salePrice);
+    if (unitOwn > 0) return unitOwn;
     const entry = invoiceUnitToPriceEntryUnit(unit);
     const own = entry && entry !== "piece" ? resolveFromMeta(parsePriceMetaFromExtraInfo(product.extra_info), entry) : null;
     if (own !== null) return own;
@@ -138,15 +149,24 @@ export function resolveInvoiceLineUnitPrice(
     Number(product.base_length ?? product.full_sheet_length_m) ||
     4;
 
-  const entryUnit = invoiceUnitToPriceEntryUnit(unit);
+  const entryUnit = invoiceUnitToPriceEntryUnit(unit, product);
   const metaPrice =
     entryUnit !== null
       ? resolveFromMeta(parsePriceMetaFromExtraInfo(product.extra_info), entryUnit)
       : null;
   if (metaPrice !== null) return metaPrice;
 
-  if (isDimensionalInvoiceProduct(product) && (unit === "Metr" || unit === "Vərəq")) {
-    const mode = unit === "Vərəq" ? "full_sheet" : context.polywood_sale_mode || "linear_m";
+  if (product.cut_mode === "area" && isDimensionalInvoiceProduct(product)) {
+    // Only one of the two prices is known: a whole one is so many m².
+    const meta = parsePriceMetaFromExtraInfo(product.extra_info);
+    const flat = resolveTieredFlatPrice(product, context.priceTier);
+    const area = fullMeasure(product) || 1;
+    const perM2 = resolveFromMeta(meta, "square_meter") ?? (resolveFromMeta(meta, "piece") ?? flat * area) / area;
+    return Math.round((entryUnit === "piece" ? perM2 * area : perM2) * 10000) / 10000;
+  }
+  const whole = unit === "Vərəq" || (entryUnit === "piece" && unit === product.cut_unit_name?.trim());
+  if (isDimensionalInvoiceProduct(product) && (unit === "Metr" || whole)) {
+    const mode = whole ? "full_sheet" : context.polywood_sale_mode || "linear_m";
     const requestedM = mode === "full_sheet" ? barLengthM : context.polywood_length_m ?? quantity;
     return resolvePolywoodLineUnitPrice(product, requestedM || barLengthM, mode);
   }
@@ -174,6 +194,7 @@ export function defaultInvoiceUnitForProduct(
   const options = getProductSaleUnitOptions(product);
   if (!product) return "Ədəd";
   if (product.units) return baseUnit(product);
+  if (product.cut_mode === "area" && isDimensionalInvoiceProduct(product)) return "m²";
   if (product.unit === "Metr" && options.includes("Metr")) return "Metr";
   if (product.unit === "Kvadrat Metr" && options.includes("m²")) return "m²";
   return options[0] || "Ədəd";

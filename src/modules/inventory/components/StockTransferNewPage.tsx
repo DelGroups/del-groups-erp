@@ -23,6 +23,7 @@ import {
   type StockTransferPrintData,
 } from "../lib/stockTransfer";
 import { fetchTransferSourceStock } from "../actions/stockTransfer";
+import { supabase } from "@/lib/supabase";
 import type { Warehouse } from "@/types/database.types";
 import { generateStockTransferDocumentNumber } from "@/types/database.types";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
@@ -31,6 +32,9 @@ import { LineProductQuantityCell } from "@/components/products/NewUnit";
 import { LineGrid, LineProductCell, LineText, type LineCellContext } from "@/components/line-grid";
 import { applyPickedProduct, isLineMissingProduct, pickedFromRecord, searchOutcome, TRANSFERABLE_PRODUCT_WHERE } from "../lib/stockTransferLines";
 import type { Product } from "@/types/database.types";
+import { PiecePicker } from "@/components/pieces/PiecePicker";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import type { StockPiece } from "@/lib/pieces/planCuts";
 import { LotAutoText, LotPicker } from "./LotPicker";
 import { useLotTracking } from "./LotTrackingFlag";
 import { useStockTransfersV2 } from "./stockTransfers/StockTransfersV2Flag";
@@ -77,6 +81,7 @@ export default function StockTransferNewPage() {
   const [fromWarehouseId, setFromWarehouseId] = useState("");
   // LOT-3: lots per line (LOT_TRACKING); off = no column and no "lots" key.
   const lotsOn = useLotTracking();
+  const piecesGeneral = usePiecesGeneral();
   const [toWarehouseId, setToWarehouseId] = useState("");
   const [transferDate, setTransferDate] = useState(() => companyToday());
   const [notes, setNotes] = useState("");
@@ -117,6 +122,8 @@ export default function StockTransferNewPage() {
   // A new source warehouse: chosen lots belong to the old one (LOT-3).
   const changeFromWarehouse = (id: string) => {
     setFromWarehouseId(id);
+    // PIECES_GENERAL: chosen pieces are in the old warehouse.
+    if (piecesGeneral) setLines((prev) => prev.map((l) => (l.offcut_id ? { ...l, offcut_id: null } : l)));
     setLines((prev) => (prev.some((l) => l.lots) ? prev.map((l) => (l.lots ? { ...l, lots: undefined } : l)) : prev));
   };
 
@@ -155,6 +162,26 @@ export default function StockTransferNewPage() {
     const picked = pickedFromRecord(record, stock);
     if (!picked) return;
     setLines((prev) => applyPickedProduct(prev, lineId, picked));
+  };
+
+  /** PIECES_GENERAL: each chosen piece is a line of its own; the first one fills the line it was chosen on. */
+  const pickPieces = (line: StockTransferLineInput, pieces: StockPiece[], unit: string) => {
+    const of = (piece: StockPiece | undefined, id: string): StockTransferLineInput => ({
+      ...line,
+      id,
+      unit,
+      lots: undefined,
+      barcode: null,
+      offcut_id: piece?.id ?? null,
+      quantity: piece ? Number(piece.length_m) : 1,
+      available_stock: piece ? Number(piece.length_m) : line.available_stock,
+    });
+    setLines((prev) =>
+      prev.flatMap((row) => {
+        if (row.id !== line.id) return [row];
+        return [of(pieces[0], line.id), ...pieces.slice(1).map((piece) => of(piece, createLineId()))];
+      })
+    );
   };
 
   const addFromSearch = async (product: Product) => {
@@ -244,6 +271,15 @@ export default function StockTransferNewPage() {
     if (validLines.length === 0) {
       showError(t("stockTransfer.noLines"));
       return;
+    }
+
+    if (piecesGeneral) {
+      const bare = [...new Set(validLines.filter((line) => !line.offcut_id).map((line) => line.product_id))];
+      const { data } = bare.length ? await supabase.from("products").select("name").in("id", bare).eq("inventory_mode", "polywood") : { data: [] };
+      if (data?.length) {
+        showError(t("pieces.required", { product: data[0].name ?? "" }));
+        return;
+      }
     }
 
     for (const line of validLines) {
@@ -534,8 +570,30 @@ export default function StockTransferNewPage() {
                     type: "number",
                     width: 128,
                     error: (line) => (line.quantity > line.available_stock ? t("stockTransfer.qtyExceedsStock", { name: line.product_name }) : null),
-                    cell: (line, ctx) => <LineProductQuantityCell ctx={ctx} product={line.offcut_id ? null : { id: line.product_id, name: line.product_name, unit: line.unit }} value={line.quantity} max={line.available_stock} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />,
+                    cell: (line, ctx) => piecesGeneral && line.offcut_id ? <LineText>{formatQuantity(line.quantity, locale)}</LineText> : <LineProductQuantityCell ctx={ctx} product={line.offcut_id ? null : { id: line.product_id, name: line.product_name, unit: line.unit }} value={line.quantity} max={line.available_stock} onChange={(value) => updateLine(line.id, { quantity: value ?? 0 })} />,
                   },
+                  ...(piecesGeneral
+                    ? [
+                        {
+                          key: "pieces",
+                          header: t("pieces.column"),
+                          width: 170,
+                          cell: (line: StockTransferLineInput, ctx: LineCellContext) =>
+                            line.product_id && fromWarehouseId ? (
+                              <PiecePicker
+                                productId={line.product_id}
+                                warehouseId={fromWarehouseId}
+                                value={line.offcut_id ? [line.offcut_id] : []}
+                                taken={new Set(lines.flatMap((other) => (other.id !== line.id && other.offcut_id ? [other.offcut_id] : [])))}
+                                onChange={(pieces, unit) => pickPieces(line, pieces, unit)}
+                                label={ctx.label}
+                              />
+                            ) : (
+                              <LineText muted>—</LineText>
+                            ),
+                        },
+                      ]
+                    : []),
                   ...(lotsOn
                     ? [
                         {

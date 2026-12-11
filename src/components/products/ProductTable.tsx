@@ -1,8 +1,13 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { AlertTriangle, Copy, Pencil, Printer, Tags, Trash2 } from "lucide-react";
+import { AlertTriangle, Copy, Layers, Pencil, Printer, Tags, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import { cutModeOf } from "@/lib/pieces/cutProduct";
+import { approxQuantity, unitsOf } from "@/lib/products/productUnits";
+import { useProductUnits } from "@/lib/products/productUnitsData";
+import { formatQuantity } from "@/lib/dates/localeDate";
 import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { lotsOfProductHref, useLotTracking } from "@/modules/inventory";
@@ -168,6 +173,7 @@ export default function ProductTable({
   const router = useRouter();
   const { can } = useAuth();
   // LOT-4: "Lots" opens the lot list of the product (LOT_TRACKING on for this user, lots.view).
+  const piecesMenu = usePiecesGeneral();
   const lotsMenu = useLotTracking() && can("can_view_lots");
   const columns = (Object.keys(visibleColumns) as ProductColumnKey[]).filter(
     (key) => visibleColumns[key]
@@ -185,6 +191,16 @@ export default function ProductTable({
                     label: t("lots.screens.actions.productLots"),
                     icon: <Tags className="h-4 w-4" />,
                     onClick: () => router.push(lotsOfProductHref(product.id)),
+                  },
+                ]
+              : []),
+            ...(piecesMenu && cutModeOf(product)
+              ? [
+                  {
+                    key: "pieces",
+                    label: t("pieces.pageTitle"),
+                    icon: <Layers className="h-4 w-4" />,
+                    onClick: () => router.push(`/polywood?product=${product.id}`),
                   },
                 ]
               : []),
@@ -247,7 +263,7 @@ export default function ProductTable({
         emptyMessage={emptyMessage || t("products.empty")}
         countText={countText}
         bulkSelection={bulkSelection}
-        rowActions={canEdit || onPrintLabel || lotsMenu ? rowActions : undefined}
+        rowActions={canEdit || onPrintLabel || lotsMenu || piecesMenu ? rowActions : undefined}
       />
     );
   }
@@ -431,7 +447,15 @@ function ProductGrid({
   rowActions?: (product: Product) => React.ReactNode;
 }) {
   const { t, locale } = useI18n();
+  // PIECES_GENERAL: "25 kg (≈3 000 ədəd)".
+  const piecesGeneral = usePiecesGeneral();
+  const unitsMap = useProductUnits();
   const defs = useMemo<TableColumn<Product>[]>(() => {
+    const alsoIn = (product: Product) => {
+      const units = piecesGeneral ? unitsOf(product, unitsMap) : null;
+      const other = units ? approxQuantity(product, units, product.unit, Number(product.stock) || 0) : null;
+      return other?.approx && other.quantity > 0 ? ` (≈${formatQuantity(other.quantity, locale)} ${other.unit})` : "";
+    };
     return [
       ...columns.map(
         (key): TableColumn<Product> => ({
@@ -454,7 +478,7 @@ function ProductGrid({
           const summary = isMeterStockProduct(product) ? polywoodSummaries?.get(product.id) : null;
           return (
             <span className="font-semibold">
-              {summary ? `${summary.total_length_m.toFixed(2)} m` : `${product.stock} ${product.unit ?? ""}`}
+              {summary ? `${summary.total_length_m.toFixed(2)} m` : `${product.stock} ${product.unit ?? ""}${alsoIn(product)}`}
             </span>
           );
         },
@@ -475,7 +499,7 @@ function ProductGrid({
           ),
       },
     ];
-  }, [columns, locale, t, polywoodSummaries, warehouses]);
+  }, [columns, locale, piecesGeneral, t, polywoodSummaries, unitsMap, warehouses]);
   const api = useTableColumns("products.grid", defs);
 
   return (

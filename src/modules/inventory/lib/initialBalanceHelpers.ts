@@ -1,12 +1,17 @@
 import type { InitialBalanceLineItem } from "./initialBalanceTypes";
 import { isMetricProduct, resolveMetricBuyCostPerMeter } from "@/lib/polywood/metricReceive";
+import { cutModeOf, formatPieces, measureUnit, parsePieces, totalMeasure, type PieceSize } from "@/lib/pieces/cutProduct";
 import type { Product } from "@/types/database.types";
 
-export function parsePieceLengthsInput(input: string): number[] {
-  return input
-    .split(/[,;]+/)
-    .map((part) => Math.round((parseFloat(part.trim()) || 0) * 1000) / 1000)
-    .filter((length) => length > 0);
+/** The pieces of a line as stored: numbers, or "2.44x1.22" for an area product. */
+export function storedPieces(row: Pick<InitialBalanceLineItem, "unit" | "piece_lengths_input">): (number | string)[] {
+  const pieces = parsePieces(row.piece_lengths_input, row.unit === "m²" ? "area" : "length").pieces;
+  return pieces.map((piece) => (piece.side_l ? formatPieces([piece]) : piece.length_m));
+}
+
+export function readStoredPieces(raw: unknown): PieceSize[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((value) => parsePieces(String(value), /[x×]/.test(String(value)) ? "area" : "length").pieces);
 }
 
 export function formatPieceLengthsInput(lengths: number[]): string {
@@ -48,7 +53,7 @@ export function applyProductToInitialBalanceLine(
     product_id: product.id,
     product_code: product.code || "",
     product_name: product.name,
-    unit: metric ? "Metr" : product.unit || "Ədəd",
+    unit: metric ? (cutModeOf(product) ? measureUnit(product) : "Metr") : product.unit || "Ədəd",
     is_metric: metric,
     unit_cost: unitCost,
     quantity: metric ? 0 : row.quantity || 0,
@@ -60,8 +65,7 @@ export function applyProductToInitialBalanceLine(
 }
 
 export function syncMetricLineFromPieces(row: InitialBalanceLineItem): InitialBalanceLineItem {
-  const lengths = parsePieceLengthsInput(row.piece_lengths_input);
-  const totalMeters = Math.round(lengths.reduce((sum, length) => sum + length, 0) * 1000) / 1000;
+  const totalMeters = totalMeasure(parsePieces(row.piece_lengths_input, row.unit === "m²" ? "area" : "length").pieces);
   const next = {
     ...row,
     metric_total_meters: totalMeters,

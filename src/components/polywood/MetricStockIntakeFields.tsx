@@ -3,9 +3,12 @@
 import React, { useMemo } from "react";
 import {
   buildMetricLengths,
+  buildMetricPieces,
   totalMetricMeters,
   type MetricReceiveMode,
 } from "@/lib/polywood/metricReceive";
+import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
+import { cutModeOf, fullUnitName, totalMeasure, type CutProduct } from "@/lib/pieces/cutProduct";
 import { useI18n } from "@/i18n/I18nProvider";
 
 export interface MetricIntakeValue {
@@ -17,6 +20,8 @@ export interface MetricIntakeValue {
 interface MetricStockIntakeFieldsProps {
   value: MetricIntakeValue;
   standardLengthM: number;
+  /** PIECES_GENERAL: the product, for the name of a whole one and area sizes. */
+  product?: CutProduct;
   disabled?: boolean;
   onChange: (value: MetricIntakeValue) => void;
   onTotalMetersChange?: (totalMeters: number) => void;
@@ -25,13 +30,17 @@ interface MetricStockIntakeFieldsProps {
 export default function MetricStockIntakeFields({
   value,
   standardLengthM,
+  product,
   disabled = false,
   onChange,
   onTotalMetersChange,
 }: MetricStockIntakeFieldsProps) {
   const { t } = useI18n();
+  const named = usePiecesGeneral() ? product : undefined;
+  const area = cutModeOf(named) === "area";
 
   const totalMeters = useMemo(() => {
+    if (named) return totalMeasure(buildMetricPieces(value.mode, value.fullBarCount, value.customLengths, named));
     const lengths = buildMetricLengths(
       value.mode,
       value.fullBarCount,
@@ -39,7 +48,7 @@ export default function MetricStockIntakeFields({
       standardLengthM
     );
     return totalMetricMeters(lengths);
-  }, [value, standardLengthM]);
+  }, [value, standardLengthM, named]);
 
   React.useEffect(() => {
     onTotalMetersChange?.(totalMeters);
@@ -61,7 +70,7 @@ export default function MetricStockIntakeFields({
               : "border border-slate-200 bg-white text-slate-600 hover:bg-blue-50"
           }`}
         >
-          {t("metricIntake.fullBars")}
+          {named ? t("pieces.whole", { unit: fullUnitName(named) }) : t("metricIntake.fullBars")}
         </button>
         <button
           type="button"
@@ -79,7 +88,7 @@ export default function MetricStockIntakeFields({
 
       {value.mode === "full_bars" ? (
         <label className="block text-[10px] font-semibold text-slate-600">
-          {t("metricIntake.fullBarCount", { length: standardLengthM.toFixed(1) })}
+          {named ? t("pieces.wholeCount", { unit: fullUnitName(named), size: area ? `${named.base_length} × ${named.base_width} m` : `${standardLengthM} m` }) : t("metricIntake.fullBarCount", { length: standardLengthM.toFixed(1) })}
           <input
             type="number"
             min="0"
@@ -99,21 +108,21 @@ export default function MetricStockIntakeFields({
         </label>
       ) : (
         <label className="block text-[10px] font-semibold text-slate-600">
-          {t("metricIntake.customLengthsHint")}
+          {named ? t(area ? "pieces.typeSizes" : "pieces.typeLengths") : t("metricIntake.customLengthsHint")}
           <input
             type="text"
             disabled={disabled}
             value={value.customLengths}
             onChange={(e) => onChange({ ...value, customLengths: e.target.value })}
-            placeholder="4.0, 4.0, 2.5, 1.5"
+            placeholder={area ? "2.44x1.22, 2x1" : "4.0, 4.0, 2.5, 1.5"}
             className="mt-1 w-full rounded border border-slate-200 px-2 py-1 text-xs font-mono"
           />
         </label>
       )}
 
       <p className="text-[10px] text-slate-500">
-        {t("metricIntake.totalMeters")}:{" "}
-        <span className="font-mono font-bold text-slate-800">{totalMeters.toFixed(2)} m</span>
+        {named ? t("pieces.total") : t("metricIntake.totalMeters")}:{" "}
+        <span className="font-mono font-bold text-slate-800">{totalMeters.toFixed(2)} {area ? "m²" : "m"}</span>
       </p>
     </div>
   );

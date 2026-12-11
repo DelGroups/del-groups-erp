@@ -84,6 +84,12 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
       return { product: m?.[1] ?? "", unit: m?.[2] ?? "" };
     },
   },
+  // PIECES-GENERAL
+  ...(["pieces_required", "pieces_gone", "cut_mode_has_pieces", "writeoff_of_sale"] as const).map((code) => ({
+    match: (raw: string) => raw.includes(`${code}:`),
+    key: `rpcErrors.${code.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())}`,
+    params: (raw: string) => ({ name: new RegExp(`${code}:\\s*([^"\\n]+)`).exec(raw)?.[1]?.trim() ?? "" }),
+  })),
   // KIT-3: the database names the product, the warehouse and the quantities; so does the message.
   {
     match: (raw) => parseStockShortage(raw) !== null,

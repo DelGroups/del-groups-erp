@@ -35,9 +35,11 @@ export function saleLineMetres(row: SaleItem): number {
  * m² lines are cut by length like metre lines: 2.44 m² of a 1.22 m wide sheet takes 2 m.
  */
 export function saleSheetUnitPatch(row: SaleItem, product: Product, unit: string): Partial<SaleItem> | null {
-  const patch: Partial<SaleItem> = { unit, polywood_cut_confirmed: false, polywood_pieces: null, polywood_width_m: null };
-  if (invoiceUnitToPriceEntryUnit(unit) === "piece") return { ...patch, quantity: Math.max(1, Math.round(row.quantity)), polywood_sale_mode: "full_sheet", polywood_length_m: null };
+  const patch: Partial<SaleItem> = { unit, polywood_cut_confirmed: false, polywood_pieces: null, polywood_width_m: null, ...(row.cut_piece_id ? { cut_piece_id: null } : {}) };
+  if (invoiceUnitToPriceEntryUnit(unit, product) === "piece") return { ...patch, quantity: Math.max(1, Math.round(row.quantity)), polywood_sale_mode: "full_sheet", polywood_length_m: null };
   if (unit !== "m²") return { ...patch, polywood_sale_mode: "linear_m", polywood_length_m: row.quantity };
+  // PIECES-GENERAL: an area cut has its own length and width.
+  if (product.cut_mode === "area") return null;
   const width = saleLineWidthM({ ...row, unit: "" }, product);
   if (!(width > 0)) return null;
   return { ...patch, polywood_sale_mode: "linear_m", polywood_width_m: width, polywood_length_m: Math.round((row.quantity / width) * 1000) / 1000 };
@@ -46,7 +48,7 @@ export function saleSheetUnitPatch(row: SaleItem, product: Product, unit: string
 /** What a warehouse's pieces can give, in the line's unit. */
 export function saleSheetAvailable(row: SaleItem, product: Product | null | undefined, metres: number, fullSheets: number): number {
   if (row.polywood_sale_mode === "full_sheet") return fullSheets;
-  if (row.unit !== "m²") return metres;
+  if (row.unit !== "m²" || product?.cut_mode === "area") return metres;
   return Math.round(metres * saleLineWidthM(row, product) * 1000) / 1000;
 }
 

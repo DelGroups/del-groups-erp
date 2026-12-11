@@ -5698,6 +5698,8 @@ export type Database = {
           id: string
           items: Json
           notes: string | null
+          sale_item_id: string | null
+          total_cost: number | null
           warehouse_id: string | null
           writeoff_date: string | null
         }
@@ -5709,6 +5711,8 @@ export type Database = {
           id?: string
           items?: Json
           notes?: string | null
+          sale_item_id?: string | null
+          total_cost?: number | null
           warehouse_id?: string | null
           writeoff_date?: string | null
         }
@@ -5720,6 +5724,8 @@ export type Database = {
           id?: string
           items?: Json
           notes?: string | null
+          sale_item_id?: string | null
+          total_cost?: number | null
           warehouse_id?: string | null
           writeoff_date?: string | null
         }
@@ -6845,6 +6851,8 @@ export type Database = {
           product_id: string
           qr_code: string | null
           sale_item_id: string | null
+          side_l: number | null
+          side_w: number | null
           source_document_id: string | null
           status: string
           updated_at: string
@@ -6863,6 +6871,8 @@ export type Database = {
           product_id: string
           qr_code?: string | null
           sale_item_id?: string | null
+          side_l?: number | null
+          side_w?: number | null
           source_document_id?: string | null
           status?: string
           updated_at?: string
@@ -6881,6 +6891,8 @@ export type Database = {
           product_id?: string
           qr_code?: string | null
           sale_item_id?: string | null
+          side_l?: number | null
+          side_w?: number | null
           source_document_id?: string | null
           status?: string
           updated_at?: string
@@ -6991,7 +7003,10 @@ export type Database = {
           for_purchase: boolean
           for_sale: boolean
           id: string
+          is_approx: boolean
           product_id: string
+          purchase_price: number | null
+          sale_price: number | null
           unit: string
         }
         Insert: {
@@ -7000,7 +7015,10 @@ export type Database = {
           for_purchase?: boolean
           for_sale?: boolean
           id?: string
+          is_approx?: boolean
           product_id: string
+          purchase_price?: number | null
+          sale_price?: number | null
           unit: string
         }
         Update: {
@@ -7009,7 +7027,10 @@ export type Database = {
           for_purchase?: boolean
           for_sale?: boolean
           id?: string
+          is_approx?: boolean
           product_id?: string
+          purchase_price?: number | null
+          sale_price?: number | null
           unit?: string
         }
         Relationships: [
@@ -8037,6 +8058,10 @@ export type Database = {
           country_of_origin: string | null
           created_at: string | null
           custom_fields: Json
+          cut_min_remnant: number | null
+          cut_mode: string | null
+          cut_step: number | null
+          cut_unit_name: string | null
           exp_date: string | null
           extra_info: string | null
           full_sheet_length_m: number
@@ -8063,6 +8088,7 @@ export type Database = {
           subcategory: string | null
           unit: string | null
           weight: string | null
+          weight_tolerance_pct: number | null
         }
         Insert: {
           barcode?: string | null
@@ -8078,6 +8104,10 @@ export type Database = {
           country_of_origin?: string | null
           created_at?: string | null
           custom_fields?: Json
+          cut_min_remnant?: number | null
+          cut_mode?: string | null
+          cut_step?: number | null
+          cut_unit_name?: string | null
           exp_date?: string | null
           extra_info?: string | null
           full_sheet_length_m?: number
@@ -8104,6 +8134,7 @@ export type Database = {
           subcategory?: string | null
           unit?: string | null
           weight?: string | null
+          weight_tolerance_pct?: number | null
         }
         Update: {
           barcode?: string | null
@@ -8119,6 +8150,10 @@ export type Database = {
           country_of_origin?: string | null
           created_at?: string | null
           custom_fields?: Json
+          cut_min_remnant?: number | null
+          cut_mode?: string | null
+          cut_step?: number | null
+          cut_unit_name?: string | null
           exp_date?: string | null
           extra_info?: string | null
           full_sheet_length_m?: number
@@ -8145,6 +8180,7 @@ export type Database = {
           subcategory?: string | null
           unit?: string | null
           weight?: string | null
+          weight_tolerance_pct?: number | null
         }
         Relationships: [
           {
@@ -8830,6 +8866,7 @@ export type Database = {
           barcode: string | null
           cogs_amount: number
           currency: string
+          cut_piece_id: string | null
           discount_amount: number | null
           discount_percent: number | null
           discount_type: string
@@ -8873,6 +8910,7 @@ export type Database = {
           barcode?: string | null
           cogs_amount?: number
           currency?: string
+          cut_piece_id?: string | null
           discount_amount?: number | null
           discount_percent?: number | null
           discount_type?: string
@@ -8916,6 +8954,7 @@ export type Database = {
           barcode?: string | null
           cogs_amount?: number
           currency?: string
+          cut_piece_id?: string | null
           discount_amount?: number | null
           discount_percent?: number | null
           discount_type?: string

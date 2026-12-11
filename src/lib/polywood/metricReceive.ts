@@ -1,5 +1,6 @@
 import { DEFAULT_FULL_SHEET_LENGTH_M, POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
-import { addPolywoodStockFromLengths } from "@/lib/polywood/inventory";
+import { addPolywoodStockFromPieces } from "@/lib/polywood/inventory";
+import { cutModeOf, fullMeasure, parsePieces, type CutProduct, type PieceSize } from "@/lib/pieces/cutProduct";
 import type { Product, PurchaseLineItem } from "@/types/database.types";
 import { supabase } from "@/lib/supabase";
 import { parsePriceMetaFromExtraInfo } from "@/lib/products/productPriceRows";
@@ -42,11 +43,16 @@ export function resolveMetricBuyCostPerMeter(
   return Number(product.buy_price) || 0;
 }
 
-export function parseCustomPieceLengths(input: string): number[] {
-  return input
-    .split(/[,;]+/)
-    .map((part) => Math.round((parseFloat(part.trim()) || 0) * 1000) / 1000)
-    .filter((length) => length > 0);
+/** The pieces of a receipt line: whole ones, or the sizes typed (an area product: "2.44x1.22, 2x1"). */
+export function buildMetricPieces(mode: MetricReceiveMode, fullBarCount: number, customInput: string, product: CutProduct): PieceSize[] {
+  const area = cutModeOf(product) === "area";
+  if (mode === "full_bars") {
+    const full: PieceSize = area
+      ? { length_m: fullMeasure(product), side_l: Number(product.base_length) || undefined, side_w: Number(product.base_width) || undefined }
+      : { length_m: resolveStandardBarLengthM(product as Product) };
+    return Array.from({ length: Math.max(0, Math.floor(fullBarCount)) }, () => ({ ...full }));
+  }
+  return parsePieces(customInput, area ? "area" : "length").pieces;
 }
 
 export function buildMetricLengths(
@@ -59,7 +65,7 @@ export function buildMetricLengths(
     const count = Math.max(0, Math.floor(fullBarCount));
     return Array.from({ length: count }, () => standardLengthM);
   }
-  return parseCustomPieceLengths(customInput);
+  return parsePieces(customInput, "length").pieces.map((piece) => piece.length_m);
 }
 
 /** The pieces of so many metres when their lengths are not known: whole sheets, and the rest as one piece. */
@@ -78,11 +84,11 @@ export function totalMetricMeters(lengths: number[]): number {
 export async function applyMetricStockReceipt(
   productId: string,
   warehouseId: string,
-  lengths: number[],
+  lengths: PieceSize[],
   fullSheetLengthM: number
 ): Promise<number> {
   if (lengths.length === 0) return 0;
-  return addPolywoodStockFromLengths(productId, warehouseId, lengths, fullSheetLengthM);
+  return addPolywoodStockFromPieces(productId, warehouseId, lengths, fullSheetLengthM);
 }
 
 export async function applyMetricPurchaseReceipts(
@@ -94,7 +100,7 @@ export async function applyMetricPurchaseReceipts(
 
     const { data: product, error } = await supabase
       .from("products")
-      .select("id, name, unit, is_dimensional, inventory_mode, full_sheet_length_m, base_length")
+      .select("*")
       .eq("id", item.product_id)
       .maybeSingle();
 
@@ -106,14 +112,14 @@ export async function applyMetricPurchaseReceipts(
     const standardLengthM = resolveStandardBarLengthM(product as Product);
     const sheet = product.is_dimensional === true || product.inventory_mode === POLYWOOD_INVENTORY_MODE;
     if (!item.metric_receive_mode && !sheet) continue;
-    const typed = buildMetricLengths(
+    const typed = buildMetricPieces(
       item.metric_receive_mode ?? "full_bars",
       item.metric_full_bar_count || 0,
       item.metric_custom_lengths || "",
-      standardLengthM
+      product as Product
     );
     // A line whose lengths are not known (an older draft, a scanned product) still makes its pieces.
-    const lengths = typed.length || !sheet ? typed : lengthsFromMetres(item.quantity, standardLengthM);
+    const lengths = typed.length || !sheet ? typed : lengthsFromMetres(item.quantity, standardLengthM).map((length_m) => ({ length_m }));
 
     if (lengths.length === 0) {
       return {
