@@ -1369,6 +1369,12 @@ export const ruMessages: Messages = {
       suppliersDesc: "Укажите начальный остаток задолженности для каждого поставщика. Он добавляется независимо от будущих закупок.",
       currentBalance: "Текущий остаток",
       openingBalanceCol: "Начальный остаток",
+      customerCode: "Код клиента",
+      customerName: "Имя клиента",
+      noCustomers: "Клиентов нет",
+      supplierCode: "Код поставщика",
+      supplierName: "Имя поставщика",
+      noSuppliers: "Поставщиков нет",
       saved: "Начальный остаток сохранён",
     },
     permissions: {

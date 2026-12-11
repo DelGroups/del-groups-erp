@@ -1367,6 +1367,12 @@ export const azMessages = {
       suppliersDesc: "Hər təchizatçı üçün ilkin borc qalığını təyin edin. Bu, gələcək alışlardan asılı olmayaraq bazaya əlavə olunur.",
       currentBalance: "Cari qalıq",
       openingBalanceCol: "İlkin qalıq",
+      customerCode: "Müştəri kodu",
+      customerName: "Müştəri adı",
+      noCustomers: "Müştəri yoxdur",
+      supplierCode: "Təchizatçı kodu",
+      supplierName: "Təchizatçı adı",
+      noSuppliers: "Təchizatçı yoxdur",
       saved: "İlkin qalıq saxlanıldı",
     },
     permissions: {

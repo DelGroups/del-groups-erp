@@ -35,10 +35,12 @@ import {
 type TabId = "cash-bank" | "customers" | "suppliers";
 
 function PartnerBalanceTable<T extends { id: string; code: string; name: string; balance: number; opening_balance: number }>({
+  kind,
   rows,
   loading,
   onSave,
 }: {
+  kind: "customer" | "supplier";
   rows: T[];
   loading: boolean;
   onSave: (id: string, value: number) => Promise<void>;
@@ -49,6 +51,10 @@ function PartnerBalanceTable<T extends { id: string; code: string; name: string;
   const standard = useUiStandard();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  const labels =
+    kind === "customer"
+      ? { code: t("finance.openingBalances.customerCode"), name: t("finance.openingBalances.customerName"), empty: t("finance.openingBalances.noCustomers") }
+      : { code: t("finance.openingBalances.supplierCode"), name: t("finance.openingBalances.supplierName"), empty: t("finance.openingBalances.noSuppliers") };
 
   useEffect(() => {
     const next: Record<string, string> = {};
@@ -71,11 +77,11 @@ function PartnerBalanceTable<T extends { id: string; code: string; name: string;
         rows={rows}
         rowKey={(r) => r.id}
         loading={loading}
-        empty={t("products.empty")}
+        empty={labels.empty}
         actionsWidth={112}
         columns={[
-          { key: "code", header: t("initialSetup.importHeaders.sku"), type: "code", cell: (r) => <span className="ds-mono">{r.code || "—"}</span>, sortValue: (r) => r.code },
-          { key: "name", header: t("forms.productName"), className: "font-medium", cell: (r) => r.name, sortValue: (r) => r.name },
+          { key: "code", header: labels.code, type: "code", cell: (r) => <span className="ds-mono">{r.code || "—"}</span>, sortValue: (r) => r.code },
+          { key: "name", header: labels.name, className: "font-medium", cell: (r) => r.name, sortValue: (r) => r.name },
           { key: "balance", header: t("finance.openingBalances.currentBalance"), type: "money", className: "ds-muted", cell: (r) => formatMoney(r.balance, locale), sortValue: (r) => r.balance },
           {
             key: "opening",
@@ -119,8 +125,8 @@ function PartnerBalanceTable<T extends { id: string; code: string; name: string;
       <table className="app-table text-xs">
         <thead>
           <tr>
-            <th className="px-3 py-2 text-left">{t("initialSetup.importHeaders.sku")}</th>
-            <th className="px-3 py-2 text-left">{t("forms.productName")}</th>
+            <th className="px-3 py-2 text-left">{labels.code}</th>
+            <th className="px-3 py-2 text-left">{labels.name}</th>
             <th className="px-3 py-2 text-right">{t("finance.openingBalances.currentBalance")}</th>
             <th className="px-3 py-2 text-right">{t("finance.openingBalances.openingBalanceCol")}</th>
             <th className="px-3 py-2" />
@@ -175,7 +181,7 @@ function PartnerBalanceTable<T extends { id: string; code: string; name: string;
           {rows.length === 0 ? (
             <tr>
               <td colSpan={5} className="px-3 py-8 text-center text-app-muted">
-                {t("products.empty")}
+                {labels.empty}
               </td>
             </tr>
           ) : null}
@@ -452,14 +458,14 @@ export default function OpeningBalancesPage() {
       {tab === "customers" ? (
         <section className="app-card app-card-elevated p-6">
           <p className="mb-4 text-xs text-app-muted">{t("finance.openingBalances.customersDesc")}</p>
-          <PartnerBalanceTable rows={customers} loading={loadingCustomers} onSave={handleSaveCustomer} />
+          <PartnerBalanceTable kind="customer" rows={customers} loading={loadingCustomers} onSave={handleSaveCustomer} />
         </section>
       ) : null}
 
       {tab === "suppliers" ? (
         <section className="app-card app-card-elevated p-6">
           <p className="mb-4 text-xs text-app-muted">{t("finance.openingBalances.suppliersDesc")}</p>
-          <PartnerBalanceTable rows={suppliers} loading={loadingSuppliers} onSave={handleSaveSupplier} />
+          <PartnerBalanceTable kind="supplier" rows={suppliers} loading={loadingSuppliers} onSave={handleSaveSupplier} />
         </section>
       ) : null}
 
