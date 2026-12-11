@@ -12,8 +12,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-export const LARGE = [[14, 54, 10], [30, 69, 10], [46, 72, 10, true], [62, 68, 10], [78, 50, 10]];
-export const SMALL = [[14, 54, 13], [44, 72, 13, true], [74, 54, 13]];
+export const BARS = [[14, 54, 10], [30, 69, 10], [46, 72, 10, true], [62, 68, 10], [78, 50, 10]];
+/** Browser tab: drawn 16 px wide, every bar 2 px high with 1 px between, so the edges stay sharp. */
+export const FAVICON_BARS = BARS.map(([, width, , accent], i) => [1 + i * 3, width, 2, accent]);
 const GROUND = "#04261d";
 
 /**
@@ -32,12 +33,14 @@ function tile({ bars, radius, scale }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${radius}" fill="${GROUND}"/><g transform="translate(${dx} ${dy}) scale(${scale})">${rects}</g></svg>`;
 }
 
-const ICON = tile({ bars: LARGE, radius: 22, scale: 0.78 });
+const ICON = tile({ bars: BARS, radius: 22, scale: 0.78 });
 /** Home screens round the corners themselves. */
-const SQUARE = tile({ bars: LARGE, radius: 0, scale: 0.78 });
+const SQUARE = tile({ bars: BARS, radius: 0, scale: 0.78 });
 /** Maskable icons may lose everything outside the middle 80 %. */
-const MASKABLE = tile({ bars: LARGE, radius: 0, scale: 0.72 });
-const FAVICON = tile({ bars: SMALL, radius: 20, scale: 0.92 });
+const MASKABLE = tile({ bars: BARS, radius: 0, scale: 0.72 });
+const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="${GROUND}"/>${FAVICON_BARS.map(
+  ([y, w, h, accent]) => `<rect x="2" y="${y}" width="${(w / 6).toFixed(2)}" height="${h}" rx="1" fill="${accent ? "#3b82f6" : "#10b981"}"/>`
+).join("")}</svg>`;
 
 /** Wrap a PNG buffer in a single-size ICO container (PNG-in-ICO, Vista+). */
 function pngToIco(png, size) {
@@ -59,7 +62,8 @@ async function main() {
     fs.writeFileSync(path.join(root, file), data);
     console.log("Wrote", file);
   };
-  const png = (svg, size) => sharp(Buffer.from(svg), { density: 600 }).resize(size, size).png().toBuffer();
+  // 16 and 32 px come straight from the vector: scaling down would blur the bars.
+  const png = (svg, size) => sharp(Buffer.from(svg.replace("<svg ", `<svg width="${size}" height="${size}" `))).resize(size, size).png().toBuffer();
 
   write("public/icons/icon.svg", `${ICON}\n`);
   for (const [file, svg, size] of [

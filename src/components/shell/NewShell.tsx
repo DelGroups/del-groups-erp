@@ -192,7 +192,7 @@ function WorkspaceSwitcher() {
   return (
     <Dropdown.Root>
       <Dropdown.Trigger className="ds-btn ds-btn-ghost max-w-[16rem] gap-2 px-1.5" aria-label={t("newShell.workspace")}>
-        <DelErpMark size={28} />
+        <DelErpMark size={34} />
         <span className="hidden min-w-0 flex-col items-start leading-tight lg:flex">
           <DelErpWordmark />
           {name !== PRODUCT_NAME ? <span className="max-w-[10rem] truncate text-[length:var(--ds-text-xs)] ds-muted">{name}</span> : null}

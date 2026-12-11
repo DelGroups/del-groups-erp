@@ -25,7 +25,7 @@ export function AuthScene({ children }: { children: ReactNode }) {
     <div className={styles.page}>
       <LedgerStream />
       <header className={styles.intro}>
-        <DelErpLogo size={40} tone="dark" />
+        <DelErpLogo size={52} tone="dark" />
         <div className={styles.claim}>
           <p className={styles.claimTitle}>{t("auth.claim")}</p>
           <p className={styles.claimText}>{t("auth.claimSub")}</p>

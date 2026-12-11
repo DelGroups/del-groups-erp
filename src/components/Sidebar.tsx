@@ -133,7 +133,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         style={{ borderColor: "var(--app-sidebar-border)" }}
       >
         <div className="flex items-center space-x-3 overflow-hidden">
-          <DelErpMark size={32} tone="dark" label={PRODUCT_NAME} />
+          <DelErpMark size={36} tone="dark" label={PRODUCT_NAME} />
           <div className={`truncate ${desktopExpanded ? "md:block" : "md:hidden"}`}>
             <h1 className="truncate text-lg">
               <DelErpWordmark tone="dark" />

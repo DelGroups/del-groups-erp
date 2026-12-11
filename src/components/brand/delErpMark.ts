@@ -9,20 +9,10 @@ export interface MarkBar {
   accent?: boolean;
 }
 
-export const LARGE_BARS: readonly MarkBar[] = [
+export const MARK_BARS: readonly MarkBar[] = [
   { y: 14, width: 54, height: 10 },
   { y: 30, width: 69, height: 10 },
   { y: 46, width: 72, height: 10, accent: true },
   { y: 62, width: 68, height: 10 },
   { y: 78, width: 50, height: 10 },
 ];
-
-/** Five bars blur together at small sizes. */
-export const SMALL_BARS: readonly MarkBar[] = [
-  { y: 14, width: 54, height: 13 },
-  { y: 44, width: 72, height: 13, accent: true },
-  { y: 74, width: 54, height: 13 },
-];
-
-/** Up to this many px the mark uses SMALL_BARS. */
-export const SMALL_MARK_MAX = 40;
