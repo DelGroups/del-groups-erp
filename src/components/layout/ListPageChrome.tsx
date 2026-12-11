@@ -45,8 +45,8 @@ export function ListPageChrome({ header, filters, children, className, contentCl
       <div
         ref={bar}
         className={cn(
-          "ds-list-chrome-bar -mx-[var(--erp-content-padding-x)] border-b border-[color:var(--erp-border-default)]",
-          "bg-[color:var(--erp-bg-main)] px-[var(--erp-content-padding-x)] shadow-[var(--erp-shadow-sm)]"
+          "ds-list-chrome-bar -ms-[var(--ds-bleed-start,var(--erp-content-padding-x))] -me-[var(--erp-content-padding-x)] border-b border-[color:var(--erp-border-default)]",
+          "bg-[color:var(--erp-bg-main)] ps-[var(--ds-bleed-start,var(--erp-content-padding-x))] pe-[var(--erp-content-padding-x)] shadow-[var(--erp-shadow-sm)]"
         )}
       >
         <div className="pt-1">{header}</div>

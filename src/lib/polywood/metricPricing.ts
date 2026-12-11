@@ -1,4 +1,5 @@
 import { LENGTH_EPSILON } from "@/lib/polywood/constants";
+import { parsePriceMetaFromExtraInfo } from "@/lib/products/productPriceRows";
 
 export interface MetricProductPricing {
   sell_price?: number | null;
@@ -7,6 +8,8 @@ export interface MetricProductPricing {
   buy_price_cut?: number | null;
   base_length?: number | null;
   full_sheet_length_m?: number | null;
+  /** Holds the price rows typed on the product card (the first one may be per sheet). */
+  extra_info?: string | null;
 }
 
 function resolveDualMetricPricePerMeter(
@@ -44,12 +47,24 @@ export function isWholeBarMeterQuantity(
   return rounded > 0 && Math.abs(bars - rounded) <= epsilon;
 }
 
+/**
+ * Sell price of one metre of a whole sheet or bar. When the product card's price is per piece (190 for
+ * a 4 m sheet), products.sell_price is that piece price, so 4 metres cost 190, not 4 x 190.
+ */
+function wholeSellPricePerMeter(product: MetricProductPricing | null | undefined): number {
+  const first = parsePriceMetaFromExtraInfo(product?.extra_info)?.sell[0];
+  if (first?.unit === "piece" && first.price > 0) {
+    return Math.round((first.price / resolveBarLengthM(product)) * 10000) / 10000;
+  }
+  return Number(product?.sell_price) || 0;
+}
+
 export function resolveMetricSellPricePerMeter(
   product: MetricProductPricing | null | undefined,
   requestedM: number
 ): number {
   return resolveDualMetricPricePerMeter(
-    Number(product?.sell_price) || 0,
+    wholeSellPricePerMeter(product),
     product?.sell_price_cut,
     requestedM,
     product
@@ -96,5 +111,5 @@ export function resolvePolywoodLineUnitPrice(
     return Math.round(perMeter * barLengthM * 100) / 100;
   }
   const perMeter = resolveMetricSellPricePerMeter(product, requestedM);
-  return Math.round(perMeter * 100) / 100;
+  return Math.round(perMeter * 10000) / 10000;
 }

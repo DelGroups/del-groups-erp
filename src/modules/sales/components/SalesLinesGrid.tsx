@@ -54,6 +54,8 @@ export interface SalesLinesGridProps {
   stockUnit: (row: SaleItem) => string;
   /** A dimensional product with a warehouse: "Select a cut" in the row menu. */
   canCut: (row: SaleItem) => boolean;
+  /** A sheet product's pieces in the line's warehouse, and where its metres come from. */
+  pieceInfo: (row: SaleItem) => { stock: string; source: string | null; bad: boolean } | null;
   /** A metre line's price per bar hint for the details drawer, or null. */
   metricHint: (row: SaleItem) => { unitPrice: number; barLengthM: number; mode: "linear_m" | "full_sheet" } | null;
   onUpdate: (id: string, patch: Partial<SaleItem>) => void;
@@ -158,11 +160,13 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       type: "number",
       width: 124,
       warning: (row) => stockWarning(row),
+      error: (row) => props.unitError(row),
       cell: (row, ctx) => (
         <LineNumberCell
           ctx={ctx}
           value={row.quantity}
           suffix={row.product_id ? row.unit : null}
+          units={{ options: unitOptions(row), label: k("unit"), onChange: (unit) => props.onUnit(row.id, unit) }}
           disabled={locked}
           onChange={(v) => v !== null && props.onQuantity(row, v)}
           onCommit={() => props.onQuantityCommit(row)}
@@ -354,6 +358,19 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
   ];
 
   const subRows = (row: SaleItem): LineSubRow[] | null => {
+    const pieces = props.pieceInfo(row);
+    if (pieces) {
+      return [
+        {
+          key: `${row.id}:pieces`,
+          always: true,
+          cells: {
+            product: <span className={pieces.bad ? "ds-kit-bad" : "ds-subtle"} title={pieces.source ?? undefined}>{pieces.source}</span>,
+            available: <span title={pieces.stock}>{pieces.stock}</span>,
+          },
+        },
+      ];
+    }
     const parts = partsOf(row);
     if (!parts?.length) return null;
     return parts.map((part) => {
@@ -378,6 +395,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
   const card = (row: SaleItem) => {
     if (!row.product_id && !row.product_name) return null;
     const parts = partsOf(row);
+    const pieces = props.pieceInfo(row);
     const short = props.shortages.find((s) => s.lineIds.includes(row.id));
     const rowCurrency = row.currency || "AZN";
     const available = availableText(row);
@@ -392,13 +410,21 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
           <span className="shrink-0">{formatMoney(row.total, locale, { currency: rowCurrency })}</span>
         </span>
         <span className="ds-line-card-mid">
-          <span>{`${formatQuantity(row.quantity, locale)} × ${formatMoney(row.unit_price, locale)}${discount}`}</span>
+          <span>{`${formatQuantity(row.quantity, locale)}${pieces ? ` ${row.unit}` : ""} × ${formatMoney(row.unit_price, locale)}${discount}`}</span>
           {short ? (
             <span className="ds-kit-bad">{short.productId === row.product_id ? available : t("invoice.kit.shortPart", { product: short.name || short.code })}</span>
           ) : available ? (
             <span className="ds-kit-ok">{available}</span>
           ) : null}
         </span>
+        {pieces ? (
+          <span className="ds-line-card-parts">
+            <span>
+              <span className={`min-w-0 ${pieces.bad ? "ds-kit-bad" : ""}`}>{pieces.source}</span>
+              <span>{pieces.stock}</span>
+            </span>
+          </span>
+        ) : null}
         {parts?.length ? (
           <span className="ds-line-card-parts">
             {parts.map((part) => {

@@ -35,6 +35,9 @@ import {
   saleQuantityBlurPatch,
   saleMetricHint,
   saleQuantityPatch,
+  saleLineMetres,
+  saleSheetAvailable,
+  saleSheetUnitPatch,
 } from "../lib/saleLineEdits";
 import {
   normalizeSaleItemProductId,
@@ -135,12 +138,13 @@ import {
   vatUnifiedProblem,
   withInvoiceVatRate,
 } from "@/lib/finance/vatUnified";
+import type { PolywoodPiece } from "@/lib/polywood/types";
 import {
+  buildInventorySummary,
   fetchAvailablePolywoodPieces,
   fetchPolywoodInventorySummary,
 } from "@/lib/polywood/inventory";
-import { resolvePolywoodLineUnitPrice } from "@/lib/polywood/metricPricing";
-import { evaluateSmartCut } from "@/lib/polywood/smartCut";
+import { cutSource, evaluateSmartCut, formatPieceBreakdown } from "@/lib/polywood/smartCut";
 import MetricLinePriceHint from "@/components/polywood/MetricLinePriceHint";
 import PolywoodCutConfirmModal, {
   type PolywoodCutConfirmState,
@@ -334,7 +338,13 @@ function resolvePolywoodRowUnitPrice(
   if (requestedM <= 0) {
     return roundPrice(productPrice(prod));
   }
-  return resolvePolywoodLineUnitPrice(prod, requestedM, mode);
+  return resolveInvoiceLineUnitPrice(prod, {
+    unit: mode === "full_sheet" ? "Vərəq" : "Metr",
+    quantity: requestedM,
+    polywood_sale_mode: mode,
+    polywood_length_m: requestedM,
+    polywood_full_sheet_length_m: row.polywood_full_sheet_length_m,
+  });
 }
 
 const INVOICE_CARD = "app-card flex h-full flex-col rounded-xl p-4 text-xs";
@@ -478,6 +488,7 @@ export default function UniversalInvoiceForm({
     warehouseId: string;
     productName: string;
     defaultWidthM: number;
+    mode?: "area";
   } | null>(null);
   const [isOfficialChoice, setIsOfficial] = useState(false);
   const [vatMode, setVatMode] = useState<VatMode>("none");
@@ -981,6 +992,26 @@ export default function UniversalInvoiceForm({
     const prod = products.find((product) => product.id === row.product_id);
     const fullSheetLengthM =
       row.polywood_full_sheet_length_m || Number(prod?.full_sheet_length_m) || 4;
+    if (prod && !unitsOf(prod, unitsMap) && isPolywoodProductRow(prod)) {
+      const sheet = saleSheetUnitPatch(row, prod, nextUnit);
+      if (!sheet) {
+        // m²: the width is not known, so the cut window asks for it.
+        gridOpenCut(row, "area");
+        return;
+      }
+      const next = { ...row, ...sheet };
+      sheet.unit_price = resolveInvoiceLineUnitPrice(prod, {
+        unit: nextUnit,
+        quantity: next.quantity,
+        polywood_sale_mode: next.polywood_sale_mode,
+        polywood_length_m: next.polywood_length_m,
+        polywood_full_sheet_length_m: fullSheetLengthM,
+        priceTier: row.price_tier,
+      });
+      handleItemChange(rowId, cataloguePrice(sheet));
+      if (next.polywood_sale_mode === "linear_m") void handlePolywoodQuantityBlur(rowId, next);
+      return;
+    }
     const patch: Partial<SaleItem> = {
       unit: nextUnit,
       polywood_cut_confirmed: false,
@@ -1020,12 +1051,12 @@ export default function UniversalInvoiceForm({
 
     const fullSheetLengthM =
       row.polywood_full_sheet_length_m || Number(prod.full_sheet_length_m) || 4;
-    const isLinear = result.unit === "Metr";
-    const meterLengthForPricing = isLinear ? result.quantity : result.lengthM;
+    // The whole length the cut takes out of stock: an m² cut takes its length over the full sheet width.
+    const meterLengthForPricing = Math.round(result.lengthM * result.pieces * 1000) / 1000;
     const unitPrice = resolveInvoiceLineUnitPrice(prod, {
       unit: result.unit,
       quantity: result.quantity,
-      polywood_sale_mode: isLinear ? "linear_m" : null,
+      polywood_sale_mode: "linear_m",
       polywood_length_m: meterLengthForPricing,
       polywood_full_sheet_length_m: fullSheetLengthM,
       priceTier: row.price_tier,
@@ -1035,25 +1066,28 @@ export default function UniversalInvoiceForm({
       unit: result.unit,
       quantity: result.quantity,
       unit_price: doc.price(unitPrice),
-      polywood_length_m: isLinear ? meterLengthForPricing : result.lengthM,
+      polywood_length_m: meterLengthForPricing,
       polywood_width_m: result.widthM > 0 ? result.widthM : null,
       polywood_pieces: result.pieces,
       polywood_total_area_m2: result.areaM2,
-      polywood_sale_mode: isLinear ? "linear_m" : null,
+      polywood_sale_mode: "linear_m",
       polywood_cut_confirmed: true,
     });
     setCutPieceModal(null);
   };
 
   const handlePolywoodQuantityBlur = useCallback(
-    async (rowId: string) => {
-      const row = items.find((item) => item.id === rowId);
+    async (rowId: string, current?: SaleItem) => {
+      const row = current ?? items.find((item) => item.id === rowId);
       if (!row?.product_id) return;
+      // Several equal pieces were chosen in the cut window: nothing to ask.
+      if (Number(row.polywood_pieces) > 1) return;
 
       const product = products.find((item) => item.id === row.product_id);
       if (!isPolywoodMeterLine(row, product)) return;
 
-      const requestedM = Number(row.quantity);
+      const byArea = row.unit === "m²";
+      const requestedM = saleLineMetres(row);
       if (!Number.isFinite(requestedM) || requestedM <= 0) return;
 
       const warehouseId = row.warehouse_id || findPolywoodWarehouse(warehouses)?.id;
@@ -1070,7 +1104,7 @@ export default function UniversalInvoiceForm({
         const evaluation = evaluateSmartCut(requestedM, pieces, fullSheetLengthM);
 
         if (evaluation.kind === "insufficient") {
-          showToastError(evaluation.error);
+          showToastError(t("invoice.pieces.short"));
           handleItemChange(rowId, { polywood_cut_confirmed: false });
           return;
         }
@@ -1080,14 +1114,14 @@ export default function UniversalInvoiceForm({
             polywood_length_m: requestedM,
             polywood_cut_confirmed: true,
             polywood_sale_mode: "linear_m",
-            unit_price: doc.price(
+            ...(byArea ? {} : { unit_price: doc.price(
               resolvePolywoodRowUnitPrice(product, {
                 polywood_sale_mode: "linear_m",
                 polywood_length_m: requestedM,
                 quantity: requestedM,
                 polywood_full_sheet_length_m: fullSheetLengthM,
               })
-            ),
+            ) }),
           });
           return;
         }
@@ -1492,7 +1526,28 @@ export default function UniversalInvoiceForm({
     const rowProduct = productOfRow(row);
     return !polywoodOnly && !!rowProduct && isDimensionalInvoiceProduct(rowProduct) && !!row.warehouse_id;
   };
-  const gridOpenCut = (row: SaleItem) => {
+  // The pieces in the warehouse, and where this line's metres come from.
+  const gridPieceInfo = (row: SaleItem) => {
+    const pieces = piecesOfRow(row);
+    if (!pieces || documentLocked) return null;
+    const length = row.polywood_full_sheet_length_m || Number(productOfRow(row)?.full_sheet_length_m) || 4;
+    const summary = buildInventorySummary(row.product_id, row.warehouse_id || "", pieces, length);
+    const stock = formatPieceBreakdown(summary.full_sheet_count, length, summary.cut_pieces);
+    const metres = saleLineMetres(row);
+    if (row.polywood_sale_mode !== "linear_m" || metres <= 0) return { stock, source: t("invoice.pieces.inStock"), bad: false };
+    if (Number(row.polywood_pieces) > 1) return { stock, source: t("invoice.pieces.several", { count: Number(row.polywood_pieces), length: formatStockQty(metres / Number(row.polywood_pieces)) }), bad: false };
+    const from = cutSource(metres, pieces, length);
+    const source =
+      from.kind === "ready"
+        ? t("invoice.pieces.ready", { length: formatStockQty(from.lengthM) })
+        : from.kind === "short"
+          ? t("invoice.pieces.short")
+          : from.kind === "sheets"
+            ? t("invoice.pieces.inStock")
+            : t(from.kind === "sheet" ? "invoice.pieces.fromSheet" : "invoice.pieces.fromOffcut", { source: formatStockQty(from.sourceM), rest: formatStockQty(from.restM) });
+    return { stock, source, bad: from.kind === "short" };
+  };
+  const gridOpenCut = (row: SaleItem, mode?: "area") => {
     const rowProduct = productOfRow(row);
     if (!rowProduct) return;
     setCutPieceModal({
@@ -1501,6 +1556,7 @@ export default function UniversalInvoiceForm({
       warehouseId: row.warehouse_id,
       productName: row.product_name,
       defaultWidthM: Number(rowProduct.base_width) || 0,
+      mode,
     });
   };
   const gridMetricHint = (row: SaleItem) => saleMetricHint(row, productOfRow(row));
@@ -1753,19 +1809,47 @@ export default function UniversalInvoiceForm({
     newKits
   );
 
+  // A sheet product's pieces in the line's warehouse (whole sheets and off-cuts), by product:warehouse.
+  const [sheetPieces, setSheetPieces] = useState<ReadonlyMap<string, PolywoodPiece[]>>(new Map());
+  const sheetKeys = [
+    ...new Set(items.filter((row) => row.warehouse_id && isPolywoodProductRow(productById.get(row.product_id))).map((row) => `${row.product_id}:${row.warehouse_id}`)),
+  ].sort().join("|");
+  useEffect(() => {
+    if (!isOpen || !sheetKeys) return;
+    let alive = true;
+    void Promise.all(
+      sheetKeys.split("|").map(async (key) => {
+        const [productId, warehouseId] = key.split(":");
+        return [key, await fetchAvailablePolywoodPieces(productId, warehouseId)] as const;
+      })
+    )
+      .then((rows) => alive && setSheetPieces(new Map(rows)))
+      .catch(() => undefined); // Not known: the line shows no pieces, posting checks them.
+    return () => {
+      alive = false;
+    };
+  }, [isOpen, sheetKeys, documentStatus]);
+  const piecesOfRow = (row: SaleItem) => (row.polywood_sale_mode ? sheetPieces.get(`${row.product_id}:${row.warehouse_id}`) : undefined);
+
   /** How many the line's warehouse can give: Infinity when there is no limit, or while it is not known (posting checks it). */
   const resolveItemAvailableStock = useCallback(
     (item: SaleItem) => {
       if (!polywoodOnly && !item.polywood_sale_mode) {
         return (saleAvailable(saleStock, item.product_id, item.warehouse_id) ?? Infinity) / (lineFactor(item) || 1);
       }
+      const product = (products ?? []).find((p) => p.id === item.product_id);
+      const pieces = polywoodOnly ? undefined : sheetPieces.get(`${item.product_id}:${item.warehouse_id}`);
+      if (pieces) {
+        const length = item.polywood_full_sheet_length_m || Number(product?.full_sheet_length_m) || 4;
+        const summary = buildInventorySummary(item.product_id, item.warehouse_id || "", pieces, length);
+        return saleSheetAvailable(item, product, summary.total_length_m, summary.full_sheet_count);
+      }
       if (item.available_stock != null && Number.isFinite(Number(item.available_stock))) {
         return Number(item.available_stock);
       }
-      const product = (products ?? []).find((p) => p.id === item.product_id);
       return Number(product?.stock) || 0;
     },
-    [lineFactor, products, polywoodOnly, saleStock]
+    [lineFactor, products, polywoodOnly, saleStock, sheetPieces]
   );
 
   const salePreflightIssue = useMemo(() => {
@@ -2218,7 +2302,7 @@ export default function UniversalInvoiceForm({
             {saving ? t("common.saving") : t("tradeUi.post")}
           </DsButton>
           {salePreflightHint && !documentLocked && !customerMissing ? (
-            <p role="status" className="basis-full text-right text-xs font-medium text-[color:var(--ds-warning)]">
+            <p role="status" className="w-0 min-w-full text-right text-xs font-medium text-[color:var(--ds-warning)]">
               {salePreflightHint}
             </p>
           ) : null}
@@ -2293,7 +2377,7 @@ export default function UniversalInvoiceForm({
       </Button>
       {/* Say why posting is blocked; a tooltip on a disabled button is easy to miss. */}
       {salePreflightHint && !documentLocked ? (
-        <p role="status" className="basis-full text-right text-xs font-medium text-amber-500">
+        <p role="status" className="w-0 min-w-full text-right text-xs font-medium text-amber-500">
           {salePreflightHint}
         </p>
       ) : null}
@@ -2774,6 +2858,7 @@ export default function UniversalInvoiceForm({
                 stockQuantity={(row) => lineStockQuantity(row) ?? row.quantity}
                 stockUnit={(row) => productOfRow(row)?.unit || row.unit}
                 canCut={gridCanCut}
+                pieceInfo={gridPieceInfo}
                 metricHint={gridMetricHint}
                 onUpdate={handleLineEdit}
                 onProduct={handleGridProduct}
@@ -2785,7 +2870,7 @@ export default function UniversalInvoiceForm({
                 onCurrency={handleCurrencyChange}
                 onWarehouse={handleWarehouseSelect}
                 onUnit={handleUnitChange}
-                onCut={gridOpenCut}
+                onCut={(row) => gridOpenCut(row)}
                 onAdd={addRow}
                 onRemove={removeRow}
                 onDuplicate={duplicateRow}
@@ -3955,6 +4040,7 @@ export default function UniversalInvoiceForm({
         productName={cutPieceModal.productName}
         warehouseId={cutPieceModal.warehouseId}
         defaultWidthM={cutPieceModal.defaultWidthM}
+        initialMode={cutPieceModal.mode}
         onClose={() => setCutPieceModal(null)}
         onApply={handleCutPieceApply}
       />
@@ -3971,17 +4057,17 @@ export default function UniversalInvoiceForm({
             : undefined;
           handleItemChange(cutConfirmState.rowId, {
             polywood_length_m: cutConfirmState.requestedM,
-            quantity: cutConfirmState.requestedM,
+            ...(row?.unit === "m²" ? {} : { quantity: cutConfirmState.requestedM }),
             polywood_sale_mode: "linear_m",
             polywood_cut_confirmed: true,
-            unit_price: doc.price(
+            ...(row?.unit === "m²" ? {} : { unit_price: doc.price(
               resolvePolywoodRowUnitPrice(rowProduct, {
                 polywood_sale_mode: "linear_m",
                 polywood_length_m: cutConfirmState.requestedM,
                 quantity: cutConfirmState.requestedM,
                 polywood_full_sheet_length_m: row?.polywood_full_sheet_length_m,
               })
-            ),
+            ) }),
           });
           setCutConfirmState(null);
         }}

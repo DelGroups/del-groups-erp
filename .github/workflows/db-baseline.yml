@@ -442,6 +442,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/fix4_polywood_fifo.sql | tee "$RUNNER_TEMP/fix4_polywood_fifo.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/fix4_polywood_fifo.txt"
 
+      # Sheet pieces: sales longer than one sheet, and a cancelled sale gives back only what it took.
+      - name: Sheet piece checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/sheet_pieces.sql | tee "$RUNNER_TEMP/sheet_pieces.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/sheet_pieces.txt"
+
       # VAT-U1: with company_settings.vat_unified_enabled the sales invoice header comes from its lines (VAT in the price).
       - name: Unified sales VAT checks
         run: |

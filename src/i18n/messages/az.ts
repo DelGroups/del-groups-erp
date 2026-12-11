@@ -4093,6 +4093,14 @@ export const azMessages = {
       shortageLine: "{product}, {warehouse}: lazım {needed}, var {available}",
       shortPart: "{product} çatmır",
     },
+    pieces: {
+      inStock: "Anbardakı hissələr",
+      ready: "{length} m hazır hissə var",
+      fromSheet: "{source} m vərəqdən kəsilir, {rest} m qalır",
+      fromOffcut: "{source} m hissədən kəsilir, {rest} m qalır",
+      short: "Anbarda bu qədər yoxdur",
+      several: "{count} ədəd {length} m hissə",
+    },
     salesLines: {
       lots: "Lot",
       product: "Məhsul",
@@ -5307,6 +5315,8 @@ export const azMessages = {
     },
   },
   metricIntake: {
+    sheet: "Vərəq",
+    metre: "Metr",
     title: "Metrik qəbul rejimi",
     fullBars: "Bütöv şaxələr",
     customPieces: "Fərqli hissələr",

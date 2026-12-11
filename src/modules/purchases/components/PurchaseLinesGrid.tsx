@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Ruler } from "lucide-react";
-import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, sumLines, type LineColumn } from "@/components/line-grid";
+import { LineGrid, LineNumberCell, LineProductCell, LineSelectCell, LineText, LineUnitPicker, sumLines, type LineColumn } from "@/components/line-grid";
 import type { LookupRecord } from "@/components/lookups";
 import { useI18n } from "@/i18n/I18nProvider";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
@@ -12,7 +12,7 @@ import MetricStockIntakeFields, { type MetricIntakeValue } from "@/components/po
 import { unitChoices } from "@/lib/products/unitChoices";
 import { allowedUnits, unitFactor, unitsOf, type ProductUnitsMap } from "@/lib/products/productUnits";
 import { lineUnitPatch, stockQuantityMissing, stockUnit } from "@/lib/purchases/lineUnit";
-import { isMetricProduct, resolveStandardBarLengthM } from "@/lib/polywood/metricReceive";
+import { buildMetricLengths, isMetricProduct, resolveStandardBarLengthM } from "@/lib/polywood/metricReceive";
 import type { InvoiceCurrency, Product, PurchaseLineItem } from "@/types/database.types";
 import { lotLineColumns, useLotTracking } from "@/modules/inventory";
 
@@ -99,6 +99,7 @@ export function PurchaseLinesGrid({
       error: (row) => unitError(row),
       cell: (row, ctx) => {
         const product = products.get(row.product_id);
+        if (product && isMetricProduct(product)) return <LineText muted>{`${formatQuantity(row.quantity, locale)} m`}</LineText>;
         const extra = unitsOf(product, productUnits);
         const choices = product && extra ? [...(unitError(row) ? [row.unit] : []), ...allowedUnits(product, extra, "purchase")] : unitChoices(product?.unit, row.unit);
         return (
@@ -168,16 +169,48 @@ export function PurchaseLinesGrid({
       cell: (row, ctx) => {
         const metric = metricOf(row);
         if (metric && !ctx.inDrawer) {
-          // The quantity of a metric product is the sum of its bar lengths, set in the details.
+          // The quantity of a metric product is the sum of its bar lengths: a number of whole sheets, or
+          // any lengths (4,4,2.5) typed in the details.
+          const value = { mode: row.metric_receive_mode || "full_bars", fullBarCount: row.metric_full_bar_count || 0, customLengths: row.metric_custom_lengths || "" } as const;
+          const sheetLabel = t("metricIntake.sheet");
+          const metreLabel = t("metricIntake.metre");
+          const picker = {
+            options: [sheetLabel, metreLabel],
+            label: t("imports.fields.purchaseUnit"),
+            onChange: (unit: string) => {
+              const bar = resolveStandardBarLengthM(metric);
+              if (unit === sheetLabel) {
+                onMetricChange(row.id, metric, { ...value, mode: "full_bars", fullBarCount: value.fullBarCount || Math.floor((Number(row.quantity) || 0) / bar) });
+                return;
+              }
+              onMetricChange(row.id, metric, { ...value, mode: "custom_pieces", customLengths: buildMetricLengths("full_bars", value.fullBarCount, "", bar).join(",") || value.customLengths });
+              ctx.openDetails?.();
+            },
+          };
+          if (value.mode === "full_bars") {
+            return (
+              <LineNumberCell
+                ctx={ctx}
+                value={value.fullBarCount || null}
+                suffix={sheetLabel}
+                units={picker}
+                disabled={locked}
+                placeholder="0"
+                onChange={(v) => onMetricChange(row.id, metric, { ...value, fullBarCount: Math.max(0, Math.floor(v ?? 0)) })}
+              />
+            );
+          }
           return (
+            <span className="ds-line-num">
             <button type="button" className="ds-line-input ds-line-text" onClick={ctx.openDetails} aria-label={ctx.label} disabled={!ctx.openDetails}>
               <Ruler className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />
               <span className="min-w-0 flex-1 truncate text-end tabular-nums">{formatQuantity(row.quantity, locale)}</span>
-              <span className="ds-line-suffix">m</span>
             </button>
+            {locked || !ctx.editable ? <span className="ds-line-suffix">m</span> : <LineUnitPicker unit={metreLabel} {...picker} />}
+            </span>
           );
         }
-        return <LineNumberCell ctx={ctx} value={row.quantity} suffix={units ? undefined : row.unit} disabled={locked} onChange={(v) => onUpdate(row.id, { quantity: v ?? 0 })} />;
+        return <LineNumberCell ctx={ctx} value={row.quantity} suffix={units ? undefined : row.unit} disabled={locked || Boolean(metric)} onChange={(v) => onUpdate(row.id, { quantity: v ?? 0 })} />;
       },
     },
     ...(units ? unitColumns : []),
@@ -186,7 +219,7 @@ export function PurchaseLinesGrid({
       header: t("forms.buyPrice"),
       type: "money",
       width: 120,
-      cell: (row, ctx) => <LineNumberCell ctx={ctx} value={row.unit_price} disabled={locked} onChange={(v) => onUpdate(row.id, { unit_price: v ?? 0 })} />,
+      cell: (row, ctx) => <LineNumberCell ctx={ctx} value={row.unit_price} suffix={metricOf(row) ? "/ m" : undefined} disabled={locked} onChange={(v) => onUpdate(row.id, { unit_price: v ?? 0 })} />,
     },
     {
       key: "currency",

@@ -89,22 +89,18 @@ export function getProductSaleUnitOptions(
   if (product.units) return allowedUnits(product, product.units, "sale");
 
   const meta = parsePriceMetaFromExtraInfo(product.extra_info);
+  // A sheet product: metres, whole sheets, and m² when it has a price for it.
+  if (isDimensionalInvoiceProduct(product)) {
+    const byArea = meta?.sell?.length
+      ? meta.sell.some((row) => row.unit === "square_meter")
+      : Number(product.sell_price_cut) > 0 || product.unit === "Kvadrat Metr";
+    return ["Metr", "Vərəq", ...(byArea ? ["m²"] : [])];
+  }
   const fromMeta =
     meta?.sell?.map((row) => priceEntryUnitToInvoiceUnit(row.unit)) ?? [];
 
   if (fromMeta.length > 0) {
-    if (isDimensionalInvoiceProduct(product)) {
-      fromMeta.push("Metr", "Vərəq");
-    }
     return uniqueUnits(fromMeta);
-  }
-
-  if (isDimensionalInvoiceProduct(product)) {
-    const units: InvoiceLineUnit[] = ["Metr", "Şət"];
-    if (Number(product.sell_price_cut) > 0 || product.unit === "Kvadrat Metr") {
-      units.push("m²");
-    }
-    return uniqueUnits(units);
   }
 
   if (product.unit === "Metr") return ["Metr", "Şət"];

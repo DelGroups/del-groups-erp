@@ -62,6 +62,15 @@ export function buildMetricLengths(
   return parseCustomPieceLengths(customInput);
 }
 
+/** The pieces of so many metres when their lengths are not known: whole sheets, and the rest as one piece. */
+export function lengthsFromMetres(metres: number, standardLengthM: number): number[] {
+  const total = Math.round((Number(metres) || 0) * 1000) / 1000;
+  if (total <= 0 || standardLengthM <= 0) return [];
+  const sheets = Math.floor(total / standardLengthM + 1e-9);
+  const rest = Math.round((total - sheets * standardLengthM) * 1000) / 1000;
+  return [...Array.from({ length: sheets }, () => standardLengthM), ...(rest > 0 ? [rest] : [])];
+}
+
 export function totalMetricMeters(lengths: number[]): number {
   return Math.round(lengths.reduce((sum, length) => sum + length, 0) * 1000) / 1000;
 }
@@ -81,7 +90,7 @@ export async function applyMetricPurchaseReceipts(
   warehouseId: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   for (const item of items) {
-    if (!item.product_id || !item.metric_receive_mode) continue;
+    if (!item.product_id) continue;
 
     const { data: product, error } = await supabase
       .from("products")
@@ -95,12 +104,16 @@ export async function applyMetricPurchaseReceipts(
     if (!product || !isMetricProduct(product as Product)) continue;
 
     const standardLengthM = resolveStandardBarLengthM(product as Product);
-    const lengths = buildMetricLengths(
-      item.metric_receive_mode,
+    const sheet = product.is_dimensional === true || product.inventory_mode === POLYWOOD_INVENTORY_MODE;
+    if (!item.metric_receive_mode && !sheet) continue;
+    const typed = buildMetricLengths(
+      item.metric_receive_mode ?? "full_bars",
       item.metric_full_bar_count || 0,
       item.metric_custom_lengths || "",
       standardLengthM
     );
+    // A line whose lengths are not known (an older draft, a scanned product) still makes its pieces.
+    const lengths = typed.length || !sheet ? typed : lengthsFromMetres(item.quantity, standardLengthM);
 
     if (lengths.length === 0) {
       return {
