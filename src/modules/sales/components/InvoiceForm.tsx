@@ -161,6 +161,7 @@ import { ensurePolywoodWarehouseAction } from "@/lib/actions/polywood";
 import { createEmptySaleItems } from "@/lib/forms/invoiceDefaults";
 import InvoiceCutPieceModal, {
   type InvoiceCutPieceResult,
+  type CutPieceInitial,
 } from "@/components/invoices/InvoiceCutPieceModal";
 import {
   defaultInvoiceUnitForProduct,
@@ -1070,6 +1071,21 @@ export default function UniversalInvoiceForm({
     handleItemChange(rowId, cataloguePrice(patch));
   };
 
+  /** DRAFT-CUTS: the cut applied is the one the line already had (same pieces, same length). */
+  const sameCut = (row: SaleItem, result: InvoiceCutPieceResult) => {
+    const before = cutPieceInitial(row);
+    return Boolean(before) && before!.pieces === result.pieces && Math.abs(before!.lengthM - result.lengthM) < 0.0005;
+  };
+
+  /** DRAFT-CUTS: the cut window of a line that already has one (a reopened draft) opens with it. */
+  const cutPieceInitial = (row: SaleItem | undefined): CutPieceInitial | null => {
+    if (!row || row.polywood_sale_mode !== "linear_m") return null;
+    const pieces = Math.max(1, Math.round(Number(row.polywood_pieces) || 1));
+    const metres = saleLineMetres(row);
+    if (!(metres > 0)) return null;
+    return { lengthM: metres / pieces, widthM: row.polywood_width_m, pieces, pieceId: row.cut_piece_id ?? null, area: row.unit === "m²" };
+  };
+
   const handleCutPieceApply = (result: InvoiceCutPieceResult) => {
     if (!cutPieceModal) return;
     const row = items.find((item) => item.id === cutPieceModal.rowId);
@@ -1099,7 +1115,8 @@ export default function UniversalInvoiceForm({
       polywood_total_area_m2: result.areaM2,
       polywood_sale_mode: "linear_m",
       polywood_cut_confirmed: true,
-      ...(piecesGeneral ? { cut_piece_id: result.pieceId ?? null } : {}),
+      // DRAFT-CUTS: measures typed again unchanged keep the piece picked on the line.
+      ...(piecesGeneral ? { cut_piece_id: result.pieceId ?? (sameCut(row, result) ? row.cut_piece_id ?? null : null) } : {}),
     });
     setCutPieceModal(null);
   };
@@ -4126,6 +4143,7 @@ export default function UniversalInvoiceForm({
         defaultWidthM={cutPieceModal.defaultWidthM}
         initialMode={cutPieceModal.mode}
         areaOnly={cutPieceModal.areaOnly}
+        initial={cutPieceInitial(items.find((item) => item.id === cutPieceModal.rowId))}
         onClose={() => setCutPieceModal(null)}
         onApply={handleCutPieceApply}
       />
