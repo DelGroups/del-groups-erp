@@ -1,0 +1,342 @@
+/* The sign-in and password pages: one dark scene in both themes, the form on a glass card. */
+.page {
+  --ink: #eafff7;
+  --muted: #9cc7b8;
+  --line: rgb(255 255 255 / 0.16);
+  --brand-font: var(--font-brand), "Segoe UI", system-ui, sans-serif;
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: radial-gradient(100% 90% at 30% 40%, #0a3d2f 0%, #04261d 55%, #021712 100%);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.intro {
+  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1rem 0;
+}
+
+.claim {
+  max-width: 30em;
+  margin-top: 1.75rem;
+}
+
+.claimTitle {
+  font-family: var(--brand-font);
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.claimText {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.side {
+  display: grid;
+  place-items: start center;
+  padding: 1.5rem 1rem calc(1.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 24rem;
+  padding: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgb(6 34 27 / 0.58);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 0 70px rgb(16 185 129 / 0.12);
+}
+
+.company {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.companyLogo {
+  max-width: 9rem;
+  height: 3rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.companyName {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-family: var(--brand-font);
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.subtitle,
+.hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.subtitle {
+  margin-top: 0.375rem;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Two classes, so the app's own input styles never win here. */
+.field .input {
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.34);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.field .input::placeholder {
+  color: #8db5a6;
+  opacity: 1;
+}
+
+.field .input:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 1px;
+}
+
+.field .input:disabled {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.field .input:autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  /* The only way to change the browser's own autofill colour. */
+  box-shadow: inset 0 0 0 100px #0c3a2e;
+}
+
+.fieldHint {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem 1rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0b7f5d, #2563eb);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  transition: filter 200ms;
+}
+
+.submit:hover {
+  filter: brightness(1.1);
+}
+
+.submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.link {
+  color: #7dd3fc;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.linkEnd {
+  justify-self: end;
+}
+
+.linkCenter {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 0.375rem;
+}
+
+.submit:focus-visible,
+.link:focus-visible,
+.pill:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid rgb(252 165 165 / 0.4);
+  border-radius: 10px;
+  background: rgb(127 29 29 / 0.45);
+  color: #fee2e2;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.alert[data-tone="success"] {
+  border-color: rgb(110 231 183 / 0.4);
+  background: rgb(6 78 59 / 0.55);
+  color: #d1fae5;
+}
+
+.alertIcon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.0625rem;
+}
+
+.preferences {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.languages {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.pill,
+.theme button {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.theme button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  padding: 0;
+}
+
+.pill:hover,
+.theme button:hover {
+  color: #fff;
+}
+
+.pill[aria-pressed="true"] {
+  border-color: #34d399;
+  background: rgb(16 185 129 / 0.15);
+  color: #fff;
+}
+
+.theme {
+  width: 2.5rem;
+}
+
+@media (min-width: 821px) {
+  .page {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 1.75rem 2rem clamp(1.75rem, 7vh, 4.5rem) max(4vw, 1rem);
+  }
+
+  .claim {
+    margin-top: 0;
+  }
+
+  .claimTitle {
+    font-size: clamp(1.875rem, 3.6vw, 3.125rem);
+    line-height: 1.06;
+  }
+
+  .claimText {
+    margin-top: 0.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .side {
+    place-items: center;
+    padding: 2rem max(5vw, 1rem) 2rem 0;
+  }
+
+  .title {
+    font-size: 1.75rem;
+  }
+}

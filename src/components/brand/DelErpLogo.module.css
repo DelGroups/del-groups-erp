@@ -1,0 +1,48 @@
+.dark,
+.auto {
+  --del-bar: #10b981;
+  --del-accent: #3b82f6;
+  --del-text: #eafff7;
+  --del-erp: #7ee0bd;
+}
+
+.light,
+:global(html[data-theme="daylight"]) .auto {
+  --del-bar: #0f7a5a;
+  --del-accent: #2563eb;
+  --del-text: #10231d;
+  --del-erp: #0f7a5a;
+}
+
+.mark {
+  display: block;
+  flex: none;
+}
+
+.bar {
+  fill: var(--del-bar);
+}
+
+.accent {
+  fill: var(--del-accent);
+}
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.wordmark {
+  color: var(--del-text);
+  font-family: var(--font-brand), var(--font-sans), sans-serif;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.erp {
+  color: var(--del-erp);
+  font-weight: 500;
+}

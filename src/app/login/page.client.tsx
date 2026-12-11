@@ -3,9 +3,8 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, LogIn, Mail, TriangleAlert } from "lucide-react";
-import LanguageSwitcher from "@/components/i18n/LanguageSwitcher";
-import ThemeSwitcher from "@/components/theme/ThemeSwitcher";
+import { LogIn } from "lucide-react";
+import { AuthAlert, AuthField, AuthScene, authStyles } from "@/components/auth/AuthScene";
 import { useI18n } from "@/i18n/I18nProvider";
 import { supabase, ensureSupabaseReady, getSupabaseClientInfo } from "@/lib/supabase";
 import type { SupabaseConfigIssue } from "@/lib/env";
@@ -15,14 +14,6 @@ import { authErrorKey, loginErrorParamKey } from "@/lib/auth/authErrors";
 import { hasAuthLink, readAuthLink } from "@/lib/auth/authLink";
 import { fetchProfileQueryRow } from "@/lib/auth/profile";
 import { safeNextPath } from "@/lib/auth/safeNextPath";
-
-function CompanyLogo({ initials }: { initials: string }) {
-  return (
-    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-app bg-[image:var(--app-gradient)] shadow-lg shadow-indigo-500/25">
-      <span className="text-2xl font-bold tracking-widest text-white">{initials}</span>
-    </div>
-  );
-}
 
 function LoginForm() {
   const router = useRouter();
@@ -139,99 +130,43 @@ function LoginForm() {
     }
   };
 
-  const inputClassName =
-    "app-input w-full py-3 pl-11 pr-4 text-sm";
-
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="app-glass relative w-full max-w-[420px] overflow-clip rounded-2xl p-8 shadow-md"
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-indigo-500/15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-20 -left-16 h-44 w-44 rounded-full bg-cyan-500/10 blur-3xl"
-      />
-
-      <div className="relative space-y-2 text-center">
-        <CompanyLogo initials={company.initials} />
-        <h1 className="pt-3 text-xl font-bold tracking-[0.18em] text-app">
-          {company.displayName}
-        </h1>
-        <p className="text-xs font-medium tracking-wide text-app-muted">
-          {t("auth.loginTitle")}
-        </p>
+    <>
+      <div>
+        <h1 className={authStyles.title}>{t("auth.welcome")}</h1>
+        <p className={authStyles.subtitle}>{t("auth.welcomeSub")}</p>
       </div>
-
-      <div className="relative mt-7 space-y-5">
-        {configError && !error && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-[11px] font-medium leading-relaxed text-rose-400 backdrop-blur-sm">
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            {configError}
-          </div>
-        )}
-
-        {error && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-[11px] font-medium leading-relaxed text-rose-400 backdrop-blur-sm">
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            {error}
-          </div>
-        )}
-
-        <label className="app-label">
-          {t("auth.email")}
-          <div className="relative mt-2">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted" />
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={company.emailPlaceholder}
-              className={inputClassName}
-            />
-          </div>
-        </label>
-
-        <label className="app-label">
-          {t("auth.password")}
-          <div className="relative mt-2">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted" />
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className={inputClassName}
-            />
-          </div>
-        </label>
-
-        <div className="text-right">
-          <Link
-            href="/forgot-password"
-            className="text-[11px] font-semibold text-app-accent transition-colors hover:underline"
-          >
-            {t("auth.forgotPassword")}
-          </Link>
-        </div>
-
-        <button type="submit" disabled={submitting} className="btn-primary w-full py-3 text-sm">
-          <LogIn className="h-4 w-4" />
+      <form onSubmit={handleSubmit} className={authStyles.form}>
+        {configError && !error && <AuthAlert>{configError}</AuthAlert>}
+        {error && <AuthAlert>{error}</AuthAlert>}
+        <AuthField
+          label={t("auth.email")}
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={company.emailPlaceholder}
+        />
+        <AuthField
+          label={t("auth.password")}
+          type="password"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+        />
+        <Link href="/forgot-password" className={`${authStyles.link} ${authStyles.linkEnd}`}>
+          {t("auth.forgotPassword")}
+        </Link>
+        <button type="submit" disabled={submitting} className={authStyles.submit}>
+          <LogIn className="h-4 w-4" aria-hidden />
           {submitting ? t("auth.signingIn") : t("auth.signIn")}
         </button>
-
-        <p className="text-center text-[10px] leading-relaxed text-app-muted">
-          {t("auth.noAccount")}
-        </p>
-      </div>
-    </form>
+        <p className={authStyles.hint}>{t("auth.noAccount")}</p>
+      </form>
+    </>
   );
 }
 
@@ -239,30 +174,10 @@ export default function LoginPage() {
   const { t } = useI18n();
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-app p-4">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-[10%] -top-[20%] h-[55%] w-[55%] rounded-full bg-indigo-500/15 blur-[120px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-[5%] top-[10%] h-[45%] w-[50%] rounded-full bg-cyan-500/12 blur-[100px]"
-      />
-
-      <div className="absolute right-4 top-4 z-20 w-52 space-y-2">
-        <ThemeSwitcher />
-        <LanguageSwitcher compact />
-      </div>
-
-      <Suspense
-        fallback={
-          <div className="relative z-10 text-xs text-app-muted">{t("common.loading")}</div>
-        }
-      >
-        <div className="relative z-10 w-full max-w-[420px]">
-          <LoginForm />
-        </div>
+    <AuthScene>
+      <Suspense fallback={<p className={authStyles.subtitle}>{t("common.loading")}</p>}>
+        <LoginForm />
       </Suspense>
-    </div>
+    </AuthScene>
   );
 }

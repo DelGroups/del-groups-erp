@@ -39,6 +39,8 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
+import { DelErpMark, DelErpWordmark } from "@/components/brand/DelErpLogo";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { useI18n } from "@/i18n/I18nProvider";
 import { LOCALES, LOCALE_LABELS } from "@/i18n/types";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -178,7 +180,8 @@ function WorkspaceSwitcher() {
   const { roleName } = useAuth();
   const name = company.displayName;
   const logo = company.profile.logoUrl;
-  const avatar = logo ? (
+  // The header shows the product; the company's own logo stays in the menu under it.
+  const companyTile = logo ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={logo} alt="" className="h-7 w-7 rounded-[var(--ds-radius-sm)] object-cover" />
   ) : (
@@ -189,10 +192,10 @@ function WorkspaceSwitcher() {
   return (
     <Dropdown.Root>
       <Dropdown.Trigger className="ds-btn ds-btn-ghost max-w-[16rem] gap-2 px-1.5" aria-label={t("newShell.workspace")}>
-        {avatar}
+        <DelErpMark size={34} />
         <span className="hidden min-w-0 flex-col items-start leading-tight lg:flex">
-          <span className="max-w-[10rem] truncate font-semibold">{name}</span>
-          <span className="text-[length:var(--ds-text-xs)] ds-muted">{roleName}</span>
+          <DelErpWordmark />
+          {name !== PRODUCT_NAME ? <span className="max-w-[10rem] truncate text-[length:var(--ds-text-xs)] ds-muted">{name}</span> : null}
         </span>
         <ChevronDown className="h-4 w-4 ds-muted" aria-hidden />
       </Dropdown.Trigger>
@@ -200,8 +203,11 @@ function WorkspaceSwitcher() {
         <Dropdown.Content align="start" sideOffset={8} className="ds-menu max-w-xs">
           <Dropdown.Label className="px-2.5 pb-1 pt-1.5 ds-label">{t("newShell.workspace")}</Dropdown.Label>
           <Dropdown.Item className="ds-menu-item" onSelect={(e) => e.preventDefault()}>
-            {avatar}
-            <span className="min-w-0 flex-1 truncate">{name}</span>
+            {companyTile}
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="truncate">{name}</span>
+              <span className="truncate text-[length:var(--ds-text-xs)] ds-muted">{roleName}</span>
+            </span>
             <Check className="h-4 w-4" style={{ color: "var(--ds-brand)" }} aria-label={t("newShell.currentCompany")} />
           </Dropdown.Item>
           <Dropdown.Separator className="ds-menu-sep" />

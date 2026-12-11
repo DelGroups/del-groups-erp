@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DEL GROUPS ERP">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#4338ca"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <text x="256" y="292" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="148" font-weight="700" letter-spacing="8">DG</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#04261d"/><g transform="translate(11 10.219999999999999) scale(0.78)"><rect x="14" y="14" width="54" height="10" rx="5" fill="#10b981"/><rect x="14" y="30" width="69" height="10" rx="5" fill="#10b981"/><rect x="14" y="46" width="72" height="10" rx="5" fill="#3b82f6"/><rect x="14" y="62" width="68" height="10" rx="5" fill="#10b981"/><rect x="14" y="78" width="50" height="10" rx="5" fill="#10b981"/></g></svg>
