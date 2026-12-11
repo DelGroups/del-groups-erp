@@ -136,7 +136,7 @@ test("e-Qaimə always goes in AZN at the document's rate", () => {
 });
 
 test("the forms hide the line currency and save the header currency only behind the flag", () => {
-  for (const path of ["src/modules/sales/components/InvoiceForm.tsx", "src/modules/purchases/components/PurchaseForm.tsx"]) {
+  for (const path of ["src/modules/sales/components/InvoiceForm.tsx", "src/modules/purchases/components/PurchaseForm.tsx", "src/modules/polywood/components/MixedDimensionalInvoiceForm.tsx"]) {
     const form = read(path);
     assert.match(form, /<DocumentCurrencyFields/, path);
     assert.match(form, /doc\.rateMissing/, path);

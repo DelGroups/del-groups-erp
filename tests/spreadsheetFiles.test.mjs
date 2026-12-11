@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { cellList, readSpreadsheet, readSpreadsheetRows } from "../src/lib/csv/csvUtils.ts";
+import { cellList, parseCsvRows, readSpreadsheet, readSpreadsheetRows } from "../src/lib/csv/csvUtils.ts";
+import { buildPolywoodImportTemplateCsv, parsePolywoodImportRows } from "../src/modules/polywood/lib/import.ts";
 import { parseProductImportRows } from "../src/lib/initial-setup/productImport.ts";
 import { writeXlsxBytes } from "../src/lib/export/exportXlsx.ts";
 
@@ -54,6 +55,16 @@ test("import: .xlsx and .xls files give text rows, as shown in Excel", async () 
 test("import: .csv files, and other files refused", async () => {
   assert.deepEqual(await readSpreadsheetRows(new File(["Kod,Ad\n0012,\"a, b\"\n"], "a.csv")), [["Kod", "Ad"], ["0012", "a, b"]]);
   await assert.rejects(readSpreadsheetRows(new File(["x"], "a.pdf")), /Unsupported file type/);
+});
+
+test("import: the Polywood template reads the same from Excel and from CSV", async () => {
+  const csv = parseCsvRows(buildPolywoodImportTemplateCsv());
+  const expected = parsePolywoodImportRows(csv);
+  assert.equal(expected.length, 2);
+  for (const [bookType, name] of [["xlsx", "t.xlsx"], ["biff8", "t.xls"]]) {
+    const rows = await readSpreadsheetRows(fileOf(XLSX.utils.aoa_to_sheet(csv), bookType, name));
+    assert.deepEqual(parsePolywoodImportRows(rows), expected, name);
+  }
 });
 
 test("export: a list's Excel file keeps its text, amounts and dates, and can be imported back", async () => {
@@ -114,7 +125,7 @@ test("import: more than 15 digits stored as a number are reported, as text they 
   assert.deepEqual(rows.slice(1, 3).map((r) => r[0]), ["1234567890123450", "1234567890123456"]);
   assert.match(rows[3][0], /^\d{18}$/);
   assert.equal(cellList(["A1", "A2", "A3"], 2), "A1, A2, …");
-  for (const page of ["src/app/settings/initial-setup/page.client.tsx"]) {
+  for (const page of ["src/app/settings/initial-setup/page.client.tsx", "src/modules/polywood/components/PolywoodImportPanel.tsx"]) {
     assert.match(readFileSync(new URL(`../${page}`, import.meta.url), "utf8"), /common\.importDigitsLost/, page);
   }
 });
@@ -123,4 +134,6 @@ test("import: the barcode reaches the product rows whole", async () => {
   const header = ["Barkod", "Kod", "Məhsul adı"];
   const { items } = parseProductImportRows(await readSpreadsheetRows(fileOf(XLSX.utils.aoa_to_sheet([header, [8690000123456, "K1", "Stol"]]), "xlsx", "p.xlsx")));
   assert.deepEqual(items.map((i) => [i.barcode, i.sku, i.name]), [["8690000123456", "K1", "Stol"]]);
+  const [row] = parsePolywoodImportRows(await readSpreadsheetRows(fileOf(XLSX.utils.aoa_to_sheet([["code", "name", "barcode"], ["P1", "Polywood", 869000000001]]), "xlsx", "w.xlsx")));
+  assert.equal(row.barcode, "869000000001");
 });

@@ -4,6 +4,6 @@
  *
  * No other module uses polywood. The metric/cut-sheet product engine that sales,
  * purchases, products, initial balance and production use (src/lib/polywood) stays
- * in core; this module has no screens.
+ * in core; this module owns the Polywood stock import screen.
  */
 export {};
