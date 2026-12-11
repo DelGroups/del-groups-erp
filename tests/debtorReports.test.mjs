@@ -173,7 +173,6 @@ test("flag: menu items, route permission, guarded page, actions, links", () => {
   assert.match(read("src/app/dashboard/reports/debtors/page.tsx"), /if \(!\(await partnerLedgersActiveForRequest\(\)\)\) notFound\(\);/);
   const actions = read("src/modules/accounting/actions/debtorReports.ts");
   assert.equal((actions.match(/await requirePartnerLedgers\(\);/g) ?? []).length, 3, "every action checks the flag");
-  assert.match(read("src/components/Sidebar.tsx"), /"\/dashboard\/reports\/debtors"/);
   const hub = read("src/app/reports/page.client.tsx");
   assert.match(hub, /\.\.\.\(partnerLedgers\s*\?[\s\S]*"\/dashboard\/reports\/debtors"/);
   const home = read("src/components/home/widgets/ManagementWidgets.tsx");

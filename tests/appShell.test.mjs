@@ -1,9 +1,8 @@
-// New app shell (prompt 16): the switch, apps from the module menus, the breadcrumb trail,
-// the launcher figures, that every page is reachable from the launcher, and that nothing
-// changes while NEW_UI is off.   npm test
+// App shell (prompt 16): who gets it, apps from the module menus, the breadcrumb trail,
+// the launcher figures, and that every page is reachable from the launcher.   npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -12,10 +11,7 @@ import {
   collapseCrumbs,
   filterApps,
   newShellActive,
-  newShellCanToggle,
   nextTrail,
-  parseNewUiAudience,
-  parseNewUiCookie,
   parseTrail,
   shellBackButton,
   SHELL_EXTRA_ITEMS,
@@ -27,7 +23,8 @@ import {
   withExtraItems,
 } from "../src/lib/shell/shell.ts";
 import { lowStockCount, monthStart, openProductionOrders, salesThisMonth, totalBalance } from "../src/lib/shell/kpis.ts";
-import { MODULES, buildNavSections } from "../src/modules/registry.ts";
+import { MODULES, buildNavPathPermissions, buildNavSections, buildRouteRules } from "../src/modules/registry.ts";
+import { SETTINGS_ITEMS, visibleSettingsItems } from "../src/lib/settings/items.ts";
 import { azMessages, enMessages, ruMessages } from "../src/i18n/messages/index.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -35,62 +32,46 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 
 // ── Switch ───────────────────────────────────────────────────────────────────
 
-test("the new shell shows only with NEW_UI on, the user's choice, and an admin", () => {
-  const cases = [
-    [{ available: false, preferred: true, authReady: true, isAdmin: true }, false],
-    [{ available: true, preferred: false, authReady: true, isAdmin: true }, false],
-    [{ available: true, preferred: true, authReady: true, isAdmin: false }, false],
-    [{ available: true, preferred: true, authReady: true, isAdmin: true }, true],
-    [{ available: true, preferred: true, authReady: false, isAdmin: false }, true],
-    [{ available: false, preferred: true, authReady: false, isAdmin: false }, false],
-  ];
-  for (const [input, want] of cases) assert.equal(newShellActive(input), want, JSON.stringify(input));
-  assert.equal(parseNewUiCookie("1"), true);
-  for (const v of ["0", "", "true", null, undefined]) assert.equal(parseNewUiCookie(v), false);
-  // The default audience is "admins": unchanged behaviour, only admins switch.
-  assert.equal(newShellActive({ available: true, preferred: true, authReady: true, isAdmin: false, audience: "admins", signedIn: true }), false);
-  assert.equal(newShellCanToggle({ available: true, isAdmin: false, audience: "admins", signedIn: true }), false);
-  assert.equal(newShellCanToggle({ available: true, isAdmin: true }), true);
-  assert.equal(newShellCanToggle({ available: false, isAdmin: true, audience: "all" }), false);
+test("every signed-in user is in the new shell, admin or not; while sign-in loads it shows too", () => {
+  assert.equal(newShellActive({ authReady: true, signedIn: true }), true);
+  assert.equal(newShellActive({ authReady: false, signedIn: false }), true, "no flash before sign-in is known");
+  assert.equal(newShellActive({ authReady: true, signedIn: false }), false);
+  // The page frame has one shell, with no choice, cookie or server switch.
+  assert.match(read("src/components/layout/ERPLayout.tsx"), /return \(\s*<NewShell /);
+  for (const f of ["src/app/layout.tsx", "src/components/shell/NewUiProvider.tsx", "src/components/shell/NewShell.tsx", "src/lib/shell/shell.ts"]) {
+    assert.doesNotMatch(read(f), /erp_new_ui|canToggle|setPreferred|isNewUiEnabled/, f);
+  }
+  assert.ok(!existsSync(join(root, "src/components/Sidebar.tsx")));
+  assert.ok(!existsSync(join(root, "src/components/layout/AppTopBar.tsx")));
+  for (const m of [azMessages, enMessages, ruMessages]) for (const k of ["classic", "tryNew", "backToNew"]) assert.ok(!(k in m.newShell), k);
 });
 
-test("NEW_UI_AUDIENCE: admins by default; all = every signed-in user by default, and anyone can switch back", () => {
-  for (const v of [undefined, null, "", "admins", "ALL-users", "everyone"]) assert.equal(parseNewUiAudience(v), "admins", String(v));
-  for (const v of ["all", " ALL ", "All"]) assert.equal(parseNewUiAudience(v), "all", v);
-  // "all": no cookie = new shell; "0" (switched back) = classic; "1" = new shell.
-  assert.equal(parseNewUiCookie(undefined, "all"), true);
-  assert.equal(parseNewUiCookie("", "all"), true);
-  assert.equal(parseNewUiCookie("0", "all"), false);
-  assert.equal(parseNewUiCookie("1", "all"), true);
-  assert.equal(parseNewUiCookie(undefined, "admins"), false);
-  const all = { available: true, preferred: true, authReady: true, audience: "all" };
-  assert.equal(newShellActive({ ...all, isAdmin: false, signedIn: true }), true);
-  assert.equal(newShellActive({ ...all, isAdmin: true, signedIn: true }), true);
-  assert.equal(newShellActive({ ...all, isAdmin: false, signedIn: false }), false);
-  assert.equal(newShellActive({ ...all, preferred: false, isAdmin: false, signedIn: true }), false);
-  assert.equal(newShellActive({ ...all, available: false, isAdmin: true, signedIn: true }), false);
-  assert.equal(newShellCanToggle({ available: true, isAdmin: false, audience: "all", signedIn: true }), true);
-  assert.equal(newShellCanToggle({ available: true, isAdmin: false, audience: "all", signedIn: false }), false);
-  // The server reads the audience only while NEW_UI is on and passes it to the cookie default.
-  const layout = read("src/app/layout.tsx");
-  assert.match(layout, /const audience = parseNewUiAudience\(newUiAudienceSetting\(\)\);/);
-  assert.match(layout, /parseNewUiCookie\(\(await cookies\(\)\)\.get\(NEW_UI_COOKIE\)\?\.value, audience\)/);
-  assert.ok(layout.indexOf("if (!isNewUiEnabled())") < layout.indexOf("parseNewUiAudience("));
-  // Both shells offer the switch to whoever may toggle; the classic one says "back" with "all".
-  assert.match(read("src/components/layout/AppTopBar.tsx"), /newShellAudience === "all" \? t\("newShell\.backToNew"\) : t\("newShell\.tryNew"\)/);
-  for (const [name, messages] of [["az", azMessages], ["en", enMessages], ["ru", ruMessages]]) assert.equal(typeof messages.newShell.backToNew, "string", name);
+test("nobody loses a menu page: the new shell lists every page the classic sidebar listed, per permission", () => {
+  const nav = buildNavSections(MODULES);
+  const menuPermissions = buildNavPathPermissions(MODULES, buildRouteRules(MODULES));
+  const permissions = [...new Set([...Object.values(menuPermissions), ...SETTINGS_ITEMS.map((i) => i.permission)])];
+  const users = [{ isAdmin: true, has: () => true }, ...permissions.map((p) => ({ isAdmin: false, has: (x) => x === p, p })), { isAdmin: false, has: () => true, p: "all, not admin" }, { isAdmin: false, has: () => false, p: "none" }];
+  for (const { isAdmin, has, p } of users) {
+    const access = { isEnabled: () => true, isAdmin, permissionFor: (path) => menuPermissions[path] ?? null, can: has };
+    const classic = visibleSections(nav, access);
+    for (const v2 of [false, true]) {
+      const flags = { barcode: true, billing: true, newImports: true, docDateChange: true, lotTracking: true, assistantV2: true, coaSettings: true, multiCurrency: true };
+      const settings = visibleSettingsItems({ can: has, isAdmin, isEnabled: () => true, newUi: true, flags, v2 }).map((i) => i.path);
+      const shown = new Set([...classic.filter((s) => s.id !== "settings").flatMap((s) => s.items.map((i) => i.path)), ...settings]);
+      if (v2 && settings.length) shown.add("/settings");
+      const lost = classic.flatMap((s) => s.items.map((i) => i.path)).filter((path) => !shown.has(path));
+      assert.deepEqual(lost, [], `${isAdmin ? "admin" : p}, SETTINGS_V2 ${v2}`);
+    }
+  }
 });
 
-test("with NEW_UI off nothing is read and nothing changes", () => {
-  const layout = read("src/app/layout.tsx");
-  assert.match(layout, /if \(!isNewUiEnabled\(\)\) return \{ available: false, preferred: false, brand: null \};/, "no cookie or DB read while off");
-  const provider = read("src/components/shell/NewUiProvider.tsx");
-  assert.match(provider, /if \(!value\.available\) return OFF;/);
-  const erpLayout = read("src/components/layout/ERPLayout.tsx");
-  assert.match(erpLayout, /const \{ active: newShell \} = useNewUi\(\);\s*if \(newShell\) \{/);
-  assert.match(read("src/components/layout/AppTopBar.tsx"), /\{canTryNewShell \? \(/, "the classic top bar offers the switch only when allowed");
-  assert.match(read("src/app/apps/page.tsx"), /if \(!isNewUiEnabled\(\)\) notFound\(\);/);
-  assert.match(read("src/app/api/shell/kpis/route.ts"), /if \(!isNewUiEnabled\(\)\) return NextResponse\.json\(\{ error: "not_found" \}, \{ status: 404 \}\);/);
+test("what only the classic pages had is in the new screens", () => {
+  assert.match(read("src/modules/consignment/components/ConsignmentsScreen.tsx"), /if \(!can\("can_manage_consignments"\)\) return null;[\s\S]*<ConsignmentReturnButton>/);
+  assert.match(read("src/modules/consignment/components/ConsignmentReturnButton.tsx"), /createConsignmentReturnAction\(/);
+  const expenses = read("src/modules/expenses/components/ExpensesScreen.tsx");
+  assert.match(expenses, /<ExpenseCategoriesManager\s+canManage=\{can\("can_manage_expenses"\) \|\| can\("can_manage_finance"\)\}/);
+  assert.match(expenses, /<ExpenseMonthlyReport/);
+  assert.match(expenses, /header=\{<Tabs active="records" \/>\}/);
 });
 
 test("the home page opens the app launcher in the new shell and the dashboard otherwise", () => {
@@ -288,7 +269,7 @@ test("shell texts exist in az, en and ru with the same placeholders; every key u
     for (const k of keys) assert.deepEqual(params(m.newShell[k]), params(enMessages.newShell[k]), `${locale}.newShell.${k}`);
   }
   const used = new Set();
-  for (const f of ["src/components/shell/NewShell.tsx", "src/app/apps/page.client.tsx", "src/components/layout/AppTopBar.tsx", "src/lib/shell/shell.ts"]) {
+  for (const f of ["src/components/shell/NewShell.tsx", "src/app/apps/page.client.tsx", "src/lib/shell/shell.ts"]) {
     for (const [, k] of read(f).matchAll(/"newShell\.(\w+)"/g)) used.add(k);
   }
   for (const id of ["dashboard", "trade", "inventory", "production", "crm", "finance", "hr", "settings"]) used.add(`kpi_${id}`);

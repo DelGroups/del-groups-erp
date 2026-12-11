@@ -117,7 +117,6 @@ test("the documents module is registered and new UI only; system folders check e
   const m = MODULES.find((x) => x.id === "documents");
   assert.deepEqual([m.depends, m.menus, m.routes], [["core"], [], [{ prefix: "/documents", permission: "can_view_dashboard" }]]);
   assert.ok(SHELL_EXTRA_ITEMS.some((i) => i.path === "/documents" && i.module === "documents"));
-  assert.match(read("src/app/documents/page.tsx"), /if \(!isNewUiEnabled\(\)\) notFound\(\);/);
   const action = read("src/modules/documents/actions/systemFolders.ts");
   assert.match(action, /expenses: \{ module: "expenses", permissions: \["can_view_expenses", "can_manage_expenses"\] \}/);
   assert.match(action, /contracts: \{ module: "contracts", permissions: \["can_view_sales"\] \}/);

@@ -226,10 +226,8 @@ test("NEW_CRM is off unless set to true; its shell items show only when it is on
     assert.ok(paths(true).includes(p), p);
   }
   assert.ok(paths(false).includes("/calendar"));
-  // The classic CRM routes are unchanged while the flag is off.
-  assert.match(read("src/app/crm/page.tsx"), /if \(!isNewUiEnabled\(\)\) return <CrmPipelinePage \/>;/);
   for (const page of ["leads", "reports", "config"]) {
-    assert.match(read(`src/app/crm/${page}/page.tsx`), /if \(!isNewUiEnabled\(\) \|\| !isNewCrmEnabled\(\)\) notFound\(\);/, page);
+    assert.match(read(`src/app/crm/${page}/page.tsx`), /if \(!isNewCrmEnabled\(\)\) notFound\(\);/, page);
   }
 });
 

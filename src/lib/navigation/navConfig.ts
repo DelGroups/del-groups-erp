@@ -130,36 +130,3 @@ export const NAV_SECTIONS: NavSection[] = buildNavSections(MODULES, (flag) => FE
 export function flattenNavItems(sections: NavSection[]): NavItem[] {
   return sections.flatMap((section) => section.items);
 }
-
-export function isItemActive(pathname: string, path: string): boolean {
-  if (path === "/") return pathname === "/";
-  if (path === "/inventory") {
-    return pathname === "/inventory";
-  }
-  if (path === "/inventory/counts") {
-    return pathname === "/inventory/counts" || pathname.startsWith("/inventory/counts/");
-  }
-  if (path === "/products") {
-    return (
-      pathname === "/products" ||
-      pathname.startsWith("/products/new") ||
-      (pathname.startsWith("/products/") && !pathname.startsWith("/products/damaged-goods"))
-    );
-  }
-  if (path === "/settings") return pathname === "/settings";
-  if (path === "/production") {
-    return (
-      pathname === "/production" ||
-      (pathname.startsWith("/production/") && !pathname.startsWith("/production/bom"))
-    );
-  }
-  return pathname === path || pathname.startsWith(`${path}/`);
-}
-
-export function isSectionActive(pathname: string, section: NavSection): boolean {
-  return section.items.some((item) => isItemActive(pathname, item.path));
-}
-
-export function getActiveSectionId(pathname: string, sections: NavSection[]): string | null {
-  return sections.find((section) => isSectionActive(pathname, section))?.id ?? null;
-}

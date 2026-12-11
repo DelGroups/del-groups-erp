@@ -11,7 +11,7 @@
 // on the main routes (UI_GUARD_ROUTES, comma-separated, overrides the list).
 //
 // Needs a running app that serves the lab without signing in:
-//   UI_STANDARD=true UI_LAB_OPEN=true NEW_UI=true npm run dev      (next dev only)
+//   UI_STANDARD=true UI_LAB_OPEN=true npm run dev      (next dev only)
 //   npm run ui:guard -- --url http://localhost:3000 [--screens design/screenshots/ui-lab]
 // Playwright is not a dependency: `require("playwright")` must resolve (a global install), or
 // UI_GUARD_PLAYWRIGHT points at a playwright package folder. No browser is installed here.

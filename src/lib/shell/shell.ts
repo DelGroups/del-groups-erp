@@ -1,8 +1,8 @@
 /**
  * Logic of the new app shell (prompt 16), pure so `node --test` covers it:
- *   - whether the new shell is shown (NEW_UI on the server, the admin's own choice, admins only);
+ *   - whether the shell is shown (every signed-in user);
  *   - the apps of the launcher, built from the module menus (registry + tenant_modules) and
- *     filtered exactly like the classic sidebar (enabled module, permission, admin);
+ *     filtered by enabled module, permission and admin;
  *   - which app a page belongs to (top-bar app name and menu tabs);
  *   - the breadcrumb trail that keeps the path when jumping between related records.
  * No React, Next or icon imports: item and section types are generic.
@@ -10,46 +10,14 @@
 
 import { crumbLabel, isFixedPath } from "../navigation/breadcrumbs";
 
-// ── Flag ─────────────────────────────────────────────────────────────────────
-
-/** Cookie with the user's choice ("1" = new shell, "0" = classic). Ignored unless NEW_UI is on. */
-export const NEW_UI_COOKIE = "erp_new_ui";
-export const NEW_UI_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+// ── Shell ────────────────────────────────────────────────────────────────────
 
 /**
- * Who gets the new shell while NEW_UI is on (server setting NEW_UI_AUDIENCE):
- *   admins  (default) only admins who turn it on, as before;
- *   all     every signed-in user by default; anyone can switch back to the classic shell.
+ * Every signed-in user is in this shell. While sign-in is still loading it counts as shown too,
+ * so the first paint already has it.
  */
-export type NewUiAudience = "admins" | "all";
-
-export function parseNewUiAudience(value: string | null | undefined): NewUiAudience {
-  return (value ?? "").trim().toLowerCase() === "all" ? "all" : "admins";
-}
-
-/** The user's choice: an explicit "1" / "0", otherwise the audience's default. */
-export function parseNewUiCookie(value: string | null | undefined, audience: NewUiAudience = "admins"): boolean {
-  if (value === "1") return true;
-  if (value === "0") return false;
-  return audience === "all";
-}
-
-/**
- * The new shell is shown when the deployment has NEW_UI on and the user's choice is the new
- * shell; with the "admins" audience the user must also be an admin, with "all" any signed-in
- * user. While sign-in is still loading the choice is trusted, so nobody sees the classic shell
- * flash first.
- */
-export function newShellActive(input: { available: boolean; preferred: boolean; authReady: boolean; isAdmin: boolean; audience?: NewUiAudience; signedIn?: boolean }): boolean {
-  if (!input.available || !input.preferred) return false;
-  if (!input.authReady) return true;
-  return input.audience === "all" ? input.signedIn !== false : input.isAdmin;
-}
-
-/** Whether the user may switch between the shells: admins, or every signed-in user with "all". */
-export function newShellCanToggle(input: { available: boolean; isAdmin: boolean; audience?: NewUiAudience; signedIn?: boolean }): boolean {
-  if (!input.available) return false;
-  return input.audience === "all" ? input.signedIn !== false : input.isAdmin;
+export function newShellActive(input: { authReady: boolean; signedIn: boolean }): boolean {
+  return !input.authReady || input.signedIn;
 }
 
 /** Window event the new shell's AI button sends; the AI assistant widget opens on it. */
@@ -78,8 +46,8 @@ export interface Access {
 }
 
 /**
- * Pages the classic sidebar has no entry for (reached only through other pages or not at
- * all), added to the new shell's apps so every page is reachable from the launcher. Visibility
+ * Pages the module menus have no entry for (reached only through other pages or not at
+ * all), added to the shell's apps so every page is reachable from the launcher. Visibility
  * rules are the same as for menu items (module enabled, route permission).
  */
 export const SHELL_EXTRA_ITEMS = [

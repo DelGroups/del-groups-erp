@@ -182,7 +182,7 @@ test("SETTINGS_V2 is off unless set to true, and only counts in the new shell", 
   assert.equal(isSettingsV2Enabled({}), false);
   assert.equal(isSettingsV2Enabled({ SETTINGS_V2: "1" }), false);
   assert.equal(isSettingsV2Enabled({ SETTINGS_V2: " TRUE " }), true);
-  assert.match(read("src/app/layout.tsx"), /settingsV2 = isSettingsV2Enabled\(\)/);
+  assert.match(read("src/app/layout.tsx"), /settingsV2: isSettingsV2Enabled\(\)/);
   assert.match(read("src/components/settings/useSettingsItems.ts"), /const v2 = newUi && settingsV2;/);
   // Hidden app tab bar for Settings only while the flag is on.
   assert.match(read("src/components/shell/NewShell.tsx"), /!\(settingsV2 && current\.id === "settings"\)/);

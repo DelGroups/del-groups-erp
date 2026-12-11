@@ -56,8 +56,8 @@ test("user names: a signed-in answer is used as it is, without a second read", a
 test("NAV-2: transfer documents name their crumb with the document number", () => {
   assert.match(read("src/modules/inventory/components/stockTransfers/StockTransferDocPage.tsx"), /useRecordCrumb\(q\.data\?\.transfer\.referenceNumber\)/);
   assert.match(read("src/modules/accounting/components/cashTransfers/CashTransferDetailPage.tsx"), /useRecordCrumb\(q\.data\?\.transfer\.transferNo\)/);
-  const bar = read("src/components/layout/AppTopBar.tsx");
-  assert.match(bar, /useRecordLabel\(pathname\)/);
+  const bar = read("src/components/shell/useShell.ts");
+  assert.match(bar, /useRecordLabel/);
 });
 
 test("OVL: cancel dialogs say Close for closing and name the destructive action", () => {

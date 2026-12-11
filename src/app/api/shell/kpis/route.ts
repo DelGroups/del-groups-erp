@@ -2,7 +2,6 @@ import { companyToday } from "@/lib/dates/today";
 import { NextResponse } from "next/server";
 import { getServerAuthContext } from "@/lib/supabaseServer";
 import { getEnabledModules } from "@/lib/modules/server";
-import { isNewUiEnabled } from "@/lib/features/newUi";
 import { canViewFinancials } from "@/lib/auth/permissionMatrix";
 import { composeAppKpis, monthStart, type AppKpis, type KpiInputs } from "@/lib/shell/kpis";
 
@@ -13,14 +12,13 @@ type Rows = Record<string, unknown>[] | null;
 /**
  * Live figures for the launcher tiles of the new shell (prompt 16). Read with the signed-in
  * user's own session, so row level security decides what counts; a query the user may not
- * run, or a module the tenant does not have, gives no figure. 404 while NEW_UI is off.
+ * run, or a module the tenant does not have, gives no figure.
  *
  * Money amounts and sales counts (dashboard, trade, finance) only for users who may see the home
  * page's financial figures (canViewFinancials, prompt 24b): for anyone else those queries are not
  * run and no figure is returned; their trade tile shows their own activities due today.
  */
 export async function GET() {
-  if (!isNewUiEnabled()) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const { client, user, profile, isActive } = await getServerAuthContext();
   if (!user || !isActive) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 

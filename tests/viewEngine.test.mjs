@@ -1,6 +1,6 @@
 // View engine (prompt 17): view definitions, Studio fields, filters and search, sorting,
 // grouping, pivot, graph, calendar, kanban moves, favourites, Excel rows, the CRM deals
-// definition, and that nothing changes while NEW_UI is off.   npm test
+// definition.   npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -391,13 +391,11 @@ test("a deals row becomes a flat record with names and the latest quotation", ()
   assert.equal(dealFromRow({ id: "y" }).last_quote, null);
 });
 
-// ── NEW_UI off: nothing changes ──────────────────────────────────────────────
+// ── Routes ─────────────────────────────────────────────────────────────────
 
-test("with NEW_UI off /crm renders exactly the classic pipeline and /crm/<id> is a 404", () => {
-  const crm = read("src/app/crm/page.tsx");
-  assert.match(crm, /if \(!isNewUiEnabled\(\)\) return <CrmPipelinePage \/>;/);
+test("/crm shows the pipeline screen and /crm/<id> needs a real id", () => {
   const form = read("src/app/crm/[id]/page.tsx");
-  assert.match(form, /if \(!isNewUiEnabled\(\) \|\| !isValidUuid\(id\)\) notFound\(\);/);
+  assert.match(form, /if \(!isValidUuid\(id\)\) notFound\(\);/);
   // The engine is loaded lazily, and only for users of the new shell.
   const sw = read("src/app/crm/page.client.tsx");
   assert.match(sw, /if \(!active\) return <CrmPipelinePage \/>;/);

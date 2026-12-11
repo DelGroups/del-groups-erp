@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CalendarClock, Check, CheckCircle2, Paperclip, PencilLine, Plus, Send, Wallet, XCircle } from "lucide-react";
 import { relabelKeys } from "@/lib/ui/relabelKeys";
@@ -16,7 +18,7 @@ import { PaymentDialog } from "@/components/payments/PaymentDialog";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
-import { EngineScreen, FormView, invalidateModel, useFormatter, ViewToastScope, type FormAction, type RowActionSpec } from "@/views";
+import { EngineScreen, FormView, invalidateModel, useFormatter, ViewScope, ViewToastScope, type FormAction, type RowActionSpec } from "@/views";
 import {
   approveExpenseAction,
   cancelExpenseAction,
@@ -33,6 +35,8 @@ import { isOwedToEmployee, todayIsoDate, type ExpenseDocument, type ExpenseSaveI
 import { expenseKpis, expensesDefinition, EXPENSES_VIEW_KEY, type ExpenseRecord } from "../views/expenses";
 import ExpenseAttachmentsModal from "./ExpenseAttachmentsModal";
 import ExpenseFormModal from "./ExpenseFormModal";
+import ExpenseMonthlyReport from "./ExpenseMonthlyReport";
+import ExpenseCategoriesManager from "@/components/finance/ExpenseCategoriesManager";
 import { DATE_CHANGE_ACTION_KEY, useDocumentDateChange } from "@/components/documents/DocumentDateChange";
 import { useDocDateChangeAllowed } from "@/components/documents/DocDateChangeFlag";
 
@@ -55,10 +59,64 @@ const expensesView = (multiCurrency: boolean, unified: boolean) => (multiCurrenc
 /** Expense documents on the view engine (new UI), with the classic approval flow. */
 export default function ExpensesScreen() {
   // Its toasts and side panels sit next to <EngineScreen>, so the screen brings its own toast scope (FIX-1).
+  const tab = useSearchParams().get("tab");
+  if (tab === "report" || tab === "categories") {
+    return (
+      <ViewScope>
+        <div className="flex flex-col gap-4">
+          <Tabs active={tab} />
+          {tab === "report" ? <ReportTab /> : <CategoriesTab />}
+        </div>
+      </ViewScope>
+    );
+  }
   return (
     <ViewToastScope>
       <ExpensesScreenBody />
     </ViewToastScope>
+  );
+}
+
+function Tabs({ active }: { active: "records" | "report" | "categories" }) {
+  const { t } = useI18n();
+  const tabs = [
+    { id: "records", href: "/expenses", label: t("expenses.tabRecords") },
+    { id: "report", href: "/expenses?tab=report", label: t("expenses.doc.reportTab") },
+    { id: "categories", href: "/expenses?tab=categories", label: t("expenses.tabCategories") },
+  ];
+  return (
+    <nav aria-label={t("expenses.pageTitle")} className="flex gap-4 overflow-x-auto border-b" style={{ borderColor: "var(--ds-border)" }}>
+      {tabs.map((x) => (
+        <Link key={x.id} href={x.href} className="ds-tab" aria-current={active === x.id ? "page" : undefined}>
+          {x.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Expenses by month, per category or department. */
+function ReportTab() {
+  const { t } = useI18n();
+  const rows = useQuery({ queryKey: ROWS_KEY, queryFn: fetchAll });
+  if (rows.isError) return <p className="p-8 text-center ds-text-danger">{t("common.error")}</p>;
+  return <ExpenseMonthlyReport rows={(rows.data ?? []) as unknown as ExpenseDocument[]} loading={rows.isLoading} rangeLabel="all" />;
+}
+
+/** The expense category tree: add, rename, move, delete. */
+function CategoriesTab() {
+  const { can } = useAuth();
+  const { toast } = useToast();
+  const client = useQueryClient();
+  const onError = useCallback((message: string) => toast(message, undefined, "error"), [toast]);
+  const onSuccess = useCallback((message: string) => toast(message, undefined, "success"), [toast]);
+  return (
+    <ExpenseCategoriesManager
+      canManage={can("can_manage_expenses") || can("can_manage_finance")}
+      onChanged={() => void client.invalidateQueries({ queryKey: ["expenses", "form-options"] })}
+      onError={onError}
+      onSuccess={onSuccess}
+    />
   );
 }
 
@@ -103,6 +161,7 @@ function ExpensesScreenBody() {
       <EngineScreen
         definition={expensesView(multiCurrency, unified)}
         title={tt("expenses.pageTitle")}
+        header={<Tabs active="records" />}
         figuresKey={unified ? "expenses-figures-open" : undefined}
         kpis={(records, fmt, ctx) => sentence(expenseKpis(records, fmt, ctx.now))}
         actions={

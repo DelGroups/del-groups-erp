@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getServerAuthContext } from "@/lib/supabaseServer";
 import { getEnabledModules } from "@/lib/modules/server";
-import { isNewUiEnabled } from "@/lib/features/newUi";
 import { isNewCrmEnabled } from "@/lib/features/newCrm";
 import { isNewHomeEnabled } from "@/lib/features/newHome";
 import { canViewFinancials, userHasGranularPermission } from "@/lib/auth/permissionMatrix";
@@ -16,7 +15,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 
 /** What the signed-in user may load; null = not signed in or the home is off. */
 async function context(request: Request, id: string) {
-  if (!isNewUiEnabled() || !isNewHomeEnabled()) return { status: 404 as const };
+  if (!isNewHomeEnabled()) return { status: 404 as const };
   const { client, user, profile, isActive } = await getServerAuthContext();
   if (!user || !isActive) return { status: 401 as const };
   if (!widgetDef(id) || !LOADERS[id]) return { status: 404 as const };

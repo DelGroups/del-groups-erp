@@ -1,6 +1,6 @@
-// Sales on the view engine (NEW_UI): the invoice record mapping (same remaining debt, status
+// Sales on the view engine screens: the invoice record mapping (same remaining debt, status
 // and warehouse state as the classic list), the view definitions, filters, the dashboard
-// figures, the report rows, and that the classic pages stay while NEW_UI is off.   npm test
+// figures, the report rows.   npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -179,12 +179,9 @@ test("report rows keep the classic figures, rounded for display", () => {
   assert.equal(rows[1].id, "row-1");
 });
 
-// ── NEW_UI off: nothing changes ──────────────────────────────────────────────
+// ── Routes ─────────────────────────────────────────────────────────────────
 
-test("with NEW_UI off every sales route renders exactly its classic page", () => {
-  assert.match(read("src/app/sales/page.tsx"), /if \(!isNewUiEnabled\(\)\) return <SalesPage \/>;/);
-  assert.match(read("src/app/sales/[id]/page.tsx"), /if \(!isNewUiEnabled\(\)\) return <SaleDetailPage saleId=\{id\} \/>;/);
-  assert.match(read("src/app/reports/sales/page.tsx"), /if \(!isNewUiEnabled\(\)\) return <SalesReportPage \/>;/);
+test("every sales route shows its screen to everyone in the shell", () => {
   assert.match(read("src/app/sales/page.client.tsx"), /return active \? <SalesScreen \/> : <SalesPage \/>;/);
   assert.match(read("src/app/sales/[id]/page.client.tsx"), /return active \? <SaleFormScreen id=\{id\} \/> : <SaleDetailPage saleId=\{id\} \/>;/);
   assert.match(read("src/app/reports/sales/page.client.tsx"), /return active \? <SalesReportScreen \/> : <SalesReportPage \/>;/);

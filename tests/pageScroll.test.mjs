@@ -33,7 +33,7 @@ test("while a shell is on screen the window is locked; the content area is the o
   // 100vh is taller than the visible screen on phones (address bar): the body must use dvh.
   assert.match(read("src/app/layout.tsx"), /<body className=\{`[^`]*min-h-dvh/);
   assert.doesNotMatch(read("src/app/layout.tsx"), /<body className=\{`[^`]*min-h-screen/);
-  for (const f of ["src/components/shell/NewShell.tsx", "src/components/layout/ERPLayout.tsx"]) {
+  for (const f of ["src/components/shell/NewShell.tsx"]) {
     assert.match(read(f), /data-scroll-root=""/, `${f} has the content scroller`);
     assert.match(read(f), /h-dvh/, `${f} fills the screen, not more`);
   }

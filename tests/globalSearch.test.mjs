@@ -102,9 +102,8 @@ test("migration: invoker rights, signed-in users only, folding matches the clien
   assert.ok(read(".github/workflows/db-baseline.yml").includes("supabase/tests/global_search.sql"));
 });
 
-test("both palettes use the search", () => {
+test("the palette uses the search", () => {
   assert.match(read("src/components/shell/NewShell.tsx"), /useGlobalSearchPaletteGroups\(paletteQuery, navigateTo\)/);
-  assert.match(read("src/components/layout/CommandPalette.tsx"), /useGlobalSearch\(open \? query : ""\)/);
 });
 
 test("GLOBAL_SEARCH_DOCS turns the search and its extra kinds on; GLOBAL_SEARCH alone does not", () => {

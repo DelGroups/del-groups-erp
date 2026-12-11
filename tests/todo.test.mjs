@@ -94,7 +94,6 @@ test("the to-do module is registered, new UI only, reachable from the shell and 
   const m = MODULES.find((x) => x.id === "todo");
   assert.deepEqual([m.depends, m.menus, m.routes], [["core"], [], [{ prefix: "/todo", permission: "can_view_dashboard" }]]);
   assert.ok(SHELL_EXTRA_ITEMS.some((i) => i.path === "/todo" && i.module === "todo"));
-  assert.match(read("src/app/todo/page.tsx"), /if \(!isNewUiEnabled\(\)\) notFound\(\);/);
   assert.match(read("src/components/shell/NewShell.tsx"), /isEnabled\("todo"\) \? \{ id: "todo", label: t\("shell\.newTodo"\), href: "\/todo\?capture=1"/);
   assert.match(read("src/modules/todo/components/TodoScreen.tsx"), /params\.get\("capture"\) !== "1"/);
   // Due tasks in "My activities"; tasks carry chatter and open from it.

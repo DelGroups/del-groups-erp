@@ -1,5 +1,5 @@
-// Module screens on the view engine (phase 18, NEW_UI): shared dashboard helpers, every
-// switched route still renders its classic page while NEW_UI is off, every text exists in
+// Module screens on the view engine (phase 18): shared dashboard helpers, every
+// switched route renders its screen, every text exists in
 // az/en/ru, and each module's own record mapping, definitions and dashboard figures.
 //   npm test
 import { test } from "node:test";
@@ -94,10 +94,10 @@ const TEXT_FILES = [
   "src/modules/accounting/components/AccountingScreens.tsx",
 ];
 
-test("with NEW_UI off every switched route renders exactly its classic page", () => {
+test("every switched route shows its screen to everyone in the shell", () => {
   for (const [route, module, classic, screen] of ROUTES) {
     const page = read(`src/app/${route}/page.tsx`);
-    assert.match(page, new RegExp(`if \\(!isNewUiEnabled\\(\\)\\) return <${classic} />;`), route);
+    assert.doesNotMatch(page, /isNewUiEnabled/, route);
     const client = read(`src/app/${route}/page.client.tsx`);
     assert.match(client, new RegExp(`return active \\? <${screen} /> : <${classic} />;`), route);
     assert.match(client, new RegExp(`import\\("@/modules/${module}/pages"\\)\\.then\\(\\(m\\) => m\\.${screen}\\)`), route);
@@ -375,8 +375,7 @@ test("expenses: approval stages, filters and the classic summary", () => {
 
 // ── HR ───────────────────────────────────────────────────────────────────────
 
-test("hr: the employees route keeps the classic page while NEW_UI is off, payroll tabs included", () => {
-  assert.match(read("src/app/employees/page.tsx"), /if \(!isNewUiEnabled\(\)\) return <EmployeesPageClient \/>;/);
+test("hr: the employees route shows the directory and the payroll tabs", () => {
   const sw = read("src/app/employees/new-ui-switch.tsx");
   assert.match(sw, /return active \? <EmployeesScreen extraTabs=\{isEnabled\("payroll"\) \? PAYROLL_ENGINE_TABS : \[\]\} \/> : <EmployeesPageClient \/>;/);
   assert.match(read("src/app/employees/page.client.tsx"), /<EmployeesPage extraTabs=\{isEnabled\("payroll"\) \? PAYROLL_EMPLOYEE_TABS : \[\]\} \/>/);
