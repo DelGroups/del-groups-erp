@@ -59,6 +59,16 @@ html[data-ui-unified] [data-ds] .ds-sentence-case .ds-label {
   letter-spacing: normal;
 }
 
+/* ACT-2: the older Button's outline (teal or dark) looks like the design system's secondary button. */
+html[data-ui-unified] .erp-btn-outline {
+  border-color: var(--erp-border-default);
+  background-color: var(--erp-bg-panel);
+  color: var(--erp-text-main);
+}
+html[data-ui-unified] .erp-btn-outline:hover {
+  background-color: var(--app-card-hover);
+}
+
 /* 2. Inter everywhere (next/font sets --font-sans on <body>). */
 html[data-ui-unified] body,
 html[data-ui-unified] [data-ds] {

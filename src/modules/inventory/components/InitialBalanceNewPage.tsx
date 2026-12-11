@@ -9,6 +9,7 @@ import { fetchInitialBalanceByIdAction } from "../actions/initialBalance";
 import { fetchProductsCatalog } from "@/lib/products/api";
 import type { InitialBalanceDocument, InitialBalanceEntryType } from "../lib/initialBalanceTypes";
 import type { Product, Warehouse } from "@/types/database.types";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 
 export default function InitialBalanceNewPage() {
@@ -18,6 +19,7 @@ export default function InitialBalanceNewPage() {
   const typeParam = searchParams.get("type");
   const defaultEntryType: InitialBalanceEntryType = typeParam === "receipt" ? "receipt" : "opening_balance";
   const { t } = useI18n();
+  const unified = useUiUnified();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -55,6 +57,33 @@ export default function InitialBalanceNewPage() {
       ? `${t("initialBalance.formTitle")} — ${initialDocument.document_number}`
       : t("initialBalance.newDocument");
 
+  const formProps = { products, warehouses, initialDocument, defaultEntryType, onSuccess: () => void goToList() };
+
+  if (unified && !loading)
+    return (
+      <PageLayout>
+        <InitialBalanceForm
+          {...formProps}
+          onCancel={goToList}
+          renderPage={({ docNo, status, actions }, form) => (
+            <FormLayout
+              fullWidth
+              title={initialDocument ? t("initialBalance.formTitle") : t("initialBalance.newDocument")}
+              status={status}
+              subtitle={
+                <>
+                  {t("initialBalance.docNo")}: <span className="font-mono font-semibold">{docNo}</span> · {t("initialBalance.formDescription")}
+                </>
+              }
+              actions={actions}
+            >
+              {form}
+            </FormLayout>
+          )}
+        />
+      </PageLayout>
+    );
+
   return (
     <PageLayout>
       <FormLayout
@@ -68,15 +97,7 @@ export default function InitialBalanceNewPage() {
         {loading ? (
           <div className="p-12 text-center text-sm text-app-muted">{t("common.loading")}</div>
         ) : (
-          <InitialBalanceForm
-            products={products}
-            warehouses={warehouses}
-            initialDocument={initialDocument}
-            defaultEntryType={defaultEntryType}
-            onSuccess={() => {
-              void goToList();
-            }}
-          />
+          <InitialBalanceForm {...formProps} />
         )}
       </FormLayout>
     </PageLayout>

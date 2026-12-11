@@ -42,7 +42,7 @@ export function FormLayout({
   return (
     <div className={cn("min-h-full pb-8", formShellClass)}>
       <div className={cn("border-b border-app bg-app-card py-3 shadow-sm", formInsetClass)}>
-        <div className={`${widthClass} flex items-center justify-between gap-4 ${status ? "flex-wrap" : ""}`}>
+        <div className={`${widthClass} flex items-center justify-between gap-4 ${status ? "flex-wrap" : "max-sm:flex-wrap"}`}>
           <div className="min-w-0">
             <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-app md:text-xl">
               {title}

@@ -37,11 +37,13 @@ import type { Product, Warehouse } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/hooks/useToast";
 import ToastMessage from "@/components/ui/ToastMessage";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { cn } from "@/lib/cn";
 import { FormActionsBar } from "@/components/ui/form-sticky-actions";
 import { numberToFieldValue, parseFieldNumber } from "@/lib/forms/numericField";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
-import { useUiStandard } from "@/design-system/components";
+import { Button as DsButton, useUiStandard } from "@/design-system/components";
 import { LineGrid, LineNumberCell, LineText, LineTextCell } from "@/components/line-grid";
 import { lineGridLabels } from "@/i18n/uiStandardLabels";
 import { formatFigure, formatQuantity } from "@/lib/dates/localeDate";
@@ -52,6 +54,10 @@ interface InitialBalanceFormProps {
   initialDocument?: InitialBalanceDocument | null;
   defaultEntryType?: InitialBalanceEntryType;
   onSuccess?: (documentId: string) => void;
+  /** Cancel in the page header (UI_UNIFIED). */
+  onCancel?: () => void;
+  /** The page draws the header with the form's number, status and buttons (UI_UNIFIED). */
+  renderPage?: (header: { docNo: string; status: React.ReactNode; actions: React.ReactNode }, form: React.ReactNode) => React.ReactNode;
 }
 
 export default function InitialBalanceForm({
@@ -60,9 +66,12 @@ export default function InitialBalanceForm({
   initialDocument = null,
   defaultEntryType = "opening_balance",
   onSuccess,
+  onCancel,
+  renderPage,
 }: InitialBalanceFormProps) {
   const { t, locale } = useI18n();
   const tt = useUnifiedText();
+  const unified = useUiUnified();
   // KIT-2: a combined product (kit) has no stock of its own; its components get the opening balance.
   const products = useMemo(() => withoutKits(catalogProducts), [catalogProducts]);
   // UI_STANDARD (UI-2 lookups): the warehouse through EntityLookup; one created here joins the list.
@@ -298,9 +307,37 @@ export default function InitialBalanceForm({
     onSuccess?.(saveResult.data.id);
   };
 
-  return (
-    <>
+  const statusChip = isPosted ? (
+    <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700">{t("initialBalance.statusPosted")}</span>
+  ) : (
+    <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700">{t("initialBalance.statusDraft")}</span>
+  );
+  // UI_UNIFIED: title, status and buttons once, in the page header (as on a new sale or purchase).
+  const pageHeader = unified && Boolean(renderPage);
+  const inputClass = unified ? "app-input mt-1 text-sm" : "mt-1 w-full rounded-lg border px-3 py-2 text-sm";
+  const headerActions = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {onCancel ? (
+        <DsButton size="sm" disabled={saving || posting} onClick={onCancel}>
+          {t("common.cancel")}
+        </DsButton>
+      ) : null}
       {!isLocked ? (
+        <>
+          <DsButton size="sm" icon={Save} disabled={saving || posting} onClick={() => void handleSaveDraft()}>
+            {t("initialBalance.saveDraft")}
+          </DsButton>
+          <DsButton size="sm" variant="primary" icon={CheckCircle2} disabled={saving || posting} onClick={() => void handlePost()}>
+            {posting ? t("common.saving") : t("initialBalance.postDocument")}
+          </DsButton>
+        </>
+      ) : null}
+    </div>
+  );
+
+  const form = (
+    <>
+      {!isLocked && !pageHeader ? (
         <FormActionsBar className="mb-4">
           <button
             type="button"
@@ -324,26 +361,20 @@ export default function InitialBalanceForm({
       ) : null}
 
       <div className="app-card space-y-6 rounded-xl p-4">
+        {pageHeader ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-app pb-3">
           <div className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-app-accent" />
             <h2 className="text-sm font-bold text-app">{tt("initialBalance.formTitle")}</h2>
           </div>
-          {isPosted ? (
-            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700">
-              {t("initialBalance.statusPosted")}
-            </span>
-          ) : (
-            <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700">
-              {t("initialBalance.statusDraft")}
-            </span>
-          )}
+          {statusChip}
         </div>
+        )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
           <label className="block text-xs font-semibold text-app">
             {t("initialBalance.docNo")}
-            <input value={docNo} readOnly className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" />
+            <input value={docNo} readOnly className={inputClass} />
           </label>
           <label className="block text-xs font-semibold text-app">
             {t("common.date")}
@@ -407,7 +438,7 @@ export default function InitialBalanceForm({
             <input
               value={`${totalAmount.toFixed(2)} AZN`}
               readOnly
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-mono"
+              className={cn(inputClass, "font-mono")}
             />
           </label>
           <label className="block text-xs font-semibold text-app md:col-span-5">
@@ -417,17 +448,18 @@ export default function InitialBalanceForm({
               value={notes}
               disabled={isLocked}
               onChange={(event) => setNotes(event.target.value)}
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+              className={inputClass}
             />
           </label>
         </div>
 
         {!isLocked ? (
-          <div className="flex flex-col gap-3 rounded-xl border-2 border-dashed border-amber-500/40 bg-amber-50/40 p-3 sm:flex-row sm:items-end">
+          <div className={unified ? "flex flex-col gap-3 sm:flex-row sm:items-end" : "flex flex-col gap-3 rounded-xl border-2 border-dashed border-amber-500/40 bg-amber-50/40 p-3 sm:flex-row sm:items-end"}>
             <div className="flex-1">
               <BarcodeScanField
                 onScan={handleScan}
                 autoFocus
+                plain={unified}
                 disabled={!warehouseId}
                 label={t("initialBalance.scanPlaceholder")}
                 placeholder={t("initialBalance.scanPlaceholder")}
@@ -687,4 +719,6 @@ export default function InitialBalanceForm({
       <ToastMessage message={toastMessage} variant={toastVariant} />
     </>
   );
+
+  return pageHeader && renderPage ? <>{renderPage({ docNo, status: statusChip, actions: headerActions }, form)}</> : form;
 }

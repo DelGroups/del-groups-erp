@@ -1047,6 +1047,7 @@ export default function InventoryCountDetailPage() {
           <div className="mb-4 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             {counting ? (
               <BarcodeScanField
+                plain={unified}
                 onScan={handleScan}
                 autoFocus
                 label={t("inventoryCount.scanLabel")}

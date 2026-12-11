@@ -2,9 +2,10 @@
 
 import { companyToday } from "@/lib/dates/today";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Barcode, Plus, Trash2 } from "lucide-react";
+import { Barcode, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { ERPPage } from "@/components/layout/ERPLayout";
+import { FormLayout } from "@/components/ui/form-layout";
 import Panel from "@/components/ui/panel";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
@@ -25,7 +26,7 @@ import { fetchTransferSourceStock } from "../actions/stockTransfer";
 import type { Warehouse } from "@/types/database.types";
 import { generateStockTransferDocumentNumber } from "@/types/database.types";
 import { EntityLookup, mergeRecord } from "@/components/lookups";
-import { useUiStandard } from "@/design-system/components";
+import { Button as DsButton, useUiStandard } from "@/design-system/components";
 import { LineGrid, LineNumberCell, LineProductCell, LineText, type LineCellContext } from "@/components/line-grid";
 import { applyPickedProduct, isLineMissingProduct, pickedFromRecord, searchOutcome, TRANSFERABLE_PRODUCT_WHERE } from "../lib/stockTransferLines";
 import type { Product } from "@/types/database.types";
@@ -301,13 +302,42 @@ export default function StockTransferNewPage() {
     }
   };
 
+  const confirmButton = (
+    <Button type="button" onClick={() => void handleConfirm()} loading={submitting}>
+      {tt("stockTransfer.confirm")}
+    </Button>
+  );
+  // UI_UNIFIED: title, Cancel and Confirm in the header, as on a new sale or purchase.
+  const frame = (body: React.ReactNode) =>
+    unified ? (
+      <FormLayout
+        fullWidth
+        title={t("stockTransfer.pageTitle")}
+        subtitle={t("stockTransfer.pageDescription")}
+        actions={
+          <>
+            <DsButton size="sm" disabled={submitting} onClick={() => router.push(v2 ? "/inventory/transfers" : "/inventory")}>
+              {t("common.cancel")}
+            </DsButton>
+            <DsButton size="sm" variant="primary" icon={CheckCircle2} disabled={submitting} onClick={() => void handleConfirm()}>
+              {tt("stockTransfer.confirm")}
+            </DsButton>
+          </>
+        }
+      >
+        {body}
+      </FormLayout>
+    ) : (
+      <ERPPage pageTitle={t("stockTransfer.pageTitle")} subtitle={t("stockTransfer.pageDescription")}>
+        {body}
+      </ERPPage>
+    );
+
   return (
     <PageLayout>
       <UnifiedScope>
-      <ERPPage
-        pageTitle={t("stockTransfer.pageTitle")}
-        subtitle={t("stockTransfer.pageDescription")}
-      >
+      {frame(
+        <>
         <div className="space-y-4">
           <Panel title={t("stockTransfer.headerPanel")}>
             <div className="grid gap-4 lg:grid-cols-2">
@@ -408,10 +438,16 @@ export default function StockTransferNewPage() {
                   placeholder={t("stockTransfer.scanPlaceholder")}
                 />
               </div>
+              {unified ? (
+                <DsButton icon={Barcode} onClick={() => void handleBarcodeSubmit()}>
+                  {t("stockTransfer.addByBarcode")}
+                </DsButton>
+              ) : (
               <Button type="button" variant="outline" onClick={() => void handleBarcodeSubmit()}>
                 <Barcode className="h-4 w-4" />
                 {t("stockTransfer.addByBarcode")}
               </Button>
+              )}
               {uiStandard ? null : (
               <Button
                 type="button"
@@ -607,11 +643,7 @@ export default function StockTransferNewPage() {
             )}
           </Panel>
 
-          <div className="flex justify-end">
-            <Button type="button" onClick={() => void handleConfirm()} loading={submitting}>
-              {tt("stockTransfer.confirm")}
-            </Button>
-          </div>
+          {unified ? null : <div className="flex justify-end">{confirmButton}</div>}
         </div>
 
         {printData ? (
@@ -629,7 +661,8 @@ export default function StockTransferNewPage() {
         ) : null}
 
         <ToastMessage message={toastMessage} variant={toastVariant} />
-      </ERPPage>
+        </>
+      )}
       </UnifiedScope>
     </PageLayout>
   );

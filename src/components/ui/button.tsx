@@ -27,9 +27,9 @@ const solidColors = {
 
 const outlineColors = {
   primary:
-    "border-[color:var(--erp-color-primary)] bg-transparent text-[color:var(--erp-color-primary)] hover:bg-[color:var(--erp-color-primary)]/10",
+    "erp-btn-outline border-[color:var(--erp-color-primary)] bg-transparent text-[color:var(--erp-color-primary)] hover:bg-[color:var(--erp-color-primary)]/10",
   secondary:
-    "border-[color:var(--erp-color-secondary)] bg-transparent text-[color:var(--erp-color-secondary)] hover:bg-[color:var(--erp-color-secondary)]/10",
+    "erp-btn-outline border-[color:var(--erp-color-secondary)] bg-transparent text-[color:var(--erp-color-secondary)] hover:bg-[color:var(--erp-color-secondary)]/10",
   success:
     "border-[color:var(--erp-color-success)] bg-transparent text-[color:var(--erp-color-success)] hover:bg-[color:var(--erp-color-success)]/10",
   danger:
