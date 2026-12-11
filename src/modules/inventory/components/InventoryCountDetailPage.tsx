@@ -294,7 +294,9 @@ function PieceInput({
   };
 
   return (
-    <div className="flex items-center gap-1">
+    // Q7: .app-input is width 100%, which squeezed the pieces box to a few pixels: both boxes get their own width,
+    // and the row keeps room for them (the table scrolls on a phone instead).
+    <div className="flex min-w-[14rem] items-center gap-1">
       <input
         data-count-input={index}
         inputMode="numeric"
@@ -307,8 +309,9 @@ function PieceInput({
           report(e.target.value, cuts);
         }}
         onFocus={(e) => e.target.select()}
+        style={{ width: "5.5rem", flex: "none" }}
         className={cn(
-          "app-input h-8 w-16 py-0 text-right font-mono text-sm",
+          "app-input h-8 py-0 text-right font-mono text-sm",
           fullInvalid && "border-rose-500 focus:border-rose-500 focus:ring-rose-500/30"
         )}
       />
@@ -327,8 +330,8 @@ function PieceInput({
             focusNextRow(index, e.currentTarget);
           }
         }}
-        className="app-input h-8 min-w-0 flex-1 py-0 font-mono text-xs"
-        style={cutsBad.length > 0 ? { borderColor: "var(--ds-danger)" } : undefined}
+        className="app-input h-8 py-0 font-mono text-xs"
+        style={{ flex: "1 1 8rem", minWidth: "8rem", ...(cutsBad.length > 0 ? { borderColor: "var(--ds-danger)" } : {}) }}
       />
     </div>
   );
