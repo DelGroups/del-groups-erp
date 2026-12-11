@@ -23,6 +23,9 @@ export function newShellActive(input: { authReady: boolean; signedIn: boolean })
 /** Window event the new shell's AI button sends; the AI assistant widget opens on it. */
 export const AI_OPEN_EVENT = "erp:ai-open";
 
+/** Window event of the home page's "Customise" button in the top bar; the home page opens its panel on it. */
+export const HOME_CUSTOMISE_EVENT = "erp:home-customise";
+
 // ── Apps ─────────────────────────────────────────────────────────────────────
 
 export interface ShellItem {

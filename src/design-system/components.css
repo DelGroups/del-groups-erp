@@ -605,6 +605,72 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   text-overflow: ellipsis;
 }
 
+/* Home only: "Customise" after the page title, quiet until the title area is pointed at or focused.
+   Always visible on phones and touch screens, with a 44 px touch area there. */
+[data-ds] .ds-shell-customise {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--ds-text-muted);
+  cursor: pointer;
+}
+[data-ds] .ds-shell-customise:hover {
+  color: var(--ds-text);
+}
+[data-ds] .ds-shell-customise:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+@media (min-width: 1024px) and (hover: hover) {
+  [data-ds] .ds-shell-customise {
+    opacity: 0.45;
+    transition: opacity var(--ds-duration-fast) var(--ds-ease-out), color var(--ds-duration-fast) var(--ds-ease-out);
+  }
+  [data-ds] :hover > .ds-shell-customise,
+  [data-ds] :focus-within > .ds-shell-customise {
+    opacity: 1;
+  }
+}
+@media (max-width: 1023.98px), (hover: none) {
+  [data-ds] .ds-shell-customise::after {
+    position: absolute;
+    inset: -0.5rem;
+    content: "";
+  }
+}
+/* Arranging widgets on the page: the tools float above the bottom edge (above the phone's tab bar). */
+[data-ds] .ds-home-editbar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--ds-z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-raised);
+  box-shadow: var(--ds-elevation-4);
+}
+
+/* Phones: one row, above the floating AI button. */
+@media (max-width: 639.98px) {
+  [data-ds] .ds-home-editbar {
+    bottom: 3.5rem;
+    flex-wrap: nowrap;
+  }
+}
+
 /* ── App tab bar in the shell header (SET-1): no visible scrollbar; fades and arrows on a side that
    hides tabs (AppTabBar.tsx). ── */
 [data-ds] .ds-tabbar {

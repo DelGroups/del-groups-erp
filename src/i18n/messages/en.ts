@@ -7963,8 +7963,10 @@ export const enMessages: Messages = {
     },
     edit: {
       customise: "Customise",
+      done: "Done",
+      arrange: "Arrange on the page",
+      onPage: "Widgets on the page",
       hint: "Drag widgets by their handle or move them from their menu.",
-      add: "Add widget",
       reset: "Reset to default",
       saveCompany: "Save as company default",
       saved: "Home page saved",
