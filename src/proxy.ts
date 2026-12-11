@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { hasAuthenticatedSession } from "@/lib/auth/homeRouteAuth";
+import { readRequestSession } from "@/lib/auth/homeRouteAuth";
 import { isPublicAuthPath } from "@/lib/auth/publicRoutes";
 import { isUiLabOpen } from "@/lib/features/uiStandard";
 import { isModuleEnabled } from "@/lib/modules/server";
@@ -116,7 +116,7 @@ async function multiTenant(request: NextRequest, headerKey: string): Promise<Nex
 
 /** Login redirect, auth-link rescue and "not in your plan" for pages (both modes). */
 async function pageRules(request: NextRequest, forward: Forward): Promise<NextResponse> {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   if (isPublicAuthPath(pathname)) {
     return forward.next();
@@ -136,7 +136,9 @@ async function pageRules(request: NextRequest, forward: Forward): Promise<NextRe
   // sends them somewhere else — never bounce an unconsumed auth code to
   // /login, since that strands the user and burns their one-time link.
   if (hasUnconsumedAuthLinkParams(request.nextUrl)) {
-    const isRecovery = request.nextUrl.searchParams.get("type") === "recovery";
+    // ?code= only comes from "forgot password": invites carry a token_hash or a URL hash.
+    const params = request.nextUrl.searchParams;
+    const isRecovery = params.get("type") === "recovery" || params.has("code");
     const rescueUrl = new URL(isRecovery ? "/update-password" : "/auth/set-password", request.url);
     request.nextUrl.searchParams.forEach((value, key) => {
       rescueUrl.searchParams.set(key, value);
@@ -144,11 +146,11 @@ async function pageRules(request: NextRequest, forward: Forward): Promise<NextRe
     return NextResponse.redirect(rescueUrl);
   }
 
-  const authenticated = await hasAuthenticatedSession(request, forward.tenant);
-  if (!authenticated) {
+  const session = await readRequestSession(request, forward.tenant);
+  if (!session.authenticated) {
     const loginUrl = new URL("/login", request.url);
     if (pathname !== "/") {
-      loginUrl.searchParams.set("next", pathname);
+      loginUrl.searchParams.set("next", `${pathname}${search}`);
     }
     return NextResponse.redirect(loginUrl);
   }
@@ -158,10 +160,10 @@ async function pageRules(request: NextRequest, forward: Forward): Promise<NextRe
   if (moduleId && !(await isModuleEnabled(moduleId, forward.tenant))) {
     const notInPlan = new URL(NOT_IN_PLAN_PATH, request.url);
     notInPlan.searchParams.set("module", moduleId);
-    return forward.rewrite(notInPlan);
+    return session.applyTo(forward.rewrite(notInPlan));
   }
 
-  return forward.next();
+  return session.applyTo(forward.next());
 }
 
 export const config = {

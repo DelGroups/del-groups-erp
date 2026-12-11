@@ -288,8 +288,7 @@ export const azMessages = {
     noProfile: "Hesabınız üçün profil tapılmadı. Administratorla əlaqə saxlayın.",
     sessionFailed: "Giriş uğursuz oldu — sessiya yaradıla bilmədi.",
     sessionStorageFailed: "Giriş sessiyası saxlanıla bilmədi. Yenidən cəhd edin.",
-    networkError:
-      "Serverə qoşulmaq mümkün olmadı. NEXT_PUBLIC_SUPABASE_URL dəyişənini yoxlayın.",
+    networkError: "Serverə qoşulmaq mümkün olmadı. İnternet bağlantısını yoxlayın və yenidən cəhd edin.",
     envNotConfigured:
       "Supabase konfiqurasiya edilməyib. Vercel → Settings → Environment Variables bölməsində NEXT_PUBLIC_SUPABASE_URL və NEXT_PUBLIC_SUPABASE_ANON_KEY əlavə edib yenidən deploy edin.",
     envBadUrl:
@@ -306,13 +305,12 @@ export const azMessages = {
     setPassword: "Şifrəni təyin et",
     forgotPasswordSubtitle:
       "E-poçt ünvanınızı daxil edin — şifrəni sıfırlama linki göndərəcəyik.",
-    resetLinkSent: "Şifrəni sıfırlama linki e-poçtunuza göndərildi.",
+    resetLinkSent: "Bu e-poçtla hesab varsa, sıfırlama linki göndərildi. Linki bu brauzerdə açın. Gəlməyibsə, spam qovluğunu yoxlayın.",
     sending: "Göndərilir...",
     backToLogin: "Giriş səhifəsinə qayıt",
     checkingResetLink: "Sıfırlama linki yoxlanılır...",
     invalidLinkTitle: "Link etibarsız və ya vaxtı bitmiş",
-    invalidResetLinkBody:
-      "Şifrəni sıfırlama linkinin vaxtı bitmiş ola bilər. Yenidən sıfırlama tələb edin.",
+    invalidResetLinkBody: "Link tanınmadı. Yeni link tələb edin.",
     requestNewLink: "Yeni link tələb et",
     updatePasswordSubtitle:
       "Hesabınız üçün yeni şifrə yaradın. Giriş zamanı e-poçt ünvanınızdan istifadə edin.",
@@ -324,8 +322,7 @@ export const azMessages = {
     updatePasswordAndContinue: "Şifrəni yenilə və davam et",
     passwordRepeat: "Şifrənin təkrarı",
     checkingInviteLink: "Dəvət linki yoxlanılır...",
-    invalidInviteLinkBody:
-      "Dəvət linki bir dəfə istifadə olunur və mövcud giriş sessiyasını sıfırlamalıdır. Administratordan yeni dəvət göndərilməsini xahiş edin və linki birbaşa açın.",
+    invalidInviteLinkBody: "Dəvət linki tanınmadı. Administratordan yeni link göndərməsini xahiş edin.",
     loginPage: "Giriş səhifəsi",
     setPasswordSubtitle:
       "Hesabınızı aktivləşdirmək üçün yeni şifrə yaradın. Giriş zamanı e-poçt ünvanınızdan istifadə edəcəksiniz.",
@@ -335,6 +332,16 @@ export const azMessages = {
     sessionNotFoundInvite:
       "Sessiya tapılmadı. Zəhmət olmasa dəvət linkinə yenidən daxil olun.",
     invalidInviteCallback: "Dəvət linki etibarsız və ya vaxtı bitmiş",
+    tooManyEmails: "Qısa müddətdə çox e-poçt istənildi. Bir neçə dəqiqə gözləyin və yenidən cəhd edin.",
+    samePassword: "Yeni şifrə köhnə şifrədən fərqli olmalıdır.",
+    weakPassword: "Şifrə çox sadədir. Daha uzun və daha mürəkkəb şifrə seçin.",
+    sessionExpired: "Sessiyanın vaxtı bitib. Yeni link tələb edin.",
+    unexpectedError: "Əməliyyat alınmadı. Yenidən cəhd edin.",
+    linkMissing: "Bu səhifə yalnız e-poçtdakı linklə açılır. E-poçtdakı linki açın.",
+    linkExpired: "Linkin vaxtı bitib və ya artıq istifadə olunub. Yeni link tələb edin və ən son gələn e-poçtdakı linki açın.",
+    inviteExpired: "Dəvət linkinin vaxtı bitib və ya artıq istifadə olunub. Administratordan yeni link göndərməsini xahiş edin.",
+    linkOtherBrowser: "Link başqa brauzerdə və ya cihazda istənilib. Linki həmin brauzerdə açın və ya burada yeni link tələb edin.",
+    linkNetwork: "Serverə qoşulmaq mümkün olmadı. İnterneti yoxlayın və səhifəni yeniləyin.",
     actionErrors: {
       authRequired: "Giriş tələb olunur",
       forbidden: "İcazəniz yoxdur",

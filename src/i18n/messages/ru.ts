@@ -290,8 +290,7 @@ export const ruMessages: Messages = {
     noProfile: "Профиль для вашей учётной записи не найден. Свяжитесь с администратором.",
     sessionFailed: "Вход не удался — сессия не создана.",
     sessionStorageFailed: "Сессия не сохранена. Попробуйте снова.",
-    networkError:
-      "Не удалось подключиться к серверу. Проверьте переменную NEXT_PUBLIC_SUPABASE_URL.",
+    networkError: "Не удалось подключиться к серверу. Проверьте интернет и попробуйте снова.",
     envNotConfigured:
       "Supabase не настроен. Добавьте NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY в Vercel → Settings → Environment Variables и выполните redeploy.",
     envBadUrl:
@@ -308,13 +307,12 @@ export const ruMessages: Messages = {
     setPassword: "Установить пароль",
     forgotPasswordSubtitle:
       "Введите email — мы отправим ссылку для сброса пароля.",
-    resetLinkSent: "Ссылка для сброса пароля отправлена на ваш email.",
+    resetLinkSent: "Если аккаунт с этим email есть, ссылка для сброса отправлена. Откройте её в этом браузере. Если письма нет, проверьте папку «Спам».",
     sending: "Отправка...",
     backToLogin: "Вернуться ко входу",
     checkingResetLink: "Проверка ссылки сброса...",
     invalidLinkTitle: "Ссылка недействительна или истекла",
-    invalidResetLinkBody:
-      "Ссылка для сброса пароля могла истечь. Запросите новый сброс.",
+    invalidResetLinkBody: "Ссылка не распознана. Запросите новую.",
     requestNewLink: "Запросить новую ссылку",
     updatePasswordSubtitle:
       "Создайте новый пароль для аккаунта. Для входа используйте email.",
@@ -326,8 +324,7 @@ export const ruMessages: Messages = {
     updatePasswordAndContinue: "Обновить пароль и продолжить",
     passwordRepeat: "Подтвердите пароль",
     checkingInviteLink: "Проверка приглашения...",
-    invalidInviteLinkBody:
-      "Приглашение одноразовое и требует сброса текущей сессии. Попросите администратора отправить новое и откройте ссылку напрямую.",
+    invalidInviteLinkBody: "Приглашение не распознано. Попросите администратора отправить новое.",
     loginPage: "Страница входа",
     setPasswordSubtitle:
       "Создайте пароль для активации аккаунта. Для входа используйте email.",
@@ -337,6 +334,16 @@ export const ruMessages: Messages = {
     sessionNotFoundInvite:
       "Сессия не найдена. Откройте ссылку приглашения снова.",
     invalidInviteCallback: "Приглашение недействительно или истекло",
+    tooManyEmails: "Запрошено слишком много писем. Подождите несколько минут и попробуйте снова.",
+    samePassword: "Новый пароль должен отличаться от старого.",
+    weakPassword: "Пароль слишком простой. Выберите более длинный и сложный.",
+    sessionExpired: "Срок сессии истёк. Запросите новую ссылку.",
+    unexpectedError: "Не получилось. Попробуйте снова.",
+    linkMissing: "Эта страница открывается только по ссылке из письма. Откройте ссылку в письме.",
+    linkExpired: "Срок ссылки истёк или она уже использована. Запросите новую и откройте ссылку из последнего письма.",
+    inviteExpired: "Срок приглашения истёк или оно уже использовано. Попросите администратора отправить новое.",
+    linkOtherBrowser: "Ссылка запрошена в другом браузере или на другом устройстве. Откройте её там или запросите новую здесь.",
+    linkNetwork: "Не удалось подключиться к серверу. Проверьте интернет и обновите страницу.",
     actionErrors: {
       authRequired: "Требуется вход",
       forbidden: "Нет доступа",

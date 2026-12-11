@@ -2,17 +2,25 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CheckCircle2, KeyRound, Lock, Mail, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { supabase } from "@/lib/supabase";
-import { establishInviteSession } from "@/lib/auth/inviteSession";
+import { authErrorKey } from "@/lib/auth/authErrors";
+import type { AuthLinkProblem } from "@/lib/auth/authLink";
+import { finishAuthLink, openLinkFromUrl } from "@/lib/auth/inviteSession";
+
+const PROBLEM_KEYS: Record<AuthLinkProblem, string> = {
+  missing: "auth.linkMissing",
+  expired: "auth.linkExpired",
+  other_browser: "auth.linkOtherBrowser",
+  network: "auth.linkNetwork",
+  invalid: "auth.invalidResetLinkBody",
+};
 
 export default function UpdatePasswordPage() {
-  const router = useRouter();
   const { t } = useI18n();
   const [checkingSession, setCheckingSession] = useState(true);
-  const [hasSession, setHasSession] = useState(false);
+  const [problem, setProblem] = useState<AuthLinkProblem | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -23,13 +31,11 @@ export default function UpdatePasswordPage() {
     let active = true;
 
     void (async () => {
-      const session = await establishInviteSession();
+      const link = await openLinkFromUrl();
       if (!active) return;
 
-      setHasSession(!!session);
-      if (session?.user.email) {
-        setEmail(session.user.email);
-      }
+      setProblem(link.problem);
+      setEmail(link.session?.user.email ?? "");
       setCheckingSession(false);
     })();
 
@@ -61,18 +67,18 @@ export default function UpdatePasswordPage() {
       return;
     }
 
-    const { data, error: updateError } = await supabase.auth.updateUser({ password });
+    const { error: updateError } = await supabase.auth.updateUser({ password });
 
     if (updateError) {
-      console.error("[update-password] updateUser error:", updateError.message);
-      setError(updateError.message);
+      console.error("[update-password] updateUser error:", updateError.code ?? updateError.message);
+      setError(t(authErrorKey(updateError)));
       setSubmitting(false);
       return;
     }
 
-    console.info("[update-password] Password updated for:", data.user?.email);
-    router.replace("/");
-    router.refresh();
+    // A full page load: nothing of the previous user's session stays in memory.
+    finishAuthLink();
+    window.location.replace("/");
   };
 
   if (checkingSession) {
@@ -83,13 +89,13 @@ export default function UpdatePasswordPage() {
     );
   }
 
-  if (!hasSession) {
+  if (problem) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-app p-4">
         <div className="w-full max-w-sm space-y-3 rounded-2xl app-card p-7 text-center shadow-sm">
           <TriangleAlert className="mx-auto h-7 w-7 text-amber-500" />
           <h1 className="text-sm font-bold text-app">{t("auth.invalidLinkTitle")}</h1>
-          <p className="text-[11px] text-app-muted">{t("auth.invalidResetLinkBody")}</p>
+          <p className="text-[11px] text-app-muted">{t(PROBLEM_KEYS[problem])}</p>
           <Link
             href="/forgot-password"
             className="inline-block rounded-xl bg-[image:var(--app-gradient)] px-5 py-2 text-xs font-semibold text-white hover:brightness-110"

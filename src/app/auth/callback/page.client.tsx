@@ -3,31 +3,30 @@
 import React, { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/i18n/I18nProvider";
+import { hasAuthLink, readAuthLink } from "@/lib/auth/authLink";
 
 function AuthCallbackContent() {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/auth/set-password";
 
   useEffect(() => {
-    // Never establish a session here — forward all auth params + hash to the
-    // target page so it can signOut() and bind the invited user's session.
-    const forward = new URL(next, window.location.origin);
+    // Never establish a session here: the one-time token goes on, unspent, to the page
+    // that uses it. `next` comes from the URL, so only the two password pages are accepted.
+    const link = readAuthLink(window.location.href);
+    const recovery = searchParams.get("next") === "/update-password" || link.type === "recovery";
+    const forward = new URL(recovery ? "/update-password" : "/auth/set-password", window.location.origin);
     searchParams.forEach((value, key) => {
       if (key !== "next") forward.searchParams.set(key, value);
     });
-    const destination = `${forward.pathname}${forward.search}${window.location.hash}`;
 
-    if (window.location.hash || forward.searchParams.has("code") || forward.searchParams.has("token_hash")) {
-      window.location.replace(destination);
+    if (hasAuthLink(link)) {
+      window.location.replace(`${forward.pathname}${forward.search}${window.location.hash}`);
       return;
     }
 
-    router.replace(
-      `/login?error=${encodeURIComponent(t("auth.invalidInviteCallback"))}`
-    );
-  }, [next, router, searchParams, t]);
+    router.replace("/login?error=invalid_invite");
+  }, [router, searchParams]);
 
   return (
     <div className="flex min-h-screen items-center justify-center text-xs text-app-muted">

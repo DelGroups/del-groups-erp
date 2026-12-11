@@ -1,129 +1,45 @@
-import type { EmailOtpType, Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { hasAuthLink, openAuthLink, readAuthLink, type AuthLinkResult } from "@/lib/auth/authLink";
 
-export type CapturedAuthParams = {
-  hasTokens: boolean;
-  code: string | null;
-  tokenHash: string | null;
-  type: EmailOtpType | null;
-  accessToken: string | null;
-  refreshToken: string | null;
-};
+/** User id whose emailed link was accepted in this tab, until the password is saved. */
+const ACCEPTED_KEY = "erp-auth-link-user";
 
-/** Reads invite/recovery auth params from the current URL (hash + query). */
-export function readAuthParamsFromUrl(url: string = window.location.href): CapturedAuthParams {
-  const parsed = new URL(url);
-  const search = parsed.searchParams;
-  const hash = parsed.hash.replace(/^#/, "");
-  const hashParams = hash ? new URLSearchParams(hash) : null;
+let opening: { url: string; result: Promise<AuthLinkResult> } | null = null;
 
-  const code = search.get("code");
-  const tokenHash = search.get("token_hash");
-  const type = search.get("type") as EmailOtpType | null;
-  const accessToken = hashParams?.get("access_token") ?? null;
-  const refreshToken = hashParams?.get("refresh_token") ?? null;
+async function openOnce(url: string): Promise<AuthLinkResult> {
+  const params = readAuthLink(url);
 
-  const hasTokens = Boolean(
-    code || tokenHash || (accessToken && refreshToken)
-  );
-
-  return {
-    hasTokens,
-    code,
-    tokenHash,
-    type,
-    accessToken,
-    refreshToken,
-  };
-}
-
-/** Removes auth tokens from the address bar after a session is established. */
-export function clearAuthParamsFromUrl(): void {
-  if (typeof window === "undefined") return;
-  window.history.replaceState(null, "", window.location.pathname);
-}
-
-async function applyAuthParams(params: CapturedAuthParams): Promise<Session | null> {
-  if (params.code) {
-    const { data, error } = await supabase.auth.exchangeCodeForSession(params.code);
-    if (error) {
-      console.error("[auth] exchangeCodeForSession failed:", error.message);
-      return null;
+  if (!hasAuthLink(params)) {
+    // Page reloaded after its link was accepted: carry on with that same user's session.
+    // Anyone else's session (e.g. the admin's who sent the invite) is never used.
+    const accepted = sessionStorage.getItem(ACCEPTED_KEY);
+    if (accepted) {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user.id === accepted) return { session: data.session, problem: null };
     }
-    clearAuthParamsFromUrl();
-    return data.session;
+    return { session: null, problem: "missing" };
   }
 
-  if (params.tokenHash && params.type) {
-    const { data, error } = await supabase.auth.verifyOtp({
-      token_hash: params.tokenHash,
-      type: params.type,
-    });
-    if (error) {
-      console.error("[auth] verifyOtp failed:", error.message);
-      return null;
-    }
-    clearAuthParamsFromUrl();
-    return data.session;
+  const result = await openAuthLink(supabase, params);
+  if (result.session) {
+    sessionStorage.setItem(ACCEPTED_KEY, result.session.user.id);
+    window.history.replaceState(window.history.state, "", window.location.pathname);
   }
-
-  if (params.accessToken && params.refreshToken) {
-    const { data, error } = await supabase.auth.setSession({
-      access_token: params.accessToken,
-      refresh_token: params.refreshToken,
-    });
-    if (error) {
-      console.error("[auth] setSession failed:", error.message);
-      return null;
-    }
-    clearAuthParamsFromUrl();
-    return data.session;
-  }
-
-  return null;
+  return result;
 }
 
 /**
- * Clears any existing browser session, then establishes a fresh session
- * exclusively from invite/recovery tokens in the current URL.
- * Never reuses a pre-existing logged-in session (e.g. an admin's).
+ * Opens the invite/recovery link in the current URL. A link works once, so a second call
+ * for the same URL (React running an effect twice) shares the first one's result.
  */
-export async function establishInviteSession(
-  url: string = window.location.href
-): Promise<Session | null> {
-  const params = readAuthParamsFromUrl(url);
-
-  // Capture tokens before sign-out; then discard any stale session.
-  await supabase.auth.signOut();
-
-  if (!params.hasTokens) {
-    console.warn("[auth] No invite/recovery tokens found in URL after sign-out");
-    return null;
-  }
-
-  const session = await applyAuthParams(params);
-  if (session) {
-    console.info("[auth] Invite/recovery session established for:", session.user.email);
-  }
-  return session;
+export function openLinkFromUrl(): Promise<AuthLinkResult> {
+  const url = window.location.href;
+  if (opening?.url !== url) opening = { url, result: openOnce(url) };
+  return opening.result;
 }
 
-/** @deprecated Use `establishInviteSession` for invite/set-password flows. */
-export async function waitForAuthSession(options?: {
-  timeoutMs?: number;
-  clearExistingSession?: boolean;
-}): Promise<Session | null> {
-  if (options?.clearExistingSession !== false) {
-    return establishInviteSession();
-  }
-
-  const params = readAuthParamsFromUrl();
-  if (params.hasTokens) {
-    return applyAuthParams(params);
-  }
-
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  return session;
+/** The password is saved: the accepted link is finished with. */
+export function finishAuthLink(): void {
+  sessionStorage.removeItem(ACCEPTED_KEY);
+  opening = null;
 }
