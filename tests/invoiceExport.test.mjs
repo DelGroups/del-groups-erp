@@ -488,7 +488,7 @@ test("libraries load only on click (dynamic imports), never in the page bundle",
     assert.doesNotMatch(read(p), /^import (?!type )[^\n]*from "(xlsx|exceljs|pdfmake[^"]*)"/m, `${p} has no static library import`);
   }
   // The mapping comes with the click too: the screens only import its types.
-  for (const p of ["src/components/invoices/useInvoiceExport.tsx", "src/components/invoices/invoiceExportActions.tsx", "src/components/documents/DocumentListActions.tsx"]) {
+  for (const p of ["src/components/invoices/useInvoiceExport.tsx", "src/components/invoices/invoiceExportActions.tsx"]) {
     assert.doesNotMatch(read(p), /^import \{[^}]*\} from "@\/lib\/export\/invoiceExport(Download)?";$/m, `${p} imports the mapping only as types`);
   }
 });
@@ -507,15 +507,6 @@ test("every menu offers the entries only with INVOICE_TOOLS, next to Print, on o
   const saleForm = read("src/modules/sales/components/SaleFormScreen.tsx");
   assert.match(saleForm, /invoiceExportFormActions\(t, invoiceExport\.enabled, \(format\) => void invoiceExport\.exportSale\(sale, format\)\)/);
   assert.match(saleForm, /\{invoiceExport\.dialog\}/);
-
-  for (const p of ["src/modules/sales/components/SalesPage.tsx", "src/modules/purchases/components/PurchasesPage.tsx"]) {
-    assert.match(read(p), /onInvoiceExport=\{invoiceExport\.enabled \? \(format\) => void invoiceExport\.export(Sale|Purchase)\(\(\) => fetch(Sale|Purchase)ById\(/, p);
-  }
-  for (const p of ["src/modules/sales/components/SaleDetailPage.tsx", "src/modules/purchases/components/PurchaseViewModal.tsx"]) {
-    assert.match(read(p), /\{invoiceExport\.enabled \? \(\s*(<div[^>]*>\s*)?<InvoiceExportButtons/, p);
-  }
-  const listMenu = read("src/components/documents/DocumentListActions.tsx");
-  assert.match(listMenu, /onClick: onPrint,\s*\}\);\s*\}\s*if \(onInvoiceExport\)/);
 });
 
 test("the PDF asks for the layout only for a regular sales invoice, in the print's modal", () => {

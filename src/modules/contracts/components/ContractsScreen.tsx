@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { Ban, PencilLine, Plus, Printer, RotateCcw, Trash2 } from "lucide-react";
 import { TypeToConfirmDialog, useToast } from "@/design-system/components";
 import { formatFigure } from "@/design-system/logic";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
@@ -15,9 +15,10 @@ import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
 import { useCompanyBranding } from "@/hooks/useCompanyBranding";
 import { useDocumentPrint } from "@/hooks/useDocumentPrint";
 import { deleteContractAction } from "@/lib/actions/entityDelete";
-import { EngineScreen, FormView, invalidateModel, useFormatter, type FormAction, type RowActionSpec } from "@/views";
+import { EngineScreen, FormView, invalidateModel, useFormatter, ViewToastScope, type FormAction, type RowActionSpec } from "@/views";
 import { fetchContracts, fetchLinkedDocuments, updateContract, type Contract } from "../lib/api";
 import { contractKpis, contractsDefinition, CONTRACTS_VIEW_KEY, type ContractRecord } from "../views/contracts";
+import ContractFormModal from "./ContractFormModal";
 import ContractAttachmentButton from "./ContractAttachmentButton";
 import { useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
@@ -30,15 +31,28 @@ const DEFINITION = contractsDefinition({ fetchAll });
 /** MULTI_CURRENCY (CUR-6): with the amount in the contract's own currency. */
 const DEFINITION_MULTI = contractsDefinition({ fetchAll }, true);
 
-/** Contracts on the view engine (new UI). Creating and editing contracts stays in the classic page. */
+/** Contracts on the view engine; a new or changed contract opens in ContractFormModal. */
 export default function ContractsScreen() {
+  // Its dialog sits next to <EngineScreen>, so the screen brings its own toast scope.
+  return (
+    <ViewToastScope>
+      <ContractsScreenBody />
+    </ViewToastScope>
+  );
+}
+
+function ContractsScreenBody() {
   const { t } = useI18n();
   const { can } = useAuth();
   const multiCurrency = useMultiCurrency();
   // UI_UNIFIED: the figure cards in a collapsible block.
   const unified = useUiUnified();
   const canManage = can("can_create_invoice") || can("can_view_purchases");
+  const client = useQueryClient();
+  /** The open form: null = closed, contract null = a new one. */
+  const [form, setForm] = useState<{ contract: Contract | null } | null>(null);
   return (
+    <>
     <EngineScreen
       definition={multiCurrency ? DEFINITION_MULTI : DEFINITION}
       title={t("official.contractsPageTitle")}
@@ -46,19 +60,40 @@ export default function ContractsScreen() {
       kpis={(records, fmt, ctx) => contractKpis(records, fmt, ctx.now)}
       recordTitle={(r) => `${r.contract_number} · ${r.title}`}
       // UI-5: the row "…" menu, the same actions as the record's form (which runs them, ?do=).
+      actions={
+        canManage ? (
+          <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => setForm({ contract: null })}>
+            <Plus className="h-4 w-4" aria-hidden />
+            {t("official.newContract")}
+          </button>
+        ) : null
+      }
       rowActions={(r): RowActionSpec[] => [
+        { key: "edit", label: t("official.editContract"), icon: <PencilLine className="h-4 w-4" />, hidden: !canManage },
         { key: "print", label: t("official.printContract"), icon: <Printer className="h-4 w-4" /> },
         r.status === "cancelled"
           ? { key: "status", label: t("official.reactivateContract"), icon: <RotateCcw className="h-4 w-4" />, hidden: !canManage }
           : { key: "status", label: t("official.cancelContract"), icon: <Ban className="h-4 w-4" />, destructive: true, hidden: !canManage },
         { key: "delete", label: t("common.delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, hidden: !canManage },
       ]}
-      renderRecord={(r, { close }) => <ContractRecordView record={r} close={close} />}
+      renderRecord={(r, { close }) => <ContractRecordView record={r} close={close} onEdit={(contract) => { close(); setForm({ contract }); }} />}
     />
+    {form ? (
+      <ContractFormModal
+        key={form.contract?.id ?? "new"}
+        contract={form.contract}
+        onClose={() => setForm(null)}
+        onSaved={() => {
+          setForm(null);
+          void invalidateModel(client, CONTRACTS_VIEW_KEY);
+        }}
+      />
+    ) : null}
+    </>
   );
 }
 
-function ContractRecordView({ record, close }: { record: ContractRecord; close: () => void }) {
+function ContractRecordView({ record, close, onEdit }: { record: ContractRecord; close: () => void; onEdit: (contract: Contract) => void }) {
   const { t, formatDate } = useI18n();
   const fmt = useFormatter();
   const client = useQueryClient();
@@ -78,6 +113,7 @@ function ContractRecordView({ record, close }: { record: ContractRecord; close: 
 
   const actions: FormAction[] = contract
     ? [
+        ...(canManage ? [{ key: "edit", label: t("official.editContract"), primary: true, icon: <PencilLine className="h-4 w-4" aria-hidden />, onClick: () => onEdit(contract) }] : []),
         { key: "print", label: t("official.printContract"), icon: <Printer className="h-4 w-4" aria-hidden />, onClick: () => setPrintData({ contract, branding }) },
         ...(canManage
           ? [

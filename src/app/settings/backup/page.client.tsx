@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import FileDropzone from "@/components/settings/FileDropzone";
 import ConfirmRestoreModal from "@/components/settings/ConfirmRestoreModal";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -267,7 +266,6 @@ export default function BackupSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_view_settings">
-        <SettingsTabs activeTab="backup" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-5xl space-y-6">

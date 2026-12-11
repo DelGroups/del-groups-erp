@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import FileDropzone from "@/components/settings/FileDropzone";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -209,7 +208,6 @@ export default function InitialSetupPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_view_settings">
-        <SettingsTabs activeTab="initial-setup" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-5xl space-y-6">

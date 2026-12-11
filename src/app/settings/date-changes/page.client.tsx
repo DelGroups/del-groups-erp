@@ -6,7 +6,6 @@ import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Combobox, DateField, Drawer, Field, PageHeader } from "@/design-system/components";
@@ -220,7 +219,6 @@ export default function DateChangesPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="date-changes" />
         <div className="space-y-5 p-6">
           <PageHeader title={t("settingsNav.dateChanges.title")} description={t("settingsNav.dateChanges.description")} primary={isAdmin ? refresh : undefined} />
           {body}

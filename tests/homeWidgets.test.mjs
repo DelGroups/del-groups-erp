@@ -67,20 +67,6 @@ test("launcher tiles: without financials no money amount and no sales count, eve
   assert.match(route, /financials && enabled\.has\("accounting"\) \? rows\(client\.from\("accounts"\)/);
 });
 
-test("classic dashboard: money cards, trend and recent transactions only with financials; their queries are not run otherwise", () => {
-  const page = read("src/app/page.client.tsx");
-  assert.match(page, /const financials = canViewFinancials\(profile\);/);
-  assert.match(page, /fetchDashboardData\(\{ financials \}\)/);
-  assert.match(page, /const showSales = financials && isEnabled\("sales"\);/);
-  assert.match(page, /const showAccounting = financials && isEnabled\("accounting"\);/);
-  assert.match(page, /const showInventory = isEnabled\("inventory"\);/);
-  const loader = read("src/lib/dashboard/fetchDashboard.ts");
-  for (const table of ["sales", "purchases", "customers"]) assert.match(loader, new RegExp(`money\\s*\\?\\s*supabase\\s*\\.from\\("${table}"\\)`), table);
-  assert.match(loader, /money \? fetchRecentTransactionsForDashboard\(\)/);
-  assert.match(loader, /money \? checkCustomerArDiscrepancies\(\)/);
-  assert.doesNotMatch(loader, /buy_price, sell_price/);
-});
-
 // ── Registry and layouts ────────────────────────────────────────────────
 
 const ctxFor = (profile, enabled = () => true, newCrm = false, flags = {}) => ({

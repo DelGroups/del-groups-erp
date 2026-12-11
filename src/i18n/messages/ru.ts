@@ -6686,7 +6686,6 @@ export const ruMessages: Messages = {
     screens: {
       title: "Лоты",
       lot: "Лот",
-      newUiOnly: "Лоты доступны только в новом интерфейсе.",
       productFilter: "Лоты одного товара",
       allLots: "Все лоты",
       paletteItem: "Лот {lot} · {product}",
@@ -7499,7 +7498,6 @@ export const ruMessages: Messages = {
   },
   calendar: {
     title: "Календарь",
-    newUiOnly: "Календарь — часть нового интерфейса. Включите новый интерфейс в меню пользователя, чтобы им пользоваться.",
     scope: "Чей календарь",
     scopes: {
       mine: "Мой календарь",
@@ -7584,7 +7582,6 @@ export const ruMessages: Messages = {
     title: "Задачи",
     task: "Задача",
     new: "Новая задача",
-    newUiOnly: "Задачи — часть нового интерфейса. Включите новый интерфейс в меню пользователя, чтобы ими пользоваться.",
     missing: "Этой задачи больше нет или она вам недоступна.",
     saved: "Задача сохранена",
     captured: "Задача добавлена",
@@ -7667,7 +7664,6 @@ export const ruMessages: Messages = {
   },
   library: {
     title: "Документы",
-    newUiOnly: "Документы — часть нового интерфейса. Включите новый интерфейс в меню пользователя, чтобы ими пользоваться.",
     folders: "Папки",
     path: "Путь к папке",
     search: "Поиск по имени или тегу",
@@ -8384,7 +8380,6 @@ export const ruMessages: Messages = {
     noCosts: "Расходов пока нет.",
     removeCost: "Удалить {name}",
     attachmentsAfterSave: "Сохраните черновик, чтобы добавить заметки и файлы.",
-    newUiOnly: "Импорт доступен только в новом интерфейсе.",
     applyWarehouse: "Применить ко всем строкам",
     applyWarehouseHint: "Склад каждой строки — склад документа ({name}); разбивки удаляются",
     defaultWarehouseHint: "Строки без своего склада идут сюда",

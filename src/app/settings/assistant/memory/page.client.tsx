@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Chip, Combobox, ConfirmDialog, Dialog, ErrorState, Field, PageHeader, RowActionsMenu, ToastProvider, useToast } from "@/design-system/components";
@@ -243,7 +242,6 @@ function MemoryPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="assistant-memory" />
         <div className="space-y-5 p-6">
           <PageHeader title={t("settingsNav.assistantMemory.title")} description={t("settingsNav.assistantMemory.description")} primary={primary ?? undefined} />
           {body}

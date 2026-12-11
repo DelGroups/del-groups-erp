@@ -1,12 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import NewUiOnlyNote from "../NewUiOnlyNote";
-import { useNewUi } from "@/components/shell/NewUiProvider";
 
+// Loaded in the browser only: the view engine is a large chunk.
 const ImportReportsScreen = dynamic(() => import("@/modules/imports/pages").then((m) => m.ImportReportsScreen), { ssr: false });
 
-export default function ImportReportsPageClient() {
-  const { active } = useNewUi();
-  return active ? <ImportReportsScreen /> : <NewUiOnlyNote />;
+export default function ImportReportsPage() {
+  return <ImportReportsScreen />;
 }

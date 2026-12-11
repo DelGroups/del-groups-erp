@@ -1,7 +1,6 @@
 /** Screens of the CRM module, for the thin route files in src/app. */
-export { default as CrmPipelinePage } from "./components/CrmPipelinePage";
 export { default as CrmSettingsPage } from "./components/CrmSettingsPage";
-/** New UI (NEW_UI, prompt 17): deals on the view engine. */
+/** Deals on the view engine. */
 export { default as CrmDealsScreen } from "./components/DealsScreen";
 export { default as CrmDealFormScreen } from "./components/DealFormScreen";
 /** New CRM (NEW_CRM, prompt 21): pipeline, leads, one deal, reports and settings. */

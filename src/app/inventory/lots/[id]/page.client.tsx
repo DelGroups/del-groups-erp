@@ -1,12 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { LotsNewUiOnlyNote as NewUiOnlyNote } from "@/modules/inventory/pages";
-import { useNewUi } from "@/components/shell/NewUiProvider";
 
+// Loaded in the browser only: the view engine is a large chunk.
 const LotCardScreen = dynamic(() => import("@/modules/inventory/pages").then((m) => m.LotCardScreen), { ssr: false });
 
-export default function LotCardPageClient({ id }: { id: string }) {
-  const { active } = useNewUi();
-  return active ? <LotCardScreen id={id} /> : <NewUiOnlyNote />;
+export default function LotCardPage({ id }: { id: string }) {
+  return <LotCardScreen id={id} />;
 }

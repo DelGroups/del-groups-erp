@@ -6,7 +6,6 @@ import { Barcode, Printer, Save } from "lucide-react";
 import { isBarcodeModuleEnabled } from "@/lib/features/barcodeModule";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import PrintableLabelArea from "@/components/products/PrintableLabelArea";
 import ThermalLabelPrintTemplate from "@/components/products/ThermalLabelPrintTemplate";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -373,7 +372,6 @@ function BarcodeSettingsContent() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="barcode" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-7xl space-y-6">

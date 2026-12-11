@@ -4,7 +4,6 @@ import React from "react";
 import { Sparkles } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import AiN8nSettingsCard from "@/components/settings/AiN8nSettingsCard";
 import { useI18n } from "@/i18n/I18nProvider";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
@@ -28,7 +27,6 @@ export default function AiIntegrationSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="ai" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-3xl space-y-6">

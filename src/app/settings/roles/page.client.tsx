@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { ShieldCheck, Users } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import RolesPermissionsTab from "@/components/settings/RolesPermissionsTab";
 import UserPermissionsTab from "@/components/settings/UserPermissionsTab";
@@ -46,7 +45,6 @@ export default function RolesSettingsPage() {
         <p className="mt-0.5 text-xs text-app-muted">{t("settings.rolesDescription")}</p>
       </div>
 
-      <SettingsTabs activeTab="roles" />
 
       <div className="border-b border-app px-6">
         <div className="flex gap-2 py-3">

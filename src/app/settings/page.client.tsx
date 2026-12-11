@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import AiN8nSettingsCard from "@/components/settings/AiN8nSettingsCard";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
 import FileDropzone from "@/components/settings/FileDropzone";
@@ -135,7 +134,6 @@ export function CompanyProfileClassic() {
           </div>
         </div>
 
-        <SettingsTabs activeTab="company" />
 
         {/* Content */}
         <PermissionGuard permission="can_view_settings">

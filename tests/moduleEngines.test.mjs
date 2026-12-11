@@ -48,24 +48,24 @@ test("dashboard helpers: sums, counts, weekly series and month totals", () => {
 });
 
 /**
- * Every route switched in phase 18: [route dir, module, classic export, screen export].
+ * Every route switched in phase 18: [route dir, module, screen export].
  * Each module branch adds its routes here.
  */
 const ROUTES = [
-  ["purchases", "purchases", "PurchasesPage", "PurchasesScreen"],
-  ["inventory", "inventory", "WarehouseStockPage", "InventoryStockScreen"],
-  ["dashboard/warehouse/slips", "inventory", "WarehouseSlipsPage", "WarehouseSlipsScreen"],
-  ["inventory/counts", "inventory", "InventoryCountsPage", "InventoryCountsScreen"],
-  ["warehouse/initial-balance", "inventory", "InitialBalanceListPage", "InitialBalanceScreen"],
-  ["products/damaged-goods", "inventory", "DamagedGoodsPage", "DamagedGoodsScreen"],
-  ["contracts", "contracts", "ContractsPage", "ContractsScreen"],
-  ["consignments", "consignment", "ConsignmentsPage", "ConsignmentsScreen"],
-  ["commissions", "commissions", "CommissionsPage", "CommissionsScreen"],
-  ["expenses", "expenses", "ExpensesPage", "ExpensesScreen"],
-  ["production", "production", "ProductionBoardPage", "ProductionScreen"],
-  ["finance", "accounting", "FinancePage", "FinanceLedgerScreen"],
-  ["cash-bank", "accounting", "CashBankPage", "CashBankScreen"],
-  ["dashboard/payments", "accounting", "PaymentsPage", "PaymentsScreen"],
+  ["purchases", "purchases", "PurchasesScreen"],
+  ["inventory", "inventory", "InventoryStockScreen"],
+  ["dashboard/warehouse/slips", "inventory", "WarehouseSlipsScreen"],
+  ["inventory/counts", "inventory", "InventoryCountsScreen"],
+  ["warehouse/initial-balance", "inventory", "InitialBalanceScreen"],
+  ["products/damaged-goods", "inventory", "DamagedGoodsScreen"],
+  ["contracts", "contracts", "ContractsScreen"],
+  ["consignments", "consignment", "ConsignmentsScreen"],
+  ["commissions", "commissions", "CommissionsScreen"],
+  ["expenses", "expenses", "ExpensesScreen"],
+  ["production", "production", "ProductionScreen"],
+  ["finance", "accounting", "FinanceLedgerScreen"],
+  ["cash-bank", "accounting", "CashBankScreen"],
+  ["dashboard/payments", "accounting", "PaymentsScreen"],
 ];
 /** New files whose texts must exist in all languages, per module. */
 const TEXT_FILES = [
@@ -95,11 +95,11 @@ const TEXT_FILES = [
 ];
 
 test("every switched route shows its screen to everyone in the shell", () => {
-  for (const [route, module, classic, screen] of ROUTES) {
+  for (const [route, module, screen] of ROUTES) {
     const page = read(`src/app/${route}/page.tsx`);
     assert.doesNotMatch(page, /isNewUiEnabled/, route);
     const client = read(`src/app/${route}/page.client.tsx`);
-    assert.match(client, new RegExp(`return active \\? <${screen} /> : <${classic} />;`), route);
+    assert.match(client, new RegExp(`return <${screen} />;`), route);
     assert.match(client, new RegExp(`import\\("@/modules/${module}/pages"\\)\\.then\\(\\(m\\) => m\\.${screen}\\)`), route);
     assert.match(read(`src/modules/${module}/pages.ts`), new RegExp(`export \\{[^}]*\\b${screen}\\b[^}]*\\}`), route);
   }
@@ -376,9 +376,7 @@ test("expenses: approval stages, filters and the classic summary", () => {
 // ── HR ───────────────────────────────────────────────────────────────────────
 
 test("hr: the employees route shows the directory and the payroll tabs", () => {
-  const sw = read("src/app/employees/new-ui-switch.tsx");
-  assert.match(sw, /return active \? <EmployeesScreen extraTabs=\{isEnabled\("payroll"\) \? PAYROLL_ENGINE_TABS : \[\]\} \/> : <EmployeesPageClient \/>;/);
-  assert.match(read("src/app/employees/page.client.tsx"), /<EmployeesPage extraTabs=\{isEnabled\("payroll"\) \? PAYROLL_EMPLOYEE_TABS : \[\]\} \/>/);
+  assert.match(read("src/app/employees/page.client.tsx"), /return <EmployeesScreen extraTabs=\{isEnabled\("payroll"\) \? PAYROLL_ENGINE_TABS : \[\]\} \/>;/);
 });
 
 test("hr: directory with the classic paid-leave balance, leaves, filters and cards", () => {
@@ -441,9 +439,7 @@ test("payroll: runs with employer cost, the classic pay rule and cards; advances
   assert.deepEqual(ak, { open: "130.00 common.currency", count: "3" });
 });
 
-test("payroll: the classic tabs stay for the classic screen, the engine tabs only in the new UI", () => {
-  assert.match(read("src/modules/payroll/components/employeesPageTabs.tsx"), /Component: PayrollTab/);
-  assert.doesNotMatch(read("src/modules/payroll/components/employeesPageTabs.tsx"), /@\/views|EngineTab/);
+test("payroll: the engine tabs own their page", () => {
   assert.match(read("src/modules/payroll/components/engineTabs.tsx"), /ownsPage: true/);
 });
 

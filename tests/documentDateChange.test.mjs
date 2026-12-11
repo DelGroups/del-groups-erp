@@ -144,10 +144,6 @@ test("shown only with the flag AND an admin; posted invoices only", () => {
     ["src/modules/purchases/components/PurchasesScreen.tsx", /hidden: !\(dateChangeOn && r\.doc_status === "posted"\)/],
     ["src/modules/sales/components/SaleFormScreen.tsx", /dateChange\.formActions\(record\.doc_status === "posted"/],
     ["src/modules/purchases/components/PurchasesScreen.tsx", /dateChange\.formActions\(record\.doc_status === "posted"/],
-    ["src/modules/sales/components/SalesPage.tsx", /dateChange\.allowed && isSalesPosted\(sale\.status\)/],
-    ["src/modules/purchases/components/PurchasesPage.tsx", /dateChange\.allowed && normalizePurchaseDocumentStatus\(row\.status\) === "posted"/],
-    ["src/modules/sales/components/SaleDetailPage.tsx", /dateChange\.allowed && sale && isSalesPosted\(sale\.status\)/],
-    ["src/modules/purchases/components/PurchaseViewModal.tsx", /dateChange\.allowed && datePosted/],
   ]) assert.match(read(f), re, f);
   // The amend permission does not open the date change (admins only).
   assert.doesNotMatch(hook + flag, /can_edit_posted/);

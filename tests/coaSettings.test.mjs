@@ -186,7 +186,7 @@ test("wiring: settings item behind its flag and can_manage_finance, route permis
   assert.equal(item.path, "/settings/chart-of-accounts");
   assert.equal(item.permission, "can_manage_finance");
   assert.equal(item.flag, "coaSettings");
-  const base = { can: () => true, isAdmin: false, isEnabled: () => true, newUi: true, flags: { coaSettings: true } };
+  const base = { can: () => true, isAdmin: false, isEnabled: () => true, flags: { coaSettings: true } };
   const ids = (a) => visibleSettingsItems(a).map((i) => i.id);
   assert.ok(ids(base).includes("chart-of-accounts"));
   assert.ok(!ids({ ...base, flags: { coaSettings: false } }).includes("chart-of-accounts"));
@@ -206,7 +206,6 @@ test("wiring: settings item behind its flag and can_manage_finance, route permis
   }
   assert.doesNotMatch(actions, /createSupabaseAdminClient/, "the user's own session, never the service role");
   const ui = read("src/modules/accounting/components/coaSettings/CoaSettingsPage.tsx");
-  assert.match(ui, /<SettingsTabs activeTab="chart-of-accounts" \/>/);
   assert.match(ui, /if \(settingsV2\)/);
   assert.match(ui, /<StandardGrid/);
   assert.doesNotMatch(ui, /#[0-9a-fA-F]{3,6}\b/, "tokens only, no raw colours");

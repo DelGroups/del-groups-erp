@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
@@ -42,7 +41,6 @@ export default function ExchangeRatesPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_finance">
-        <SettingsTabs activeTab="exchange-rates" />
         <div className="space-y-5 p-6">
           <PageHeader title={t("settingsNav.exchangeRates.title")} description={t("settingsNav.exchangeRates.description")} />
           {body}

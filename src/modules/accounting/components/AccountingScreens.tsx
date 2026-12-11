@@ -2,8 +2,8 @@
 
 import React, { useId, useState } from "react";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
-import { useQueryClient } from "@tanstack/react-query";
-import { PencilLine, Plus, Trash2 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeftRight, CalendarClock, PencilLine, Plus, Trash2 } from "lucide-react";
 import { relabelKeys } from "@/lib/ui/relabelKeys";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
 import { UnifiedScope } from "@/components/ui/UnifiedText";
@@ -13,9 +13,12 @@ import { useUnifiedText } from "@/components/ui/UnifiedText";
 import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { TypeToConfirmDialog, useToast } from "@/design-system/components";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { DATE_CHANGE_ACTION_KEY, useDocumentDateChange } from "@/components/documents/DocumentDateChange";
 import PaymentFormModal from "@/components/payments/PaymentFormModal";
 import { useI18n } from "@/i18n/I18nProvider";
 import { createAccountAction, deleteAccountAction, fetchAccountLedgerBalancesAction, fetchUnifiedLedgerAction, updateAccountAction } from "@/lib/actions/finance";
+import { formatMoney } from "@/lib/dates/localeDate";
+import { bakuIsoDate } from "@/lib/documents/dateChange";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { fetchPartnerPayments } from "@/lib/payments/fetchPayments";
 import type { UnifiedLedgerTransaction } from "@/lib/finance/unifiedLedger";
@@ -33,6 +36,8 @@ import {
   type AccountRecord,
   type LedgerRecord,
 } from "../views/accounting";
+import { CashTransferHeaderActions, CashTransferLauncher } from "./cashTransfers/CashTransferLauncher";
+import { useCashTransfersFlag } from "./cashTransfers/CashTransfersFlag";
 import UnifiedLedgerRowActions from "./UnifiedLedgerRowActions";
 import { AccountCurrencyField } from "./currency/AccountCurrencyField";
 import { AccountStatement } from "./currency/AccountStatement";
@@ -155,6 +160,11 @@ function CashBankScreenBody() {
   const [form, setForm] = useState<AccountForm | null>(null);
   const canManage = can("can_manage_finance");
   const multiCurrency = useMultiCurrency();
+  const client = useQueryClient();
+  // CASH_TRANSFERS (TR-1): the "Köçürmə" button, and "from this account" on each account.
+  const transfersOn = useCashTransfersFlag() && canManage;
+  const [transfer, setTransfer] = useState<{ from: string | null } | null>(null);
+  const accounts = useQuery({ queryKey: ["views", ACCOUNTS_VIEW_KEY, "rows"], queryFn: accountFetchers.fetchAll, enabled: transfer !== null });
   return (
     <>
       <EngineScreen
@@ -163,16 +173,20 @@ function CashBankScreenBody() {
         figuresKey={unified ? "accounts-figures-open" : undefined}
         kpis={(records, fmt) => sentence(accountKpis(records, fmt))}
         actions={
-          canManage ? (
+          <>
+          <CashTransferHeaderActions onOpen={() => setTransfer({ from: null })} />
+          {canManage ? (
             <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => setForm({ id: null, code: "", name: "", type: "Kassa", balance: "0.00", currency: "AZN", locked: false })}>
               <Plus className="h-4 w-4" aria-hidden />
               {tt("cashBank.createButton")}
             </button>
-          ) : null
+          ) : null}
+          </>
         }
         recordTitle={(r) => r.name}
         rowActions={(): RowActionSpec[] => [
           { key: "edit", label: t("common.edit"), icon: <PencilLine className="h-4 w-4" />, hidden: !canManage },
+          { key: "transfer", label: t("cashTransfers.fromThisAccount"), icon: <ArrowLeftRight className="h-4 w-4" />, hidden: !transfersOn },
           { key: "delete", label: t("common.delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, hidden: !canManage },
         ]}
         renderRecord={(r, { close }) => (
@@ -184,15 +198,33 @@ function CashBankScreenBody() {
               setForm({ id: r.id, code: r.code, name: r.name, type: r.type, balance: r.balance.toFixed(2), currency: r.currency, locked: r.has_movements });
             }}
             onDeleted={close}
+            onTransfer={
+              transfersOn
+                ? () => {
+                    close();
+                    setTransfer({ from: r.id });
+                  }
+                : undefined
+            }
           />
         )}
       />
       <AccountFormPanel form={form} onClose={() => setForm(null)} />
+      <CashTransferLauncher
+        open={transfer !== null}
+        fromId={transfer?.from ?? null}
+        accounts={((accounts.data ?? []) as Row[]).map(ACCOUNTS.model.toRecord).map((a) => ({ id: a.id, name: a.name, balance: a.balance, currency: a.currency }))}
+        onClose={() => setTransfer(null)}
+        onDone={() => {
+          setTransfer(null);
+          void invalidateModel(client, ACCOUNTS_VIEW_KEY);
+        }}
+      />
     </>
   );
 }
 
-function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: AccountRecord; canManage: boolean; onEdit: () => void; onDeleted: () => void }) {
+function AccountRecordView({ record, canManage, onEdit, onDeleted, onTransfer }: { record: AccountRecord; canManage: boolean; onEdit: () => void; onDeleted: () => void; /** CASH_TRANSFERS on: "from this account". */ onTransfer?: () => void }) {
   const unified = useUiUnified();
   const { t } = useI18n();
   const fmt = useFormatter();
@@ -203,6 +235,7 @@ function AccountRecordView({ record, canManage, onEdit, onDeleted }: { record: A
   const actions: FormAction[] = canManage
     ? [
         { key: "edit", label: t("common.edit"), primary: true, icon: <PencilLine className="h-4 w-4" aria-hidden />, onClick: onEdit },
+        ...(onTransfer ? [{ key: "transfer", label: t("cashTransfers.fromThisAccount"), icon: <ArrowLeftRight className="h-4 w-4" aria-hidden />, onClick: onTransfer }] : []),
         { key: "delete", label: t("common.delete"), icon: <Trash2 className="h-4 w-4" aria-hidden />, onClick: () => setDeleting(true) },
       ]
     : [];
@@ -325,7 +358,7 @@ function AccountFormPanel({ form, onClose }: { form: AccountForm | null; onClose
 
 // ── Partner payments ─────────────────────────────────────────────────────────
 
-/** Partner payments on the view engine (new UI); new payments use the classic dialog. */
+/** Partner payments on the view engine. */
 export function PaymentsScreen() {
   const unified = useUiUnified();
   const { t } = useI18n();
@@ -333,6 +366,8 @@ export function PaymentsScreen() {
   const client = useQueryClient();
   const [creating, setCreating] = useState(false);
   const fmt = useFormatter();
+  // DOC_DATE_CHANGE (DATE-2): admins change a payment's date in place.
+  const dateChange = useDocumentDateChange(() => void invalidateModel(client, PAYMENTS_VIEW_KEY));
   return (
     <>
       <EngineScreen
@@ -349,8 +384,20 @@ export function PaymentsScreen() {
           ) : null
         }
         recordTitle={(r) => r.partner_name}
-        renderRecord={(r) => <UnifiedScope><FormView definition={PAYMENTS} record={r} canWrite={false} fmt={fmt} /></UnifiedScope>}
+        rowActions={dateChange.allowed ? (): RowActionSpec[] => [{ key: DATE_CHANGE_ACTION_KEY, label: t("dateChange.action"), icon: <CalendarClock className="h-4 w-4" /> }] : undefined}
+        renderRecord={(r) => (
+          <UnifiedScope>
+            <FormView
+              definition={PAYMENTS}
+              record={r}
+              canWrite={false}
+              fmt={fmt}
+              actions={dateChange.formActions(true, { type: "partner_payment", id: r.id, label: `${r.partner_name} · ${formatMoney(r.amount, fmt.locale)}`, date: r.payment_date ? bakuIsoDate(r.payment_date) : null })}
+            />
+          </UnifiedScope>
+        )}
       />
+      {dateChange.dialog}
       <PaymentFormModal open={creating} onClose={() => setCreating(false)} onSaved={() => void invalidateModel(client, PAYMENTS_VIEW_KEY)} />
     </>
   );

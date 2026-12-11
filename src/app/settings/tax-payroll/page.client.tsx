@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { Save, Scale } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/hooks/useToast";
@@ -183,7 +182,6 @@ export default function TaxPayrollSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="tax-payroll" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-6xl space-y-6">

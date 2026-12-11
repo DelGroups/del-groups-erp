@@ -28,10 +28,12 @@ import {
   Menu,
   Moon,
   MoreHorizontal,
+  MoonStar,
   Plus,
   Receipt,
   Search,
   Settings,
+  ShieldAlert,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -46,6 +48,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import { useI18n } from "@/i18n/I18nProvider";
 import { LOCALES, LOCALE_LABELS } from "@/i18n/types";
 import { useTheme } from "@/theme/ThemeProvider";
+import { THEMES, type ThemeId } from "@/theme/types";
 import { useLimitStatus } from "@/components/limits/useLimitStatus";
 import { formatBytesShort, limitState, type LimitKind } from "@/lib/limits/limits";
 import { CommandPalette, DesignScope, PageChromeProvider, useDesignScope, type PageChromeValue, type PaletteAction } from "@/design-system/components";
@@ -63,6 +66,8 @@ import { AppTabBar } from "./AppTabBar";
 import { AppMenuSheet, AppSideMenu } from "./AppSideMenu";
 import { MyActivitiesButton, MyActivitiesDrawerRow } from "./MyActivitiesButton";
 import { ReminderAlerts } from "@/modules/calendar";
+
+const THEME_ICONS: Record<ThemeId, typeof Moon> = { graphite: Moon, daylight: Sun, midnight: MoonStar };
 
 function initials(name: string): string {
   return (
@@ -253,13 +258,10 @@ const LIMIT_TEXT: Record<LimitKind, { warning: string; blocked: string }> = {
 /** A line of the bell: plain text, or a link (the Accounting Guard's items open its section). */
 type NotificationItem = { text: string; href?: string };
 
-function useNotifications(): NotificationItem[] {
-  const { t } = useI18n();
-  const { user, can } = useAuth();
-  const { status } = useLimitStatus(Boolean(user));
-  // ACCOUNTING_GUARD (GUARD-3): admins see new critical / high findings and new reports since they last looked.
+/** ACCOUNTING_GUARD (GUARD-3): what admins have not seen yet: new critical / high findings and new reports. */
+function useGuardState() {
   const guard = useAccountingGuard();
-  const guardState = useQuery({
+  const state = useQuery({
     queryKey: ["guard", "bell"],
     enabled: guard,
     refetchInterval: 120_000,
@@ -269,11 +271,32 @@ function useNotifications(): NotificationItem[] {
       return r.success ? r.data : null;
     },
   });
+  return guard ? (state.data ?? null) : null;
+}
+
+/** Beside the company: how many serious findings wait. Nothing while there are none, so the bar stays quiet. */
+function GuardChip() {
+  const { t } = useI18n();
+  const count = useGuardState()?.newFindings ?? 0;
+  if (!count) return null;
+  const label = t("guard.ui.bellNewFindings", { count });
+  return (
+    <ShellLink href={guardFindingsHref({ status: "open" })} className="ds-chip shrink-0 no-underline" style={{ background: "var(--ds-warning-soft)", color: "var(--ds-warning-strong, var(--ds-text))" }} aria-label={label} title={label}>
+      <ShieldAlert className="h-3.5 w-3.5" aria-hidden />
+      {count > 99 ? "99+" : count}
+    </ShellLink>
+  );
+}
+
+function useNotifications(): NotificationItem[] {
+  const { t } = useI18n();
+  const { user, can } = useAuth();
+  const { status } = useLimitStatus(Boolean(user));
+  const g = useGuardState();
   return useMemo(() => {
     const out: NotificationItem[] = [];
-    const g = guardState.data;
-    if (guard && g && g.newFindings > 0) out.push({ text: t("guard.ui.bellNewFindings", { count: g.newFindings }), href: guardFindingsHref({ status: "open" }) });
-    if (guard && g && g.newReports > 0) out.push({ text: t("guard.ui.bellNewReports", { count: g.newReports }), href: "/finance/guard?tab=reports" });
+    if (g && g.newFindings > 0) out.push({ text: t("guard.ui.bellNewFindings", { count: g.newFindings }), href: guardFindingsHref({ status: "open" }) });
+    if (g && g.newReports > 0) out.push({ text: t("guard.ui.bellNewReports", { count: g.newReports }), href: "/finance/guard?tab=reports" });
     if (!status) return out;
     for (const kind of ["users", "storage", "ai"] as const) {
       if (kind === "users" && !can("can_manage_users")) continue;
@@ -284,7 +307,7 @@ function useNotifications(): NotificationItem[] {
       out.push({ text: t(LIMIT_TEXT[kind][state], { used: fmt(u.used), limit: fmt(u.limit) }) });
     }
     return out;
-  }, [status, can, t, guard, guardState.data]);
+  }, [status, can, t, g]);
 }
 
 function NotificationsButton({ items, tab = false }: { items: NotificationItem[]; /** Bottom tab bar look (glyph over a tiny label). */ tab?: boolean }) {
@@ -374,7 +397,6 @@ function UserMenu() {
   const { displayName, roleName, email, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const { portalContainer } = useDesignScope();
-  const dark = theme !== "daylight";
   return (
     <Dropdown.Root>
       <Dropdown.Trigger className="ds-btn ds-btn-ghost gap-2 px-1.5" aria-label={t("newShell.userMenu")}>
@@ -401,10 +423,18 @@ function UserMenu() {
             ))}
           </Dropdown.RadioGroup>
           <Dropdown.Separator className="ds-menu-sep" />
-          <Dropdown.Item className="ds-menu-item" onSelect={() => setTheme(dark ? "daylight" : "graphite")}>
-            {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
-            {dark ? t("newShell.themeLight") : t("newShell.themeDark")}
-          </Dropdown.Item>
+          <Dropdown.Label className="px-2.5 pb-1 pt-1.5 ds-label">{t("theme.label")}</Dropdown.Label>
+          <Dropdown.RadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeId)}>
+            {THEMES.map((id) => {
+              const Icon = THEME_ICONS[id];
+              return (
+                <Dropdown.RadioItem key={id} value={id} className="ds-menu-item">
+                  <span className="w-4">{id === theme ? <Check className="h-4 w-4" aria-hidden /> : null}</span>
+                  <Icon className="h-4 w-4" aria-hidden /> {t(`theme.${id}`)}
+                </Dropdown.RadioItem>
+              );
+            })}
+          </Dropdown.RadioGroup>
           <Dropdown.Separator className="ds-menu-sep" />
           <Dropdown.Item className="ds-menu-item" onSelect={() => void signOut()}>
             <LogOut className="h-4 w-4" aria-hidden /> {t("newShell.signOut")}
@@ -558,7 +588,6 @@ function DrawerFooter() {
   const { t, locale, setLocale } = useI18n();
   const { displayName, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
-  const dark = theme !== "daylight";
   return (
     <div className="flex flex-col gap-2 border-t p-3" style={{ borderColor: "var(--ds-border)" }}>
       <p className="truncate px-1 font-medium">{displayName}</p>
@@ -569,10 +598,17 @@ function DrawerFooter() {
           </button>
         ))}
       </div>
-      <button type="button" className="ds-btn w-full justify-start" onClick={() => setTheme(dark ? "daylight" : "graphite")}>
-        {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
-        {dark ? t("newShell.themeLight") : t("newShell.themeDark")}
-      </button>
+      {/* One under another: the names do not fit side by side in a drawer. */}
+      <div className="flex flex-col gap-1" role="group" aria-label={t("theme.label")}>
+        {THEMES.map((id) => {
+          const Icon = THEME_ICONS[id];
+          return (
+            <button key={id} type="button" className="ds-btn ds-btn-sm w-full justify-start" aria-pressed={id === theme} style={id === theme ? { borderColor: "var(--ds-brand)", background: "var(--ds-brand-soft)" } : undefined} onClick={() => setTheme(id)}>
+              <Icon className="h-4 w-4" aria-hidden /> {t(`theme.${id}`)}
+            </button>
+          );
+        })}
+      </div>
       <button type="button" className="ds-btn w-full justify-start" onClick={() => void signOut()}>
         <LogOut className="h-4 w-4" aria-hidden /> {t("newShell.signOut")}
       </button>
@@ -723,6 +759,7 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
                   </button>
                 )
               ) : null}
+              <GuardChip />
               <CompanyMenu />
               <UserMenu />
             </div>
@@ -748,6 +785,7 @@ export default function NewShell({ children, contentClassName, pageTitle }: { ch
               )}
               {customise}
             </div>
+            <GuardChip />
             <CompanyMenu compact />
           </div>
 

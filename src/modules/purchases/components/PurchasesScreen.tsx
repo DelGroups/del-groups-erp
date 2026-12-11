@@ -13,6 +13,7 @@ import { DocumentLinesGrid } from "@/components/lists/DocumentLinesGrid";
 import { formatFigure } from "@/design-system/logic";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
+import DocumentFindingsChip from "@/components/guard/DocumentFindingsChip";
 import DocumentPaymentModal from "@/components/documents/DocumentPaymentModal";
 import { purchaseDocumentDate } from "../lib/purchaseDates";
 import WarehouseResendModal from "@/components/documents/WarehouseResendModal";
@@ -278,6 +279,10 @@ function PurchaseRecordView({ id, close }: { id: string; close: () => void }) {
 
   return (
     <>
+      {/* ACCOUNTING_GUARD (GUARD-3): admins only; renders nothing otherwise. */}
+      <div className="flex justify-end">
+        <DocumentFindingsChip entity="purchase" id={purchase.id} docNo={purchase.invoice_number} />
+      </div>
       <div className={unified ? "ds-sentence-case" : undefined}>
         <FormView
           definition={data.definition}

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Chip, MoneyCell, PageHeader, RowActionsMenu } from "@/design-system/components";
@@ -210,7 +209,6 @@ export default function PartyReportPage({ mergeEnabled = false, balancesEnabled 
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="party-report" />
         <div className="space-y-5 p-6">
           <PageHeader title={t("settingsNav.partyReport.title")} description={t("settingsNav.partyReport.description")} primary={isAdmin ? refresh : undefined} />
           {body}

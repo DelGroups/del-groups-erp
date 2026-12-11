@@ -83,20 +83,19 @@ export interface SettingsNavItem extends SettingsItem {
 
 /**
  * The settings pages this user may open (SET-1), translated: one list for the shell's Settings
- * app, the classic SettingsTabs, the command palette and the SETTINGS_V2 hub and side menu.
- * `v2` is true while SETTINGS_V2 is on for this user (new shell + server flag).
+ * app, the command palette and the SETTINGS_V2 hub and side menu.
+ * `v2` is true while SETTINGS_V2 is on for this user (server flag).
  */
 export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
   const { can, isAdmin } = useAuth();
   const { isEnabled } = useEnabledModules();
-  const { active: newUi, newImports, settingsV2 } = useNewUi();
+  const { newImports, settingsV2: v2 } = useNewUi();
   const docDateChange = useDocDateChangeFlag();
   const lotTracking = useLotTracking();
   const assistantV2 = useAssistantUi().active;
   const coaSettings = useCoaSettingsFlag();
   const multiCurrency = useMultiCurrency();
   const { t } = useI18n();
-  const v2 = newUi && settingsV2;
 
   const items = useMemo(() => {
     const groupTitle = new Map<SettingsGroupId, string>(SETTINGS_GROUPS.map((g) => [g.id, t(g.titleKey)]));
@@ -104,7 +103,6 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
       can: (p) => can(p as PermissionKey),
       isAdmin,
       isEnabled: (m) => isEnabled(m as ModuleId | undefined),
-      newUi,
       flags: { barcode: isBarcodeModuleEnabled(), billing: BILLING_PAGE, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency },
       v2,
     }).map((item) => ({
@@ -114,7 +112,7 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
       groupTitle: groupTitle.get(item.group) ?? "",
       Icon: settingsIcon(item.icon),
     }));
-  }, [can, isAdmin, isEnabled, newUi, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency, v2, t]);
+  }, [can, isAdmin, isEnabled, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency, v2, t]);
 
   return { items, v2 };
 }

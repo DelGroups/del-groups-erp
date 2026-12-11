@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, ChevronDown, ChevronRight, Pencil, Plus, Power, PowerOff, RefreshCw } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
@@ -95,7 +94,6 @@ export default function CoaSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_finance">
-        <SettingsTabs activeTab="chart-of-accounts" />
         <div className="space-y-5 p-6">
           <PageHeader title={t("settingsNav.coaSettings.title")} description={t("settingsNav.coaSettings.description")} primary={refresh} />
           {body}

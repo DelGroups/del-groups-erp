@@ -2,7 +2,7 @@
 
 import { documentTotalText } from "@/lib/currency/documentCurrency";
 import { unitPriceDecimals } from "@/lib/finance/unitPrice";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import { formatQuantity } from "@/lib/dates/localeDate";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
+import DocumentFindingsChip from "@/components/guard/DocumentFindingsChip";
 import DocumentPaymentModal from "@/components/documents/DocumentPaymentModal";
 import WarehouseResendModal from "@/components/documents/WarehouseResendModal";
 import DeliveryTimeModal from "@/components/documents/DeliveryTimeModal";
@@ -32,6 +33,7 @@ import { arrangeDocumentActions } from "@/lib/documents/arrangeActions";
 import { usePartyDocuments } from "@/components/partners/PartyDocumentsFlag";
 import { canDelegateInvoiceIssuer } from "@/types/database.types";
 import { FormView, invalidateModel, useFormatter, useViewRecord, ViewScope, type FormAction } from "@/views";
+import { DocumentLotChips, getLotPrintOnInvoice, lotsOfLine, useDocumentLots, useLotTracking } from "@/modules/inventory";
 import { recordSalePaymentAction } from "../actions/payments";
 import { mapSaleToInvoicePrint } from "../lib/mapSaleToInvoicePrint";
 import type { SaleRecord } from "../lib/fetchSales";
@@ -45,7 +47,7 @@ import { DeliveryActDialog } from "@/components/deliveryAct/DeliveryActDialog";
 import { DELIVERY_ACT_ACTION_KEY } from "@/components/deliveryAct/deliveryActAction";
 import { useDeliveryActEnabled } from "@/components/deliveryAct/DeliveryActFlag";
 
-/** One sales invoice in the view engine's form (new UI), read-only like the classic detail page. */
+/** One sales invoice in the view engine's form (new UI), read-only. */
 export default function SaleFormScreen({ id }: { id: string }) {
   return (
     <ViewScope>
@@ -77,6 +79,19 @@ function SaleForm({ id }: { id: string }) {
   // VAT-U3 (VAT_UNIFIED): no base / VAT split of the debt or the payment (no official invoice).
   const vatUnified = useVatUnifiedOn();
   const sale = data.row as unknown as SaleRecord | null;
+  // LOT-3 (LOT_TRACKING): the lots the posted sale took, as chips per line and, with the setting
+  // lot_tracking.print_on_invoice, under each line of the printed invoice.
+  const lotsOn = useLotTracking();
+  const saleLots = useDocumentLots("sale", sale?.id, lotsOn && data.record?.doc_status === "posted");
+  const [printLots, setPrintLots] = useState(false);
+  useEffect(() => {
+    if (!lotsOn) return;
+    let alive = true;
+    void getLotPrintOnInvoice().then((v) => alive && setPrintLots(v)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [lotsOn]);
   const [paying, setPaying] = useState(false);
   const [voiding, setVoiding] = useState(false);
   // DELIVERY_ACT: "Təhvil-təslim aktı" of this invoice (also from the list row, ?do=delivery_act).
@@ -151,7 +166,7 @@ function SaleForm({ id }: { id: string }) {
     // Fix F1: admins change a posted invoice (reason asked in the form; the database checks the right).
     ...(record.doc_status === "posted" && can("can_edit_posted_sales") ? [{ key: "amend", label: t("invoice.amend.edit"), icon: <PencilLine className="h-4 w-4" aria-hidden />, onClick: () => router.push(`/sales/new?draft=${sale.id}&amend=1`) }] : []),
     ...(debt.totalRemaining > 0 ? [{ key: "pay", label: t("sales.engine.actions.registerPayment"), primary: !isDraft, icon: <Banknote className="h-4 w-4" aria-hidden />, onClick: () => setPaying(true) }] : []),
-    { key: "print", label: t("common.print"), icon: <Printer className="h-4 w-4" aria-hidden />, onClick: () => invoicePrint.requestPrint(mapSaleToInvoicePrint(sale)) },
+    { key: "print", label: t("common.print"), icon: <Printer className="h-4 w-4" aria-hidden />, onClick: () => invoicePrint.requestPrint(mapSaleToInvoicePrint(sale, lotsOn && printLots && saleLots.length ? { lotNumbers: (lineId, productId) => lotsOfLine(saleLots, { lineId, productId }).map((l) => l.lotNo) } : undefined)) },
     ...invoiceExportFormActions(t, invoiceExport.enabled, (format) => void invoiceExport.exportSale(sale, format)),
     ...(deliveryActOn && record.doc_status !== "cancelled" ? [{ key: DELIVERY_ACT_ACTION_KEY, label: t("deliveryAct.action"), icon: <FileSignature className="h-4 w-4" aria-hidden />, onClick: () => setActOpen(true) }] : []),
     ...dateChange.formActions(record.doc_status === "posted", { type: "sale", id: sale.id, label: sale.doc_no ?? sale.id, date: sale.doc_date ?? null }),
@@ -198,6 +213,9 @@ function SaleForm({ id }: { id: string }) {
           sortValue: (item) => item.product_name,
         },
         { key: "warehouse", header: t("sales.warehouse"), className: "ds-muted", cell: (item) => (item.part ? null : item.warehouse_name || "—"), sortValue: (item) => item.warehouse_name },
+        ...(lotsOn && saleLots.length
+          ? [{ key: "lots", header: t("lots.picker.column"), width: 200, cell: (item: SaleItem) => (item.part ? null : <DocumentLotChips rows={saleLots} lineId={item.id} productId={item.product_id} linkable />) }]
+          : []),
         { key: "quantity", header: t("modals.salesView.quantity"), type: "number", cell: (item) => `${formatFigure(item.quantity, 2, fmt.locale)} ${item.unit}`, sortValue: (item) => item.quantity },
         { key: "price", header: t("modals.salesView.price"), type: "money", cell: (item) => item.part ? null : formatFigure(item.unit_price, unitPriceDecimals(item.unit_price), fmt.locale), sortValue: (item) => item.unit_price },
         {
@@ -230,6 +248,7 @@ function SaleForm({ id }: { id: string }) {
                 <span className="font-medium">{item.product_name}</span>
                 {item.product_code ? <span className="ml-2 ds-mono ds-subtle text-[length:var(--ds-text-xs)]">{item.product_code}</span> : null}
                 {item.extra_info ? <span className="block ds-muted text-[length:var(--ds-text-xs)]">{item.extra_info}</span> : null}
+                {lotsOn ? <DocumentLotChips rows={saleLots} lineId={item.id} productId={item.product_id} linkable /> : null}
               </td>
               <td className="px-2 py-1.5 ds-muted">{item.warehouse_name || "—"}</td>
               <td className="px-2 py-1.5 text-right ds-mono">{`${formatFigure(item.quantity, 2, fmt.locale)} ${item.unit}`}</td>
@@ -283,6 +302,10 @@ function SaleForm({ id }: { id: string }) {
   return (
     <>
       {deliveryActOn ? <DeliveryActDialog saleId={sale.id} open={actOpen} onOpenChange={setActOpen} /> : null}
+      {/* ACCOUNTING_GUARD (GUARD-3): admins only; renders nothing otherwise. */}
+      <div className="flex justify-end">
+        <DocumentFindingsChip entity="sale" id={sale.id} docNo={sale.doc_no} />
+      </div>
       <div className={unified ? "ds-sentence-case" : undefined}>
       <FormView
         definition={data.definition}

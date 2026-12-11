@@ -396,14 +396,11 @@ test("a deals row becomes a flat record with names and the latest quotation", ()
 test("/crm shows the pipeline screen and /crm/<id> needs a real id", () => {
   const form = read("src/app/crm/[id]/page.tsx");
   assert.match(form, /if \(!isValidUuid\(id\)\) notFound\(\);/);
-  // The engine is loaded lazily, and only for users of the new shell.
+  // The engine is loaded lazily.
   const sw = read("src/app/crm/page.client.tsx");
-  assert.match(sw, /if \(!active\) return <CrmPipelinePage \/>;/);
   // NEW_CRM (prompt 21) only chooses between the two new-shell screens.
   assert.match(sw, /return newCrm \? <CrmPipelineScreen \/> : <CrmDealsScreen \/>;/);
   assert.match(sw, /dynamic\(\(\) => import\("@\/modules\/crm\/pages"\)/);
-  // The classic pipeline does not import the engine.
-  assert.doesNotMatch(read("src/modules/crm/components/CrmPipelinePage.tsx"), /@\/views|DealsScreen/);
 });
 
 test("the favourites table is private per user and is the only table this task adds", () => {

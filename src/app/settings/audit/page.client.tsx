@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Bell, Filter, RefreshCw, Save, ScrollText, Search } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import AuditDiffModal from "@/components/settings/AuditDiffModal";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -495,7 +494,6 @@ export default function AuditSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="audit" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-7xl space-y-6">

@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, KanbanSquare, Plus, Save, Trash2 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
-import SettingsTabs from "@/components/settings/SettingsTabs";
 import FileDropzone from "@/components/settings/FileDropzone";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -360,7 +359,6 @@ export default function CrmSettingsPage() {
   return (
     <PageLayout>
       <PermissionGuard permission="can_manage_settings">
-        <SettingsTabs activeTab="crm" />
 
         <div className="bg-app p-6">
           <div className="mx-auto max-w-6xl space-y-6">

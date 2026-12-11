@@ -1,14 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { CommissionsPage } from "@/modules/commissions/pages";
-import { useNewUi } from "@/components/shell/NewUiProvider";
 
-// The view engine is loaded only by users of the new shell.
+// Loaded in the browser only: the view engine is a large chunk.
 const CommissionsScreen = dynamic(() => import("@/modules/commissions/pages").then((m) => m.CommissionsScreen), { ssr: false });
 
-/** With NEW_UI on: the screen on the view engine for users of the new shell, the classic page otherwise. */
-export default function NewUiSwitch() {
-  const { active } = useNewUi();
-  return active ? <CommissionsScreen /> : <CommissionsPage />;
+export default function CommissionsPage() {
+  return <CommissionsScreen />;
 }
