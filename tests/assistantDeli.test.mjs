@@ -23,6 +23,7 @@ import {
   placeBeside,
   placeCard,
   pupilOffset,
+  quietSpot,
   readDeliHome,
   snapToEdge,
   writeDeliHome,
@@ -173,6 +174,27 @@ test("at home: above the save bar, off the focused field, card beside Deli", () 
 });
 
 // ─── What a warning points at ───────────────────────────────────────────────
+
+test("on a phone Deli stands where it covers no button", () => {
+  const room = { w: 390, h: 844, insetBottom: 64 };
+  const size = { w: 56, h: 56 };
+  const start = homePoint(DELI_HOME, size, room);
+  const clear = (p, list) => list.every((r) => !overlaps({ ...p, ...size }, r));
+  assert.deepEqual(quietSpot(start, size, room, []), start);
+  // A row's button under it: a little higher, on the same edge.
+  const button = [{ x: 340, y: start.y + 10, w: 40, h: 40 }];
+  const up = quietSpot(start, size, room, button);
+  assert.equal(up.x, start.x);
+  assert.ok(clear(up, button) && up.y < start.y);
+  // A column of buttons all along the edge: the other side.
+  const column = [{ x: 330, y: 0, w: 60, h: 844 }];
+  assert.ok(quietSpot(start, size, room, column).x < 100);
+  // It stays where it is while that is free.
+  assert.deepEqual(quietSpot(start, size, room, column, { x: 12, y: 600 }), { x: 12, y: 600 });
+  // No room at all: it leans out, still to be seen and above the tab bar.
+  const full = quietSpot(start, size, room, [{ x: 0, y: 0, w: 390, h: 844 }]);
+  assert.ok(full.x > start.x && full.x <= room.w - 20 && full.y + size.h <= room.h - room.insetBottom);
+});
 
 test("a warning finds its field: the line's cell, else the line, else nothing", () => {
   const cell = issueAnchor({ code: "below_cost", lineIndex: 2, fix: undefined });

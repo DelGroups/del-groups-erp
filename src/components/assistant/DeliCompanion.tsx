@@ -25,6 +25,7 @@ import {
   placeBeside,
   placeCard,
   pupilOffset,
+  quietSpot,
   readDeliHome,
   snapToEdge,
   writeDeliHome,
@@ -77,6 +78,31 @@ function controls(): Rect[] {
   const all = document.querySelectorAll("button, a[href], input, select, textarea, [role='combobox']");
   return [...all].filter((e) => !e.closest(".ds-deli-overlay")).map(rectOf).filter((r) => r.w > 0 && r.y < window.innerHeight && r.y + r.h > 0);
 }
+
+/** What a finger can tap now: the part on the screen, and not behind the header, the tab bar or a sheet. */
+function tappable(): Rect[] {
+  const all = document.querySelectorAll("button, a[href], input, select, textarea, [role='combobox'], [role='switch'], [role='checkbox']");
+  return [...all].flatMap((el) => {
+    if (el.closest(".ds-deli-overlay")) return [];
+    const r = rectOf(el);
+    const left = Math.max(r.x, 0);
+    const top = Math.max(r.y, 0);
+    const w = Math.min(r.x + r.w, window.innerWidth) - left;
+    const h = Math.min(r.y + r.h, window.innerHeight) - top;
+    if (w <= 1 || h <= 1) return [];
+    const hit = document.elementsFromPoint(left + w / 2, top + h / 2).find((e) => !e.closest(".ds-deli-overlay"));
+    return hit && el.contains(hit) ? [{ x: left, y: top, w, h }] : [];
+  });
+}
+
+/** A dialog, sheet or menu is open over the page (the assistant and Deli's own menu aside). */
+function sheetOpen(): boolean {
+  const all = document.querySelectorAll("[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']");
+  return [...all].some((e) => !e.closest(`.ds-deli-menu, #${ASSISTANT_PANEL_ID}`) && e.getAttribute("data-state") !== "closed" && e.getClientRects().length > 0);
+}
+
+/** How often a phone's page is looked at again while it scrolls or changes. */
+const LOOK_MS = 250;
 
 const EDITABLE = "input, textarea, select, [contenteditable='true'], [role='combobox']";
 
@@ -181,7 +207,7 @@ function Companion({ userId }: { userId: string }) {
 
   // ── Place ──
   const phone = width < PHONE;
-  const size = home.minimized ? DOT : phone ? 64 : 96;
+  const size = home.minimized ? DOT : phone ? 56 : 96;
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const speed = useVelocity(x);
@@ -202,7 +228,8 @@ function Companion({ userId }: { userId: string }) {
     const w = window.innerWidth;
     const panel = panelOpen ? document.getElementById(ASSISTANT_PANEL_ID) : null;
     const tabbar = w < SHELL_DESKTOP && !!document.querySelector(".ds-scroll-root-tabbar");
-    return { w, h: window.innerHeight, insetRight: panel ? Math.max(0, w - panel.getBoundingClientRect().left) : 0, insetBottom: tabbar ? TABBAR_PX : 0 };
+    const bar = tabbar ? document.querySelector("[data-phone-tabbar]")?.getBoundingClientRect() : null;
+    return { w, h: window.innerHeight, insetRight: panel ? Math.max(0, w - panel.getBoundingClientRect().left) : 0, insetBottom: tabbar ? (bar?.height ? Math.max(0, window.innerHeight - bar.top) : TABBAR_PX) : 0 };
   }, [panelOpen]);
 
   const fly = plan.fly;
@@ -248,6 +275,7 @@ function Companion({ userId }: { userId: string }) {
       if (!at) {
         const bars = [...document.querySelectorAll(".erp-sticky-actions")].map(rectOf).filter((b) => b.h > 0);
         at = clearOf(homePoint(home, deli, r), deli, r, [...bars, ...avoid]);
+        if (phone) at = quietSpot(at, deli, r, [...tappable(), ...bars, ...avoid], placed.current ? { x: x.get(), y: y.get() } : null);
         const box = { ...at, ...deli };
         if (card) cardAt = placeCard(box, card, r, avoid) ?? placeCard(box, card, r) ?? { x: DELI_MARGIN, y: DELI_MARGIN };
       }
@@ -257,7 +285,7 @@ function Companion({ userId }: { userId: string }) {
         el.dataset.placed = "";
       }
     },
-    [bubbleId, home, issue, moveTo, room, size]
+    [bubbleId, home, issue, moveTo, phone, room, size, x, y]
   );
   const layoutRef = useRef(layout);
   useLayoutEffect(() => {
@@ -287,6 +315,36 @@ function Companion({ userId }: { userId: string }) {
       window.removeEventListener("scroll", onScroll, true);
     };
   }, []);
+  // On a phone Deli keeps off the buttons: it looks again when the page stops scrolling or changes, and is away
+  // while a sheet or a menu is open.
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => {
+    if (!phone) return;
+    let timer = 0;
+    const check = () => {
+      timer = 0;
+      setSheet(sheetOpen());
+      layoutRef.current("glide");
+    };
+    const soon = () => {
+      if (!timer) timer = window.setTimeout(check, LOOK_MS);
+    };
+    const onScroll = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(check, LOOK_MS);
+    };
+    const mo = new MutationObserver((list) => {
+      if (list.some((m) => !overlay.current?.contains(m.target))) soon();
+    });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state", "hidden", "aria-expanded"] });
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    soon();
+    return () => {
+      window.clearTimeout(timer);
+      mo.disconnect();
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [phone]);
   // The card's text wraps differently (fonts, language): place it again.
   useEffect(() => {
     const el = cardRef.current;
@@ -409,7 +467,7 @@ function Companion({ userId }: { userId: string }) {
 
   const label = home.minimized ? t("assistant.deli.restore") : t("assistant.deli.label");
   // On a phone the panel covers the screen.
-  const hidden = panelOpen && phone;
+  const hidden = phone && (panelOpen || (sheet && !bubble));
 
   return (
     <div ref={overlay} className="ds-deli-overlay" data-paused={paused ? "" : undefined} hidden={hidden}>

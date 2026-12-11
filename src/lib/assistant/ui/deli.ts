@@ -213,6 +213,36 @@ export function clearOf(at: Point, size: Size, room: Room, avoid: readonly Rect[
   return hit(p) && !hit(other) ? other : p;
 }
 
+/** How much of Deli stays on the screen when it leans out of it. */
+const PEEK = 0.4;
+/** How far from its own place Deli moves for a button. */
+const REACH = 160;
+
+/**
+ * On a phone, where Deli covers no button or field: its own place, else where it stands now, else the nearest
+ * free place a little along its edge, then along the other one. With no free place near it leans out of the screen, where
+ * it covers the least.
+ */
+export function quietSpot(start: Point, size: Size, room: Room, controls: readonly Rect[], now?: Point | null): Point {
+  const l = limits(size, room);
+  const covered = (p: Point) =>
+    controls.reduce((sum, r) => {
+      const w = Math.min(p.x + size.w, r.x + r.w) - Math.max(p.x, r.x);
+      const h = Math.min(p.y + size.h, r.y + r.h) - Math.max(p.y, r.y);
+      return w > 0 && h > 0 ? sum + w * h : sum;
+    }, 0);
+  if (covered(start) === 0) return start;
+  if (now && now.x >= l.minX && now.x <= l.maxX && now.y >= l.minY && now.y <= l.maxY && Math.abs(now.y - start.y) <= REACH && covered(now) === 0) return now;
+  const right = start.x + size.w / 2 > room.w / 2;
+  const ys = [start.y];
+  for (let d = 8; d <= REACH; d += 8) ys.push(...[start.y - d, start.y + d].filter((y) => y >= l.minY && y <= l.maxY));
+  for (const x of right ? [l.maxX, l.minX] : [l.minX, l.maxX]) {
+    for (const y of ys) if (covered({ x, y }) === 0) return { x, y };
+  }
+  const out = Math.round(right ? room.w - size.w * PEEK : size.w * (PEEK - 1));
+  return ys.map((y) => ({ x: out, y })).reduce((best, p) => (covered(p) < covered(best) ? p : best));
+}
+
 /** Places for the warning card next to Deli, covering neither Deli nor anything in `avoid`. */
 function cardSpots(deli: Rect, card: Size, room: Room, avoid: readonly Rect[]): Array<Point | null> {
   const l = limits(card, room);
