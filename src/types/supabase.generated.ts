@@ -8708,6 +8708,75 @@ export type Database = {
           },
         ]
       }
+      sale_item_components: {
+        Row: {
+          component_product_id: string
+          created_at: string
+          id: string
+          qty_per_unit: number
+          sale_id: string
+          sale_item_id: string
+          total_qty: number
+          warehouse_id: string | null
+        }
+        Insert: {
+          component_product_id: string
+          created_at?: string
+          id?: string
+          qty_per_unit: number
+          sale_id: string
+          sale_item_id: string
+          total_qty: number
+          warehouse_id?: string | null
+        }
+        Update: {
+          component_product_id?: string
+          created_at?: string
+          id?: string
+          qty_per_unit?: number
+          sale_id?: string
+          sale_item_id?: string
+          total_qty?: number
+          warehouse_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_item_components_component_product_id_fkey"
+            columns: ["component_product_id"]
+            isOneToOne: false
+            referencedRelation: "product_category_paths"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "sale_item_components_component_product_id_fkey"
+            columns: ["component_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_item_components_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_item_components_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: false
+            referencedRelation: "sale_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_item_components_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_items: {
         Row: {
           barcode: string | null
@@ -10691,6 +10760,7 @@ export type Database = {
       _coa_next_subaccount_code: { Args: { p_parent: string }; Returns: string }
       _coa_settings_allowed: { Args: never; Returns: boolean }
       _coa_settings_check: { Args: never; Returns: undefined }
+      _consignment_unsell: { Args: { p_sale_id: string }; Returns: undefined }
       _currency_rate: {
         Args: { p_currency: string; p_date: string }
         Returns: number
@@ -11510,12 +11580,28 @@ export type Database = {
         }
         Returns: Json
       }
+      _sale_is_consignment: { Args: { p_sale_id: string }; Returns: boolean }
+      _sale_item_parts: {
+        Args: { p_sale_item_id: string }
+        Returns: {
+          kit_name: string
+          product_id: string
+          product_name: string
+          quantity: number
+          unit: string
+          warehouse_id: string
+        }[]
+      }
       _sale_polywood_line_cogs: {
         Args: { p_sale_item_id: string }
         Returns: number
       }
       _sale_polywood_line_metres: {
         Args: { p_sale_item_id: string }
+        Returns: number
+      }
+      _sale_snapshot_components: {
+        Args: { p_sale_id: string }
         Returns: number
       }
       _settle_payment_lines: {
