@@ -92,7 +92,6 @@
   "glReports.errors.reconciliationNotLoaded": "Üzləşmə aktı yüklənmədi",
   "glReports.errors.turnoverNotLoaded": "Anbar dövriyyə hesabatı yüklənmədi",
   "hr.errors.employeeNotFound": "İşçi tapılmadı",
-  "invoice.productSelector.kitResolveFailed": "Komplekt hazırlanmadı",
   "modals.payment.paymentFailed": "Ödəniş qeydə alınmadı",
   "modules.errors.notLoaded": "Modullar yüklənmədi",
   "partners.errors.createFailed": "Tərəfdaş yaradılmadı",

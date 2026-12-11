@@ -78,6 +78,19 @@ export interface SaleItem {
   azn_before?: AznBefore | null;
   /** LOT-3 (LOT_TRACKING): the lots chosen for the line, as stored (sale_items.lots); none = automatic (FEFO). */
   lots?: { lot_id: string; qty: number }[] | null;
+  /** KIT-UI, read only: a kit line's components (what it took when posted, the kit's composition before that). */
+  kit_parts?: SaleKitPart[] | null;
+}
+
+export interface SaleKitPart {
+  productId: string;
+  code: string;
+  name: string;
+  unit: string;
+  /** Per kit. */
+  quantity: number;
+  /** For the whole line. */
+  total: number;
 }
 
 /** Payment row stored in sales.payments JSONB */

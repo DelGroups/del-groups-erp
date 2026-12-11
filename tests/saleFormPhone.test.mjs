@@ -9,6 +9,6 @@ const form = readFileSync(new URL("../src/modules/sales/components/InvoiceForm.t
 
 test("the sale items header wraps and its buttons shrink with an ellipsis", () => {
   assert.match(form, /<CardHeader className="flex-row flex-wrap items-center justify-between/);
-  assert.match(form, /<div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">\s*\{!polywoodOnly \? \(\s*<Button type="button" size="sm" className="min-w-0 max-w-full" onClick=\{openProductSelectorModal\}>/);
+  assert.match(form, /<div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">\s*\{newProductAllowed \? \(/);
   assert.match(form, /<Button type="button" variant="secondary" size="sm" className="min-w-0 max-w-full" onClick=\{addRow\}>\s*<Plus[^>]*\/>\s*<span className="truncate">/);
 });

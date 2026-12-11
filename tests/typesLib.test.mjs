@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { compositeProductCode } from "../src/lib/products/modularRoles.ts";
+import { kitCode } from "../src/lib/sales/saleKits.ts";
 import { toJson } from "../src/lib/supabase/json.ts";
 
 const root = new URL("../", import.meta.url);
@@ -91,14 +91,14 @@ test("deleting a product only purges tables that exist and have product_id", () 
   }
 });
 
-test("a seat + base kit gets a code, or a clear refusal instead of a NOT NULL error", () => {
-  assert.equal(compositeProductCode("S1", "B2"), "S1-B2");
-  assert.equal(compositeProductCode(" S1 ", ""), "S1");
-  assert.equal(compositeProductCode("", "B2"), "B2");
-  assert.equal(compositeProductCode("  ", ""), "", "no code: the action refuses before the insert");
-  const source = read("src/lib/actions/productBom.ts");
-  // I18N-3: the refusal is products.bomErrors.componentsNoCode ("Komponent məhsulların kodu yoxdur" in az).
-  assert.match(source, /if \(!code\) return \{ success: false, error: \(await serverT\(\)\)\("products\.bomErrors\.componentsNoCode"\) \}/);
+test("a kit built on an invoice always gets a code", () => {
+  const part = (code, quantity = 1) => ({ code, quantity });
+  assert.equal(kitCode([part("S1"), part("B2")]), "S1-B2");
+  assert.equal(kitCode([part(" S1 "), part("")]), "S1");
+  assert.equal(kitCode([part("S1"), part("B2", 4)]), "S1-B2x4");
+  // Components without codes: the action falls back to KIT-<id>.
+  assert.equal(kitCode([part("  "), part("")]), "");
+  assert.match(read("src/lib/actions/saleKits.ts"), /`KIT-\$\{kit\.id/);
 });
 
 test("toJson sends what JSON.stringify would send", () => {

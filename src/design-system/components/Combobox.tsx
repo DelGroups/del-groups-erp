@@ -19,6 +19,8 @@ export interface ComboOption {
   hint?: string;
   /** Short text at the end of the row, e.g. how many records have this value (INV-3). */
   meta?: string;
+  /** A short tag after the label ("Kit"). */
+  badge?: string;
   disabled?: boolean;
 }
 
@@ -274,7 +276,14 @@ export function Combobox({
                   >
                     <Check className="h-4 w-4 shrink-0" style={{ opacity: isChecked(o) ? 1 : 0 }} aria-hidden />
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <Truncate>{o.label}</Truncate>
+                      {o.badge ? (
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <Truncate>{o.label}</Truncate>
+                          <span className="ds-line-badge">{o.badge}</span>
+                        </span>
+                      ) : (
+                        <Truncate>{o.label}</Truncate>
+                      )}
                       {o.hint ? <Truncate className="ds-muted text-[length:var(--ds-text-xs)]">{o.hint}</Truncate> : null}
                     </span>
                     {o.meta ? <span className="shrink-0 ds-mono ds-muted text-[length:var(--ds-text-xs)]">{o.meta}</span> : null}

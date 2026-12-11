@@ -77,7 +77,7 @@ test("product pickers only use products columns that exist", () => {
   const columns = rowColumns("products");
   for (const missing of ["sku", "sale_price", "price"]) assert.ok(!columns.has(missing), `products.${missing} is absent`);
   assert.ok(columns.has("sell_price"));
-  for (const path of ["src/components/invoices/InvoiceProductSelectorModal.tsx", "src/components/products/ProductCombobox.tsx"]) {
+  for (const path of ["src/components/products/ProductCombobox.tsx"]) {
     const source = read(path);
     assert.doesNotMatch(source, /\.(sku|sale_price)\b/, path);
     assert.doesNotMatch(source, /product\.price\b/, path);

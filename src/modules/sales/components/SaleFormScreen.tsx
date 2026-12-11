@@ -10,6 +10,7 @@ import { AlertTriangle, Ban, Banknote, FileCode2, FileJson, FileSignature, Lock,
 import { EmptyState, SkeletonList, TypeToConfirmDialog, useToast, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
 import { formatFigure } from "@/design-system/logic";
+import { formatQuantity } from "@/lib/dates/localeDate";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRecordCrumb } from "@/components/shell/useShell";
 import { useUiUnified } from "@/components/shell/NewUiProvider";
@@ -168,38 +169,44 @@ function SaleForm({ id }: { id: string }) {
     ...(can("can_delete_sales") ? [{ key: "void", label: t("common.void"), icon: <Ban className="h-4 w-4" aria-hidden />, onClick: () => setVoiding(true) }] : []),
   ];
 
-  type SaleItem = NonNullable<typeof sale.items>[number];
+  type SaleItem = NonNullable<typeof sale.items>[number] & { part?: boolean };
   const items: SaleItem[] = sale.items ?? [];
+  // KIT-UI: a kit line opens to its components.
+  const kitRows = (item: SaleItem): SaleItem[] | null =>
+    item.kit_parts?.map((p) => ({ ...item, id: `${item.id}:${p.productId}`, part: true, kit_parts: null, product_name: p.name, product_code: p.code, extra_info: `${formatQuantity(p.quantity, fmt.locale)} × ${formatQuantity(item.quantity, fmt.locale)}`, quantity: p.total, unit: p.unit })) ?? null;
   const linesTab = standard ? (
     <StandardGrid<SaleItem>
       id="sales-record-lines"
       label={t("sales.engine.tabs.lines", { count: items.length })}
       rows={items}
       rowKey={(item) => item.id || String(items.indexOf(item))}
+      subRows={kitRows}
+      subRowsLabel={t("invoice.kit.showParts")}
       columns={[
         {
           key: "product",
           header: t("dashboard.product"),
           width: 280,
           cell: (item) => (
-            <span>
-              <span className="font-medium">{item.product_name}</span>
+            <span className={item.part ? "ds-muted" : undefined}>
+              {item.kit_parts?.length ? <span className="ds-line-badge me-1.5">{t("invoice.kit.badge")}</span> : null}
+              <span className={item.part ? undefined : "font-medium"}>{item.product_name}</span>
               {item.product_code ? <span className="ds-mono ds-subtle"> · {item.product_code}</span> : null}
               {item.extra_info ? <span className="ds-muted"> · {item.extra_info}</span> : null}
             </span>
           ),
           sortValue: (item) => item.product_name,
         },
-        { key: "warehouse", header: t("sales.warehouse"), className: "ds-muted", cell: (item) => item.warehouse_name || "—", sortValue: (item) => item.warehouse_name },
+        { key: "warehouse", header: t("sales.warehouse"), className: "ds-muted", cell: (item) => (item.part ? null : item.warehouse_name || "—"), sortValue: (item) => item.warehouse_name },
         { key: "quantity", header: t("modals.salesView.quantity"), type: "number", cell: (item) => `${formatFigure(item.quantity, 2, fmt.locale)} ${item.unit}`, sortValue: (item) => item.quantity },
-        { key: "price", header: t("modals.salesView.price"), type: "money", cell: (item) => formatFigure(item.unit_price, unitPriceDecimals(item.unit_price), fmt.locale), sortValue: (item) => item.unit_price },
+        { key: "price", header: t("modals.salesView.price"), type: "money", cell: (item) => item.part ? null : formatFigure(item.unit_price, unitPriceDecimals(item.unit_price), fmt.locale), sortValue: (item) => item.unit_price },
         {
           key: "discount",
           header: t("sales.engine.fields.discount"),
           type: "number",
-          cell: (item) => (item.discount_percent ? (item.discount_type === "fixed" ? formatFigure(item.discount_percent, 2, fmt.locale) : `${item.discount_percent}%`) : "—"),
+          cell: (item) => (item.part ? null : item.discount_percent ? (item.discount_type === "fixed" ? formatFigure(item.discount_percent, 2, fmt.locale) : `${item.discount_percent}%`) : "—"),
         },
-        { key: "total", header: t("modals.salesView.lineTotal"), type: "money", className: "font-semibold", cell: (item) => formatFigure(item.total, 2, fmt.locale), sortValue: (item) => item.total },
+        { key: "total", header: t("modals.salesView.lineTotal"), type: "money", className: "font-semibold", cell: (item) => item.part ? null : formatFigure(item.total, 2, fmt.locale), sortValue: (item) => item.total },
       ]}
       totals={{ product: t("modals.salesView.total"), total: lineSumText }}
     />

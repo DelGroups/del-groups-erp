@@ -183,7 +183,7 @@ export function buildInvoiceWorkbook(ExcelJS: ExcelJSModule, layout: InvoiceLayo
     cell.alignment = { horizontal: c.align, vertical: "middle", wrapText: false };
   });
   ws.getRow(headerRow).height = 20;
-  for (const line of layout.lines) {
+  for (const [row, line] of layout.lines.entries()) {
     const r = next();
     layout.columns.forEach((c, i) => {
       const cell = ws.getCell(r, i + 1);
@@ -191,6 +191,18 @@ export function buildInvoiceWorkbook(ExcelJS: ExcelJSModule, layout: InvoiceLayo
       cell.font = font({ bold: c.strong, color: { argb: c.muted ? MUTED : INK } });
       cell.border = box;
     });
+    // KIT-UI: a kit's components on their own small rows, under the product.
+    for (const part of layout.kitParts?.[row] ?? []) {
+      const p = next();
+      layout.columns.forEach((c, i) => {
+        const cell = ws.getCell(p, i + 1);
+        cell.border = box;
+        if (c.key !== "product") return;
+        cell.value = part;
+        cell.font = font({ size: 9, color: { argb: MUTED } });
+        cell.alignment = { horizontal: "left", vertical: "middle", indent: 2 };
+      });
+    }
   }
   ws.views = [{ state: "frozen", ySplit: headerRow, xSplit: 0, showGridLines: false, activeCell: `A${headerRow + 1}` }];
   ws.pageSetup.printTitlesRow = `${headerRow}:${headerRow}`;

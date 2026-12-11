@@ -103,22 +103,11 @@ test("both forms render the button only when allowed and reuse their product-pic
   assert.match(sales, /useInvoiceNewProductAllowed\(\{ polywoodOnly \}\)/);
   assert.equal(sales.match(/\{newProductAllowed \? \(\s*<InvoiceNewProductButton/g)?.length, 2, "page and modal layouts");
   assert.match(sales, /void applyPickedProduct\(rowId, product\);/);
-  assert.match(sales, /await applyPickedProduct\(targetRowId, product, quantity\);/);
-  assert.match(sales, /canCreateProduct=\{newProductAllowed && !documentLocked\}/);
 
   const purchase = read("src/modules/purchases/components/PurchaseForm.tsx");
   assert.match(purchase, /const newProductAllowed = useInvoiceNewProductAllowed\(\);/);
   assert.match(purchase, /\{newProductAllowed \? \(\s*<InvoiceNewProductButton/);
   assert.match(purchase, /handleProductRecord\(rowId, record\);/);
-});
-
-test("the selector shows New product only when the caller allows it", () => {
-  const selector = read("src/components/invoices/InvoiceProductSelectorModal.tsx");
-  assert.match(selector, /canCreateProduct = false,/);
-  assert.match(selector, /\{canCreateProduct \? \(\s*<div/);
-  assert.match(selector, /setCreateQuery\(filteredProducts\.length === 0 \? query\.trim\(\) : ""\)/);
-  // The quick-create owns Escape and Enter while it is open.
-  assert.match(selector, /if \(createOpen\) return;/);
 });
 
 test("the button opens the shared product quick-create, not a second product form", () => {

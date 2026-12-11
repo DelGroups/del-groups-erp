@@ -1,6 +1,7 @@
 import type { SaleRecord } from "./fetchSales";
 import { getSaleRemaining } from "./fetchSales";
 import { documentCurrency, documentTotalFc, totalFromAzn } from "@/lib/currency/documentCurrency";
+import type { SaleKitPart } from "@/types/database.types";
 import { clientT } from "@/i18n/client";
 import type { InvoiceLineKind, InvoicePrintData, InvoicePrintLine, SaleItemWithMeta } from "@/lib/print/types";
 
@@ -28,6 +29,11 @@ function mapDimensionalLine(item: SaleItemWithMeta): Partial<InvoicePrintLine> {
   };
 }
 
+function kitPartText(part: SaleKitPart): string {
+  const qty = Math.round(part.total * 1000) / 1000;
+  return `${[part.code, part.name].filter(Boolean).join(" ")}: ${qty} ${part.unit}`.trim();
+}
+
 function mapLine(item: SaleItemWithMeta, index: number): InvoicePrintLine {
   const kind = inferLineKind(item);
   const base: InvoicePrintLine = {
@@ -38,6 +44,7 @@ function mapLine(item: SaleItemWithMeta, index: number): InvoicePrintLine {
     unit: item.unit || "Ədəd",
     unitPrice: Number(item.unit_price) || 0,
     lineTotal: Number(item.total) || 0,
+    ...(item.kit_parts?.length ? { kitParts: item.kit_parts.map(kitPartText) } : {}),
   };
 
   if (kind === "dimensional") {

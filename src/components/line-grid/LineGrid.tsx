@@ -5,7 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Popover from "@radix-ui/react-popover";
 import { Reorder, useDragControls, useReducedMotion, motion } from "motion/react";
-import { ArrowDown, ArrowUp, Columns3Cog, Copy, GripVertical, MoreHorizontal, PanelRightOpen, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Columns3Cog, Copy, GripVertical, MoreHorizontal, PanelRightOpen, Plus, Trash2, X } from "lucide-react";
 import { IconButton, Truncate, useDesignScope } from "@/design-system/components";
 import { ACTIONS_COLUMN_WIDTH, GRID_ROW_HEIGHT, columnAlign, distributeSurplus, edgeShadows, initialColumnWidth, type GridColumnType, type GridDensity } from "@/design-system/grid";
 import { isTextTruncated } from "@/design-system/logic";
@@ -77,6 +77,15 @@ export interface LineGridLabels {
   total: string;
   cancel: string;
   close: string;
+  /** Opens / closes a line's sub-rows (a kit's components). */
+  expand?: string;
+  collapse?: string;
+}
+
+/** A read-only row under a line (a kit's component): its cells by column key. */
+export interface LineSubRow {
+  key: string;
+  cells: Readonly<Record<string, React.ReactNode>>;
 }
 
 /** An extra item of a line's "…" menu. */
@@ -125,6 +134,13 @@ export interface LineGridProps<L> {
   rowMenuItems?: (line: L, index: number) => readonly LineMenuItem[];
   /** A line that cannot be changed (a posted cost): its cells read only, no Duplicate / Remove. */
   rowEditable?: (line: L, index: number) => boolean;
+  /** Read-only rows under a line, opened with the arrow before its first cell (a kit's components); null: none. */
+  subRows?: (line: L, index: number) => readonly LineSubRow[] | null;
+  /**
+   * Below 1024 px each line is a card with this content instead of a table row; a tap opens the
+   * line in the details drawer, with every field, duplicate and remove. null: no card (a line still empty).
+   */
+  card?: (line: L, index: number) => React.ReactNode;
   /** Optional columns shown whatever the user chose (data a split method needs). */
   forceShown?: readonly string[];
   density?: GridDensity;
@@ -166,6 +182,17 @@ function subscribeShown(fn: () => void) {
   };
 }
 
+// Narrow windows show cards (when the form gives them).
+const NARROW = "(max-width: 1023.98px)";
+function subscribeNarrow(onChange: () => void) {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** The drawer of the line just added on a narrow window. */
+const LAST_LINE = "@last";
+
 const FOCUSABLE = "input:not([disabled]):not([type='checkbox']), textarea:not([disabled]), button[role='combobox']:not([disabled]), [data-line-focus]";
 
 export function LineGrid<L>(props: LineGridProps<L>) {
@@ -197,12 +224,17 @@ function LineGridInner<L>({
   onAddFrom,
   rowMenuItems,
   rowEditable,
+  subRows,
+  card,
   forceShown,
   density = "compact",
   className,
 }: LineGridProps<L>) {
   const [adding, setAdding] = useState(false);
   const [drawer, setDrawer] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const cards = narrow && !!card;
   const [available, setAvailable] = useState(0);
   const [shadows, setShadows] = useState({ start: false, end: false });
   const scroller = useRef<HTMLDivElement>(null);
@@ -260,7 +292,7 @@ function LineGridInner<L>({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [cards]);
   useEffect(measure, [tableWidth, lines.length]);
 
   // ── Focus ──
@@ -290,7 +322,8 @@ function LineGridInner<L>({
       return;
     }
     if (!onAddLine) return;
-    pendingFocus.current = { row: "last", col: 0 };
+    if (cards) setDrawer(LAST_LINE);
+    else pendingFocus.current = { row: "last", col: 0 };
     onAddLine();
   };
   const remove = (index: number) => {
@@ -400,9 +433,35 @@ function LineGridInner<L>({
     </tr>
   );
 
+  const subRowsOf = lines.map((line, index) => subRows?.(line, index) ?? null);
+  const anySubRows = subRowsOf.some((list) => list && list.length > 0);
+  const toggleExpanded = (key: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  const expander = (line: L, index: number) => {
+    if (!anySubRows) return null;
+    if (!subRowsOf[index]?.length) return <span className="ds-line-expand" aria-hidden />;
+    const open = expanded.has(keys[index]);
+    return (
+      <button
+        type="button"
+        className="ds-line-expand"
+        tabIndex={-1}
+        aria-expanded={open}
+        aria-label={`${(open ? labels.collapse : labels.expand) ?? labels.details}: ${nameOf(line, index)}`}
+        onClick={() => toggleExpanded(keys[index])}
+      >
+        {open ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4" aria-hidden />}
+      </button>
+    );
+  };
+
   const rows = lines.map((line, index) => (
+    <React.Fragment key={keys[index]}>
     <LineRow
-      key={keys[index]}
       value={keys[index]}
       index={index}
       reorder={reorder}
@@ -421,7 +480,14 @@ function LineGridInner<L>({
             className={[i === 0 ? "is-sticky-start is-sticky-last" : "", isNum(c) ? "is-num" : ""].join(" ")}
             style={i === 0 ? { insetInlineStart: reorder ? DRAG_COLUMN_WIDTH : 0 } : undefined}
           >
-            {c.cell(line, ctx)}
+            {i === 0 && anySubRows ? (
+              <div className="ds-line-first">
+                {expander(line, index)}
+                <div className="min-w-0 flex-1">{c.cell(line, ctx)}</div>
+              </div>
+            ) : (
+              c.cell(line, ctx)
+            )}
           </td>
         );
       })}
@@ -480,6 +546,24 @@ function LineGridInner<L>({
         </td>
       ) : null}
     </LineRow>
+    {expanded.has(keys[index])
+      ? (subRowsOf[index] ?? []).map((sub) => (
+          <tr key={sub.key} className="ds-line-sub" data-line-sub="">
+            {reorder ? <td className="ds-line-drag" aria-hidden /> : null}
+            {visible.map((c, i) => (
+              <td
+                key={c.key}
+                className={[i === 0 ? "is-sticky-start is-sticky-last" : "", isNum(c) ? "is-num" : ""].join(" ")}
+                style={i === 0 ? { insetInlineStart: reorder ? DRAG_COLUMN_WIDTH : 0 } : undefined}
+              >
+                <div className="ds-line-text">{sub.cells[c.key] ?? null}</div>
+              </td>
+            ))}
+            {withActions ? <td className="ds-grid-actions is-sticky-end" /> : null}
+          </tr>
+        ))
+      : null}
+    </React.Fragment>
   ));
 
   const pendingRow =
@@ -545,11 +629,47 @@ function LineGridInner<L>({
     </tr>
   ) : null;
 
-  const drawerIndex = drawer ? keys.indexOf(drawer) : -1;
+  const drawerIndex = drawer === LAST_LINE ? lines.length - 1 : drawer ? keys.indexOf(drawer) : -1;
   const drawerLine = drawerIndex >= 0 ? lines[drawerIndex] : null;
+
+  const drawerFields = cards ? visibleLineColumns(columns, new Set(columns.map((c) => c.key))) : optional;
+  const drawerEditable = drawerLine !== null && editable && (rowEditable ? rowEditable(drawerLine, drawerIndex) : true);
+  const cardNodes = cards ? lines.map((line, index) => card!(line, index) ?? null) : [];
+  const totalColumns = visible.filter((c) => c.total !== undefined);
 
   return (
     <div className={["ds-grid-root ds-line-grid", className].filter(Boolean).join(" ")} data-density={density} style={{ ["--ds-grid-row-h" as string]: `${rowHeight}px` }}>
+      {cards ? (
+        <div className="ds-line-cards" role="region" aria-label={label}>
+          {cardNodes.every((node) => node === null) ? <p className="ds-muted">{labels.empty}</p> : null}
+          <ul>
+            {cardNodes.map((node, index) =>
+              node === null ? null : (
+                <li key={keys[index]}>
+                  <button type="button" className="ds-line-card" onClick={() => setDrawer(keys[index])}>
+                    {node}
+                  </button>
+                </li>
+              )
+            )}
+          </ul>
+          {lines.length
+            ? totalColumns.map((c) => (
+                <div key={c.key} className="ds-line-cards-total">
+                  <span>{c.header}</span>
+                  <span>{c.total}</span>
+                </div>
+              ))
+            : null}
+          {editable && onAddLine ? (
+            <button type="button" className="ds-line-add-btn" onClick={add}>
+              <Plus className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="truncate">{labels.addLine}</span>
+            </button>
+          ) : null}
+          {addActions}
+        </div>
+      ) : (
       <div className="ds-grid-frame" data-shadow-start={shadows.start ? "" : undefined} data-shadow-end={shadows.end ? "" : undefined}>
         <div ref={scroller} className="ds-grid-scroll" onScroll={measure} role="region" aria-label={label} tabIndex={-1}>
           <table className="ds-grid" data-col-resize="manual" aria-label={label} style={{ width: tableWidth }} onKeyDown={onKeyDown}>
@@ -596,6 +716,7 @@ function LineGridInner<L>({
           </table>
         </div>
       </div>
+      )}
 
       <Dialog.Root open={drawerLine !== null} onOpenChange={(open) => !open && setDrawer(null)}>
         <Dialog.Portal container={portalContainer ?? undefined}>
@@ -612,7 +733,7 @@ function LineGridInner<L>({
                   </Dialog.Close>
                 </div>
                 <div className="ds-line-drawer-body">
-                  {optional.map((c) => {
+                  {drawerFields.map((c) => {
                     const ctx = ctxFor(drawerLine, drawerIndex, c, true);
                     return (
                       <div key={c.key} className="ds-field" data-layout="stacked" data-invalid={ctx.invalid ? "" : undefined}>
@@ -626,7 +747,34 @@ function LineGridInner<L>({
                     );
                   })}
                   {details?.(drawerLine, drawerIndex)}
+                  {cards
+                    ? (rowMenuItems?.(drawerLine, drawerIndex) ?? []).map((item) => (
+                        <button key={item.key} type="button" className="ds-btn ds-btn-sm justify-start" disabled={item.disabled} onClick={() => { setDrawer(null); item.onSelect(); }}>
+                          {item.icon}
+                          {item.label}
+                        </button>
+                      ))
+                    : null}
                 </div>
+                {cards && drawerEditable ? (
+                  <div className="ds-drawer-footer">
+                    {onRemove ? (
+                      <button type="button" className="ds-btn ds-btn-sm ds-line-danger" onClick={() => { setDrawer(null); remove(drawerIndex); }}>
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                        {labels.remove}
+                      </button>
+                    ) : null}
+                    {onDuplicate ? (
+                      <button type="button" className="ds-btn ds-btn-sm" onClick={() => { setDrawer(null); onDuplicate(drawerIndex); }}>
+                        <Copy className="h-4 w-4" aria-hidden />
+                        {labels.duplicate}
+                      </button>
+                    ) : null}
+                    <button type="button" className="ds-btn ds-btn-sm ds-btn-primary" onClick={() => setDrawer(null)}>
+                      {labels.close}
+                    </button>
+                  </div>
+                ) : null}
               </>
             ) : null}
           </Dialog.Content>

@@ -366,6 +366,43 @@ async function enrichSaleAuditTrail(sale: SaleRecord): Promise<SaleRecord> {
   };
 }
 
+/**
+ * KIT-UI: the components of the invoice's kit lines: what posting took out of stock (KIT-3), or the kit's composition
+ * for a line that is not posted. Never fails the invoice: without them the line shows as before.
+ */
+async function withKitParts(saleId: string, items: SaleItem[]): Promise<SaleItem[]> {
+  const productIds = [...new Set(items.map((item) => item.product_id).filter(Boolean))];
+  if (productIds.length === 0) return items;
+  try {
+    const [saved, bom] = await Promise.all([
+      supabase.from("sale_item_components").select("sale_item_id, component_product_id, qty_per_unit, total_qty").eq("sale_id", saleId),
+      supabase.from("product_bom").select("parent_product_id, component_product_id, quantity").in("parent_product_id", productIds),
+    ]);
+    const ids = [...new Set([...(saved.data ?? []), ...(bom.data ?? [])].map((row) => row.component_product_id))];
+    if (ids.length === 0) return items;
+    const { data: products } = await supabase.from("products").select("id, code, name, unit, is_composite").in("id", [...ids, ...productIds]);
+    const byId = new Map((products ?? []).map((row) => [row.id, row]));
+    const part = (productId: string, quantity: number, total: number) => {
+      const product = byId.get(productId);
+      return { productId, code: product?.code ?? "", name: product?.name ?? "", unit: product?.unit ?? "", quantity, total };
+    };
+    return items.map((item) => {
+      const taken = (saved.data ?? []).filter((row) => row.sale_item_id === item.id);
+      const parts = taken.length
+        ? taken.map((row) => part(row.component_product_id, Number(row.qty_per_unit), Number(row.total_qty)))
+        : byId.get(item.product_id)?.is_composite
+          ? (bom.data ?? [])
+              .filter((row) => row.parent_product_id === item.product_id)
+              .map((row) => part(row.component_product_id, Number(row.quantity), Number(row.quantity) * item.quantity))
+          : [];
+      return parts.length ? { ...item, kit_parts: parts } : item;
+    });
+  } catch (err) {
+    console.error("Sale kit components fetch exception:", err);
+    return items;
+  }
+}
+
 export async function fetchSaleById(id: string): Promise<SaleRecord | null> {
   if (!id?.trim()) return null;
 
@@ -388,7 +425,7 @@ export async function fetchSaleById(id: string): Promise<SaleRecord | null> {
     const mapped = mapSaleRow(sale as SalesListRow);
     if (!mapped) return null;
 
-    const items = (itemRows || []).map((row) => mapSaleItemRow(row as Record<string, unknown>));
+    const items = await withKitParts(id, (itemRows || []).map((row) => mapSaleItemRow(row as Record<string, unknown>)));
     const warehouseFromItems = items.find((item) => item.warehouse_name?.trim())?.warehouse_name?.trim();
 
     return enrichSaleAuditTrail({
