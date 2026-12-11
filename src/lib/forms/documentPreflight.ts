@@ -1,6 +1,7 @@
 import { isValidUuid } from "@/lib/auth/validate";
 import type { PurchaseLineItem, SaleItem } from "@/types/database.types";
 import { resolveSaleItemProductId } from "@/lib/sales/saleItemProductId";
+import { saleShortageIssue, type SaleStockShortage } from "@/lib/sales/saleStock";
 
 export type PreflightIssue = {
   key: string;
@@ -34,7 +35,9 @@ export function validatePaymentsNotExceedTotal(
 
 export function validateSaleInvoiceLines(
   items: SaleItem[],
-  resolveAvailableStock?: (item: SaleItem) => number
+  resolveAvailableStock?: (item: SaleItem) => number,
+  /** KIT-3: products the lines ask for more of, together, than their warehouse has (saleStockShortages). */
+  stockShortages: readonly SaleStockShortage[] = []
 ): PreflightIssue | null {
   const lines = items.filter((item) => item.product_id || item.product_name.trim());
   if (lines.length === 0) {
@@ -46,7 +49,14 @@ export function validateSaleInvoiceLines(
     if (!productId || !isValidUuid(productId)) {
       return { key: "forms.productIdNotFound" };
     }
+  }
 
+  // The message names the product that is short (a kit's component), the quantities and the warehouse.
+  if (stockShortages.length > 0) {
+    return saleShortageIssue(stockShortages[0]);
+  }
+
+  for (const item of lines) {
     const available = resolveAvailableStock
       ? resolveAvailableStock(item)
       : Number(item.available_stock) || 0;
@@ -181,12 +191,13 @@ export function collectSaleSubmitPreflightIssues(input: {
   paidAmount: number;
   grandTotal: number;
   resolveAvailableStock?: (item: SaleItem) => number;
+  stockShortages?: readonly SaleStockShortage[];
 }): PreflightIssue | null {
   if (!input.canSave) return { key: "invoice.noPermission" };
   if (!input.customerId) return { key: "invoice.selectCustomerAlert" };
   const saleItems = input.items.filter((i) => i.product_id || i.product_name.trim());
   return (
-    validateSaleInvoiceLines(saleItems, input.resolveAvailableStock) ||
+    validateSaleInvoiceLines(saleItems, input.resolveAvailableStock, input.stockShortages) ||
     validatePaymentRowsRequireAccount(input.payments) ||
     validatePaymentsNotExceedTotal(input.paidAmount, input.grandTotal)
   );

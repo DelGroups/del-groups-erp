@@ -47,6 +47,9 @@ import {
   validatePaymentsNotExceedTotal,
   validateSaleInvoiceLines,
 } from "@/lib/forms/documentPreflight";
+import { fetchSaleStockAction } from "@/lib/actions/saleStock";
+import { formatStockQty, saleAvailable, saleShortageMessage, saleStockShortages } from "@/lib/sales/saleStock";
+import { useSaleStock } from "../hooks/useSaleStock";
 import { formatRpcError } from "@/lib/forms/rpcErrors";
 import { cn } from "@/lib/cn";
 import DocumentAdditionalExpensesSection from "@/components/documents/DocumentAdditionalExpensesSection";
@@ -138,7 +141,6 @@ import PolywoodCutConfirmModal, {
   type PolywoodCutConfirmState,
 } from "@/components/polywood/PolywoodCutConfirmModal";
 import {
-  fetchCompositeAvailableStockAction,
   fetchProductAvailableStockAction,
 } from "@/lib/actions/productBom";
 import InvoiceProductSelectorModal from "@/components/invoices/InvoiceProductSelectorModal";
@@ -1089,11 +1091,7 @@ export default function UniversalInvoiceForm({
       }
     }
 
-    if (prod.is_composite) {
-      const result = await fetchCompositeAvailableStockAction(prod.id);
-      return { availableStock: result.success ? result.stock : 0 };
-    }
-
+    // KIT-3: the stock of the line's warehouse (a kit: of its components) comes from useSaleStock.
     return { availableStock: Number(prod.stock) || 0 };
   };
 
@@ -1448,8 +1446,27 @@ export default function UniversalInvoiceForm({
     setItems((prev) => duplicateSaleLine(prev, id, createEmptySaleItem().id));
   const reorderRows = (ids: string[]) => setItems((prev) => reorderByKeys(prev, ids, (row) => row.id));
   const gridStockWarning = (row: SaleItem) => {
+    const shortage = stockShortages.find((s) => s.lineIds.includes(row.id));
     const warning = getSaleLineStockWarning(row, resolveItemAvailableStock(row));
+    // A kit, or stock shared with other lines: the message names the product that is short.
+    if (shortage && (!warning || shortage.productId !== row.product_id)) return saleShortageMessage(t, shortage);
     return warning ? preflightMessage(t, warning) : null;
+  };
+  // KIT-3: the product list says what the line's warehouse has (a kit: how many it can give).
+  const gridProductHints = async (row: SaleItem, records: LookupRecord[]) => {
+    const result = await fetchSaleStockAction(records.map((record) => record.id), amending ? savedSaleId : null);
+    if (!result.success) return {};
+    const hints: Record<string, string> = {};
+    for (const record of records) {
+      if (record.inventory_mode === POLYWOOD_INVENTORY_MODE) continue;
+      const available = saleAvailable(result.data, record.id, row.warehouse_id || defaultWarehouse?.id);
+      if (available !== null) hints[record.id] = [String(record.code ?? ""), `${formatStockQty(available)} ${record.unit ?? ""}`.trim()].filter(Boolean).join(" · ");
+    }
+    return hints;
+  };
+  const gridAvailableStock = (row: SaleItem) => {
+    const available = resolveItemAvailableStock(row);
+    return Number.isFinite(available) ? available : null;
   };
   const gridCanCut = (row: SaleItem) => {
     const rowProduct = productOfRow(row);
@@ -1701,15 +1718,28 @@ export default function UniversalInvoiceForm({
     updatePayment(paymentId, patch);
   };
 
+  const amending = amendReason !== null;
+  // KIT-3: stock of the lines' warehouses, kits through their components, as posting checks it.
+  const { stock: saleStock, shortages: stockShortages } = useSaleStock(
+    items,
+    amending ? savedSaleId : null,
+    isOpen && !polywoodOnly,
+    `${savedSaleId ?? ""}:${documentStatus}:${amending}`
+  );
+
+  /** How many the line's warehouse can give: Infinity when there is no limit, or while it is not known (posting checks it). */
   const resolveItemAvailableStock = useCallback(
     (item: SaleItem) => {
+      if (!polywoodOnly && !item.polywood_sale_mode) {
+        return saleAvailable(saleStock, item.product_id, item.warehouse_id) ?? Infinity;
+      }
       if (item.available_stock != null && Number.isFinite(Number(item.available_stock))) {
         return Number(item.available_stock);
       }
       const product = (products ?? []).find((p) => p.id === item.product_id);
       return Number(product?.stock) || 0;
     },
-    [products]
+    [products, polywoodOnly, saleStock]
   );
 
   const salePreflightIssue = useMemo(() => {
@@ -1723,6 +1753,7 @@ export default function UniversalInvoiceForm({
       paidAmount: totals.paid_amount,
       grandTotal: displayTotals.grand_total,
       resolveAvailableStock: resolveItemAvailableStock,
+      stockShortages,
     });
   }, [
     isOpen,
@@ -1730,6 +1761,7 @@ export default function UniversalInvoiceForm({
     items,
     payments,
     resolveItemAvailableStock,
+    stockShortages,
     selectedCustomerId,
     totals.grand_total,
     totals.paid_amount,
@@ -1746,7 +1778,7 @@ export default function UniversalInvoiceForm({
     total: displayTotals.grand_total,
     paid: totals.paid_amount,
     payments,
-    availableStock: (line) => resolveItemAvailableStock(line as SaleItem),
+    availableStock: (line) => gridAvailableStock(line as SaleItem),
     creditLimit,
     openReceivables,
   });
@@ -1791,7 +1823,6 @@ export default function UniversalInvoiceForm({
     onClose?.();
   };
 
-  const amending = amendReason !== null;
   const documentLocked = (Boolean(savedSaleId) && documentStatus === "posted" && !amending) || doc.mixed;
   // DATE-1 (DOC_DATE_CHANGE, admins): an amendment that changes only the date is a date change in
   // place (the rows move, nothing is reversed or posted again). The fingerprint is everything the
@@ -1842,7 +1873,7 @@ export default function UniversalInvoiceForm({
       return;
     }
 
-    const lineIssue = validateSaleInvoiceLines(saleItems, resolveItemAvailableStock);
+    const lineIssue = validateSaleInvoiceLines(saleItems, resolveItemAvailableStock, saleStockShortages(saleStock, saleItems));
     if (mode !== "draft" && lineIssue) {
       showToastError(preflightMessage(t, lineIssue));
       return;
@@ -2687,6 +2718,8 @@ export default function UniversalInvoiceForm({
                 hideVat={unifiedVat}
                 hideCurrency={doc.on}
                 stockWarning={gridStockWarning}
+                availableStock={gridAvailableStock}
+                productHints={gridProductHints}
                 productWhere={gridProductWhere}
                 unitOptions={gridUnitOptions}
                 canCut={gridCanCut}
@@ -2857,9 +2890,9 @@ export default function UniversalInvoiceForm({
                             </option>
                           ))}
                         </select>
-                        {row.product_id ? (
+                        {row.product_id && gridAvailableStock(row) !== null ? (
                           <div className="mt-1 text-[10px] text-app-muted">
-                            {t("products.stock")}: {row.available_stock} {row.unit}
+                            {t("products.stock")}: {gridAvailableStock(row)} {row.unit}
                           </div>
                         ) : null}
                       </td>
@@ -3862,6 +3895,7 @@ export default function UniversalInvoiceForm({
         onSelect={(product, quantity, closeAfter) => {
           void handleModalProductSelect(product, quantity, closeAfter);
         }}
+        warehouseId={items.find((row) => row.id === productSelectorTargetRowId)?.warehouse_id || defaultWarehouse?.id}
         canCreateProduct={newProductAllowed && !documentLocked}
       />
     ) : null}

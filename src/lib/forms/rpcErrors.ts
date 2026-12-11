@@ -1,6 +1,7 @@
 import { azMessages, enMessages, ruMessages } from "@/i18n/messages";
 import { translate } from "@/i18n/translate";
 import { ACTION_AUTH_MESSAGE_KEYS } from "@/lib/auth/actionAuthCodes";
+import { parseStockShortage } from "@/lib/sales/saleStock";
 import { KIT_NOT_STOCKED_CODE, kitNotStockedName } from "@/lib/products/kitStock";
 
 export type TFunction = (key: string, params?: Record<string, string | number>) => string;
@@ -74,6 +75,13 @@ const RPC_ERROR_RULES: RpcErrorRule[] = [
       ) || DELIVERY_FINISHED_NOT_POSTED.has(raw),
     key: "rpcErrors.insufficientFinishedStock",
   },
+  // KIT-3: the database names the product, the warehouse and the quantities; so does the message.
+  {
+    match: (raw) => parseStockShortage(raw) !== null,
+    key: "invoice.stockShortage",
+    params: (raw) => parseStockShortage(raw) ?? {},
+  },
+  { match: (raw) => raw.includes("consignment_invoice_locked:"), key: "rpcErrors.consignmentInvoiceLocked" },
   {
     match: (raw) => /insufficient_stock|Stok kifayət etmir|stok kifayət/i.test(raw),
     key: "rpcErrors.insufficientStock",

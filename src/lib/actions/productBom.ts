@@ -9,6 +9,8 @@ import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import type { Tables } from "@/types/supabase.generated";
 import type { ProductBomInput } from "@/lib/products/bom";
 import { compositeProductCode } from "@/lib/products/modularRoles";
+import { fetchSaleStockAction } from "@/lib/actions/saleStock";
+import { saleAvailable } from "@/lib/sales/saleStock";
 
 export async function saveProductBomAction(
   parentProductId: string,
@@ -107,8 +109,17 @@ export async function fetchCompositeAvailableStockAction(
 }
 
 export async function fetchProductStocksBatchAction(
-  productIds: string[]
+  productIds: string[],
+  /** KIT-3: the stock of this warehouse (a kit: the whole kits its components allow there) instead of all. */
+  warehouseId?: string
 ): Promise<{ success: boolean; stocks: Record<string, number>; error?: string }> {
+  if (warehouseId) {
+    const result = await fetchSaleStockAction(productIds);
+    if (!result.success) return { success: false, stocks: {}, error: result.error };
+    const inWarehouse: Record<string, number> = {};
+    for (const id of productIds) inWarehouse[id] = saleAvailable(result.data, id, warehouseId) ?? 0;
+    return { success: true, stocks: inWarehouse };
+  }
   try {
     await requirePermissionAction("can_view_products");
     const uniqueIds = Array.from(new Set(productIds.filter(Boolean)));

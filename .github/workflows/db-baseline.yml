@@ -605,6 +605,12 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/global_search_docs.sql | tee "$RUNNER_TEMP/global_search_docs.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/global_search_docs.txt"
 
+      # KIT-3: a posted kit sale keeps its composition for its reversal; a consignment settlement books its cost.
+      - name: Kit sale composition and consignment cost checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/kit_sale_snapshot.sql | tee "$RUNNER_TEMP/kit_sale_snapshot.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/kit_sale_snapshot.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.
