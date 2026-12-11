@@ -5804,6 +5804,7 @@ export const enMessages: Messages = {
       paymentAmountPositive: "Payment amount must be greater than zero",
       polywoodCutFailed: "Polywood cut failed",
       polywoodWarehouseRequired: "Select a warehouse for Polywood",
+      areaPiecesNotSupported: "Pieces of a product counted in m² (glass, sheet metal) are not cut in production yet: cut them with a sales or stock document.",
       projectNameRequired: "Project name is required",
       purchaseRequestCancelled: "The purchase request is already cancelled",
       purchaseRequestDone: "A fulfilled purchase request cannot be cancelled",

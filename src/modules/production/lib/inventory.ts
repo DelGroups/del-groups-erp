@@ -3,6 +3,7 @@ import type { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { DEFAULT_FULL_SHEET_LENGTH_M, POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
 import { planPolywoodSaleCut } from "@/lib/polywood/cutting";
 import { syncPolywoodProductStockFromPieces } from "@/lib/inventory/polywoodStock";
+import { warehouseWithMostPieces } from "./warehouseStock";
 import type { PolywoodPiece, PolywoodCutResult } from "@/lib/polywood/types";
 import type { Product } from "@/types/database.types";
 
@@ -161,6 +162,8 @@ export async function allocateProductionMaterialPolywood(
   error?: string;
   polywoodLengthM?: number;
   cutDetails?: PolywoodCutResult;
+  /** The warehouse the pieces came from (the line's, else the one holding the most). */
+  warehouseId?: string;
 }> {
   const product = await fetchProductById(admin, input.productId);
   if (!product) return { ok: false, error: (await serverT())("stockTransfer.errors.productNotFound") };
@@ -169,14 +172,22 @@ export async function allocateProductionMaterialPolywood(
     return { ok: false, error: "Polywood material deyil" };
   }
 
-  if (!input.warehouseId) {
+  // PRODUCTION-PIECES: a product counted in m² (glass, sheet metal) is not cut here yet: its pieces keep their
+  // sides only when cut by the sales and stock forms.
+  if ((product as { cut_mode?: string | null }).cut_mode === "area") {
+    return { ok: false, error: (await serverT())("production.errors.areaPiecesNotSupported") };
+  }
+
+  // PRODUCTION-PIECES: no warehouse on the line: the one that holds the most of its pieces, of any type.
+  const warehouseId = input.warehouseId || (await warehouseWithMostPieces(admin, input.productId));
+  if (!warehouseId) {
     return { ok: false, error: (await serverT())("production.errors.polywoodWarehouseRequired") };
   }
 
   const mode = input.polywoodMode || "linear_m";
   const cut = await allocatePolywoodForProduction(admin, {
     productId: input.productId,
-    warehouseId: input.warehouseId,
+    warehouseId,
     referenceId: input.referenceId,
     mode,
     quantity: input.quantity,
@@ -191,5 +202,6 @@ export async function allocateProductionMaterialPolywood(
     ok: true,
     polywoodLengthM: cut.usedLengthM,
     cutDetails: cut.cutResult,
+    warehouseId,
   };
 }
