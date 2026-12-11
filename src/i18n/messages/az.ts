@@ -5803,6 +5803,7 @@ export const azMessages = {
       paymentAmountPositive: "Ödəniş məbləği sıfırdan böyük olmalıdır",
       polywoodCutFailed: "Polywood kəsimi alınmadı",
       polywoodWarehouseRequired: "Polywood üçün anbar seçin",
+      areaPiecesNotSupported: "Kvadrat metrlə sayılan məhsulun (şüşə, metal vərəq) hissələri istehsalatda hələ kəsilmir: onu satış və ya anbar sənədi ilə kəsin.",
       projectNameRequired: "Layihə adı tələb olunur",
       purchaseRequestCancelled: "Satınalma tələbi artıq ləğv edilib",
       purchaseRequestDone: "Yerinə yetirilmiş satınalma tələbi ləğv edilə bilməz",

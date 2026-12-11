@@ -133,6 +133,31 @@ export async function fetchStandardWarehouseCatalog(
   });
 }
 
+/**
+ * PRODUCTION-PIECES: the materials of any warehouse, whatever its type. A product sold with cutting has the metres
+ * (m²) of its available pieces in that warehouse; any other product its stock from the warehouse's movements.
+ */
+export async function fetchWarehouseCatalog(
+  admin: StockAdminClient,
+  warehouseId: string
+): Promise<WarehouseCatalogItem[]> {
+  const [standard, cut] = await Promise.all([
+    fetchStandardWarehouseCatalog(admin, warehouseId),
+    fetchPolywoodWarehouseCatalog(admin, warehouseId),
+  ]);
+  return mergeWarehouseCatalogs(standard, cut);
+}
+
+/** Both lists, each product once, by name: a product sold with cutting always with its pieces' stock. */
+export function mergeWarehouseCatalogs(
+  standard: readonly WarehouseCatalogItem[],
+  cut: readonly WarehouseCatalogItem[]
+): WarehouseCatalogItem[] {
+  const cutRows = cut.filter((row) => row.inventory_mode === POLYWOOD_INVENTORY_MODE);
+  const cutIds = new Set(cutRows.map((row) => row.id));
+  return [...standard.filter((row) => !cutIds.has(row.id)), ...cutRows].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function fetchPolywoodWarehouseCatalog(
   admin: StockAdminClient,
   warehouseId: string

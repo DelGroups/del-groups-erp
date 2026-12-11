@@ -15,7 +15,7 @@ import {
 } from "@/lib/auth/permissionMatrix";
 import { fetchUserProfile } from "@/lib/auth/profile";
 import { createSupabaseServerClient, getServerAuthContext } from "@/lib/supabaseServer";
-import { POLYWOOD_INVENTORY_MODE, POLYWOOD_WAREHOUSE_TYPE } from "@/lib/polywood/constants";
+import { POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
 import { defaultContractTermsAz } from "../lib/constants";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { companyDisplayName } from "@/lib/company/profile";
@@ -106,8 +106,7 @@ import {
   getWarehouseProductAvailableStock,
 } from "../lib/warehouseStock";
 import {
-  fetchPolywoodWarehouseCatalog,
-  fetchStandardWarehouseCatalog,
+  fetchWarehouseCatalog,
   type WarehouseCatalogItem,
 } from "../lib/warehouseProductCatalog";
 import { generatePurchaseInvoiceNumber } from "@/lib/purchases/helpers";
@@ -1707,7 +1706,7 @@ async function issueMaterialRow(
     if (polywoodQty > 0) {
       await recordStockMovement(admin, {
         productId: material.product_id,
-        warehouseId: material.warehouse_id || null,
+        warehouseId: polywood.warehouseId || material.warehouse_id || null,
         movementType: "out",
         quantity: polywoodQty,
         unit: material.unit || "Metr",
@@ -1758,7 +1757,7 @@ async function issuePartialMaterialQuantity(
     if (polywoodQty > 0) {
       await recordStockMovement(admin, {
         productId: material.product_id,
-        warehouseId: material.warehouse_id || null,
+        warehouseId: polywood.warehouseId || material.warehouse_id || null,
         movementType: "out",
         quantity: polywoodQty,
         unit: material.unit || "Metr",
@@ -3124,20 +3123,6 @@ async function createPurchaseRequestInternal(
 
 export type WarehouseProductOption = WarehouseCatalogItem;
 
-async function fetchPolywoodWarehouseProducts(
-  admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
-  warehouseId: string
-): Promise<WarehouseProductOption[]> {
-  return fetchPolywoodWarehouseCatalog(admin, warehouseId);
-}
-
-async function fetchStandardWarehouseProducts(
-  admin: Awaited<ReturnType<typeof createSupabaseAdminClient>>,
-  warehouseId: string
-): Promise<WarehouseProductOption[]> {
-  return fetchStandardWarehouseCatalog(admin, warehouseId);
-}
-
 export async function fetchWarehouseProductsForProductionAction(
   warehouseId: string
 ): Promise<ProductionActionResult<WarehouseProductOption[]>> {
@@ -3150,19 +3135,16 @@ export async function fetchWarehouseProductsForProductionAction(
     const admin = await createSupabaseAdminClient();
     const { data: warehouse, error: warehouseError } = await admin
       .from("warehouses")
-      .select("id, warehouse_type")
+      .select("id")
       .eq("id", warehouseId)
       .maybeSingle();
 
     if (warehouseError) return { success: false, error: warehouseError.message };
     if (!warehouse) return { success: false, error: (await serverT())("production.errors.warehouseNotFound") };
 
-    const isPolywoodWarehouse =
-      (warehouse as { warehouse_type?: string | null }).warehouse_type === POLYWOOD_WAREHOUSE_TYPE;
-
-    const options = isPolywoodWarehouse
-      ? await fetchPolywoodWarehouseProducts(admin, warehouseId)
-      : await fetchStandardWarehouseProducts(admin, warehouseId);
+    // PRODUCTION-PIECES: every warehouse lists both kinds: products sold with cutting from their pieces there,
+    // the others from its movements (the warehouse's type is no longer looked at).
+    const options = await fetchWarehouseCatalog(admin, warehouseId);
 
     return { success: true, data: options };
   } catch (err) {

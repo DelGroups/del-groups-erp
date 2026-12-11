@@ -5805,6 +5805,7 @@ export const ruMessages: Messages = {
       paymentAmountPositive: "Сумма оплаты должна быть больше нуля",
       polywoodCutFailed: "Не удалось выполнить раскрой Polywood",
       polywoodWarehouseRequired: "Выберите склад для Polywood",
+      areaPiecesNotSupported: "Куски товара в м² (стекло, листовой металл) пока не режутся в производстве: режьте их документом продажи или склада.",
       projectNameRequired: "Укажите название проекта",
       purchaseRequestCancelled: "Заявка на закупку уже отменена",
       purchaseRequestDone: "Выполненную заявку на закупку нельзя отменить",
