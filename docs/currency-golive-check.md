@@ -62,7 +62,7 @@ select
   exists (select 1 from information_schema.columns where table_schema='public' and table_name='sales'        and column_name='total_fc')       as cur4_documents,
   exists (select 1 from information_schema.columns where table_schema='public' and table_name='transactions' and column_name='settled_amount') as cur5_ledger,
   exists (select 1 from information_schema.columns where table_schema='public' and table_name='expenses'     and column_name='total_fc')       as cur6_other_documents,
-  (select count(*) from public.gl_account_roles where role in ('fx_gain','fx_loss'))                                                           as fx_roles;
+  (select count(*) from public.gl_account_roles where role_key in ('fx_gain','fx_loss'))                                                           as fx_roles;
 ```
 
 The first six must be `true` and `fx_roles` must be 2. If one is `false`, run its file (and nothing else), in this
