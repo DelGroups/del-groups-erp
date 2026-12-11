@@ -850,6 +850,8 @@ export interface PurchaseLineItem {
   metric_custom_lengths?: string;
   /** The lengths of its pieces as they are saved with a draft ("4,4,2.5"); null = not a sheet product. */
   piece_lengths?: string | null;
+  /** WEIGHT-PURCHASE: a line in an approximate unit (3000 nails): what it weighed, in the product's unit (stock_quantity). */
+  actual_quantity?: number | null;
   /** Line's own currency; undefined = AZN */
   currency?: InvoiceCurrency;
   /** Rate to convert this line into AZN for the invoice's blended total; undefined = 1 */
