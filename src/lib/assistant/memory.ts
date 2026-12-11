@@ -188,3 +188,8 @@ export const LEARN_SYSTEM_PROMPT = [
   "Never propose: passwords or secrets, health, family, religion, politics, salary judgements, anything said off the record, opinions about a colleague, one-off numbers that will change tomorrow.",
   "Write subject (3–120 chars) and body (one sentence) in English. confidence = how sure you are this is lasting and useful. Return [] when nothing is worth remembering.",
 ].join("\n");
+
+/** The instruction with the assistant's name: Deli with ASSISTANT_DELI (DELI-2). */
+export function learnSystemPrompt(deli: boolean): string {
+  return deli ? LEARN_SYSTEM_PROMPT.replace("Del Assistant", "Deli (the ERP's assistant)") : LEARN_SYSTEM_PROMPT;
+}

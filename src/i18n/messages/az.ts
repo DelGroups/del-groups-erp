@@ -9417,6 +9417,30 @@ export const azMessages = {
       label: "Deli — Del köməkçisi",
       minimize: "Kiçilt",
       restore: "Delini geri qaytar",
+      // DELI-2: the texts of `assistant.*` that name the assistant, when it is Deli.
+      names: {
+        title: "Deli",
+        open: "Delini aç",
+        close: "Delini bağla",
+        greeting: "Salam, {name}! Mən Deli. Necə kömək edim?",
+        greetingNoName: "Salam! Mən Deli. Necə kömək edim?",
+        inputLabel: "Deliyə mesaj",
+        historyEmptyBody: "Deli ilə söhbətləriniz burada görünəcək.",
+        avatar: {
+          idle: "Deli hazırdır",
+          listening: "Deli dinləyir",
+          thinking: "Deli düşünür",
+          speaking: "Deli cavab verir",
+          attention: "Delinin xəbərdarlığı var",
+          alert: "Deli problem tapdı",
+          success: "Deli bitirdi",
+          sleeping: "Deli istirahət edir",
+        },
+        memory: {
+          source_assistant: "Deli",
+          evidenceConversation: "Deli ilə söhbət",
+        },
+      },
       moods: "Deli: 8 əhval",
       mood: {
         hello: "Salam",

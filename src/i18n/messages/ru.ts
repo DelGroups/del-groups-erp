@@ -9419,6 +9419,30 @@ export const ruMessages: Messages = {
       label: "Deli — помощник Del",
       minimize: "Свернуть",
       restore: "Вернуть Deli",
+      // DELI-2: the texts of `assistant.*` that name the assistant, when it is Deli.
+      names: {
+        title: "Дели",
+        open: "Открыть Дели",
+        close: "Закрыть Дели",
+        greeting: "Привет, {name}! Я Дели. Чем помочь?",
+        greetingNoName: "Привет! Я Дели. Чем помочь?",
+        inputLabel: "Сообщение для Дели",
+        historyEmptyBody: "Здесь появятся ваши разговоры с Дели.",
+        avatar: {
+          idle: "Дели на связи",
+          listening: "Дели слушает",
+          thinking: "Дели думает",
+          speaking: "Дели отвечает",
+          attention: "У Дели есть предупреждение",
+          alert: "Дели сообщает о проблеме",
+          success: "У Дели всё готово",
+          sleeping: "Дели отдыхает",
+        },
+        memory: {
+          source_assistant: "Дели",
+          evidenceConversation: "Разговор с Дели",
+        },
+      },
       moods: "Deli: 8 настроений",
       mood: {
         hello: "Привет",

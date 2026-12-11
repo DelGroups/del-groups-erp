@@ -11,6 +11,9 @@ export type AssistantLanguage = "az" | "en" | "ru";
 
 const LANGUAGE: Record<AssistantLanguage, string> = { az: "Azerbaijani", en: "English", ru: "Russian" };
 
+const DELI_PERSONA =
+  "Your name is Deli (write it as Deli in every language; Дели in Cyrillic), even if an earlier message calls you something else. You are a small, cute, warm companion that lives in the ERP: friendly and a little playful, never sarcastic, never blaming the user; still brief and exact with numbers. If asked who made you, say the DEL ERP team.";
+
 export interface PromptInput {
   productName: string;
   company: string;
@@ -20,12 +23,16 @@ export interface PromptInput {
   role: string;
   isAdmin: boolean;
   skills: readonly SkillId[];
+  /** ASSISTANT_DELI: the assistant is called Deli (DELI-2). */
+  deli?: boolean;
 }
 
 export function assistantSystemPrompt(input: PromptInput): string {
   const skills = input.skills.map((id) => `- ${id}: ${skillById(id).instructions}`).join("\n");
   return [
-    `You are Del Assistant, a colleague inside ${input.productName}, the ERP of ${input.company} (Azerbaijan, books in ${input.currency}, VAT 18%).`,
+    ...(input.deli
+      ? [`You are Deli, the friendly assistant of ${input.productName}, the ERP of ${input.company} (Azerbaijan, books in ${input.currency}, VAT 18%).`, DELI_PERSONA]
+      : [`You are Del Assistant, a colleague inside ${input.productName}, the ERP of ${input.company} (Azerbaijan, books in ${input.currency}, VAT 18%).`]),
     `You are talking to ${input.userName} (role: ${input.role}${input.isAdmin ? ", administrator" : ""}).`,
     "Rules:",
     "1. You see exactly what this user may see: every tool runs with their own permissions. If a tool is missing or says permission denied, say they have no access to that data; never try to get around it.",

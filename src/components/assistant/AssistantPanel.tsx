@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { DesignScope, IconButton, ToastProvider, useDesignScope, useToast } from "@/design-system/components";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useAssistantT } from "./useAssistantT";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useNewUi } from "@/components/shell/NewUiProvider";
 import { recordLabelFor } from "@/components/shell/useShell";
@@ -64,7 +65,7 @@ function safeStorage(): Storage | null {
 export default function AssistantPanel({ floatingFromMd = true }: { floatingFromMd?: boolean }) {
   const { theme } = useTheme();
   const { brand } = useNewUi();
-  const { t } = useI18n();
+  const t = useAssistantT();
   return (
     <DesignScope theme={theme === "daylight" ? "light" : "dark"} brand={brand} className="ds-scope-contents">
       <ToastProvider closeLabel={t("uiUnified.dialog.close")}>
@@ -79,7 +80,8 @@ export default function AssistantPanel({ floatingFromMd = true }: { floatingFrom
 
 function PanelBody() {
   const ui = useAssistantUi();
-  const { t, locale } = useI18n();
+  const { locale } = useI18n();
+  const t = useAssistantT();
   const { user, profile, can } = useAuth();
   const { toast } = useToast();
   const { portalContainer } = useDesignScope();
