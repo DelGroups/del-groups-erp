@@ -1251,7 +1251,7 @@ export default function PurchaseForm({
           </div>
           {unified ? null : (
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <label className="font-semibold text-app-muted">
+            <label className="font-semibold text-app-muted" data-assistant-anchor="date">
               {t("common.date")}
               <Input
                 type="date"
@@ -1282,7 +1282,7 @@ export default function PurchaseForm({
         <div className={cn("app-card grid grid-cols-1 gap-4 p-4 md:grid-cols-2", unified ? "xl:grid-cols-3 2xl:grid-cols-5" : "xl:grid-cols-4")}>
           {unified ? (
             <>
-              <div className="min-w-0">
+              <div className="min-w-0" data-assistant-anchor="date">
                 <label htmlFor="purchase-doc-date" className="mb-1 block text-xs font-semibold text-app">{t("invoice.docDate")}</label>
                 <DateField
                   id="purchase-doc-date"
@@ -1604,7 +1604,7 @@ export default function PurchaseForm({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {items.map((row, idx) => (
-                  <tr key={row.id} className={cn(selectedRowIds.has(row.id) && "bg-rose-50/60")}>
+                  <tr key={row.id} data-line-index={idx} className={cn(selectedRowIds.has(row.id) && "bg-rose-50/60")}>
                     <td>
                       <input
                         type="checkbox"
@@ -1805,7 +1805,7 @@ export default function PurchaseForm({
         <DocumentFooter>
         {layoutMode === "page" ? (
           <DocumentFooterTotals>
-            <div className="w-full rounded-xl border border-app bg-app-card p-4 shadow-sm">
+            <div data-assistant-anchor="total" className="w-full rounded-xl border border-app bg-app-card p-4 shadow-sm">
               <h4 className="mb-3 text-sm font-bold text-app">{t("common.total")}</h4>
               <div className="space-y-2 text-xs">
                 {hasMixedCurrency ? (
@@ -1868,7 +1868,7 @@ export default function PurchaseForm({
           disabled={saving}
         />
 
-        <div className="app-table-wrap">
+        <div className="app-table-wrap" data-assistant-anchor="payments">
           <div className="app-table-section-bar">
             <h4 className="flex items-center gap-1.5 text-xs font-bold text-app">
               <CreditCard className="h-4 w-4 text-emerald-600" />

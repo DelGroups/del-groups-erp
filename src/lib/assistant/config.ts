@@ -4,6 +4,7 @@ import { MODEL_TIERS, type ModelTier } from "@/lib/ai/native/router";
  * Switches of Del Assistant (AST-1, docs/assistant/ASSISTANT-plan-and-prompts.md). Off unless Del sets them on the server:
  *   ASSISTANT_V2=true                 the new assistant (engine, and from AST-2 its panel)
  *   ASSISTANT_V2_AUDIENCE             admins (default) | all
+ *   ASSISTANT_DELI=true               the assistant is Deli, the floating companion (DELI-1); needs ASSISTANT_V2
  *   ANTHROPIC_API_KEY                 the Claude API key (server only, never in the repo)
  *   ASSISTANT_MONTHLY_BUDGET_USD      optional, default 30: at this month's cost the assistant stops calling Claude
  *   ASSISTANT_FORCE_TIER              optional: fast | standard | deep for every turn
@@ -26,6 +27,11 @@ export function isAssistantV2On(env: Env = process.env): boolean {
 
 export function assistantAudience(env: Env = process.env): AssistantAudience {
   return clean(env.ASSISTANT_V2_AUDIENCE).toLowerCase() === "all" ? "all" : "admins";
+}
+
+/** DELI-1: only on top of ASSISTANT_V2, and for the same people (ASSISTANT_V2_AUDIENCE). */
+export function isAssistantDeliOn(env: Env = process.env): boolean {
+  return isAssistantV2On(env) && clean(env.ASSISTANT_DELI).toLowerCase() === "true";
 }
 
 export type AssistantAccess =

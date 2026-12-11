@@ -31,6 +31,8 @@ import { AssistantThread } from "./AssistantThread";
 import { ASSISTANT_PANEL_ID, useAssistantUi } from "./AssistantProvider";
 import { AssistantFloatingButton } from "./AssistantLauncher";
 import { AssistantWatchBubble } from "./AssistantWatchBubble";
+import { DeliCompanion } from "./DeliCompanion";
+import { isThanks } from "@/lib/assistant/ui/deli";
 import { useAssistantChat } from "./useAssistantChat";
 import { useMorningBriefing } from "./useMorningBriefing";
 
@@ -69,6 +71,7 @@ export default function AssistantPanel({ floatingFromMd = true }: { floatingFrom
         <PanelBody />
         <AssistantFloatingButton hideFromLg={!floatingFromMd} />
         <AssistantWatchBubble floatingButton={floatingFromMd} />
+        <DeliCompanion />
       </ToastProvider>
     </DesignScope>
   );
@@ -148,14 +151,16 @@ function PanelBody() {
       .catch(() => setVoiceServer(false));
   }, [open]);
 
+  const { playMoment } = ui;
   const send = useCallback(
     (text: string) => {
       const q = text.trim();
       if (!q || chat.streaming) return;
+      if (isThanks(q)) playMoment("love");
       setDraft("");
       void chat.send(q, sentContext);
     },
-    [chat, sentContext]
+    [chat, sentContext, playMoment]
   );
 
   // AST-5: "Why?" of a warning opens the panel with the question; it is sent once.

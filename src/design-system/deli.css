@@ -1,0 +1,246 @@
+/**
+ * Deli, the assistant's floating companion (DELI-1, ASSISTANT_DELI): its colours (the --deli-* tokens, the only
+ * raw colours here), its place over the whole app and its motion. Everything that moves is under [data-motion],
+ * which the character sets only when motion is allowed (A11Y-5), and uses transform and opacity only.
+ */
+[data-ds] {
+  --deli-body-light: #dbeafe;
+  --deli-body: #3b82f6;
+  --deli-body-dark: #1e40af;
+  --deli-limb-light: #6ee7b7;
+  --deli-limb: #059669;
+  --deli-stem: #047857;
+  --deli-eye-light: #34506e;
+  --deli-eye: #0f1b2d;
+  --deli-line: #0f1b2d;
+  --deli-mouth: #7f1d1d;
+  --deli-cheek: #fb7185;
+  --deli-heart: #f43f5e;
+  --deli-spark: #facc15;
+  --deli-drop: #7dd3fc;
+  --deli-shine: #ffffff;
+  --deli-rim: #bfdbfe;
+  --deli-floor: #0f172a;
+  --deli-zzz: #64748b;
+  --deli-tip-hello: #22d3ee;
+  --deli-tip-happy: #22c55e;
+  --deli-tip-curious: #a78bfa;
+  --deli-tip-worried: #f59e0b;
+  --deli-tip-surprised: #f97316;
+  --deli-tip-proud: #facc15;
+  --deli-tip-love: #f43f5e;
+  --deli-tip-sleepy: #94a3b8;
+}
+[data-ds][data-ds-theme="dark"] {
+  --deli-body-dark: #2450c8;
+  --deli-stem: #10b981;
+  --deli-rim: #dbeafe;
+  --deli-floor: #000000;
+  --deli-zzz: #cbd5e1;
+}
+
+/* ── The character ──────────────────────────────────────────────────────── */
+[data-ds] .ds-deli {
+  display: block;
+  overflow: visible;
+}
+[data-ds] .ds-deli stop {
+  transition: stop-color var(--ds-duration-slow) var(--ds-ease-out);
+}
+[data-ds] .ds-deli-white { fill: var(--deli-shine); }
+[data-ds] .ds-deli-tip { fill: var(--deli-tip); }
+[data-ds] .ds-deli-mouth { fill: var(--deli-mouth); }
+[data-ds] .ds-deli-tongue { fill: var(--deli-cheek); }
+[data-ds] .ds-deli-hearts { fill: var(--deli-heart); }
+[data-ds] .ds-deli-sparkles { fill: var(--deli-spark); }
+[data-ds] .ds-deli-sweat { fill: var(--deli-drop); }
+[data-ds] .ds-deli-line,
+[data-ds] .ds-deli-stem {
+  fill: none;
+  stroke: var(--deli-line);
+  stroke-linecap: round;
+}
+[data-ds] .ds-deli-stem {
+  stroke: var(--deli-stem);
+  stroke-width: 4;
+}
+[data-ds] .ds-deli-letter {
+  font-family: inherit;
+  font-weight: 800;
+}
+[data-ds] .ds-deli-zzz { fill: var(--deli-zzz); }
+[data-ds] .ds-deli-question { fill: var(--deli-tip-curious); }
+[data-ds] .ds-deli-exclaim { fill: var(--deli-tip-surprised); }
+[data-ds] .ds-deli-arm,
+[data-ds] .ds-deli-gaze,
+[data-ds] .ds-deli-fade {
+  transition: transform var(--ds-duration-slow) var(--ds-ease-out), opacity var(--ds-duration-slow) var(--ds-ease-out);
+}
+[data-ds] .ds-deli-lids,
+[data-ds] .ds-deli-glow,
+[data-ds] .ds-deli-heart,
+[data-ds] .ds-deli-twinkle,
+[data-ds] .ds-deli-floor {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+[data-ds] .ds-deli-lids { transition: transform 80ms ease; }
+[data-ds] .ds-deli[data-blink] .ds-deli-lids { transform: scaleY(0.08); }
+[data-ds] .ds-deli-body,
+[data-ds] .ds-deli-up,
+[data-ds] .ds-deli-float,
+[data-ds] .ds-deli-question,
+[data-ds] .ds-deli-exclaim {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+[data-ds] .ds-deli-talk-a { opacity: 0; }
+
+/* Motion. The floor shadow shrinks and fades while the body is up (same length, same curve). */
+[data-ds] .ds-deli[data-motion] [data-body="bob"] { animation: ds-deli-bob 2.6s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] [data-body="hop"] { animation: ds-deli-hop 1s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] [data-body="jump"] { animation: ds-deli-jump 0.9s ease-out infinite; }
+[data-ds] .ds-deli[data-motion] [data-body="tilt"] { animation: ds-deli-tilt 2.2s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] [data-body="shiver"] { animation: ds-deli-shiver 1.6s linear infinite; }
+[data-ds] .ds-deli[data-motion] [data-body="squish"] { animation: ds-deli-squish 1.2s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] [data-body="breathe"] { animation: ds-deli-breathe 3.4s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-floor { animation-name: ds-deli-floor-low; }
+[data-ds] .ds-deli[data-motion] .ds-deli-floor[data-body="hop"],
+[data-ds] .ds-deli[data-motion] .ds-deli-floor[data-body="jump"] { animation-name: ds-deli-floor-high; }
+[data-ds] .ds-deli[data-motion] .ds-deli-floor[data-body="shiver"],
+[data-ds] .ds-deli[data-motion] .ds-deli-floor[data-body="tilt"] { animation: none; }
+[data-ds] .ds-deli[data-motion] .ds-deli-glow { animation: ds-deli-glow 1.6s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-wave {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: ds-deli-wave 0.7s ease-in-out infinite;
+}
+[data-ds] .ds-deli[data-motion] .ds-deli-heart { animation: ds-deli-beat 0.8s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-up { animation: ds-deli-up 1.8s infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-float { animation: ds-deli-float 2.4s infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-twinkle { animation: ds-deli-twinkle 1.4s infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-sweat { animation: ds-deli-drip 1.6s infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-question { animation: ds-deli-tilt 2.2s ease-in-out infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-exclaim { animation: ds-deli-jump 0.9s ease-out infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-talk-a { animation: ds-deli-talk 0.34s step-end infinite; }
+[data-ds] .ds-deli[data-motion] .ds-deli-talk-b { animation: ds-deli-talk 0.34s -0.17s step-end infinite; }
+[data-ds] .ds-deli[data-motion] :is(.ds-deli-up, .ds-deli-float, .ds-deli-twinkle):nth-child(2) { animation-delay: 0.5s; }
+[data-ds] .ds-deli[data-motion] :is(.ds-deli-up, .ds-deli-float, .ds-deli-twinkle):nth-child(3) { animation-delay: 1s; }
+[data-ds] .ds-deli-overlay[data-paused] * { animation-play-state: paused !important; }
+
+@keyframes ds-deli-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes ds-deli-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  20% { transform: translateY(0) scale(1.08, 0.9); }
+  50% { transform: translateY(-22px) scale(0.95, 1.06); }
+  80% { transform: translateY(0) scale(1.05, 0.95); }
+}
+@keyframes ds-deli-jump { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-16px); } }
+@keyframes ds-deli-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+/* A short shiver, then still: a warning can stay on the screen for long. */
+@keyframes ds-deli-shiver {
+  0%, 24%, 100% { transform: translateX(0); }
+  4%, 12%, 20% { transform: translateX(-2px); }
+  8%, 16% { transform: translateX(2px); }
+}
+@keyframes ds-deli-squish {
+  0%, 100% { transform: scale(1, 1) rotate(0); }
+  30% { transform: scale(1.06, 0.94) rotate(-3deg); }
+  70% { transform: scale(0.96, 1.04) rotate(3deg); }
+}
+@keyframes ds-deli-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+@keyframes ds-deli-floor-low { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.88); opacity: 0.75; } }
+@keyframes ds-deli-floor-high { 0%, 20%, 80%, 100% { transform: scale(1); opacity: 1; } 45% { transform: scale(0.68); opacity: 0.45; } }
+@keyframes ds-deli-glow { 0%, 100% { transform: scale(0.8); opacity: 0.7; } 50% { transform: scale(1.25); opacity: 1; } }
+@keyframes ds-deli-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-38deg); } }
+@keyframes ds-deli-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+@keyframes ds-deli-up { 0% { opacity: 0; transform: translateY(8px) scale(0.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px) scale(1); } }
+@keyframes ds-deli-float { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@keyframes ds-deli-twinkle { 0%, 100% { transform: scale(0.4); opacity: 0.3; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes ds-deli-drip { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+@keyframes ds-deli-talk { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes ds-deli-once {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(0) scale(1.1, 0.88); }
+  50% { transform: translateY(-24px) scale(0.95, 1.06); }
+  82% { transform: translateY(0) scale(1.06, 0.94); }
+}
+
+/* ── The overlay: over everything, but only Deli and its card take clicks ── */
+[data-ds] .ds-deli-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ds-z-companion);
+  pointer-events: none;
+}
+[data-ds] .ds-deli-overlay[hidden] { display: none; }
+[data-ds] .ds-deli-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-full);
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+[data-ds] .ds-deli-button:active { cursor: grabbing; }
+[data-ds] .ds-deli-button:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+[data-ds] .ds-deli-inner {
+  display: grid;
+  transform-origin: 50% 90%;
+}
+[data-ds] .ds-deli-inner[data-hop] > * { animation: ds-deli-once 0.6s ease-in-out 1; }
+[data-ds] .ds-deli-dot {
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--ds-radius-full);
+  background: var(--deli-tip);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--deli-tip) 30%, transparent), 0 0 14px 4px color-mix(in oklab, var(--deli-tip) 55%, transparent);
+}
+[data-ds] .ds-deli-menu-at {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+}
+[data-ds] .ds-menu.ds-deli-menu { z-index: calc(var(--ds-z-companion) + 1); }
+[data-ds] .ds-deli-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(21rem, calc(100vw - 1.5rem));
+  pointer-events: auto;
+  visibility: hidden;
+}
+[data-ds] .ds-deli-card[data-placed] { visibility: visible; }
+@media print {
+  [data-ds] .ds-deli-overlay { display: none; }
+}
+
+/* The review page. */
+[data-ds] .ds-deli-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--ds-space-4);
+}
+[data-ds] .ds-deli-grid > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  font-size: var(--ds-text-xs);
+}

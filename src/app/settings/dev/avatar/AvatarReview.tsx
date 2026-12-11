@@ -9,6 +9,8 @@ import { AssistantAvatar } from "@/components/assistant/AssistantAvatar";
 import { AssistantComposer } from "@/components/assistant/AssistantComposer";
 import { AssistantEmptyState, AssistantPanelHeader } from "@/components/assistant/AssistantPanelParts";
 import { AssistantThread } from "@/components/assistant/AssistantThread";
+import { DeliCharacter } from "@/components/assistant/DeliCharacter";
+import { DELI_MOODS } from "@/lib/assistant/ui/deli";
 import { AVATAR_SIZES, AVATAR_STATES, avatarLabelKey } from "@/lib/assistant/ui/avatar";
 import type { ThreadMessage } from "@/lib/assistant/ui/thread";
 import { WatchReview } from "./WatchReview";
@@ -105,6 +107,19 @@ export default function AvatarReview({ fontClassName, theme, voiceServer = false
       <ToastProvider closeLabel={t("uiUnified.dialog.close")}>
         <main className="ds-avatar-review min-h-dvh" style={{ padding: "var(--ds-space-6)" }}>
           <PageHeader title={t("assistant.dev.title")} description={t("assistant.dev.description")} eyebrow={false} />
+
+          {[false, true].map((still) => (
+            <Section key={String(still)} title={still ? `${t("assistant.deli.moods")} (${t("assistant.dev.reduced")})` : t("assistant.deli.moods")}>
+              <div className="ds-deli-grid" data-review={still ? "deli-reduced" : "deli"}>
+                {DELI_MOODS.map((mood) => (
+                  <div key={mood}>
+                    <DeliCharacter mood={mood} size={still ? 64 : 120} reducedMotion={still || undefined} />
+                    <span>{t(`assistant.deli.mood.${mood}`)}</span>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          ))}
 
           <Section title={t("assistant.dev.states")}>
             <div className="ds-avatar-grid" data-review="states">
