@@ -54,6 +54,7 @@ html[data-ui-unified] [data-ds] {
 
 /* TXT-1: field labels in normal case on the screens already migrated (the invoice page). */
 html[data-ui-unified] .ds-sentence-case .uppercase,
+html[data-ui-unified] [data-ds] .ds-sentence-case.ds-panel .ds-label,
 html[data-ui-unified] [data-ds] .ds-sentence-case .ds-label {
   text-transform: none;
   letter-spacing: normal;
@@ -67,6 +68,37 @@ html[data-ui-unified] .erp-btn-outline {
 }
 html[data-ui-unified] .erp-btn-outline:hover {
   background-color: var(--app-card-hover);
+}
+
+/* The older primary button in the brand colour of the theme (it was always green). */
+html[data-ui-unified] [data-ds] .btn-primary {
+  border-radius: var(--ds-radius-md);
+  background-color: var(--ds-brand);
+  color: var(--ds-brand-fg);
+}
+html[data-ui-unified] [data-ds] .btn-primary:hover:not(:disabled) {
+  background-color: var(--ds-brand-hover);
+}
+
+/* The content of a page starts where its header does, as on the list pages (the shell has the side padding). */
+html[data-ui-unified] [data-ds] .app-page-content {
+  padding-inline: 0;
+}
+
+/* A figure on a narrow card (two per row on a phone) keeps its currency on the line. */
+@container (max-width: 11rem) {
+  html[data-ui-unified] [data-ds] .ds-kpi-value {
+    font-size: var(--ds-text-base);
+  }
+}
+
+/* Joined buttons keep one line on a phone (they share the width). */
+@media (max-width: 640px) {
+  html[data-ui-unified] [data-ds] .ds-segmented-option {
+    flex: 1 1 auto;
+    padding: 0 0.5rem;
+    white-space: nowrap;
+  }
 }
 
 /* 2. Inter everywhere (next/font sets --font-sans on <body>). */

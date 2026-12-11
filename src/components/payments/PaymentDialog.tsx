@@ -477,7 +477,7 @@ function PaymentDialogInner({
         </Dialog.Overlay>
         <Dialog.Content asChild aria-describedby="payment-dialog-summary">
           <motion.div
-            className="ds-panel ds-payment-dialog fixed left-1/2 top-1/2 z-[var(--ds-z-modal-content)] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain p-6"
+            className="ds-sentence-case ds-panel ds-payment-dialog fixed left-1/2 top-1/2 z-[var(--ds-z-modal-content)] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain p-6"
             variants={motionPreset(panelVariants, reduced)}
             initial="initial"
             animate="enter"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { CountUp } from "@/design-system/components";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DEFAULT_REPORT_FILTERS } from "@/lib/reports/dateRange";
 import { fetchReportFilterOptions } from "@/lib/reports/fetchFilterOptions";
@@ -58,7 +59,7 @@ function ReportBody() {
         {t("sales.title")}
       </Link>
 
-      <form className="ds-card ds-card-pad flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()} aria-label={t("sales.engine.report.filters")}>
+      <form className="ds-sentence-case ds-card ds-card-pad flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()} aria-label={t("sales.engine.report.filters")}>
         <fieldset className="flex flex-col gap-1">
           <legend className="ds-label">{t("sales.engine.report.period")}</legend>
           <div role="radiogroup" aria-label={t("sales.engine.report.period")} className="flex rounded-[var(--ds-radius-md)] border p-0.5" style={{ borderColor: "var(--ds-border)", background: "var(--ds-surface-sunken)" }}>
@@ -79,7 +80,7 @@ function ReportBody() {
                   set({ datePreset: next });
                   (e.currentTarget.parentElement?.querySelector(`[data-preset="${next}"]`) as HTMLElement | null)?.focus();
                 }}
-                className="h-7 rounded-[var(--ds-radius-sm)] px-3 text-[length:var(--ds-text-xs)] font-semibold"
+                className="h-7 flex-1 whitespace-nowrap rounded-[var(--ds-radius-sm)] px-2 text-[length:var(--ds-text-xs)] font-semibold sm:px-3"
                 style={filters.datePreset === p ? { background: "var(--ds-surface)", boxShadow: "var(--ds-elevation-1)" } : undefined}
               >
                 {t(`sales.engine.report.presets.${p}`)}
@@ -89,12 +90,13 @@ function ReportBody() {
         </fieldset>
         {filters.datePreset === "custom" ? (
           <>
-            <Field label={t("sales.engine.report.from")}>{(id) => <input id={id} type="date" className="ds-input" value={filters.startDate} onChange={(e) => set({ startDate: e.target.value })} />}</Field>
-            <Field label={t("sales.engine.report.to")}>{(id) => <input id={id} type="date" className="ds-input" value={filters.endDate} onChange={(e) => set({ endDate: e.target.value })} />}</Field>
+            <Field label={t("sales.engine.report.from")}>{(id) => <UnifiedControl><input id={id} type="date" className="ds-input" value={filters.startDate} onChange={(e) => set({ startDate: e.target.value })} /></UnifiedControl>}</Field>
+            <Field label={t("sales.engine.report.to")}>{(id) => <UnifiedControl><input id={id} type="date" className="ds-input" value={filters.endDate} onChange={(e) => set({ endDate: e.target.value })} /></UnifiedControl>}</Field>
           </>
         ) : null}
         <Field label={t("sales.warehouse")}>
           {(id) => (
+            <UnifiedControl className="min-w-[11rem]">
             <select id={id} className="ds-input" value={filters.warehouseId} onChange={(e) => set({ warehouseId: e.target.value })}>
               <option value="">{t("sales.engine.report.all")}</option>
               {(options.data?.warehouses ?? []).map((w) => (
@@ -103,10 +105,12 @@ function ReportBody() {
                 </option>
               ))}
             </select>
+            </UnifiedControl>
           )}
         </Field>
         <Field label={t("sales.engine.report.category")}>
           {(id) => (
+            <UnifiedControl className="min-w-[11rem]">
             <select id={id} className="ds-input" value={filters.category} onChange={(e) => set({ category: e.target.value })}>
               <option value="">{t("sales.engine.report.all")}</option>
               {(options.data?.categories ?? []).map((c) => (
@@ -115,10 +119,12 @@ function ReportBody() {
                 </option>
               ))}
             </select>
+            </UnifiedControl>
           )}
         </Field>
         <Field label={t("sales.engine.report.employee")}>
           {(id) => (
+            <UnifiedControl className="min-w-[11rem]">
             <select id={id} className="ds-input" value={filters.employeeId} onChange={(e) => set({ employeeId: e.target.value })}>
               <option value="">{t("sales.engine.report.all")}</option>
               {(options.data?.employees ?? []).map((e) => (
@@ -127,6 +133,7 @@ function ReportBody() {
                 </option>
               ))}
             </select>
+            </UnifiedControl>
           )}
         </Field>
       </form>

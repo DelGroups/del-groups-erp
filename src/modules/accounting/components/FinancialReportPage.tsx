@@ -17,7 +17,7 @@ import type {
   EmployeeOption,
 } from "@/types/database.types";
 import { useI18n } from "@/i18n/I18nProvider";
-import { PieChart } from "lucide-react";
+import { PieChart, RefreshCw } from "lucide-react";
 
 const emptyReport: FinancialReportData = {
   ledger: [],
@@ -67,8 +67,12 @@ export default function FinancialReportPage() {
           icon={<PieChart className="h-6 w-6 text-app-accent" />}
           title={t("reports.financialReportTitle")}
           description={t("reports.financialReportDescription")}
-          createLabel={t("common.refresh")}
-          onCreate={() => void loadReport()}
+          extraActions={
+            <button type="button" onClick={() => void loadReport()} className="btn-secondary">
+              <RefreshCw className="h-4 w-4" />
+              {t("common.refresh")}
+            </button>
+          }
           backLink={{ href: "/reports", label: t("reports.backToReports") }}
         />
 

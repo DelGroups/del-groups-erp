@@ -5,6 +5,10 @@ import type {
   GlFinancialReportsData,
   GlProfitAndLossSummary,
 } from "../lib/glFinancialReports";
+import { KpiCards } from "@/views/components/KpiCards";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useSentenceLabels } from "@/components/ui/useSentenceLabels";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
@@ -22,6 +26,13 @@ function formatMoney(value: number, currency = "AZN"): string {
   return `${value.toFixed(2)} ${currency}`;
 }
 
+/** UI_UNIFIED: money as the grids write it ("1.143,42 AZN"). */
+function useStatementMoney() {
+  const { locale } = useI18n();
+  const unified = useUiUnified();
+  return (value: number) => (unified ? gridMoney(value, locale) : formatMoney(value));
+}
+
 function BalanceList({
   title,
   rows,
@@ -35,6 +46,7 @@ function BalanceList({
   loading?: boolean;
   totalLabel: string;
 }) {
+  const money = useStatementMoney();
   return (
     <div className="app-card h-full p-4">
       <h3 className="mb-3 text-sm font-bold text-app">{title}</h3>
@@ -47,16 +59,16 @@ function BalanceList({
           rows.map((row) => (
             <div key={`${row.code}-${row.name}`} className="flex items-center justify-between gap-2">
               <span className="text-app-muted">
-                <span className="font-mono text-[10px]">{row.code}</span> {row.name}
+                <span className="tabular-nums">{row.code}</span> {row.name}
               </span>
-              <span className="font-mono font-semibold">{formatMoney(row.balance)}</span>
+              <span className="tabular-nums whitespace-nowrap font-semibold">{money(row.balance)}</span>
             </div>
           ))
         )}
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-app pt-3 text-sm font-bold">
         <span>{totalLabel}</span>
-        <span className="font-mono">{loading ? "..." : formatMoney(total)}</span>
+        <span className="tabular-nums">{loading ? "..." : money(total)}</span>
       </div>
     </div>
   );
@@ -69,6 +81,10 @@ export default function GlFinancialReportsDashboard({
   const { t, locale } = useI18n();
   // UI_STANDARD (UI-6): the general ledger on the grid ("code · account" on one line).
   const standard = useUiStandard();
+  const unified = useUiUnified();
+  const sentence = useSentenceLabels();
+  const money = useStatementMoney();
+  const figure = (value: number) => (loading ? "…" : gridMoney(value, locale));
   const pl: GlProfitAndLossSummary = data.profitAndLoss;
   const bs: GlBalanceSheetSummary = data.balanceSheet;
   const ledger = data.generalLedger;
@@ -77,6 +93,19 @@ export default function GlFinancialReportsDashboard({
     <div className="space-y-6">
       <section>
         <h3 className="mb-3 text-sm font-bold text-app">{t("glReports.plTitle")}</h3>
+        {unified ? (
+          <LookupScope>
+            <KpiCards
+              label={t("glReports.plTitle")}
+              kpis={sentence([
+                { key: "revenue", label: t("glReports.revenue"), value: figure(pl.totalRevenue), tone: "good" as const },
+                { key: "cogs", label: t("glReports.cogs"), value: figure(pl.totalCogs), tone: "attention" as const },
+                { key: "gross", label: t("glReports.grossProfit"), value: figure(pl.grossProfit) },
+                { key: "net", label: t("glReports.netProfit"), value: figure(pl.netProfit) },
+              ])}
+            />
+          </LookupScope>
+        ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <div className="app-card p-4">
             <p className="text-[10px] font-bold uppercase text-app-muted">{t("glReports.revenue")}</p>
@@ -103,6 +132,7 @@ export default function GlFinancialReportsDashboard({
             </p>
           </div>
         </div>
+        )}
       </section>
 
       <section>
@@ -133,21 +163,21 @@ export default function GlFinancialReportsDashboard({
                     {bs.equityAccounts.map((row) => (
                       <div key={`${row.code}-${row.name}`} className="flex justify-between gap-2">
                         <span className="text-app-muted">
-                          <span className="font-mono text-[10px]">{row.code}</span> {row.name}
+                          <span className="tabular-nums">{row.code}</span> {row.name}
                         </span>
-                        <span className="font-mono font-semibold">{formatMoney(row.balance)}</span>
+                        <span className="tabular-nums whitespace-nowrap font-semibold">{money(row.balance)}</span>
                       </div>
                     ))}
                     <div className="flex justify-between gap-2">
                       <span className="text-app-muted">{t("glReports.netIncomeYtd")}</span>
-                      <span className="font-mono font-semibold">{formatMoney(bs.netIncomeYtd)}</span>
+                      <span className="tabular-nums whitespace-nowrap font-semibold">{money(bs.netIncomeYtd)}</span>
                     </div>
                   </>
                 )}
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-app pt-3 text-sm font-bold">
                 <span>{t("glReports.totalEquity")}</span>
-                <span className="font-mono">{loading ? "..." : formatMoney(bs.totalEquity)}</span>
+                <span className="tabular-nums">{loading ? "..." : money(bs.totalEquity)}</span>
               </div>
             </div>
           </div>

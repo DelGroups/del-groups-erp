@@ -142,7 +142,7 @@ function SummaryPill({
         ? "bg-rose-500/10 text-rose-600"
         : "bg-[color:var(--app-accent-soft)] text-app-accent";
   return (
-    <div className={`rounded-lg px-3 py-2 ${cls}`}>
+    <div className={`ds-sentence-case rounded-lg px-3 py-2 ${cls}`}>
       <p className="text-[10px] font-bold uppercase opacity-80">{label}</p>
       <p className="font-mono text-sm font-bold">{value}</p>
     </div>

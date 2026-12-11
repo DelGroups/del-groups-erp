@@ -47,7 +47,7 @@ export default function DocumentPageHeader({
           <>
             {extraActions}
             {createLabel && onCreate ? (
-              <Button onClick={onCreate} disabled={createDisabled}>
+              <Button onClick={onCreate} disabled={createDisabled} className="shrink-0 whitespace-nowrap">
                 <Plus className="h-4 w-4" />
                 {createLabel}
               </Button>

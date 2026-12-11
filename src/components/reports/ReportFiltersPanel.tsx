@@ -5,6 +5,11 @@ import { Calendar, Filter, RefreshCw } from "lucide-react";
 import { DATE_PRESET_LABELS, getDateRangeBounds } from "@/lib/reports/dateRange";
 import type { Category, ReportDatePreset, ReportFilters, Warehouse } from "@/types/database.types";
 import type { EmployeeOption } from "@/types/database.types";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { comboboxLabels, dateFieldLabels } from "@/i18n/uiStandardLabels";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { Button as DsButton, Combobox, DateField, Field, SegmentedControl } from "@/design-system/components";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface ReportFiltersPanelProps {
   filters: ReportFilters;
@@ -21,7 +26,12 @@ interface ReportFiltersPanelProps {
 
 const presets: ReportDatePreset[] = ["today", "week", "month", "custom"];
 
-export default function ReportFiltersPanel({
+export default function ReportFiltersPanel(props: ReportFiltersPanelProps) {
+  const unified = useUiUnified();
+  return unified ? <UnifiedFilters {...props} /> : <ClassicFilters {...props} />;
+}
+
+function ClassicFilters({
   filters,
   warehouses,
   categories,
@@ -167,5 +177,60 @@ export default function ReportFiltersPanel({
         </div>
       </div>
     </div>
+  );
+}
+
+/** UI_UNIFIED: the filter bar of the sales report (one row: period, dates, lists, refresh). */
+function UnifiedFilters({ filters, warehouses, categories, employees, loading, onChange, onApply, showWarehouse = true, showCategory = true, showEmployee = true }: ReportFiltersPanelProps) {
+  const { t, locale, formatDate } = useI18n();
+  const dateLabels = dateFieldLabels(t);
+  const all = { ...comboboxLabels(t), placeholder: t("sales.engine.report.all") };
+  const lists = [
+    { key: "warehouseId", show: showWarehouse, label: t("sales.warehouse"), options: warehouses.map((w) => ({ value: w.id, label: w.name })) },
+    { key: "category", show: showCategory, label: t("sales.engine.report.category"), options: categories.map((c) => ({ value: c.name, label: c.name })) },
+    { key: "employeeId", show: showEmployee, label: t("sales.engine.report.employee"), options: employees.map((e) => ({ value: e.id, label: e.full_name })) },
+  ] as const;
+  return (
+    <LookupScope>
+      <form className="ds-sentence-case ds-card ds-card-pad flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()} aria-label={t("sales.engine.report.filters")}>
+        <Field label={t("sales.engine.report.period")}>
+          {() => (
+            <SegmentedControl
+              size="sm"
+              label={t("sales.engine.report.period")}
+              value={filters.datePreset}
+              onValueChange={(id) => onChange({ ...filters, datePreset: id as ReportDatePreset, ...getDateRangeBounds(id as ReportDatePreset, filters.startDate, filters.endDate) })}
+              options={presets.map((id) => ({ id, label: t(`sales.engine.report.presets.${id}`) }))}
+            />
+          )}
+        </Field>
+        {filters.datePreset === "custom" ? (
+          <>
+            <Field label={t("sales.engine.report.from")}>
+              {({ id }) => <DateField id={id} value={filters.startDate} locale={locale} labels={dateLabels} onChange={(v) => v && onChange({ ...filters, startDate: v })} />}
+            </Field>
+            <Field label={t("sales.engine.report.to")}>
+              {({ id }) => <DateField id={id} value={filters.endDate} locale={locale} labels={dateLabels} onChange={(v) => v && onChange({ ...filters, endDate: v })} />}
+            </Field>
+          </>
+        ) : (
+          <span className="ds-muted pb-2 text-[length:var(--ds-text-xs)]">
+            {formatDate(filters.startDate)} – {formatDate(filters.endDate)}
+          </span>
+        )}
+        {lists.map((list) =>
+          list.show ? (
+            <Field key={list.key} label={list.label}>
+              {({ id }) => (
+                <Combobox id={id} value={filters[list.key] || null} clearable labels={all} options={list.options} onChange={(v) => onChange({ ...filters, [list.key]: v ?? "" })} />
+              )}
+            </Field>
+          ) : null
+        )}
+        <DsButton className="ms-auto" variant="secondary" icon={RefreshCw} loading={loading} onClick={onApply}>
+          {t("common.refresh")}
+        </DsButton>
+      </form>
+    </LookupScope>
   );
 }
