@@ -5,6 +5,7 @@ import {
 } from "@/lib/products/productPriceRows";
 import type { PriceEntryUnit } from "@/lib/products/productPriceUnits";
 import { fullMeasure, fullUnitName } from "@/lib/pieces/cutProduct";
+import { cutExtraUnit } from "@/lib/pieces/cutUnits";
 import { allowedUnits, baseUnit, extraUnit, sameUnit, unitFactor, type ProductUnit } from "@/lib/products/productUnits";
 
 export type InvoiceLineUnit = "Şət" | "Metr" | "m²" | "Ədəd" | "Vərəq";
@@ -32,6 +33,8 @@ export interface InvoiceProductLike {
   cut_step?: number | null;
   /** PRODUCT-UNITS: its extra units, when the unit rules apply to it (unitsOf). */
   units?: readonly ProductUnit[];
+  /** UNITS-CUT: a product cut by length, its units on top of metres / whole ones / m² (cutUnitsOf). */
+  cut_units?: readonly ProductUnit[];
 }
 
 export interface InvoiceLinePricingContext {
@@ -103,7 +106,8 @@ export function getProductSaleUnitOptions(
     const byArea = meta?.sell?.length
       ? meta.sell.some((row) => row.unit === "square_meter")
       : Number(product.sell_price_cut) > 0 || product.unit === "Kvadrat Metr";
-    return ["Metr", fullUnitName(product), ...(byArea ? ["m²"] : [])];
+    const extra = (product.cut_units ?? []).filter((u) => u.forSale).map((u) => u.unit);
+    return ["Metr", fullUnitName(product), ...(byArea ? ["m²"] : []), ...extra];
   }
   const fromMeta =
     meta?.sell?.map((row) => priceEntryUnitToInvoiceUnit(row.unit)) ?? [];
@@ -133,6 +137,13 @@ export function resolveInvoiceLineUnitPrice(
   if (!product) return 0;
 
   const unit = context.unit;
+  // UNITS-CUT: 1 Rulon = 100 m costs its own price, else 100 times the price of a metre (at that length).
+  const cutUnit = cutExtraUnit(product, product.cut_units, unit);
+  if (cutUnit) {
+    if (Number(cutUnit.salePrice) > 0) return Number(cutUnit.salePrice);
+    const perMetre = resolveInvoiceLineUnitPrice(product, { ...context, unit: "Metr", quantity: cutUnit.factor, polywood_sale_mode: "linear_m", polywood_length_m: cutUnit.factor });
+    return Math.round(perMetre * cutUnit.factor * 10000) / 10000;
+  }
   // PRODUCT-UNITS: another unit than the product's costs as many of them as it is, unless it has its own price.
   if (product.units && !sameUnit(unit, baseUnit(product))) {
     const unitOwn = Number(extraUnit(product.units, unit)?.salePrice);

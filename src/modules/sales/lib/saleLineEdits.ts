@@ -8,6 +8,7 @@ import { roundLineTotal } from "@/lib/finance/vatUnified";
 import { calcLineTotal, type InvoiceCurrency, type PriceTier, type SaleItem } from "@/types/database.types";
 import { invoiceUnitToPriceEntryUnit, isDimensionalInvoiceProduct, resolveInvoiceLineUnitPrice, type InvoiceProductLike } from "./resolveInvoiceLinePrice";
 import { cutModeOf, fullMeasure, measureUnit } from "@/lib/pieces/cutProduct";
+import { cutExtraUnit, cutUnitMetres } from "@/lib/pieces/cutUnits";
 import { baseUnit, sameUnit, unitStockQuantity, type ProductUnit } from "@/lib/products/productUnits";
 import { unitKey } from "@/lib/products/unitChoices";
 
@@ -30,7 +31,16 @@ export function saleLineWidthM(row: SaleItem, product: Product | null | undefine
 
 /** The metres of sheet a metre or m² line takes out of stock. */
 export function saleLineMetres(row: SaleItem): number {
-  return (row.unit === "m²" ? Number(row.polywood_length_m) : Number(row.quantity)) || 0;
+  if (row.unit === "m²") return Number(row.polywood_length_m) || 0;
+  // UNITS-CUT: 2 Rulon of 100 m keep their 200 m in polywood_length_m.
+  if (unitKey(row.unit) && !sameUnit(row.unit, "Metr") && Number(row.polywood_length_m) > 0) return Number(row.polywood_length_m);
+  return Number(row.quantity) || 0;
+}
+
+/** UNITS-CUT: the metres of a line in one of the product's extra units (1 Rulon = 100 m); null for other lines. */
+export function saleCutUnitLength(unit: string | null | undefined, product: Product | null | undefined, quantity: number): number | null {
+  const extra = cutExtraUnit(product, product?.cut_units, unit);
+  return extra ? cutUnitMetres(extra, quantity) : null;
 }
 
 /**
@@ -53,7 +63,8 @@ export function saleLineBaseQuantity(
       const width = saleLineWidthM(row as SaleItem, product);
       return width > 0 ? Math.round((quantity / width) * 1000) / 1000 : null;
     }
-    return !unitKey(row.unit) || sameUnit(row.unit, measureUnit(product)) ? quantity : null;
+    if (!unitKey(row.unit) || sameUnit(row.unit, measureUnit(product))) return quantity;
+    return saleCutUnitLength(row.unit, product, quantity);
   }
   if (units) {
     const stock = unitStockQuantity(product, units, { unit: row.unit, quantity, actual_quantity: row.actual_quantity }, "sale");
@@ -74,6 +85,8 @@ export function saleLineBaseUnit(product: Product | null | undefined): string {
  */
 export function saleSheetUnitPatch(row: SaleItem, product: Product, unit: string): Partial<SaleItem> | null {
   const patch: Partial<SaleItem> = { unit, polywood_cut_confirmed: false, polywood_pieces: null, polywood_width_m: null, ...(row.cut_piece_id ? { cut_piece_id: null } : {}) };
+  const extraLength = saleCutUnitLength(unit, product, row.quantity);
+  if (extraLength !== null) return { ...patch, polywood_sale_mode: "linear_m", polywood_length_m: extraLength };
   if (invoiceUnitToPriceEntryUnit(unit, product) === "piece") return { ...patch, quantity: Math.max(1, Math.round(row.quantity)), polywood_sale_mode: "full_sheet", polywood_length_m: null };
   if (unit !== "m²") return { ...patch, polywood_sale_mode: "linear_m", polywood_length_m: row.quantity };
   // PIECES-GENERAL: an area cut has its own length and width.
@@ -86,6 +99,8 @@ export function saleSheetUnitPatch(row: SaleItem, product: Product, unit: string
 /** What a warehouse's pieces can give, in the line's unit. */
 export function saleSheetAvailable(row: SaleItem, product: Product | null | undefined, metres: number, fullSheets: number): number {
   if (row.polywood_sale_mode === "full_sheet") return fullSheets;
+  const extra = cutExtraUnit(product, product?.cut_units, row.unit);
+  if (extra) return Math.floor((metres / extra.factor) * 1000) / 1000;
   if (row.unit !== "m²" || product?.cut_mode === "area") return metres;
   return Math.round(metres * saleLineWidthM(row, product) * 1000) / 1000;
 }
@@ -105,7 +120,8 @@ export function saleQuantityPatch(row: SaleItem, product: Product | undefined, n
   if (isPolywoodMeterLine(row, product) || row.unit === "Metr") {
     patch.polywood_cut_confirmed = false;
     const width = row.unit === "m²" ? saleLineWidthM(row, product) : 0;
-    patch.polywood_length_m = row.unit === "Metr" ? nextQuantity : width > 0 ? Math.round((nextQuantity / width) * 1000) / 1000 : null;
+    const extraLength = saleCutUnitLength(row.unit, product, nextQuantity);
+    patch.polywood_length_m = row.unit === "Metr" ? nextQuantity : extraLength !== null ? extraLength : width > 0 ? Math.round((nextQuantity / width) * 1000) / 1000 : null;
     if (width > 0) patch.polywood_width_m = width;
     if (row.polywood_pieces && nextQuantity !== row.quantity) patch.polywood_pieces = null;
     if (product && row.unit === "Metr") {
