@@ -359,6 +359,10 @@ select 'pending', '20270103100000_product_units: the units each product is bough
        case when to_regclass('public.product_units') is null
             then 'missing' else 'present' end
 union all
+select 'pending', '20270104100000_sheet_pieces: sheet products, sales longer than one sheet, piece lengths of purchase drafts',
+       case when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'purchase_items' and column_name = 'piece_lengths')
+            then 'missing' else 'present' end
+union all
 select 'pending', '20261228100000_consignment_return_atomic: consignment return in one transaction, stock function closed to users (CONS-1)',
        case when to_regprocedure('public.create_consignment_return_atomic(jsonb)') is null
             then 'missing' else 'present' end

@@ -832,6 +832,8 @@ export interface PurchaseLineItem {
   metric_receive_mode?: "full_bars" | "custom_pieces" | null;
   metric_full_bar_count?: number;
   metric_custom_lengths?: string;
+  /** The lengths of its pieces as they are saved with a draft ("4,4,2.5"); null = not a sheet product. */
+  piece_lengths?: string | null;
   /** Line's own currency; undefined = AZN */
   currency?: InvoiceCurrency;
   /** Rate to convert this line into AZN for the invoice's blended total; undefined = 1 */

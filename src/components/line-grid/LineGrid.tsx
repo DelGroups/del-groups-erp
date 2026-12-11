@@ -86,6 +86,8 @@ export interface LineGridLabels {
 export interface LineSubRow {
   key: string;
   cells: Readonly<Record<string, React.ReactNode>>;
+  /** Shown without opening the line (what a sheet is cut from). */
+  always?: boolean;
 }
 
 /** An extra item of a line's "…" menu. */
@@ -434,7 +436,7 @@ function LineGridInner<L>({
   );
 
   const subRowsOf = lines.map((line, index) => subRows?.(line, index) ?? null);
-  const anySubRows = subRowsOf.some((list) => list && list.length > 0);
+  const anySubRows = subRowsOf.some((list) => list?.some((sub) => !sub.always));
   const toggleExpanded = (key: string) =>
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -443,7 +445,7 @@ function LineGridInner<L>({
     });
   const expander = (line: L, index: number) => {
     if (!anySubRows) return null;
-    if (!subRowsOf[index]?.length) return <span className="ds-line-expand" aria-hidden />;
+    if (!subRowsOf[index]?.some((sub) => !sub.always)) return <span className="ds-line-expand" aria-hidden />;
     const open = expanded.has(keys[index]);
     return (
       <button
@@ -546,8 +548,9 @@ function LineGridInner<L>({
         </td>
       ) : null}
     </LineRow>
-    {expanded.has(keys[index])
-      ? (subRowsOf[index] ?? []).map((sub) => (
+    {(subRowsOf[index] ?? [])
+      .filter((sub) => sub.always || expanded.has(keys[index]))
+      .map((sub) => (
           <tr key={sub.key} className="ds-line-sub" data-line-sub="">
             {reorder ? <td className="ds-line-drag" aria-hidden /> : null}
             {visible.map((c, i) => (
@@ -561,8 +564,7 @@ function LineGridInner<L>({
             ))}
             {withActions ? <td className="ds-grid-actions is-sticky-end" /> : null}
           </tr>
-        ))
-      : null}
+        ))}
     </React.Fragment>
   ));
 

@@ -1,5 +1,8 @@
-import { redirect } from "next/navigation";
+import { PolywoodPiecesPage } from "@/modules/polywood/pages";
 
-export default function PolywoodPage() {
-  redirect("/products");
+export const dynamic = "force-dynamic";
+
+/** Pieces of the sheet products: whole sheets and off-cuts per warehouse. */
+export default function Page() {
+  return <PolywoodPiecesPage />;
 }

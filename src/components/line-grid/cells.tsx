@@ -23,7 +23,7 @@ interface BaseCellProps {
 }
 
 /** The unit in a number cell as a button: the units the line can be in. */
-function UnitPicker({ unit, options, label, onChange }: { unit: string; options: readonly string[]; label: string; onChange: (unit: string) => void }) {
+export function LineUnitPicker({ unit, options, label, onChange }: { unit: string; options: readonly string[]; label: string; onChange: (unit: string) => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -119,7 +119,7 @@ export function LineNumberCell({
         }}
       />
       {suffix && units && !readOnly && units.options.some((option) => option !== suffix) ? (
-        <UnitPicker unit={suffix} {...units} />
+        <LineUnitPicker unit={suffix} {...units} />
       ) : suffix ? (
         <span className="ds-line-suffix">{suffix}</span>
       ) : null}

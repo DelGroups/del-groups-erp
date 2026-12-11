@@ -5315,6 +5315,8 @@ export const azMessages = {
     },
   },
   metricIntake: {
+    sheet: "Vərəq",
+    metre: "Metr",
     title: "Metrik qəbul rejimi",
     fullBars: "Bütöv şaxələr",
     customPieces: "Fərqli hissələr",

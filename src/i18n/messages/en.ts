@@ -5317,6 +5317,8 @@ export const enMessages: Messages = {
     },
   },
   metricIntake: {
+    sheet: "Sheet",
+    metre: "Metre",
     title: "Metric intake mode",
     fullBars: "Full bars",
     customPieces: "Custom pieces",

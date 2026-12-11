@@ -1104,7 +1104,7 @@ export default function UniversalInvoiceForm({
         const evaluation = evaluateSmartCut(requestedM, pieces, fullSheetLengthM);
 
         if (evaluation.kind === "insufficient") {
-          showToastError(evaluation.error);
+          showToastError(t("invoice.pieces.short"));
           handleItemChange(rowId, { polywood_cut_confirmed: false });
           return;
         }

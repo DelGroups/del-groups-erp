@@ -89,6 +89,8 @@ function buildDraftRpcPayload(payload: SubmitPurchasePayload, validItems: Purcha
       exchange_rate: item.exchange_rate || 1,
       // PURCHASE-UNIT: the quantity in the product's unit, when the line is bought in another one.
       ...(item.stock_quantity ? { stock_quantity: item.stock_quantity } : {}),
+      // A sheet product: the lengths of its pieces, so a draft still makes them when it is posted.
+      ...(item.piece_lengths ? { piece_lengths: item.piece_lengths } : {}),
       // LOT-2: the line's lot fields; none when empty (saved exactly as before).
       ...lotPayloadKeys(item.lot),
       // VAT-U2 (VAT_UNIFIED): the line's input VAT %; left out with the flag off.
@@ -151,9 +153,7 @@ async function applyPostedMetricReceipts(
 ): Promise<SubmitPurchaseResult | null> {
   const warehouseId = payload.header.warehouse_id;
   if (!warehouseId) return null;
-  const metricItems = validItems.filter((item) => item.metric_receive_mode);
-  if (metricItems.length === 0) return null;
-  const result = await applyMetricPurchaseReceipts(metricItems, warehouseId);
+  const result = await applyMetricPurchaseReceipts(validItems, warehouseId);
   if (!result.ok) {
     return { success: false, purchaseId, error: result.error };
   }

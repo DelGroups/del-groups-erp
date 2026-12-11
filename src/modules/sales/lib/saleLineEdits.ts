@@ -6,7 +6,7 @@
 import { POLYWOOD_INVENTORY_MODE } from "@/lib/polywood/constants";
 import { roundLineTotal } from "@/lib/finance/vatUnified";
 import { calcLineTotal, type InvoiceCurrency, type PriceTier, type SaleItem } from "@/types/database.types";
-import { isDimensionalInvoiceProduct, resolveInvoiceLineUnitPrice, type InvoiceProductLike } from "./resolveInvoiceLinePrice";
+import { invoiceUnitToPriceEntryUnit, isDimensionalInvoiceProduct, resolveInvoiceLineUnitPrice, type InvoiceProductLike } from "./resolveInvoiceLinePrice";
 
 /** What these rules read of a product (the form keeps its own, wider product rows). */
 type Product = InvoiceProductLike;
@@ -36,7 +36,7 @@ export function saleLineMetres(row: SaleItem): number {
  */
 export function saleSheetUnitPatch(row: SaleItem, product: Product, unit: string): Partial<SaleItem> | null {
   const patch: Partial<SaleItem> = { unit, polywood_cut_confirmed: false, polywood_pieces: null, polywood_width_m: null };
-  if (unit === "Vərəq" || unit === "Şət") return { ...patch, quantity: Math.max(1, Math.round(row.quantity)), polywood_sale_mode: "full_sheet", polywood_length_m: null };
+  if (invoiceUnitToPriceEntryUnit(unit) === "piece") return { ...patch, quantity: Math.max(1, Math.round(row.quantity)), polywood_sale_mode: "full_sheet", polywood_length_m: null };
   if (unit !== "m²") return { ...patch, polywood_sale_mode: "linear_m", polywood_length_m: row.quantity };
   const width = saleLineWidthM({ ...row, unit: "" }, product);
   if (!(width > 0)) return null;
@@ -67,7 +67,7 @@ export function saleQuantityPatch(row: SaleItem, product: Product | undefined, n
     const width = row.unit === "m²" ? saleLineWidthM(row, product) : 0;
     patch.polywood_length_m = row.unit === "Metr" ? nextQuantity : width > 0 ? Math.round((nextQuantity / width) * 1000) / 1000 : null;
     if (width > 0) patch.polywood_width_m = width;
-    if (nextQuantity !== row.quantity) patch.polywood_pieces = null;
+    if (row.polywood_pieces && nextQuantity !== row.quantity) patch.polywood_pieces = null;
     if (product && row.unit === "Metr") {
       patch.unit_price = resolveInvoiceLineUnitPrice(product, {
         unit: row.unit,

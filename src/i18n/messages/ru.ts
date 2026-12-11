@@ -5318,6 +5318,8 @@ export const ruMessages: Messages = {
     },
   },
   metricIntake: {
+    sheet: "Лист",
+    metre: "Метр",
     title: "Режим приёмки",
     fullBars: "Целые штанги",
     customPieces: "Разные длины",

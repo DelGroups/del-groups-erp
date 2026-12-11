@@ -203,7 +203,12 @@ const purchaseLineWithTotal = (row: PurchaseLineItem): PurchaseLineItem => ({
 
 /** The lines of a saved purchase, with the entered prices when they included VAT (VAT-INCL-1). */
 const savedPurchaseLines = (purchase: PurchaseRecord): PurchaseLineItem[] =>
-  linesFromSavedVatInclusive(purchase.items, purchase.vat_inclusive, Number(purchase.vat_rate) || 0);
+  linesFromSavedVatInclusive(purchase.items, purchase.vat_inclusive, Number(purchase.vat_rate) || 0).map((row) =>
+    // A draft's sheet line gets its piece lengths back, so posting it makes the pieces.
+    row.piece_lengths && !isPurchasePosted(purchase.status)
+      ? { ...row, metric_receive_mode: "custom_pieces" as const, metric_custom_lengths: row.piece_lengths }
+      : row
+  );
 
 export default function PurchaseForm({
   renderPage,
@@ -683,6 +688,7 @@ export default function PurchaseForm({
       metric_receive_mode: intake.mode,
       metric_full_bar_count: intake.fullBarCount,
       metric_custom_lengths: intake.customLengths,
+      piece_lengths: lengths.join(",") || null,
       quantity,
       unit: "Metr",
       total: calcPurchaseLineTotal(quantity, unitPrice),
@@ -734,6 +740,7 @@ export default function PurchaseForm({
         metric_receive_mode: null,
         metric_full_bar_count: 0,
         metric_custom_lengths: "",
+        piece_lengths: null,
       });
       return;
     }
@@ -757,6 +764,7 @@ export default function PurchaseForm({
       metric_receive_mode: metric ? "full_bars" : null,
       metric_full_bar_count: 0,
       metric_custom_lengths: "",
+      piece_lengths: null,
     });
   };
 

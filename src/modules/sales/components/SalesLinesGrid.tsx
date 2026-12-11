@@ -363,6 +363,7 @@ export function SalesLinesGrid(props: SalesLinesGridProps) {
       return [
         {
           key: `${row.id}:pieces`,
+          always: true,
           cells: {
             product: <span className={pieces.bad ? "ds-kit-bad" : "ds-subtle"} title={pieces.source ?? undefined}>{pieces.source}</span>,
             available: <span title={pieces.stock}>{pieces.stock}</span>,

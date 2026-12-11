@@ -1673,7 +1673,7 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
   min-height: 1.5rem;
   padding-inline: 0.25rem;
   border-radius: var(--ds-radius-sm);
-  background: var(--ds-surface-2);
+  background: var(--ds-surface-sunken);
   color: var(--ds-text);
   font-size: var(--ds-text-xs);
   white-space: nowrap;
@@ -1689,7 +1689,7 @@ html:not([data-ui-standard]) [data-ds] .ds-input {
 }
 [data-ds] .ds-line-unit:hover,
 [data-ds] .ds-line-unit[data-state="open"] {
-  background: var(--ds-surface-hover);
+  background: var(--ds-border);
 }
 [data-ds] .ds-line-suffix {
   flex: 0 0 auto;
