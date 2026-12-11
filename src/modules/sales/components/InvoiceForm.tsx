@@ -183,6 +183,7 @@ import { reorderByKeys } from "@/components/line-grid";
 import { SalesLinesGrid } from "./SalesLinesGrid";
 import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import { cutModeOf, fullUnitName, measureUnit } from "@/lib/pieces/cutProduct";
+import { cutUnitsOf } from "@/lib/pieces/cutUnits";
 import { findPieceWarehouse } from "@/lib/pieces/pieceWarehouse";
 import { cutChoices, cutPlanText, offStep, pieceSizes, planSaleCuts } from "../lib/saleCuts";
 import { DeliveryActButton } from "@/components/deliveryAct/DeliveryActButton";
@@ -447,7 +448,8 @@ export default function UniversalInvoiceForm({
   // PRODUCT-UNITS: the units each product is sold in.
   const unitsMap = useProductUnits();
   const piecesGeneral = usePiecesGeneral();
-  const products = useMemo(() => (unitsMap ? productRows.map((p) => ({ ...p, units: unitsOf(p, unitsMap) })) : productRows), [productRows, unitsMap]);
+  // UNITS-CUT: a product cut by length also has its own units (1 Rulon = 100 m).
+  const products = useMemo(() => (unitsMap ? productRows.map((p) => ({ ...p, units: unitsOf(p, unitsMap), cut_units: cutUnitsOf(p, unitsMap) })) : productRows), [productRows, unitsMap]);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);

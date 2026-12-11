@@ -12,8 +12,10 @@ import { dialogLabels } from "@/i18n/uiUnifiedLabels";
 import { IMPORT_UNITS } from "@/lib/products/productPriceUnits";
 import { anyUnits, baseUnit, hasUnitRules, quantityInBase, quantityInUnit, sameUnit, unitFactorValue, unitsOf } from "@/lib/products/productUnits";
 import { addProductUnit, useProductUnits } from "@/lib/products/productUnitsData";
+import { measureUnit, type CutProduct } from "@/lib/pieces/cutProduct";
+import { cutOwnUnits, cutUnitsAllowed } from "@/lib/pieces/cutUnits";
 
-export interface UnitOwner {
+export interface UnitOwner extends CutProduct {
   id: string;
   name?: string | null;
   unit?: string | null;
@@ -22,10 +24,15 @@ export interface UnitOwner {
   inventory_mode?: string | null;
 }
 
+/** UNITS-CUT: the unit a new one is counted in: metres for a product cut by length, else its own unit. */
+function ownerBase(product: UnitOwner): string {
+  return cutUnitsAllowed(product) ? measureUnit(product) : baseUnit(product);
+}
+
 /**
  * "+ New unit" in the unit list of a document line: a small dialog (1 Box = 12 pieces) that saves the unit to the
  * product and puts it on the line; nothing typed in the form is lost. Only for people who may edit products, and
- * only for products with unit rules (not services, sheets or metres).
+ * only for products with unit rules (not services), and products cut by length (UNITS-CUT: 1 Rulon = 100 m).
  * `onCreated` runs when the new unit is already among the product's units.
  */
 export function useNewUnit(onCreated: (key: string, unit: string) => void): {
@@ -53,7 +60,7 @@ export function useNewUnit(onCreated: (key: string, unit: string) => void): {
   const allowed = map !== null && (isAdmin || can("can_manage_products"));
   return {
     newUnit: (key, product) =>
-      allowed && product?.id && hasUnitRules(product)
+      allowed && product?.id && (hasUnitRules(product) || cutUnitsAllowed(product))
         ? {
             label: t("products.units.newUnit"),
             onSelect: () => {
@@ -67,7 +74,7 @@ export function useNewUnit(onCreated: (key: string, unit: string) => void): {
         key={`${asking.key}:${asking.product.id}`}
         open={open}
         product={asking.product}
-        taken={map?.get(asking.product.id)?.map((u) => u.unit) ?? []}
+        taken={[...(map?.get(asking.product.id)?.map((u) => u.unit) ?? []), ...(cutUnitsAllowed(asking.product) ? cutOwnUnits(asking.product) : [])]}
         onOpenChange={setOpen}
         onSaved={(unit) => {
           setOpen(false);
@@ -80,7 +87,7 @@ export function useNewUnit(onCreated: (key: string, unit: string) => void): {
 
 function NewUnitDialog({ open, product, taken, onOpenChange, onSaved }: { open: boolean; product: UnitOwner; taken: readonly string[]; onOpenChange: (open: boolean) => void; onSaved: (unit: string) => void }) {
   const { t, locale } = useI18n();
-  const base = baseUnit(product);
+  const base = ownerBase(product);
   const [unit, setUnit] = useState("");
   const [factor, setFactor] = useState("");
   const [error, setError] = useState<string | null>(null);

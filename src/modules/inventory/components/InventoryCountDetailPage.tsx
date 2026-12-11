@@ -49,6 +49,9 @@ import { useTableResize, type TableColumnSpecs } from "@/hooks/useTableResize";
 import { useToast } from "@/hooks/useToast";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/cn";
+import { quantityInBase as countQtyInBase, quantityInUnit as countQtyInUnit, type ProductUnit } from "@/lib/products/productUnits";
+import { useProductUnits } from "@/lib/products/productUnitsData";
+import { LineUnitPicker } from "@/components/line-grid";
 import {
   addInventoryCountProductAction,
   deleteInventoryCountAction,
@@ -153,22 +156,30 @@ function focusNextRow(index: number, current: HTMLInputElement) {
 function QtyInput({
   line,
   index,
+  units,
   onDraft,
 }: {
   line: InventoryCountLine;
   index: number;
+  /** UNITS-CUT: the product's other units (1 Qutu = 12 Ədəd); the count is typed in any of them and kept in its own. */
+  units?: readonly ProductUnit[];
   onDraft: (line: InventoryCountLine, input: InventoryCountLineInput) => void;
 }) {
+  const { t } = useI18n();
+  const [unit, setUnit] = useState("");
+  const extra = unit ? units?.find((u) => u.unit === unit) : undefined;
+  const factor = extra?.factor ?? 1;
+  const inUnit = (value: number | null) => (value === null || factor === 1 ? value : countQtyInUnit(value, factor));
   const [draft, setDraft] = useState(qtyText(line.actual_qty));
   const [shown, setShown] = useState(line.actual_qty);
   // A scan or server refresh changed the value: show it unless the text already means it ("12." vs 12).
   if (line.actual_qty !== shown) {
     setShown(line.actual_qty);
-    if (parseQty(draft) !== line.actual_qty) setDraft(qtyText(line.actual_qty));
+    const typed = parseQty(draft);
+    if ((typed === null || typed === undefined ? typed : countQtyInBase(typed, factor)) !== line.actual_qty) setDraft(qtyText(inUnit(line.actual_qty)));
   }
   const invalid = parseQty(draft) === undefined;
-
-  return (
+  const input = (
     <input
       data-count-input={index}
       inputMode="decimal"
@@ -177,7 +188,8 @@ function QtyInput({
       aria-invalid={invalid}
       onChange={(e) => {
         setDraft(e.target.value);
-        const next = parseQty(e.target.value);
+        const typed = parseQty(e.target.value);
+        const next = typed === null || typed === undefined ? typed : countQtyInBase(typed, factor);
         if (next !== undefined && next !== line.actual_qty) onDraft(line, { kind: "qty", actual_qty: next });
       }}
       onFocus={(e) => e.target.select()}
@@ -192,6 +204,32 @@ function QtyInput({
         invalid && "border-rose-500 focus:border-rose-500 focus:ring-rose-500/30"
       )}
     />
+  );
+  if (!units?.length) return input;
+  return (
+    <>
+      <div className="flex items-center gap-1">
+        {input}
+        <LineUnitPicker
+          unit={unit || line.unit || "—"}
+          options={[line.unit || "—", ...units.map((u) => u.unit)]}
+          label={t("products.units.unit")}
+          onChange={(picked) => {
+            // The number typed stays: it is now that many of the other unit.
+            const next = picked === (line.unit || "—") ? "" : picked;
+            setUnit(next);
+            const nextFactor = units.find((u) => u.unit === next)?.factor ?? 1;
+            const typed = parseQty(draft);
+            if (typed !== null && typed !== undefined) onDraft(line, { kind: "qty", actual_qty: countQtyInBase(typed, nextFactor) });
+          }}
+        />
+      </div>
+      {extra && line.actual_qty !== null ? (
+        <p className="mt-0.5 text-xs text-app-muted">
+          = {fmtQty(line.actual_qty)} {line.unit}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -344,6 +382,8 @@ type PendingConfirm = "post" | "resync" | "zero" | null;
 
 export default function InventoryCountDetailPage() {
   const { t } = useI18n();
+  // UNITS-CUT: a line can be counted in another unit of its product (boxes of 12).
+  const unitsMap = useProductUnits();
   const tt = useUnifiedText();
   // UI_UNIFIED: number and status in one title, one primary button, the rest in the "⋯" menu.
   const unified = useUiUnified();
@@ -1272,7 +1312,7 @@ export default function InventoryCountDetailPage() {
                             line.is_metric ? (
                               <PieceInput line={line} index={index} onDraft={handleDraft} />
                             ) : (
-                              <QtyInput line={line} index={index} onDraft={handleDraft} />
+                              <QtyInput line={line} index={index} units={unitsMap?.get(line.product_id)} onDraft={handleDraft} />
                             )
                           ) : line.actual_qty === null ? (
                             <span className="text-xs italic text-app-muted">{t("inventoryCount.notCounted")}</span>
