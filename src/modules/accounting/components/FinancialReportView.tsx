@@ -5,6 +5,10 @@ import type { FinancialReportData } from "@/types/database.types";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Chip, Section, useUiStandard } from "@/design-system/components";
 import { StandardGrid } from "@/components/lists/StandardGrid";
+import { KpiCards } from "@/views/components/KpiCards";
+import { LookupScope } from "@/components/lookups/LookupScope";
+import { useUiUnified } from "@/components/shell/NewUiProvider";
+import { useSentenceLabels } from "@/components/ui/useSentenceLabels";
 import { useI18n } from "@/i18n/I18nProvider";
 import { formatGridDate, formatMoney } from "@/lib/dates/localeDate";
 
@@ -21,12 +25,26 @@ export default function FinancialReportView({ data, loading }: FinancialReportVi
   const { t, locale } = useI18n();
   // UI_STANDARD (UI-6): both tables on the grid (texts through i18n); the old tables with the flag off.
   const standard = useUiStandard();
+  const unified = useUiUnified();
+  const sentence = useSentenceLabels();
   const k = (key: string) => t(`tablesStd.finReport.${key}`);
   const money = (v: number) => formatMoney(v, locale);
   const tone = (incoming: boolean) => (incoming ? "ds-text-success font-semibold" : "ds-text-danger font-semibold");
 
   return (
     <div className="space-y-4">
+      {unified ? (
+        <LookupScope>
+          <KpiCards
+            label={k("ledger")}
+            kpis={sentence([
+              { key: "in", label: t("finance.reportView.totalIncome"), value: loading ? "…" : money(summary.totalIncome), tone: "good" as const },
+              { key: "out", label: t("finance.reportView.totalExpense"), value: loading ? "…" : money(summary.totalExpense), tone: "attention" as const },
+              { key: "net", label: t("finance.reportView.netFlow"), value: loading ? "…" : money(summary.netFlow) },
+            ])}
+          />
+        </LookupScope>
+      ) : (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="rounded-xl alert-success rounded-xl p-4">
           <p className="text-[10px] font-bold uppercase text-emerald-700">{t("finance.reportView.totalIncome")}</p>
@@ -47,6 +65,7 @@ export default function FinancialReportView({ data, loading }: FinancialReportVi
           </p>
         </div>
       </div>
+      )}
 
       {standard ? (
         <>

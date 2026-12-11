@@ -13,6 +13,7 @@ import {
 } from "../actions/glFinancialReports";
 import { fetchReportFilterOptions } from "@/lib/reports/fetchFilterOptions";
 import type { Category, EmployeeOption, ReportFilters, Warehouse } from "@/types/database.types";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 
@@ -144,6 +145,7 @@ export default function GlFinancialReportsPage() {
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-app">
             {t("glReports.filterAccount")}
+            <UnifiedControl className="mt-1">
             <select
               value={accountId}
               onChange={(e) => {
@@ -159,9 +161,11 @@ export default function GlFinancialReportsPage() {
                 </option>
               ))}
             </select>
+            </UnifiedControl>
           </label>
           <label className="block text-xs font-semibold text-app">
             {t("glReports.filterPartner")}
+            <UnifiedControl className="mt-1">
             <select
               value={partnerId}
               onChange={(e) => {
@@ -177,6 +181,7 @@ export default function GlFinancialReportsPage() {
                 </option>
               ))}
             </select>
+            </UnifiedControl>
           </label>
         </div>
 

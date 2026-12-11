@@ -12,6 +12,7 @@ import { DEFAULT_REPORT_FILTERS } from "@/lib/reports/dateRange";
 import type { PartnerReconciliationReport } from "@/lib/reports/partnerReconciliation";
 import { fetchReportFilterOptions } from "@/lib/reports/fetchFilterOptions";
 import type { Category, EmployeeOption, ReportFilters, Warehouse } from "@/types/database.types";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ArrowLeft, FileCheck2, Printer, RefreshCw } from "lucide-react";
 
@@ -118,6 +119,7 @@ export default function PartnerReconciliationPage() {
           />
           <label className="mt-3 block max-w-md text-xs font-semibold text-app">
             {t("reconciliation.selectPartner")}
+            <UnifiedControl className="mt-1">
             <select
               value={partnerId}
               onChange={(e) => setPartnerId(e.target.value)}
@@ -128,6 +130,7 @@ export default function PartnerReconciliationPage() {
                 <option key={partner.id} value={partner.id}>{partner.name}</option>
               ))}
             </select>
+            </UnifiedControl>
           </label>
         </div>
 

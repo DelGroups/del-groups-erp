@@ -22,11 +22,11 @@ export function CashTransferHeaderActions({ onOpen }: { onOpen: () => void }) {
   if (!flag) return null;
   return (
     <div className="flex items-center gap-2">
-      <Button variant="secondary" icon={List} asChild>
+      <Button size="sm" variant="secondary" icon={List} asChild>
         <Link href="/cash-bank/transfers">{t("nav.items.cashTransfers")}</Link>
       </Button>
       {can("can_manage_finance") ? (
-        <Button variant="secondary" icon={ArrowLeftRight} onClick={onOpen}>
+        <Button size="sm" variant="secondary" icon={ArrowLeftRight} onClick={onOpen}>
           {t("cashTransfers.new")}
         </Button>
       ) : null}

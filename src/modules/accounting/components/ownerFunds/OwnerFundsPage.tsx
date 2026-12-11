@@ -116,7 +116,7 @@ function Body() {
         description={g("pageDescription")}
         extraActions={
           canManage ? (
-            <Button variant="primary" icon={Plus} onClick={() => setCreating("new")}>
+            <Button className="shrink-0 whitespace-nowrap" variant="primary" icon={Plus} onClick={() => setCreating("new")}>
               {g("new")}
             </Button>
           ) : null

@@ -210,7 +210,7 @@ export default function DebtorCreditorPage() {
                     <SegmentedControl label={k("partnerType")} size="sm" value={q.type} onValueChange={(v) => setQuery({ type: v as PartnerKind })} options={KINDS.map((id) => ({ id, label: k(`types.${id}`) }))} />
                   )}
                 </Field>
-                <Field label={k("search")} className="min-w-[14rem] flex-1">
+                <Field label={k("search")} className="!min-w-[14rem] flex-1">
                   {({ id }) => <input id={id} className="ds-input w-full" value={search} placeholder={k("searchPlaceholder")} onChange={(e) => onSearch(e.target.value)} />}
                 </Field>
                 <Field label={k("minAmount")}>

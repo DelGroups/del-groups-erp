@@ -5,6 +5,7 @@ import PageLayout from "@/components/layout/PageLayout";
 import PageHeader from "@/components/ui/page-header";
 import { Landmark, Plus, Save, Users, Truck } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/hooks/useToast";
 import ToastMessage from "@/components/ui/ToastMessage";
@@ -341,7 +342,7 @@ export default function OpeningBalancesPage() {
       </div>
 
       {tab === "cash-bank" ? (
-        <section className="app-card app-card-elevated p-6">
+        <section className="ds-sentence-case app-card app-card-elevated p-6">
           <p className="mb-4 text-xs text-app-muted">{t("initialSetup.cashBankDesc")}</p>
 
           {loadingAccounts ? (
@@ -382,11 +383,11 @@ export default function OpeningBalancesPage() {
                   ) : null}
                 </div>
               ))}
-              <div className="flex items-center justify-between rounded-xl border border-app-accent/20 bg-app-accent/5 px-4 py-3">
-                <span className="text-xs font-semibold text-app-accent">
+              <div className="flex items-center justify-between rounded-xl border border-app bg-app-card-hover px-4 py-3">
+                <span className="text-xs font-semibold text-app">
                   {t("initialSetup.totalOpeningBalance")}
                 </span>
-                <span className="font-mono text-sm font-bold text-app-accent">
+                <span className="text-sm font-bold tabular-nums text-app">
                   {totalCashBankBalance.toFixed(2)} AZN
                 </span>
               </div>
@@ -415,6 +416,7 @@ export default function OpeningBalancesPage() {
               onChange={(event) => setNewAccount((prev) => ({ ...prev, name: event.target.value }))}
               className="app-input text-xs md:col-span-2"
             />
+            <UnifiedControl>
             <select
               disabled={!canManage}
               value={newAccount.type}
@@ -426,6 +428,7 @@ export default function OpeningBalancesPage() {
               <option value="Kassa">{t("initialSetup.accountTypeCash")}</option>
               <option value="Bank">{t("initialSetup.accountTypeBank")}</option>
             </select>
+            </UnifiedControl>
             <div className="flex gap-2">
               <input
                 type="number"
@@ -450,14 +453,14 @@ export default function OpeningBalancesPage() {
       ) : null}
 
       {tab === "customers" ? (
-        <section className="app-card app-card-elevated p-6">
+        <section className="ds-sentence-case app-card app-card-elevated p-6">
           <p className="mb-4 text-xs text-app-muted">{t("finance.openingBalances.customersDesc")}</p>
           <PartnerBalanceTable rows={customers} loading={loadingCustomers} onSave={handleSaveCustomer} />
         </section>
       ) : null}
 
       {tab === "suppliers" ? (
-        <section className="app-card app-card-elevated p-6">
+        <section className="ds-sentence-case app-card app-card-elevated p-6">
           <p className="mb-4 text-xs text-app-muted">{t("finance.openingBalances.suppliersDesc")}</p>
           <PartnerBalanceTable rows={suppliers} loading={loadingSuppliers} onSave={handleSaveSupplier} />
         </section>

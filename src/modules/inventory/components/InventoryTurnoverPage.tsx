@@ -14,6 +14,7 @@ import type {
 } from "@/lib/reports/inventoryTurnover";
 import { fetchReportFilterOptions } from "@/lib/reports/fetchFilterOptions";
 import type { Category, EmployeeOption, ReportFilters, Warehouse } from "@/types/database.types";
+import { UnifiedControl } from "@/components/ui/UnifiedControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ArrowLeft, Package, RefreshCw, X } from "lucide-react";
 
@@ -160,6 +161,7 @@ export default function InventoryTurnoverPage({
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-app">
             {t("inventoryTurnover.filterCategory")}
+            <UnifiedControl className="mt-1">
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
@@ -170,6 +172,7 @@ export default function InventoryTurnoverPage({
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
             </select>
+            </UnifiedControl>
           </label>
           <label className="block text-xs font-semibold text-app">
             {t("inventoryTurnover.searchProduct")}
