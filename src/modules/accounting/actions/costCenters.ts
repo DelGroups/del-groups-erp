@@ -7,6 +7,7 @@ import {
   CC_DOC_TYPES,
   costCentersErrorKey,
   parseCcSettings,
+  quickProjectCode,
   validateProject,
   validateSplitRule,
   type CcRequired,
@@ -14,7 +15,10 @@ import {
 } from "@/lib/accounting/costCenters";
 import { isCostCentersEnabled } from "@/lib/features/costCenters";
 import { bakuToday } from "@/lib/documents/dateChange";
-import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import { createSupabaseServerClient, getServerAuthContext } from "@/lib/supabaseServer";
+import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import { userHasPermission } from "@/lib/auth/routePermissions";
+import type { PermissionKey } from "@/types/database.types";
 
 /**
  * CC-1 (COST_CENTERS): the analytic dimensions settings page. Settings, warehouse Şöbə and split rules are
@@ -266,3 +270,123 @@ export async function searchProjectPartnersAction(query: string): Promise<CcResu
     return fail(err);
   }
 }
+
+// ─── CC-2: the Şöbə / Layihə fields of the document forms ──────────────────────────────────────────────────────
+
+/** Who fills in a document that carries a Şöbə: expenses, sales or purchases. */
+const DOCUMENT_PERMISSIONS: PermissionKey[] = [
+  "can_manage_finance",
+  "can_view_expenses",
+  "can_manage_expenses",
+  "can_view_sales",
+  "can_edit_sales",
+  "can_create_invoice",
+  "can_view_purchases",
+  "can_edit_purchases",
+  "can_create_purchase",
+];
+/** Who may quick-create a project from a document. */
+const CREATE_PROJECT_PERMISSIONS: PermissionKey[] = [
+  "can_manage_finance",
+  "can_manage_expenses",
+  "can_edit_sales",
+  "can_create_invoice",
+  "can_edit_purchases",
+  "can_create_purchase",
+];
+
+async function documentGuard(permissions: PermissionKey[]) {
+  if (!isCostCentersEnabled()) throw new ActionAuthError("costCenters.errors.disabled");
+  const { user, profile } = await getServerAuthContext();
+  if (!user || profile?.is_active === false) throw new ActionAuthError("costCenters.errors.documentForbidden");
+  if (!permissions.some((p) => userHasPermission(profile, p))) throw new ActionAuthError("costCenters.errors.documentForbidden");
+  return { user };
+}
+
+export interface CcPickerData {
+  required: CcRequired;
+  /** Active units only. */
+  departments: { id: string; name: string }[];
+  /** Active rules with lines. */
+  rules: CcSplitRule[];
+  /** Open projects. */
+  projects: { id: string; code: string; name: string }[];
+  /** The default Şöbə of each warehouse that has one. */
+  warehouseDepartments: Record<string, string>;
+}
+
+/**
+ * The lists of the Şöbə / Layihə fields. Units live behind can_view_hr, so they are read with the server key after
+ * checking that the user works with documents; only ids and names leave the server.
+ */
+export async function loadCostCenterPickerAction(): Promise<CcResult<CcPickerData>> {
+  try {
+    await documentGuard(DOCUMENT_PERMISSIONS);
+    const admin = (await createSupabaseAdminClient()) as unknown as SupabaseClient;
+    const [deps, whs, setting, projects, rules, lines] = await Promise.all([
+      admin.from("employee_departments").select("id,name,is_active,closed_on,sort_order").order("sort_order").order("name"),
+      admin.from("warehouses").select("id,department_id").not("department_id", "is", null),
+      admin.from("system_settings").select("value").eq("key", "cost_centers").maybeSingle(),
+      admin.from("projects").select("id,code,name").eq("status", "open").order("code"),
+      admin.from("cost_split_rules").select("id,name").eq("is_active", true).order("name"),
+      admin.from("cost_split_rule_lines").select("rule_id,department_id,percent"),
+    ]);
+    for (const r of [deps, whs, setting, projects, rules, lines]) if (r.error) throw r.error;
+    const now = bakuToday();
+    const byRule = new Map<string, CcSplitRule["lines"]>();
+    for (const l of (lines.data ?? []) as Record<string, unknown>[]) {
+      const list = byRule.get(String(l.rule_id)) ?? [];
+      list.push({ departmentId: String(l.department_id), percent: Number(l.percent) });
+      byRule.set(String(l.rule_id), list);
+    }
+    const warehouseDepartments: Record<string, string> = {};
+    for (const w of (whs.data ?? []) as Record<string, unknown>[]) warehouseDepartments[String(w.id)] = String(w.department_id);
+    return {
+      success: true,
+      data: {
+        required: parseCcSettings((setting.data as { value?: unknown } | null)?.value),
+        departments: ((deps.data ?? []) as Record<string, unknown>[])
+          .filter((d) => d.is_active !== false && !(typeof d.closed_on === "string" && d.closed_on <= now))
+          .map((d) => ({ id: String(d.id), name: String(d.name ?? "") })),
+        rules: ((rules.data ?? []) as Record<string, unknown>[])
+          .map((r) => ({ id: String(r.id), name: String(r.name ?? ""), isActive: true, lines: byRule.get(String(r.id)) ?? [] }))
+          .filter((r) => r.lines.length > 0),
+        projects: ((projects.data ?? []) as Record<string, unknown>[]).map((p) => ({
+          id: String(p.id),
+          code: String(p.code ?? ""),
+          name: String(p.name ?? ""),
+        })),
+        warehouseDepartments,
+      },
+    };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** A project made from a document's Layihə field: the name typed, a code made from it. */
+export async function quickCreateProjectAction(name: string): Promise<CcResult<{ id: string; code: string; name: string }>> {
+  try {
+    const { user } = await documentGuard(CREATE_PROJECT_PERMISSIONS);
+    const clean = clampString(name, 200).trim();
+    if (!clean) throw new ActionAuthError("costCenters.errors.nameRequired");
+    const admin = (await createSupabaseAdminClient()) as unknown as SupabaseClient;
+    const existing = await admin.from("projects").select("code");
+    if (existing.error) throw existing.error;
+    const code = quickProjectCode(
+      clean,
+      ((existing.data ?? []) as { code: unknown }[]).map((r) => String(r.code ?? ""))
+    );
+    const { data, error } = await admin
+      .from("projects")
+      .insert({ code, name: clean, created_by: user.id })
+      .select("id,code,name")
+      .single();
+    if (error) throw error;
+    const row = data as { id: unknown; code: unknown; name: unknown };
+    return { success: true, data: { id: String(row.id), code: String(row.code), name: String(row.name) } };
+  } catch (err) {
+    return fail(err);
+  }
+}
+

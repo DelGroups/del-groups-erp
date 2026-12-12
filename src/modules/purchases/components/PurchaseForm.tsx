@@ -109,6 +109,8 @@ import { dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
 import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { DocumentCostCenterFields, useCostCenterPicker, useCostCentersFlag } from "@/modules/accounting";
+import { ccRequiredError } from "@/lib/accounting/costCenters";
 import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
 import { convertLinePrice, inDocumentCurrency, withDocumentCurrency } from "@/lib/currency/documentCurrency";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
@@ -356,6 +358,15 @@ export default function PurchaseForm({
   const piecesGeneral = usePiecesGeneral();
   // An old invoice with a currency per line is read only.
   const documentLocked = postedLocked || doc.mixed;
+  // CC-2 (COST_CENTERS): header Şöbə (default: the warehouse's, editable) and Layihə. A posted purchase keeps them.
+  const costCenters = useCostCentersFlag();
+  const ccPicker = useCostCenterPicker();
+  const [ccDims, setCcDims] = useState<{ departmentId: string | null; projectId: string | null; touched: boolean }>(() => {
+    const saved = initialPurchase as unknown as { department_id?: string | null; project_id?: string | null } | null | undefined;
+    return { departmentId: saved?.department_id ?? null, projectId: saved?.project_id ?? null, touched: Boolean(saved?.department_id) };
+  });
+  const ccDepartmentId = ccDims.touched ? ccDims.departmentId : (ccDims.departmentId ?? ccPicker?.warehouseDepartments[warehouseId] ?? null);
+  const ccLocked = documentLocked || (Boolean(savedPurchaseId) && documentStatus === "posted");
   const canEditPosted = mayEditPosted && !doc.mixed;
   if (doc.on) {
     const nextItems = withDocumentCurrency(items, doc.currency, doc.factor);
@@ -968,6 +979,12 @@ export default function PurchaseForm({
       showToastError(t("forms.selectWarehouse"));
       return;
     }
+    const ccError =
+      ccPicker && !ccLocked ? ccRequiredError("purchase", ccPicker.required, { departmentId: ccDepartmentId, splitRuleId: null }, mode === "post") : null;
+    if (ccError) {
+      showToastError(t(ccError));
+      return;
+    }
     if (isOfficial && !contractId) {
       showToastError(t("official.contractRequired"));
       return;
@@ -1107,6 +1124,7 @@ export default function PurchaseForm({
       officialFields,
       mode: mode === "amend" ? ("post" as const) : mode,
       purchaseId: savedPurchaseId,
+      ...(costCenters && !ccLocked ? { costCenter: { departmentId: ccDepartmentId, projectId: ccDims.projectId } } : {}),
     };
 
     // A posted purchase is reversed and posted again in the database (admins, fix F1).
@@ -1511,6 +1529,13 @@ export default function PurchaseForm({
             </div>
           </div>
           <DocumentCurrencyFields doc={doc} disabled={documentLocked || saving || isOfficial} labelClassName="mb-1 block text-xs font-semibold text-app" />
+          <DocumentCostCenterFields
+            labelClassName="mb-1 block text-xs font-semibold text-app"
+            disabled={ccLocked || saving}
+            required={Boolean(ccPicker?.required.purchase)}
+            value={{ departmentId: ccDepartmentId, splitRuleId: null, projectId: ccDims.projectId }}
+            onChange={(next) => setCcDims({ departmentId: next.departmentId, projectId: next.projectId, touched: true })}
+          />
         </div>
 
         {unifiedVat ? (

@@ -117,3 +117,77 @@ export function costCentersErrorKey(message: string): string | null {
   if (/projects_code_key/i.test(message)) return "costCenters.errors.codeTaken";
   return null;
 }
+
+/**
+ * CC-2: the Şöbə field of a document holds either a unit or a split rule (expense only). One string value for the
+ * picker: a unit's id as it is, a rule as "rule:<id>".
+ */
+export interface CcDimensions {
+  departmentId: string | null;
+  splitRuleId: string | null;
+  projectId: string | null;
+}
+
+export const EMPTY_CC_DIMENSIONS: CcDimensions = { departmentId: null, splitRuleId: null, projectId: null };
+
+const RULE_PREFIX = "rule:";
+
+export function encodeDepartmentChoice(d: Pick<CcDimensions, "departmentId" | "splitRuleId">): string | null {
+  if (d.splitRuleId) return RULE_PREFIX + d.splitRuleId;
+  return d.departmentId || null;
+}
+
+export function decodeDepartmentChoice(value: string | null | undefined): Pick<CcDimensions, "departmentId" | "splitRuleId"> {
+  if (!value) return { departmentId: null, splitRuleId: null };
+  if (value.startsWith(RULE_PREFIX)) return { departmentId: null, splitRuleId: value.slice(RULE_PREFIX.length) || null };
+  return { departmentId: value, splitRuleId: null };
+}
+
+/**
+ * Posting a document whose type requires a Şöbə (settings) without one: the i18n key of the error, else null.
+ * A split rule counts as a Şöbə. Drafts are never checked; the caller passes posting = false for them.
+ */
+export function ccRequiredError(
+  type: CcDocType,
+  required: CcRequired,
+  dims: Pick<CcDimensions, "departmentId" | "splitRuleId">,
+  posting: boolean
+): string | null {
+  if (!posting || !required[type]) return null;
+  if (dims.departmentId || dims.splitRuleId) return null;
+  return "costCenters.errors.departmentRequired";
+}
+
+/** The rule's lines as the picker's sub-line: "Mebel 40% · Interyer 30%". Unknown units are left out. */
+export function splitRuleSummary(
+  lines: readonly { departmentId: string; percent: number }[],
+  departmentName: (id: string) => string | undefined,
+  formatPercent: (n: number) => string
+): string {
+  return [...lines]
+    .sort((a, b) => b.percent - a.percent)
+    .map((l) => {
+      const name = departmentName(l.departmentId);
+      return name ? `${name} ${formatPercent(l.percent)}%` : null;
+    })
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** A quick-created project's code from its name: "PRJ-" + the first letters, made unique against the codes given. */
+export function quickProjectCode(name: string, existingCodes: readonly string[]): string {
+  const base =
+    "PRJ-" +
+    (name
+      .normalize("NFKD")
+      .replace(/[^\p{L}\p{N}]+/gu, "")
+      .toUpperCase()
+      .slice(0, 6) || "X");
+  const taken = new Set(existingCodes.map((c) => c.trim().toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let i = 2; i < 1000; i++) {
+    const code = `${base}-${i}`;
+    if (!taken.has(code.toLowerCase())) return code;
+  }
+  return `${base}-${Date.now()}`;
+}

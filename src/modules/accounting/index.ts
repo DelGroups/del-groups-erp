@@ -16,3 +16,4 @@ export { VatGlProvider, useVatGlFlag } from "./components/vatSettlement/VatGlFla
 /** COA_SETTINGS (COA-4): the flag's provider (root layout) and hook (settings menu). */
 export { CoaSettingsProvider, useCoaSettingsFlag } from "./components/coaSettings/CoaSettingsFlag";
 export { CostCentersProvider, useCostCentersFlag } from "./components/costCenters/CostCentersFlag";
+export { DocumentCostCenterFields, useCostCenterPicker } from "./components/costCenters/DocumentCostCenterFields";

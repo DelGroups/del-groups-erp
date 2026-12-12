@@ -43,6 +43,9 @@ export interface ExpenseDocument {
   notes: string | null;
   department_id: string | null;
   department_name: string | null;
+  /** CC-2 (COST_CENTERS): a split rule instead of one Şöbə, and the Layihə. */
+  split_rule_id?: string | null;
+  project_id?: string | null;
   production_order_id: string | null;
   net_amount: number;
   vat_rate: number;
@@ -89,6 +92,9 @@ export interface ExpenseSaveInput {
   description?: string;
   notes?: string;
   departmentId?: string;
+  /** CC-2 (COST_CENTERS): sent only while the flag is on. */
+  splitRuleId?: string;
+  projectId?: string;
   paymentMode: ExpensePaymentMode;
   employeeId?: string;
   /** AZN, as vatAmount (CUR-6: at the document's rate). */

@@ -12,6 +12,7 @@ import {
 } from "@/lib/forms/documentExpenses";
 import { supabase } from "@/lib/supabase";
 import { clientT } from "@/i18n/client";
+import { setDocumentCostCenter, type DocumentCostCenter } from "@/lib/accounting/costCentersClient";
 import { saleLineMetres } from "./saleLineEdits";
 import { DEFAULT_FULL_SHEET_LENGTH_M } from "@/lib/polywood/constants";
 import {
@@ -60,6 +61,8 @@ export interface SubmitSalePayload {
   totalFc?: number;
   currencyBreakdown?: Record<string, number>;
   afterSave?: SaleSavedHook;
+  /** CC-2 (COST_CENTERS): the header's Şöbə / Layihə; written to the draft before it is posted. Omitted: untouched. */
+  costCenter?: DocumentCostCenter;
 }
 
 export interface SubmitSaleResult {
@@ -468,6 +471,8 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     if (!saleId) {
       return { success: false, error: clientT("sales.submitErrors.draftNoId") };
     }
+    const ccError = payload.costCenter ? await setDocumentCostCenter("sale", saleId, payload.costCenter) : null;
+    if (ccError) return { success: false, saleId, error: clientT(ccError) };
     const officialError = await persistOfficialAndCommissions(
       payload,
       saleId,
@@ -493,6 +498,8 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     if (savedResult && savedResult.success === false && savedResult.error) {
       return { success: false, error: String(savedResult.error) };
     }
+    const ccError = payload.costCenter ? await setDocumentCostCenter("sale", payload.saleId, payload.costCenter) : null;
+    if (ccError) return { success: false, saleId: payload.saleId, error: clientT(ccError) };
 
     const { data, error } = await supabase.rpc("post_sales_invoice_draft", {
       p_sale_id: payload.saleId,
@@ -544,6 +551,8 @@ export async function submitSale(payload: SubmitSalePayload): Promise<SubmitSale
     if (!draftId) {
       return { success: false, error: clientT("sales.submitErrors.draftNoId") };
     }
+    const ccError = payload.costCenter ? await setDocumentCostCenter("sale", draftId, payload.costCenter) : null;
+    if (ccError) return { success: false, saleId: draftId, error: clientT(ccError) };
 
     const { data, error } = await supabase.rpc("post_sales_invoice_draft", {
       p_sale_id: draftId,

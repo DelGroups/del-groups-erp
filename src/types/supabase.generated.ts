@@ -3416,6 +3416,7 @@ export type Database = {
           posted_at: string | null
           posted_by: string | null
           production_order_id: string | null
+          project_id: string | null
           reference_no: string | null
           reimbursed_at: string | null
           reimbursed_by: string | null
@@ -3423,6 +3424,7 @@ export type Database = {
           rejected_at: string | null
           rejected_by: string | null
           rejected_reason: string | null
+          split_rule_id: string | null
           status: string
           submitted_at: string | null
           submitted_by: string | null
@@ -3465,6 +3467,7 @@ export type Database = {
           posted_at?: string | null
           posted_by?: string | null
           production_order_id?: string | null
+          project_id?: string | null
           reference_no?: string | null
           reimbursed_at?: string | null
           reimbursed_by?: string | null
@@ -3472,6 +3475,7 @@ export type Database = {
           rejected_at?: string | null
           rejected_by?: string | null
           rejected_reason?: string | null
+          split_rule_id?: string | null
           status?: string
           submitted_at?: string | null
           submitted_by?: string | null
@@ -3514,6 +3518,7 @@ export type Database = {
           posted_at?: string | null
           posted_by?: string | null
           production_order_id?: string | null
+          project_id?: string | null
           reference_no?: string | null
           reimbursed_at?: string | null
           reimbursed_by?: string | null
@@ -3521,6 +3526,7 @@ export type Database = {
           rejected_at?: string | null
           rejected_by?: string | null
           rejected_reason?: string | null
+          split_rule_id?: string | null
           status?: string
           submitted_at?: string | null
           submitted_by?: string | null
@@ -3591,6 +3597,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "expenses_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "expenses_reimbursement_journal_id_fkey"
             columns: ["reimbursement_journal_id"]
             isOneToOne: false
@@ -3602,6 +3615,13 @@ export type Database = {
             columns: ["reimbursement_journal_id"]
             isOneToOne: false
             referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_split_rule_id_fkey"
+            columns: ["split_rule_id"]
+            isOneToOne: false
+            referencedRelation: "cost_split_rules"
             referencedColumns: ["id"]
           },
           {
@@ -8781,6 +8801,7 @@ export type Database = {
           currency_breakdown: Json
           custom_fields: Json
           debt_amount: number | null
+          department_id: string | null
           doc_date: string | null
           due_date: string | null
           exchange_rate: number
@@ -8793,6 +8814,7 @@ export type Database = {
           partner_id: string | null
           payments: Json
           posted_at: string | null
+          project_id: string | null
           responsible_id: string | null
           responsible_name: string | null
           status: string | null
@@ -8824,6 +8846,7 @@ export type Database = {
           currency_breakdown?: Json
           custom_fields?: Json
           debt_amount?: number | null
+          department_id?: string | null
           doc_date?: string | null
           due_date?: string | null
           exchange_rate?: number
@@ -8836,6 +8859,7 @@ export type Database = {
           partner_id?: string | null
           payments?: Json
           posted_at?: string | null
+          project_id?: string | null
           responsible_id?: string | null
           responsible_name?: string | null
           status?: string | null
@@ -8867,6 +8891,7 @@ export type Database = {
           currency_breakdown?: Json
           custom_fields?: Json
           debt_amount?: number | null
+          department_id?: string | null
           doc_date?: string | null
           due_date?: string | null
           exchange_rate?: number
@@ -8879,6 +8904,7 @@ export type Database = {
           partner_id?: string | null
           payments?: Json
           posted_at?: string | null
+          project_id?: string | null
           responsible_id?: string | null
           responsible_name?: string | null
           status?: string | null
@@ -8907,10 +8933,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "purchases_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "purchases_partner_id_fkey"
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
           {
@@ -9361,6 +9401,7 @@ export type Database = {
           delivery_address: string | null
           delivery_fee: number | null
           delivery_type: string | null
+          department_id: string | null
           discount_total: number | null
           doc_date: string | null
           doc_no: string | null
@@ -9381,6 +9422,7 @@ export type Database = {
           payments: Json | null
           posted_at: string | null
           production_order_id: string | null
+          project_id: string | null
           remaining_balance: number | null
           salesperson_id: string | null
           seller_id: string | null
@@ -9423,6 +9465,7 @@ export type Database = {
           delivery_address?: string | null
           delivery_fee?: number | null
           delivery_type?: string | null
+          department_id?: string | null
           discount_total?: number | null
           doc_date?: string | null
           doc_no?: string | null
@@ -9443,6 +9486,7 @@ export type Database = {
           payments?: Json | null
           posted_at?: string | null
           production_order_id?: string | null
+          project_id?: string | null
           remaining_balance?: number | null
           salesperson_id?: string | null
           seller_id?: string | null
@@ -9485,6 +9529,7 @@ export type Database = {
           delivery_address?: string | null
           delivery_fee?: number | null
           delivery_type?: string | null
+          department_id?: string | null
           discount_total?: number | null
           doc_date?: string | null
           doc_no?: string | null
@@ -9505,6 +9550,7 @@ export type Database = {
           payments?: Json | null
           posted_at?: string | null
           production_order_id?: string | null
+          project_id?: string | null
           remaining_balance?: number | null
           salesperson_id?: string | null
           seller_id?: string | null
@@ -9559,6 +9605,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sales_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sales_partner_id_fkey"
             columns: ["partner_id"]
             isOneToOne: false
@@ -9570,6 +9623,13 @@ export type Database = {
             columns: ["production_order_id"]
             isOneToOne: false
             referencedRelation: "production_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
           {
@@ -11171,6 +11231,33 @@ export type Database = {
       _cash_transfer_allowed_accounts: { Args: never; Returns: Json }
       _cc_can_manage: { Args: never; Returns: boolean }
       _cc_can_view: { Args: never; Returns: boolean }
+      _cc_document_dims: {
+        Args: { p_doc_id: string; p_doc_type: string }
+        Returns: Record<string, unknown>
+      }
+      _cc_employee_department: {
+        Args: { p_employee: string; p_on: string }
+        Returns: string
+      }
+      _cc_is_pnl_account: { Args: { p_coa: string }; Returns: boolean }
+      _cc_stamp_entry: {
+        Args: {
+          p_department: string
+          p_entry: string
+          p_project: string
+          p_split_rule: string
+        }
+        Returns: number
+      }
+      _cc_stamp_new_entry: {
+        Args: {
+          p_doc_id: string
+          p_doc_type: string
+          p_entry: string
+          p_payload: Json
+        }
+        Returns: undefined
+      }
       _coa_is_subaccount: {
         Args: { p_code: string; p_is_group: boolean }
         Returns: boolean
@@ -12465,6 +12552,15 @@ export type Database = {
           p_name: string
         }
         Returns: string
+      }
+      cc_set_document_dims: {
+        Args: {
+          p_department: string
+          p_id: string
+          p_kind: string
+          p_project: string
+        }
+        Returns: undefined
       }
       cc_set_warehouse_department: {
         Args: { p_department: string; p_warehouse: string }
