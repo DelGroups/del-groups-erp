@@ -23,6 +23,8 @@ export interface EmployeeRecord extends ViewRecord {
   full_name: string;
   role: string;
   department: string;
+  /** ORG-2: the position held today (kept in step by the organisation chart). */
+  position: string | null;
   status: string;
   phone: string | null;
   base_salary: number;
@@ -58,6 +60,7 @@ export function employeeToRecord(row: Record<string, unknown>, used: ReadonlyMap
     full_name: String(row.full_name ?? ""),
     role: String(row.role ?? ""),
     department: String(row.department ?? ""),
+    position: str(row.position),
     status: String(row.status ?? "active"),
     phone: str(row.phone),
     base_salary: num(row.base_salary),
@@ -76,7 +79,9 @@ const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const CONTRACT_WARNING_DAYS = 30;
 
-export function employeesDefinition(fetchers: Fetchers, departments: readonly SelectionOption[] = []): ViewDefinition<EmployeeRecord> {
+export function employeesDefinition(fetchers: Fetchers, departments: readonly SelectionOption[] = [], opts: { orgChart?: boolean } = {}): ViewDefinition<EmployeeRecord> {
+  // ORG-2 (ORG_CHART on): the position from the chart next to the unit.
+  const withPosition = (cols: string[]) => (opts.orgChart ? cols.flatMap((c) => (c === "department" ? [c, "position"] : [c])) : cols);
   return {
     model: { key: EMPLOYEES_VIEW_KEY, table: "employees", module: "hr", readPermission: "can_view_hr", writePermission: "can_manage_hr", select: "*", order: { field: "full_name", dir: "asc" }, toRecord: (r) => employeeToRecord(r), ...fetchers },
     titleKey: "employees.tabs.directory",
@@ -85,6 +90,7 @@ export function employeesDefinition(fetchers: Fetchers, departments: readonly Se
       { name: "full_name", labelKey: "auth.fullName", type: "char", searchable: true, readonly: true },
       { name: "role", labelKey: "employees.role", type: "char", searchable: true, groupable: true, readonly: true },
       { name: "department", labelKey: "employees.department", type: "selection", options: departments.map((o) => ({ ...o })), searchable: true, groupable: true, readonly: true },
+      { name: "position", labelKey: "orgChart.fields.position", type: "char", searchable: true, groupable: true, readonly: true },
       {
         name: "status",
         labelKey: "common.status",
@@ -124,12 +130,12 @@ export function employeesDefinition(fetchers: Fetchers, departments: readonly Se
     ],
     groupBys: ["department", "status", "role", "hire_date:year"],
     views: ["list", "kanban", "pivot", "graph"],
-    list: { columns: ["employee_code", "full_name", "role", "department", "status", "base_salary", "paid_leave_left"], sums: ["base_salary"] },
+    list: { columns: withPosition(["employee_code", "full_name", "role", "department", "status", "base_salary", "paid_leave_left"]), sums: ["base_salary"] },
     kanban: { groupBy: "status", title: "full_name", subtitle: "role", fields: ["department", "phone"] },
     form: {
       title: "full_name",
       statusField: "status",
-      fields: ["employee_code", "role", "department", "phone", "fin_code", "hire_date", "contract_end_date", "base_salary", "default_commission"],
+      fields: withPosition(["employee_code", "role", "department", "phone", "fin_code", "hire_date", "contract_end_date", "base_salary", "default_commission"]),
       tabs: [
         { key: "bank", labelKey: "hr.engine.bank", fields: ["bank_name", "iban"] },
         { key: "leave", labelKey: "employees.tabs.leaves", fields: ["paid_leave_used", "paid_leave_left"] },

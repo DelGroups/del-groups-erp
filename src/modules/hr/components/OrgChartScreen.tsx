@@ -1,19 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitBranchPlus, Network, PencilLine, Plus, UserPlus, X } from "lucide-react";
+import { GitBranchPlus, Network, PencilLine, Plus, Undo2, UserPlus, X } from "lucide-react";
 import DocumentPageHeader from "@/components/documents/DocumentPageHeader";
 import { StandardGrid, type StandardColumn } from "@/components/lists/StandardGrid";
-import { Button, Chip, DateField, ErrorState, Field, IconButton, LoadingState, Section } from "@/design-system/components";
+import { Button, Chip, DateField, ErrorState, Field, IconButton, LoadingState, Section, useToast } from "@/design-system/components";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { dateFieldLabels } from "@/i18n/uiStandardLabels";
 import { stateLabels } from "@/i18n/uiUnifiedLabels";
 import { formatGridDate } from "@/lib/dates/localeDate";
 import { bakuToday } from "@/lib/documents/dateChange";
-import { fetchOrgChartAction, type OrgChartData } from "../actions/orgChart";
+import { cancelOrgChangeAction, fetchOrgChartAction, type OrgChartData } from "../actions/orgChart";
 import {
+  ORG_CHART_QUERY_KEY,
+  cancelledIds,
+  pendingChanges,
   EMPTY_ORG_CHANGE,
   buildOrgTree,
   describeOrgChange,
@@ -29,7 +33,7 @@ import {
 } from "../lib/orgChart";
 import OrgChangeDialog from "./OrgChangeDialog";
 
-export const ORG_CHART_QUERY_KEY = ["hr", "org-chart"] as const;
+export { ORG_CHART_QUERY_KEY };
 
 type Namer = (kind: "unit" | "employee" | "position", id: string | null) => string;
 
@@ -126,7 +130,9 @@ export default function OrgChartScreen() {
               </Section>
               {unit ? <UnitPanel unit={unit} data={data} positions={view.positions} asOf={asOf} canManage={canManage} name={name} onClose={() => setSelected(null)} onChange={open} /> : null}
             </div>
+            <Pending changes={data.changes} canManage={canManage} name={name} onCancelled={() => client.invalidateQueries({ queryKey: ORG_CHART_QUERY_KEY })} />
             <History changes={data.changes} users={data.users} name={name} />
+            <WhereUsed />
           </>
         )}
       </main>
@@ -270,7 +276,16 @@ function UnitPanel({ unit, data, positions, asOf, canManage, name, onClose, onCh
               header: t("orgChart.fields.people"),
               cell: (r: PositionRow) => (
                 <>
-                  {r.holders.map((id) => name("employee", id)).join(", ") || "—"}
+                  {r.holders.length
+                    ? r.holders.map((id, i) => (
+                        <span key={id}>
+                          {i ? ", " : null}
+                          <Link href={`/employees?record=${encodeURIComponent(id)}`} className="text-[var(--ds-brand)] hover:underline">
+                            {name("employee", id)}
+                          </Link>
+                        </span>
+                      ))
+                    : "—"}
                   {r.vacant ? <span style={{ color: "var(--ds-warning)" }}>{` · ${t("orgChart.vacancies", { n: r.vacant })}`}</span> : null}
                 </>
               ),
@@ -298,24 +313,139 @@ function UnitPanel({ unit, data, positions, asOf, canManage, name, onClose, onCh
   );
 }
 
+/** One history / pending line, translated (a cancel names the type and date of what it cancelled). */
+function useLine(name: Namer) {
+  const { t } = useI18n();
+  return (c: OrgChange) => {
+    if (c.change_type === "cancel") {
+      const type = typeof c.payload.cancelled_type === "string" ? c.payload.cancelled_type : "";
+      const date = typeof c.payload.cancelled_date === "string" ? c.payload.cancelled_date : "";
+      return t("orgChart.lines.cancelled", { type: type ? t(`orgChart.types.${type}`) : "—", date: formatGridDate(date) });
+    }
+    const line = describeOrgChange(c, name);
+    return t(`orgChart.lines.${line.key}`, line.params);
+  };
+}
+
+/** ORG-2: changes waiting for their date, with cancel (a new history row; nothing is deleted). */
+function Pending({ changes, canManage, name, onCancelled }: { changes: OrgChange[]; canManage: boolean; name: Namer; onCancelled: () => void | Promise<unknown> }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const line = useLine(name);
+  const [busy, setBusy] = useState<string | null>(null);
+  const rows = pendingChanges(changes);
+  if (!rows.length) return null;
+  const cancel = async (c: OrgChange) => {
+    setBusy(c.id);
+    const r = await cancelOrgChangeAction(c.id);
+    setBusy(null);
+    if (!r.success) {
+      toast(t("common.error"), r.error, "error");
+      return;
+    }
+    toast(t("orgChart.pending.cancelled"), undefined, "success");
+    await onCancelled();
+  };
+  const columns: StandardColumn<OrgChange>[] = [
+    { key: "date", header: t("orgChart.history.date"), type: "date", cell: (c) => formatGridDate(c.effective_date), sortValue: (c) => c.effective_date },
+    { key: "type", header: t("orgChart.history.type"), type: "status", samples: [t("orgChart.types.position_change")], cell: (c) => t(`orgChart.types.${c.change_type}`) },
+    {
+      key: "content",
+      header: t("orgChart.history.content"),
+      cell: (c) => (
+        <>
+          {line(c)}
+          {c.apply_error ? (
+            <>
+              {" "}
+              <span title={c.apply_error}>
+                <Chip tone="danger">{t("orgChart.pending.failed")}</Chip>
+              </span>
+            </>
+          ) : null}
+        </>
+      ),
+    },
+  ];
+  return (
+    <Section title={t("orgChart.pending.title")} description={t("orgChart.pending.description")}>
+      <StandardGrid
+        id="org-chart-pending"
+        label={t("orgChart.pending.title")}
+        columns={columns}
+        rows={rows}
+        rowKey={(c) => c.id}
+        empty={t("orgChart.pending.empty")}
+        rowActions={
+          canManage
+            ? (c: OrgChange) => (
+                <IconButton label={t("orgChart.pending.cancel")} icon={<Undo2 className="h-4 w-4" aria-hidden />} size="sm" disabled={busy !== null} onClick={() => void cancel(c)} />
+              )
+            : undefined
+        }
+        actionsWidth={48}
+      />
+    </Section>
+  );
+}
+
+/** ORG-2: where the chart is used ("Strukturdan istifadə edən yerlər" in the mockup). */
+function WhereUsed() {
+  const { t } = useI18n();
+  const items: { key: string; live: boolean }[] = [
+    { key: "costCenter", live: true },
+    { key: "employeeCard", live: true },
+    { key: "reports", live: true },
+    { key: "approvals", live: false },
+    { key: "budget", live: false },
+    { key: "access", live: false },
+  ];
+  return (
+    <Section title={t("orgChart.whereUsed.title")} description={t("orgChart.whereUsed.description")}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((it) => (
+          <div key={it.key} className="flex flex-col gap-1 rounded-[var(--ds-radius-md)] border px-3 py-2" style={{ borderColor: "var(--ds-border)" }}>
+            <div className="flex items-center gap-2">
+              <b className="flex-1 text-[length:var(--ds-text-sm)]">{t(`orgChart.whereUsed.${it.key}.title`)}</b>
+              <Chip tone={it.live ? "success" : "neutral"}>{t(it.live ? "orgChart.whereUsed.live" : "orgChart.whereUsed.next")}</Chip>
+            </div>
+            <span className="text-[length:var(--ds-text-xs)]" style={{ color: "var(--ds-text-muted)" }}>
+              {t(`orgChart.whereUsed.${it.key}.text`)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 function History({ changes, users, name }: { changes: OrgChange[]; users: Record<string, string>; name: Namer }) {
   const { t } = useI18n();
   const today = bakuToday();
+  const line = useLine(name);
+  const cancelled = cancelledIds(changes);
   const columns: StandardColumn<OrgChange>[] = [
     { key: "date", header: t("orgChart.history.date"), type: "date", cell: (c) => formatGridDate(c.effective_date), sortValue: (c) => c.effective_date },
     { key: "type", header: t("orgChart.history.type"), type: "status", samples: [t("orgChart.types.position_change")], cell: (c) => t(`orgChart.types.${c.change_type}`), sortValue: (c) => c.change_type },
     {
       key: "content",
       header: t("orgChart.history.content"),
-      cell: (c) => {
-        const line = describeOrgChange(c, name);
-        return (
-          <>
-            {t(`orgChart.lines.${line.key}`, line.params)}
-            {c.effective_date > today ? <> <Chip tone="info">{t("orgChart.future")}</Chip></> : null}
-          </>
-        );
-      },
+      cell: (c) => (
+        <>
+          {line(c)}
+          {cancelled.has(c.id) ? (
+            <>
+              {" "}
+              <Chip tone="neutral">{t("orgChart.pending.cancelledTag")}</Chip>
+            </>
+          ) : c.effective_date > today ? (
+            <>
+              {" "}
+              <Chip tone="info">{t("orgChart.future")}</Chip>
+            </>
+          ) : null}
+        </>
+      ),
     },
     { key: "basis", header: t("orgChart.history.basis"), cell: (c) => c.basis ?? "—" },
     { key: "who", header: t("orgChart.history.who"), cell: (c) => (c.created_by ? users[c.created_by] || "—" : t("orgChart.history.system")) },

@@ -1,8 +1,12 @@
 /**
- * ORG-1: the organisation chart, pure logic (no database). The tables hold the latest plan: a change with a
- * future date is written at once, and the chart "as of a date" undoes the changes dated after it. People are
- * dated by their assignments. Mirrors org_unit_head / org_apply_change in 20270108100000_org_structure.sql.
+ * ORG-1: the organisation chart, pure logic (no database). The tables hold today's chart: the chart "as of a
+ * date" undoes the applied changes dated after it and (ORG-2) plays forward the pending ones (a future rename /
+ * move, close, merge or ştat change waits in org_changes with applied_at null until its date). People are dated
+ * by their assignments. Mirrors org_unit_head / org_apply_change in 20270108100000_org_structure.sql and
+ * 20270109100000_org_scope.sql.
  */
+
+export const ORG_CHART_QUERY_KEY = ["hr", "org-chart"] as const;
 
 export const ORG_CHANGE_TYPES = [
   "head_assign",
@@ -15,7 +19,7 @@ export const ORG_CHANGE_TYPES = [
   "acting_assign",
 ] as const;
 export type OrgChangeType = (typeof ORG_CHANGE_TYPES)[number];
-export type OrgHistoryType = OrgChangeType | "initial";
+export type OrgHistoryType = OrgChangeType | "initial" | "cancel";
 
 export interface OrgUnit {
   id: string;
@@ -57,6 +61,10 @@ export interface OrgChange {
   basis: string | null;
   created_by: string | null;
   created_at: string;
+  /** ORG-2: when it took effect; null = pending. Absent (older data): applied. */
+  applied_at?: string | null;
+  /** ORG-2: why a due change could not be applied yet. */
+  apply_error?: string | null;
 }
 
 /** Dates are ISO yyyy-mm-dd, so they compare as strings. */
@@ -77,10 +85,30 @@ const str = (v: unknown): string | null => (typeof v === "string" && v ? v : nul
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-/** The changes dated after `date`, newest first: the ones to undo. */
+/** Ids of the changes a 'cancel' row cancelled. */
+export function cancelledIds(changes: readonly OrgChange[]): Set<string> {
+  return new Set(changes.filter((c) => c.change_type === "cancel").map((c) => str(c.payload.change_id)).filter((x): x is string => !!x));
+}
+
+const applied = (c: OrgChange) => c.applied_at !== null;
+
+/** Changes still waiting for their date (not cancelled), oldest first: the "Gözləyən dəyişikliklər" list. */
+export function pendingChanges(changes: readonly OrgChange[]): OrgChange[] {
+  const cancelled = cancelledIds(changes);
+  return changes
+    .filter((c) => !applied(c) && !cancelled.has(c.id) && c.change_type !== "cancel" && c.change_type !== "initial")
+    .sort((a, b) => (a.effective_date === b.effective_date ? (a.created_at < b.created_at ? -1 : 1) : a.effective_date < b.effective_date ? -1 : 1));
+}
+
+/** Pending changes that only touch the tables on their date, due by `date`, oldest first: the ones to play forward. */
+function dueByDate(changes: readonly OrgChange[], date: string): OrgChange[] {
+  return pendingChanges(changes).filter((c) => c.effective_date <= date && ["rename_move", "close", "merge", "position_change"].includes(c.change_type));
+}
+
+/** The applied changes dated after `date`, newest first: the ones to undo. */
 function laterChanges(changes: readonly OrgChange[], date: string): OrgChange[] {
   return changes
-    .filter((c) => c.effective_date > date && c.change_type !== "initial")
+    .filter((c) => c.effective_date > date && c.change_type !== "initial" && c.change_type !== "cancel" && applied(c))
     .sort((a, b) => (a.effective_date === b.effective_date ? (a.created_at < b.created_at ? 1 : -1) : a.effective_date < b.effective_date ? 1 : -1));
 }
 
@@ -107,6 +135,24 @@ export function unitsAsOf(units: readonly OrgUnit[], changes: readonly OrgChange
         const u = byId.get(child);
         if (u) u.parent_id = c.department_id;
       }
+    }
+  }
+  for (const c of dueByDate(changes, date)) {
+    const p = c.payload;
+    const unit = c.department_id ? byId.get(c.department_id) : undefined;
+    if (!unit) continue;
+    if (c.change_type === "rename_move") {
+      if ("name" in p) unit.name = str(p.name) ?? unit.name;
+      if ("parent_id" in p) unit.parent_id = str(p.parent_id);
+      if ("default_warehouse_id" in p) unit.default_warehouse_id = str(p.default_warehouse_id);
+    }
+    if (c.change_type === "close" || c.change_type === "merge") {
+      unit.closed_on = c.effective_date;
+      unit.is_active = false;
+    }
+    if (c.change_type === "merge") {
+      const target = str(p.target_id);
+      for (const u of byId.values()) if (u.parent_id === unit.id && u.id !== target) u.parent_id = target;
     }
   }
   return [...byId.values()].filter((u) => !hidden.has(u.id) && (u.closed_on ? u.closed_on > date : u.is_active));
@@ -141,6 +187,29 @@ export function positionsAsOf(positions: readonly OrgPosition[], changes: readon
       }
     }
     if ((c.change_type === "merge" || c.change_type === "close") && c.department_id) reopened.add(c.department_id);
+  }
+  for (const c of dueByDate(changes, date)) {
+    const p = c.payload;
+    if (c.change_type === "position_change") {
+      const id = str(p.position_id);
+      const pos = id ? byId.get(id) : undefined;
+      if (pos) {
+        if (str(p.title)) pos.title = str(p.title) as string;
+        if (typeof p.headcount === "number") pos.headcount = p.headcount;
+        if (p.is_active === false) pos.is_active = false;
+      } else if (!id && c.department_id) {
+        const synthetic: OrgPosition = { id: `pending:${c.id}`, department_id: c.department_id, title: str(p.title) ?? "", is_head: false, headcount: typeof p.headcount === "number" ? p.headcount : 1, sort_order: 1_000_000, is_active: true };
+        byId.set(synthetic.id, synthetic);
+      }
+    }
+    if (c.change_type === "merge" && c.department_id) {
+      const target = str(p.target_id);
+      for (const pos of byId.values()) {
+        if (pos.department_id !== c.department_id) continue;
+        if (pos.is_head) hidden.add(pos.id);
+        else if (target) pos.department_id = target;
+      }
+    }
   }
   const shown = new Set(units.map((u) => u.id));
   return [...byId.values()].filter((p) => !hidden.has(p.id) && shown.has(p.department_id) && (p.is_active || reopened.has(p.department_id)));

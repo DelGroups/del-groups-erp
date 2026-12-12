@@ -3093,6 +3093,7 @@ export type Database = {
           created_at: string | null
           default_commission: number | null
           department: string | null
+          department_id: string | null
           documents_json: Json
           emergency_phone: string | null
           employee_code: string | null
@@ -3103,6 +3104,7 @@ export type Database = {
           id: string
           phone: string | null
           position: string | null
+          position_id: string | null
           role: string | null
           salary: number | null
           status: string | null
@@ -3115,6 +3117,7 @@ export type Database = {
           created_at?: string | null
           default_commission?: number | null
           department?: string | null
+          department_id?: string | null
           documents_json?: Json
           emergency_phone?: string | null
           employee_code?: string | null
@@ -3125,6 +3128,7 @@ export type Database = {
           id?: string
           phone?: string | null
           position?: string | null
+          position_id?: string | null
           role?: string | null
           salary?: number | null
           status?: string | null
@@ -3137,6 +3141,7 @@ export type Database = {
           created_at?: string | null
           default_commission?: number | null
           department?: string | null
+          department_id?: string | null
           documents_json?: Json
           emergency_phone?: string | null
           employee_code?: string | null
@@ -3147,11 +3152,27 @@ export type Database = {
           id?: string
           phone?: string | null
           position?: string | null
+          position_id?: string | null
           role?: string | null
           salary?: number | null
           status?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "employees_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employees_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "org_positions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       erp_events: {
         Row: {
@@ -6233,6 +6254,8 @@ export type Database = {
       }
       org_changes: {
         Row: {
+          applied_at: string | null
+          apply_error: string | null
           basis: string | null
           change_type: string
           created_at: string
@@ -6243,6 +6266,8 @@ export type Database = {
           payload: Json
         }
         Insert: {
+          applied_at?: string | null
+          apply_error?: string | null
           basis?: string | null
           change_type: string
           created_at?: string
@@ -6253,6 +6278,8 @@ export type Database = {
           payload?: Json
         }
         Update: {
+          applied_at?: string | null
+          apply_error?: string | null
           basis?: string | null
           change_type?: string
           created_at?: string
@@ -11633,6 +11660,17 @@ export type Database = {
         Args: { p_department: string; p_title?: string }
         Returns: string
       }
+      _org_run_change: {
+        Args: {
+          p_actor: string
+          p_basis: string
+          p_change_id?: string
+          p_effective_date: string
+          p_payload: Json
+          p_type: string
+        }
+        Returns: Json
+      }
       _owner_loan_outstanding: { Args: { p_owner: string }; Returns: number }
       _partner_ledger_authorize: { Args: never; Returns: undefined }
       _partner_ledger_day: { Args: { p_ts: string }; Returns: string }
@@ -13632,9 +13670,23 @@ export type Database = {
         }
         Returns: Json
       }
+      org_apply_due_changes: { Args: never; Returns: number }
+      org_approver_for_employee: {
+        Args: { p_at?: string; p_employee: string }
+        Returns: string
+      }
+      org_is_unit_head: {
+        Args: { p_at?: string; p_uid: string; p_unit: string }
+        Returns: boolean
+      }
       org_unit_head: {
         Args: { p_at?: string; p_department: string }
         Returns: string
+      }
+      org_user_employee: { Args: { p_uid?: string }; Returns: string }
+      org_user_head_units: {
+        Args: { p_at?: string; p_uid?: string }
+        Returns: string[]
       }
       owner_fund_balances: {
         Args: never

@@ -18,7 +18,10 @@ import { fetchEmployeeLeaves } from "../lib/leaves";
 import type { EmployeesPageTab } from "../lib/employeesPageTabs";
 import { employeeKpis, employeesDefinition, EMPLOYEES_VIEW_KEY, employeeToRecord, leaveKpis, leavesDefinition, LEAVES_VIEW_KEY, paidLeaveUsed, type EmployeeRecord, type LeaveRecord } from "../views/hr";
 import EmployeeDepartmentManagerModal from "./EmployeeDepartmentManagerModal";
-import EmployeeFormModal, { type EmployeeFormValues } from "./EmployeeFormModal";
+import EmployeeFormModal, { type EmployeeFormValues, type EmployeeOrgChoices, type EmployeeOrgPlace } from "./EmployeeFormModal";
+import { applyOrgChangeAction, fetchOrgChartAction, setEmployeeOrgPlaceAction } from "../actions/orgChart";
+import { EMPTY_ORG_CHANGE, ORG_CHART_QUERY_KEY, activeOn, positionsAsOf, unitsAsOf } from "../lib/orgChart";
+import { bakuToday } from "@/lib/documents/dateChange";
 import LeaveFormModal from "./LeaveFormModal";
 
 type Row = Record<string, unknown>;
@@ -82,24 +85,73 @@ function DirectoryTab({ tabs }: { tabs: EmployeesPageTab[] }) {
   const client = useQueryClient();
   const departments = useDepartments();
   const canManage = can("can_manage_hr");
+  const orgChart = useContext(OrgChartLink);
   const definition = useMemo(() => {
     const rows = departments.data ?? [];
-    return employeesDefinition({ fetchAll: fetchEmployeeRows }, rows.map((d) => ({ value: d.code, label: getDepartmentLabel(d.code, rows) })));
-  }, [departments.data]);
+    return employeesDefinition({ fetchAll: fetchEmployeeRows }, rows.map((d) => ({ value: d.code, label: getDepartmentLabel(d.code, rows) })), { orgChart });
+  }, [departments.data, orgChart]);
+  // ORG-2 (ORG_CHART on): the employee form picks the unit and position from the chart.
+  const org = useQuery({
+    queryKey: ORG_CHART_QUERY_KEY,
+    enabled: orgChart && canManage,
+    queryFn: async () => {
+      const r = await fetchOrgChartAction();
+      if (!r.success) throw new Error(r.error);
+      return r.data;
+    },
+  });
   // The classic dialogs, opened from the page: new or edit employee, departments.
   const [form, setForm] = useState<{ initial: Employee | null } | null>(null);
   const [departmentsOpen, setDepartmentsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const reload = () => invalidateModel(client, EMPLOYEES_VIEW_KEY);
 
-  const save = async (values: EmployeeFormValues) => {
+  const orgChoices = useMemo((): EmployeeOrgChoices | null => {
+    if (!orgChart || !org.data || !form) return null;
+    const today = bakuToday();
+    const units = unitsAsOf(org.data.units, org.data.changes, today);
+    const positions = positionsAsOf(org.data.positions, org.data.changes, today, units);
+    const initial = form.initial;
+    const held = initial ? org.data.assignments.find((a) => a.employee_id === initial.id && !a.is_acting && activeOn(a, today)) : undefined;
+    const heldPosition = held ? positions.find((p) => p.id === held.position_id) : undefined;
+    const linked = (initial as unknown as { department_id?: string | null } | null)?.department_id ?? null;
+    const byCode = initial ? units.find((u) => u.code === initial.department)?.id ?? null : null;
+    return {
+      units,
+      positions,
+      current: { departmentId: heldPosition?.department_id ?? linked ?? byCode, positionId: heldPosition?.id ?? null },
+      onCreatePosition: async (departmentId, title) => {
+        const r = await applyOrgChangeAction({ ...EMPTY_ORG_CHANGE, type: "position_change", date: bakuToday(), departmentId, title, headcount: "1" });
+        if (!r.success) {
+          toast(t("common.error"), r.error, "error");
+          return null;
+        }
+        await org.refetch();
+        return r.data.positionId;
+      },
+    };
+  }, [orgChart, org, form, t, toast]);
+
+  const save = async (values: EmployeeFormValues, place?: EmployeeOrgPlace) => {
     setSaving(true);
     const result = form?.initial ? await updateEmployeeAction(form.initial.id, values) : await createEmployeeAction(values);
-    setSaving(false);
     if (!result.success) {
+      setSaving(false);
       toast(t("common.error"), t("employees.errorPrefix") + formatRpcError(result.error, t), "error");
       return;
     }
+    const employeeId: string | undefined = form?.initial ? String(form.initial.id) : (result as { id?: string }).id;
+    if (place?.departmentId && employeeId) {
+      const placed = await setEmployeeOrgPlaceAction(employeeId, place.departmentId, place.positionId);
+      if (!placed.success) {
+        setSaving(false);
+        toast(t("common.error"), placed.error, "error");
+        await reload();
+        return;
+      }
+      void client.invalidateQueries({ queryKey: ORG_CHART_QUERY_KEY });
+    }
+    setSaving(false);
     setForm(null);
     toast(t("employees.saved"), undefined, "success");
     await reload();
@@ -145,7 +197,7 @@ function DirectoryTab({ tabs }: { tabs: EmployeesPageTab[] }) {
           />
         )}
       />
-      <EmployeeFormModal isOpen={!!form} initial={form?.initial ?? null} departments={departments.data ?? []} saving={saving} onClose={() => setForm(null)} onSubmit={save} />
+      <EmployeeFormModal isOpen={!!form} initial={form?.initial ?? null} departments={departments.data ?? []} saving={saving} onClose={() => setForm(null)} onSubmit={save} org={orgChoices} />
       <EmployeeDepartmentManagerModal
         isOpen={departmentsOpen}
         departments={departments.data ?? []}
