@@ -11240,6 +11240,32 @@ export type Database = {
         Returns: string
       }
       _cc_is_pnl_account: { Args: { p_coa: string }; Returns: boolean }
+      _cc_pl_lines: {
+        Args: {
+          p_end: string
+          p_project: string
+          p_start: string
+          p_unit: string
+        }
+        Returns: {
+          amount: number
+          coa_code: string
+          coa_id: string
+          coa_name: string
+          credit: number
+          debit: number
+          department_id: string
+          entry_id: string
+          line_id: string
+          project_id: string
+          section: string
+        }[]
+      }
+      _cc_pl_scope: { Args: never; Returns: string[] }
+      _cc_pl_section: {
+        Args: { p_account_type: string; p_code: string }
+        Returns: string
+      }
       _cc_stamp_entry: {
         Args: {
           p_department: string
@@ -12539,6 +12565,55 @@ export type Database = {
         Returns: Json
       }
       cc_backfill_expense_departments: { Args: never; Returns: number }
+      cc_pl_by_dimension: {
+        Args: {
+          p_dimension?: string
+          p_end: string
+          p_project?: string
+          p_start: string
+          p_unit?: string
+        }
+        Returns: {
+          amount: number
+          coa_code: string
+          coa_id: string
+          coa_name: string
+          dimension_id: string
+          dimension_name: string
+          section: string
+        }[]
+      }
+      cc_pl_cell_lines: {
+        Args: {
+          p_coa?: string
+          p_dimension: string
+          p_dimension_id: string
+          p_end: string
+          p_limit?: number
+          p_project?: string
+          p_section?: string
+          p_start: string
+          p_unassigned: boolean
+          p_unit?: string
+        }
+        Returns: {
+          amount: number
+          coa_code: string
+          coa_name: string
+          credit: number
+          debit: number
+          department_name: string
+          description: string
+          document_id: string
+          document_type: string
+          entry_date: string
+          entry_id: string
+          entry_no: string
+          line_id: string
+          line_memo: string
+          project_name: string
+        }[]
+      }
       cc_resolve_department: {
         Args: { p_employee: string; p_explicit: string; p_warehouse: string }
         Returns: string
@@ -14770,4 +14845,3 @@ export const Constants = {
     },
   },
 } as const
-

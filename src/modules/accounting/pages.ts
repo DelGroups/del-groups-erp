@@ -29,3 +29,5 @@ export { default as ExchangeRatesPage } from "./components/currency/ExchangeRate
 export { default as CoaSettingsPage } from "./components/coaSettings/CoaSettingsPage";
 /** COST_CENTERS (CC-1): analytic dimensions settings (Şöbə, Layihə, split rules). */
 export { default as CostCentersPage } from "./components/costCenters/CostCentersPage";
+/** COST_CENTERS (CC-3): the P&L by Şöbə / Layihə. */
+export { default as PlByDimensionPage } from "./components/costCenters/PlByDimensionPage";

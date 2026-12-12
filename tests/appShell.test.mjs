@@ -170,6 +170,8 @@ const NOT_NAVIGATION = new Set([
 const LINKED_FROM = {
   "/comissions": ["src/modules/commissions/components/MonthlyCommissionReportPage.tsx", 'href="/comissions"'],
   "/dashboard/inventory/polywood/import": ["src/modules/polywood/components/PolywoodInventoryPage.tsx", 'href="/dashboard/inventory/polywood/import"'],
+  // COST_CENTERS (CC-3): a card of the reports page while the flag is on.
+  "/dashboard/reports/cost-centers": ["src/app/reports/page.client.tsx", 'href: "/dashboard/reports/cost-centers"'],
 };
 
 test("with the flag on, every existing page is reachable from the launcher", () => {
