@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Lock, Pencil, Plus, Power, PowerOff, RefreshCw, Trash2, Unlock } from "lucide-react";
+import { ExternalLink, ListChecks, Lock, Pencil, Plus, Power, PowerOff, RefreshCw, Trash2, Unlock } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import PermissionGuard from "@/components/auth/PermissionGuard";
 import { SettingsV2Page, useSettingsV2 } from "@/components/settings/v2/SettingsV2Page";
@@ -67,9 +67,15 @@ export default function CostCentersPage() {
   const settingsV2 = useSettingsV2();
   const queryClient = useQueryClient();
   const refresh = (
-    <Button variant="secondary" icon={RefreshCw} onClick={() => void queryClient.invalidateQueries({ queryKey: KEY })}>
-      {t("costCenters.refresh")}
-    </Button>
+    <>
+      <Link href="/settings/cost-centers/assign" className={buttonClass("secondary", "md", "inline-flex items-center gap-1.5")}>
+        <ListChecks className="h-4 w-4" aria-hidden />
+        {t("costCenters.assign.open")}
+      </Link>
+      <Button variant="secondary" icon={RefreshCw} onClick={() => void queryClient.invalidateQueries({ queryKey: KEY })}>
+        {t("costCenters.refresh")}
+      </Button>
+    </>
   );
   const body = (
     <ToastProvider closeLabel={t("common.close")}>

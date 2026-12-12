@@ -2044,6 +2044,153 @@ export type Database = {
           },
         ]
       }
+      cost_center_assign_batches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          document_count: number
+          id: string
+          line_count: number
+          overwrite: boolean
+          per_document: boolean
+          project_id: string | null
+          split_rule_id: string | null
+          undone_at: string | null
+          undone_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          document_count?: number
+          id?: string
+          line_count?: number
+          overwrite?: boolean
+          per_document?: boolean
+          project_id?: string | null
+          split_rule_id?: string | null
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          document_count?: number
+          id?: string
+          line_count?: number
+          overwrite?: boolean
+          per_document?: boolean
+          project_id?: string | null
+          split_rule_id?: string | null
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_center_assign_batches_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cost_center_assign_batches_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cost_center_assign_batches_split_rule_id_fkey"
+            columns: ["split_rule_id"]
+            isOneToOne: false
+            referencedRelation: "cost_split_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cost_center_assign_log: {
+        Row: {
+          action: string
+          batch_id: string
+          changed_at: string
+          changed_by: string | null
+          document_id: string
+          document_kind: string
+          entry_id: string | null
+          id: number
+          inserted: boolean
+          line_id: string | null
+          new_credit: number | null
+          new_debit: number | null
+          new_department_id: string | null
+          new_project_id: string | null
+          new_split_rule_id: string | null
+          old_credit: number | null
+          old_debit: number | null
+          old_department_id: string | null
+          old_project_id: string | null
+          old_split_rule_id: string | null
+          target: string
+        }
+        Insert: {
+          action: string
+          batch_id: string
+          changed_at?: string
+          changed_by?: string | null
+          document_id: string
+          document_kind: string
+          entry_id?: string | null
+          id?: number
+          inserted?: boolean
+          line_id?: string | null
+          new_credit?: number | null
+          new_debit?: number | null
+          new_department_id?: string | null
+          new_project_id?: string | null
+          new_split_rule_id?: string | null
+          old_credit?: number | null
+          old_debit?: number | null
+          old_department_id?: string | null
+          old_project_id?: string | null
+          old_split_rule_id?: string | null
+          target: string
+        }
+        Update: {
+          action?: string
+          batch_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          document_id?: string
+          document_kind?: string
+          entry_id?: string | null
+          id?: number
+          inserted?: boolean
+          line_id?: string | null
+          new_credit?: number | null
+          new_debit?: number | null
+          new_department_id?: string | null
+          new_project_id?: string | null
+          new_split_rule_id?: string | null
+          old_credit?: number | null
+          old_debit?: number | null
+          old_department_id?: string | null
+          old_project_id?: string | null
+          old_split_rule_id?: string | null
+          target?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_center_assign_log_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "cost_center_assign_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cost_split_rule_lines: {
         Row: {
           department_id: string
@@ -11229,8 +11376,41 @@ export type Database = {
         }[]
       }
       _cash_transfer_allowed_accounts: { Args: never; Returns: Json }
+      _cc_assign_allowed: { Args: never; Returns: boolean }
+      _cc_assign_run: {
+        Args: {
+          p_department: string
+          p_docs: Json
+          p_overwrite: boolean
+          p_project: string
+          p_split_rule: string
+        }
+        Returns: Json
+      }
       _cc_can_manage: { Args: never; Returns: boolean }
       _cc_can_view: { Args: never; Returns: boolean }
+      _cc_doc_index: {
+        Args: never
+        Returns: {
+          doc_date: string
+          doc_id: string
+          doc_no: string
+          employee_id: string
+          employee_name: string
+          entry_id: string
+          head_department_id: string
+          head_project_id: string
+          head_split_rule_id: string
+          kind: string
+          partner_id: string
+          partner_name: string
+          sugg_department_id: string
+          sugg_source: string
+          sugg_split_rule_id: string
+          warehouse_id: string
+          warehouse_name: string
+        }[]
+      }
       _cc_document_dims: {
         Args: { p_doc_id: string; p_doc_type: string }
         Returns: Record<string, unknown>
@@ -12564,6 +12744,27 @@ export type Database = {
         Args: { p_reason: string; p_transfer_id: string; p_user?: string }
         Returns: Json
       }
+      cc_assign_documents: {
+        Args: {
+          p_department?: string
+          p_docs: Json
+          p_overwrite?: boolean
+          p_project?: string
+          p_split_rule?: string
+        }
+        Returns: Json
+      }
+      cc_assign_preview: {
+        Args: {
+          p_department?: string
+          p_docs: Json
+          p_overwrite?: boolean
+          p_project?: string
+          p_split_rule?: string
+        }
+        Returns: Json
+      }
+      cc_assign_undo: { Args: { p_batch: string }; Returns: Json }
       cc_backfill_expense_departments: { Args: never; Returns: number }
       cc_pl_by_dimension: {
         Args: {
@@ -12640,6 +12841,35 @@ export type Database = {
       cc_set_warehouse_department: {
         Args: { p_department: string; p_warehouse: string }
         Returns: undefined
+      }
+      cc_unassigned_documents: {
+        Args: {
+          p_coa?: string
+          p_end: string
+          p_kind?: string
+          p_limit?: number
+          p_partner?: string
+          p_start: string
+          p_warehouse?: string
+        }
+        Returns: {
+          closed_period: boolean
+          cost: number
+          doc_date: string
+          doc_no: string
+          document_id: string
+          employee_name: string
+          head_department_id: string
+          head_project_id: string
+          kind: string
+          line_count: number
+          partner_name: string
+          revenue: number
+          suggested_department_id: string
+          suggested_split_rule_id: string
+          suggestion_source: string
+          warehouse_name: string
+        }[]
       }
       chatter_follow: {
         Args: { p_model: string; p_record: string; p_user: string }

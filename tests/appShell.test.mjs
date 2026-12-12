@@ -172,6 +172,8 @@ const LINKED_FROM = {
   "/dashboard/inventory/polywood/import": ["src/modules/polywood/components/PolywoodInventoryPage.tsx", 'href="/dashboard/inventory/polywood/import"'],
   // COST_CENTERS (CC-3): a card of the reports page while the flag is on.
   "/dashboard/reports/cost-centers": ["src/app/reports/page.client.tsx", 'href: "/dashboard/reports/cost-centers"'],
+  // COST_CENTERS (CC-4): a button of the Analitika ölçüləri page.
+  "/settings/cost-centers/assign": ["src/modules/accounting/components/costCenters/CostCentersPage.tsx", 'href="/settings/cost-centers/assign"'],
 };
 
 test("with the flag on, every existing page is reachable from the launcher", () => {
