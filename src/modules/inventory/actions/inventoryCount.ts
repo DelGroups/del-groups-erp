@@ -49,6 +49,12 @@ function numArray(value: unknown): number[] | null {
   return value.map(num).filter((n) => n > 0);
 }
 
+/** PIECES-COUNT: [l, w] of each piece (null where not known); null before 20270107100000 or for length products. */
+function sidesArray(value: unknown): ([number, number] | null)[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.map((s) => (Array.isArray(s) && num(s[0]) > 0 && num(s[1]) > 0 ? [num(s[0]), num(s[1])] : null));
+}
+
 function mapDocument(row: Record<string, unknown>): InventoryCountDocument {
   return {
     id: row.id as string,
@@ -103,6 +109,8 @@ function mapLine(row: Record<string, unknown>): InventoryCountLine {
     actual_qty: numOrNull(row.actual_qty),
     actual_full_sheets: numOrNull(row.actual_full_sheets),
     actual_cut_pieces: numArray(row.actual_cut_pieces),
+    expected_cut_sides: sidesArray(row.expected_cut_sides),
+    actual_cut_sides: sidesArray(row.actual_cut_sides),
     unit_cost: num(row.unit_cost),
     difference: numOrNull(row.difference),
     variance_value: numOrNull(row.variance_value),
@@ -490,7 +498,7 @@ export async function addInventoryCountProductAction(
 
 export type InventoryCountLineInput =
   | { kind: "qty"; actual_qty: number | null }
-  | { kind: "pieces"; full_sheets: number | null; cut_pieces: number[] | null };
+  | { kind: "pieces"; full_sheets: number | null; cut_pieces: number[] | null; cut_sides?: (readonly [number, number] | null)[] };
 
 export type InventoryCountLineSave = InventoryCountLineInput & { line_id: string };
 

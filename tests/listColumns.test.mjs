@@ -362,6 +362,8 @@ test("no CSV export left: only import templates may still write .csv", () => {
     "src/modules/polywood/components/PolywoodImportPanel.tsx",
     "src/modules/polywood/lib/import.ts",
     "src/components/products/BulkImportModal.tsx",
+    // PIECES-COUNT: the template of a stock count's file.
+    "src/modules/inventory/components/InventoryCountDetailPage.tsx",
   ].map((p) => join(root, p));
   const offenders = walk(join(root, "src"))
     .filter((f) => !f.includes(`${join("src", "i18n")}`) && !ALLOWED.includes(f))

@@ -5267,6 +5267,7 @@ export type Database = {
       inventory_count_items: {
         Row: {
           actual_cut_pieces: Json | null
+          actual_cut_sides: Json | null
           actual_full_sheets: number | null
           actual_qty: number | null
           applied_qty: number | null
@@ -5279,6 +5280,7 @@ export type Database = {
           difference: number | null
           drift_qty: number
           expected_cut_pieces: Json | null
+          expected_cut_sides: Json | null
           expected_full_sheets: number | null
           expected_qty: number
           full_sheet_length_m: number | null
@@ -5296,6 +5298,7 @@ export type Database = {
         }
         Insert: {
           actual_cut_pieces?: Json | null
+          actual_cut_sides?: Json | null
           actual_full_sheets?: number | null
           actual_qty?: number | null
           applied_qty?: number | null
@@ -5308,6 +5311,7 @@ export type Database = {
           difference?: number | null
           drift_qty?: number
           expected_cut_pieces?: Json | null
+          expected_cut_sides?: Json | null
           expected_full_sheets?: number | null
           expected_qty?: number
           full_sheet_length_m?: number | null
@@ -5325,6 +5329,7 @@ export type Database = {
         }
         Update: {
           actual_cut_pieces?: Json | null
+          actual_cut_sides?: Json | null
           actual_full_sheets?: number | null
           actual_qty?: number | null
           applied_qty?: number | null
@@ -5337,6 +5342,7 @@ export type Database = {
           difference?: number | null
           drift_qty?: number
           expected_cut_pieces?: Json | null
+          expected_cut_sides?: Json | null
           expected_full_sheets?: number | null
           expected_qty?: number
           full_sheet_length_m?: number | null
