@@ -7485,7 +7485,7 @@ export const enMessages: Messages = {
   },
   costCenters: {
     refresh: "Refresh",
-    intro: "Every document line will carry these dimensions, and the profit and loss report will show each department and project separately. Document forms are connected in the next step.",
+    intro: "Every document line carries these dimensions, and the profit and loss report will show each department and project separately.",
     errors: {
       loadTitle: "Analytic dimensions did not load",
       disabled: "This page is not switched on yet.",
@@ -7500,12 +7500,23 @@ export const enMessages: Messages = {
       nameTaken: "A rule with this name already exists.",
       duplicateDepartment: "A department can appear only once in a rule.",
       dates: "The end date cannot be before the start date.",
+      departmentRequired: "Choose a department: this document cannot be posted without one. You can save it as a draft.",
+      documentForbidden: "You do not have permission to fill in this document.",
+      posted: "The department of a posted document does not change. Open the document for correction first.",
+      departmentClosed: "This department is closed. Choose another one.",
+      projectClosed: "This project is closed. Choose another one.",
       failed: "Not saved. Try again.",
       line: {
         department: "Choose a department.",
         duplicate: "This department is already in the rule.",
         percent: "Enter a percentage above 0 and up to 100 (e.g. 33.33).",
       },
+    },
+    fields: {
+      department: "Department",
+      project: "Project",
+      ruleOption: "Split: {name} ({count} departments)",
+      quickProject: "New project: {name}",
     },
     columns: {
       code: "Code",

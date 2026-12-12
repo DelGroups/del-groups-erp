@@ -9,6 +9,7 @@ import type { OfficialDocumentFields } from "@/lib/finance/officialTransaction";
 import { persistPurchaseOfficialFields, purchaseOfficialHeaderFields } from "@/lib/finance/officialTransaction";
 import { supabase } from "@/lib/supabase";
 import { clientT } from "@/i18n/client";
+import { setDocumentCostCenter, type DocumentCostCenter } from "@/lib/accounting/costCentersClient";
 import type { PurchaseInsert, PurchaseLineItem } from "@/types/database.types";
 import { fulfillProductionPurchaseRequestsByPurchaseId } from "./fulfillProductionRequests";
 import type { PurchasePaymentRow } from "@/lib/purchases/helpers";
@@ -38,6 +39,8 @@ export interface SubmitPurchasePayload {
   officialFields?: OfficialDocumentFields;
   mode?: "draft" | "post";
   purchaseId?: string | null;
+  /** CC-2 (COST_CENTERS): the header's Şöbə / Layihə; written to the draft before it is posted. Omitted: untouched. */
+  costCenter?: DocumentCostCenter;
 }
 
 export interface SubmitPurchaseResult {
@@ -207,6 +210,8 @@ export async function submitPurchase(
     if (!purchaseId) {
       return { success: false, error: clientT("purchases.submitErrors.draftNoId") };
     }
+    const ccError = payload.costCenter ? await setDocumentCostCenter("purchase", purchaseId, payload.costCenter) : null;
+    if (ccError) return { success: false, purchaseId, error: clientT(ccError) };
     const officialError = await persistOfficialFields(payload, purchaseId);
     if (officialError) return officialError;
     return {
@@ -228,6 +233,8 @@ export async function submitPurchase(
     if (savedResult && savedResult.success === false && savedResult.error) {
       return { success: false, error: String(savedResult.error) };
     }
+    const ccError = payload.costCenter ? await setDocumentCostCenter("purchase", payload.purchaseId, payload.costCenter) : null;
+    if (ccError) return { success: false, purchaseId: payload.purchaseId, error: clientT(ccError) };
 
     const { data, error } = await supabase.rpc("post_purchase_invoice_draft", {
       p_purchase_id: payload.purchaseId,
@@ -266,6 +273,8 @@ export async function submitPurchase(
   if (!draftId) {
     return { success: false, error: clientT("purchases.submitErrors.draftNoId") };
   }
+  const ccError = payload.costCenter ? await setDocumentCostCenter("purchase", draftId, payload.costCenter) : null;
+  if (ccError) return { success: false, purchaseId: draftId, error: clientT(ccError) };
 
   const { data, error } = await supabase.rpc("post_purchase_invoice_draft", {
     p_purchase_id: draftId,

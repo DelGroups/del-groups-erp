@@ -7484,7 +7484,7 @@ export const azMessages = {
   },
   costCenters: {
     refresh: "Yenilə",
-    intro: "Hər sənəd sətri bu ölçülərin dəyərini alacaq. Mənfəət və zərər hesabatı hər Şöbə və Layihə üzrə ayrıca görünəcək. Sənəd formaları növbəti mərhələdə qoşulur.",
+    intro: "Hər sənəd sətri bu ölçülərin dəyərini alır. Mənfəət və zərər hesabatı hər Şöbə və Layihə üzrə ayrıca görünəcək.",
     errors: {
       loadTitle: "Analitika ölçüləri yüklənmədi",
       disabled: "Bu səhifə hələ açılmayıb.",
@@ -7499,12 +7499,23 @@ export const azMessages = {
       nameTaken: "Bu adla qayda artıq var.",
       duplicateDepartment: "Bir Şöbə qaydada yalnız bir dəfə ola bilər.",
       dates: "Bitmə tarixi başlama tarixindən əvvəl ola bilməz.",
+      departmentRequired: "Şöbəni seçin: bu sənəd Şöbəsiz təsdiqlənmir. Qaralama kimi saxlamaq olar.",
+      documentForbidden: "Bu sənədi doldurmağa icazəniz yoxdur.",
+      posted: "Təsdiqlənmiş sənədin Şöbəsi dəyişmir. Əvvəlcə sənədi düzəlişə açın.",
+      departmentClosed: "Bu Şöbə bağlıdır. Başqasını seçin.",
+      projectClosed: "Bu layihə bağlıdır. Başqasını seçin.",
       failed: "Yadda saxlanmadı. Yenidən cəhd edin.",
       line: {
         department: "Şöbəni seçin.",
         duplicate: "Bu Şöbə artıq seçilib.",
         percent: "0-dan böyük, 100-dən kiçik faiz yazın (məs. 33,33).",
       },
+    },
+    fields: {
+      department: "Şöbə",
+      project: "Layihə",
+      ruleOption: "Paylama: {name} ({count} şöbə)",
+      quickProject: "Yeni layihə: {name}",
     },
     columns: {
       code: "Kod",

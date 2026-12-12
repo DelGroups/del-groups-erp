@@ -15,6 +15,8 @@ import { exchangeRateAction } from "@/lib/actions/currencyRate";
 import { documentTotalFc } from "@/lib/currency/documentCurrency";
 import { accountCurrency, type SystemCurrency } from "@/lib/currency/rates";
 import { useUiStandard } from "@/design-system/components";
+import { DocumentCostCenterFields, useCostCenterPicker, useCostCentersFlag } from "@/modules/accounting";
+import { ccRequiredError } from "@/lib/accounting/costCenters";
 import type { ExpenseFormOptions } from "../actions/expenses";
 import {
   accountOutflow,
@@ -30,7 +32,7 @@ import {
 
 const VAT_RATES = [0, 18];
 
-type ExpenseField = "date" | "category" | "employee" | "account" | "amount" | "vatAccount";
+type ExpenseField = "date" | "category" | "employee" | "account" | "amount" | "vatAccount" | "department";
 
 interface Props {
   options: ExpenseFormOptions;
@@ -59,6 +61,8 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
     description: initial?.description || "",
     notes: initial?.notes || "",
     departmentId: initial?.department_id || "",
+    splitRuleId: initial?.split_rule_id || "",
+    projectId: initial?.project_id || "",
     amount: initial ? String(documentTotalFc(initial, initial.amount) ?? initial.amount) : "",
     vatRate: initial ? String(initial.vat_rate || 0) : "0",
   }));
@@ -76,6 +80,9 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
     ) : null;
   // UI_STANDARD (UI-2 lookups): employee, category, supplier and accounts through EntityLookup.
   const uiStandard = useUiStandard();
+  // CC-2 (COST_CENTERS): Şöbə may be a unit or a split rule, plus Layihə. Flag off: the old Şöbə select.
+  const costCenters = useCostCentersFlag();
+  const ccPicker = useCostCenterPicker();
   // Accounts this user may pay from (role scope), plus any created here a moment ago.
   const [createdAccounts, setCreatedAccounts] = useState<{ id: string; currency: string }[]>([]);
   const accountCreated = (row: { id: string }) => setCreatedAccounts((prev) => [...prev, { id: row.id, currency: accountCurrency(row) }]);
@@ -153,6 +160,10 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
     if (totals.gross <= 0 || totals.net <= 0) return fail("amount", t("expenses.invalidAmount"));
     if (doc.rateMissing || (needsPayRate && action !== "draft" && !payRateKnown?.rate)) return fail(null, t("currency.document.rateMissing"));
     if (splitVat && form.vatAccountId === form.accountId) return fail("vatAccount", t("expenses.doc.errVatAccount"));
+    const ccError = ccPicker
+      ? ccRequiredError("expense", ccPicker.required, { departmentId: form.departmentId || null, splitRuleId: form.splitRuleId || null }, post)
+      : null;
+    if (ccError) return fail("department", t(ccError));
 
     onSubmit({
       id: initial?.id,
@@ -167,7 +178,8 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
       referenceNo: form.referenceNo,
       description: form.description,
       notes: form.notes,
-      departmentId: form.departmentId || undefined,
+      departmentId: form.splitRuleId ? undefined : form.departmentId || undefined,
+      ...(costCenters ? { splitRuleId: form.splitRuleId || undefined, projectId: form.projectId || undefined } : {}),
       netAmount: azn.net,
       vatRate: totals.rate,
       vatAmount: azn.vat,
@@ -345,6 +357,24 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 className={input}
               />
             </div>
+            {costCenters ? (
+              <DocumentCostCenterFields
+                allowRule
+                cellClassName=""
+                labelClassName={label}
+                required={Boolean(ccPicker?.required.expense)}
+                departmentError={unified && error && errorField === "department" ? error : null}
+                value={{ departmentId: form.departmentId || null, splitRuleId: form.splitRuleId || null, projectId: form.projectId || null }}
+                onChange={(next) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    departmentId: next.departmentId ?? "",
+                    splitRuleId: next.splitRuleId ?? "",
+                    projectId: next.projectId ?? "",
+                  }))
+                }
+              />
+            ) : (
             <div>
               <label className={label}>{t("expenses.doc.department")}</label>
               <UnifiedControl>
@@ -362,6 +392,7 @@ export default function ExpenseFormModal({ options, initial, saving, onClose, on
                 </select>
               </UnifiedControl>
             </div>
+            )}
             <DocumentCurrencyFields doc={doc} labelClassName={label} />
           </div>
 

@@ -2,6 +2,8 @@
 import { serverT } from "@/i18n/server";
 import { accountCurrency, isSystemCurrency, payableAccounts } from "@/lib/currency/rates";
 import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
+import { isCostCentersEnabled } from "@/lib/features/costCenters";
+import { costCenterPostingError } from "@/lib/accounting/costCentersServer";
 
 import { isPartyDocumentsEnabled } from "@/lib/features/partyDocuments";
 import { partyIdsOf, suppliersWithPartyNames } from "@/lib/partners/partyDocuments";
@@ -190,6 +192,7 @@ export async function fetchExpensesAction(
     // PARTY-9 (PARTY_DOCUMENTS): the supplier name of the counterparty the expense points at.
     const fromParty = isPartyDocumentsEnabled();
     const multiCurrency = isMultiCurrencyEnabled();
+    const costCenters = isCostCentersEnabled();
 
     let query = client
       .from("expenses")
@@ -198,7 +201,8 @@ export async function fetchExpensesAction(
           "description,notes,department_id,production_order_id,net_amount,vat_rate,vat_amount,amount," +
           "cancel_reason,created_at,transaction_id,payment_mode,employee_id,rejected_reason,vat_account_id,created_by" +
           (fromParty ? ",party_id" : "") +
-          (multiCurrency ? ",currency,exchange_rate,total_fc,payment_rate" : "")
+          (multiCurrency ? ",currency,exchange_rate,total_fc,payment_rate" : "") +
+          (costCenters ? ",split_rule_id,project_id" : "")
       )
       .order("expense_date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -313,6 +317,9 @@ export async function fetchExpensesAction(
         department_name: row.department_id
           ? departmentNames.get(String(row.department_id)) || null
           : null,
+        ...(costCenters
+          ? { split_rule_id: (row.split_rule_id as string) || null, project_id: (row.project_id as string) || null }
+          : {}),
         production_order_id: (row.production_order_id as string) || null,
         net_amount: row.net_amount == null ? amount - vat : toNumber(row.net_amount),
         vat_rate: toNumber(row.vat_rate),
@@ -403,6 +410,14 @@ export async function saveExpenseAction(
 
     const optionalUuid = (value?: string) => (value && isValidUuid(value) ? value : null);
 
+    // CC-2 (COST_CENTERS): a Şöbə or a split rule, and a Layihə; posting needs a Şöbə when the settings say so.
+    const costCenters = isCostCentersEnabled();
+    const splitRuleId = costCenters ? optionalUuid(input.splitRuleId) : null;
+    const departmentId = splitRuleId ? null : optionalUuid(input.departmentId);
+    const posting = paymentMode === "company" && Boolean(input.post);
+    const ccError = posting ? await costCenterPostingError("expense", { departmentId, splitRuleId }) : null;
+    if (ccError) return { success: false, error: (await serverT())(ccError) };
+
     const client = await createSupabaseServerClient();
     const { data, error } = await client.rpc("record_expense_atomic", {
       p_payload: {
@@ -419,7 +434,8 @@ export async function saveExpenseAction(
         reference_no: clampString(input.referenceNo ?? "", 100) || null,
         description: clampString(input.description ?? "", 500) || null,
         notes: clampString(input.notes ?? "", 1000) || null,
-        department_id: optionalUuid(input.departmentId),
+        department_id: departmentId,
+        ...(costCenters ? { split_rule_id: splitRuleId, project_id: optionalUuid(input.projectId) } : {}),
         payment_mode: paymentMode,
         employee_id: paymentMode === "employee" ? optionalUuid(input.employeeId) : null,
         net_amount: net,
@@ -427,7 +443,7 @@ export async function saveExpenseAction(
         vat_amount: vatAmount,
         ...(foreign ? { currency: input.currency, exchange_rate: positive(input.exchangeRate), total_fc: positive(input.totalFc) } : {}),
         ...(isMultiCurrencyEnabled() && positive(input.paymentRate) ? { payment_rate: positive(input.paymentRate) } : {}),
-        post: paymentMode === "company" && Boolean(input.post),
+        post: posting,
         submit: Boolean(input.submit),
       },
     });
@@ -451,6 +467,8 @@ export async function postExpenseAction(expenseId: string): Promise<ActionResult
   try {
     await requireAnyExpensePermission("can_manage_expenses");
     if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
+    const ccError = await savedExpenseCostCenterError(expenseId);
+    if (ccError) return { success: false, error: (await serverT())(ccError) };
     const client = await createSupabaseServerClient();
     const { error } = await client.rpc("post_expense_atomic", { p_expense_id: expenseId });
     if (error) return { success: false, error: mapRpcError(error.message, await serverT()) };
@@ -474,6 +492,19 @@ export async function cancelExpenseAction(expenseId: string, reason?: string): P
   } catch (err) {
     return actionError(err, (await serverT())("expenses.errors.notCancelled"));
   }
+}
+
+/** CC-2: a saved expense about to be posted (post / approve) and the settings' Şöbə requirement. */
+async function savedExpenseCostCenterError(expenseId: string): Promise<string | null> {
+  if (!isCostCentersEnabled()) return null;
+  const admin = await createSupabaseAdminClient();
+  const { data } = await admin
+    .from("expenses")
+    .select("department_id,split_rule_id")
+    .eq("id", expenseId)
+    .maybeSingle();
+  if (!data) return null;
+  return costCenterPostingError("expense", { departmentId: data.department_id, splitRuleId: data.split_rule_id });
 }
 
 async function runExpenseRpc(
@@ -507,7 +538,12 @@ export async function approveExpenseAction(expenseId: string): Promise<ActionRes
   if (!isValidUuid(expenseId)) return { success: false, error: (await serverT())("expenses.errors.docNotFound") };
   return runExpenseRpc(
     "can_manage_finance",
-    (client) => client.rpc("approve_expense_atomic", { p_expense_id: expenseId }),
+    async (client) => {
+      // Approving posts the expense: the same Şöbə requirement as paying it (CC-2).
+      const ccError = await savedExpenseCostCenterError(expenseId);
+      if (ccError) return { error: { message: (await serverT())(ccError) } };
+      return client.rpc("approve_expense_atomic", { p_expense_id: expenseId });
+    },
     (await serverT())("expenses.errors.notPosted")
   );
 }

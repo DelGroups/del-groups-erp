@@ -122,6 +122,8 @@ import {
 import { useVatUnified } from "@/components/invoices/VatUnifiedFlag";
 import VatUnifiedSummary from "@/components/invoices/VatUnifiedSummary";
 import { AznEquivalent, DocumentCurrencyFields } from "@/components/invoices/DocumentCurrencyFields";
+import { DocumentCostCenterFields, useCostCenterPicker, useCostCentersFlag } from "@/modules/accounting";
+import { ccRequiredError } from "@/lib/accounting/costCenters";
 import { useDocumentCurrency } from "@/components/invoices/useDocumentCurrency";
 import VatReasonDialog from "@/components/invoices/VatReasonDialog";
 import {
@@ -465,6 +467,14 @@ export default function UniversalInvoiceForm({
   /** AST-5: the invoice just posted from this form (the assistant checks it for guard findings for a while). */
   const [justPostedId, setJustPostedId] = useState<string | null>(null);
   const [documentStatus, setDocumentStatus] = useState<SalesDocumentStatus>("draft");
+  // CC-2 (COST_CENTERS): header Şöbə (default: the first line's warehouse, editable) and Layihə.
+  const costCenters = useCostCentersFlag();
+  const ccPicker = useCostCenterPicker();
+  const [ccDims, setCcDims] = useState<{ departmentId: string | null; projectId: string | null; touched: boolean }>({
+    departmentId: null,
+    projectId: null,
+    touched: false,
+  });
   const [paymentType, setPaymentType] = useState<SalesPaymentType>("cash");
   const [dueDate, setDueDate] = useState("");
   const [creditLimit, setCreditLimit] = useState(0);
@@ -743,6 +753,10 @@ export default function UniversalInvoiceForm({
     setDeliveryFee(Number(sale.delivery_fee) || 0);
     setNotes(sale.note || "");
     setDocumentStatus(isSalesDraft(sale.status) ? "draft" : isSalesPosted(sale.status) ? "posted" : "draft");
+    {
+      const dims = sale as unknown as { department_id?: string | null; project_id?: string | null };
+      setCcDims({ departmentId: dims.department_id ?? null, projectId: dims.project_id ?? null, touched: Boolean(dims.department_id) });
+    }
     setPaymentType(
       sale.payment_type === "credit" || sale.payment_type === "bank_transfer"
         ? sale.payment_type
@@ -821,6 +835,7 @@ export default function UniversalInvoiceForm({
     setNotes("");
     setSavedSaleId(draftId || null);
     setDocumentStatus("draft");
+    setCcDims({ departmentId: null, projectId: null, touched: false });
     setPaymentType("cash");
     setDueDate("");
     setCreditLimit(0);
@@ -2025,6 +2040,10 @@ export default function UniversalInvoiceForm({
   };
 
   const documentLocked = (Boolean(savedSaleId) && documentStatus === "posted" && !amending) || doc.mixed;
+  const ccWarehouseId = items.find((i) => i.warehouse_id)?.warehouse_id || defaultWarehouse?.id || "";
+  const ccDepartmentId = ccDims.touched ? ccDims.departmentId : (ccDims.departmentId ?? ccPicker?.warehouseDepartments[ccWarehouseId] ?? null);
+  // A posted invoice keeps the dimensions it was posted with (an amendment re-posts with them).
+  const ccLocked = documentLocked || (Boolean(savedSaleId) && documentStatus === "posted");
   // DATE-1 (DOC_DATE_CHANGE, admins): an amendment that changes only the date is a date change in
   // place (the rows move, nothing is reversed or posted again). The fingerprint is everything the
   // amendment saves except the date (the values persistDocument builds the payload from).
@@ -2128,6 +2147,13 @@ export default function UniversalInvoiceForm({
     const additionalExpenseError = validateDocumentAdditionalExpenses(additionalExpenses);
     if (additionalExpenseError) {
       showToastError(additionalExpenseError);
+      return;
+    }
+
+    const ccError =
+      ccPicker && !ccLocked ? ccRequiredError("sale", ccPicker.required, { departmentId: ccDepartmentId, splitRuleId: null }, mode === "post") : null;
+    if (ccError) {
+      showToastError(t(ccError));
       return;
     }
 
@@ -2253,6 +2279,7 @@ export default function UniversalInvoiceForm({
       currencyBreakdown: calcCurrencyBreakdown(saleItems),
       ...(doc.active ? { currency: doc.currency, exchangeRate: doc.factor, totalFc: Math.round(shownTotals.grand_total * 100) / 100 } : {}),
       afterSave: afterSaleSaved,
+      ...(costCenters && !ccLocked ? { costCenter: { departmentId: ccDepartmentId, projectId: ccDims.projectId } } : {}),
     });
 
     if (!result.success) {
@@ -2830,6 +2857,13 @@ export default function UniversalInvoiceForm({
             </div>
           ) : null}
           <DocumentCurrencyFields doc={doc} disabled={documentLocked || isOfficial} labelClassName={INVOICE_LABEL} />
+          <DocumentCostCenterFields
+            labelClassName={INVOICE_LABEL}
+            disabled={ccLocked}
+            required={Boolean(ccPicker?.required.sale)}
+            value={{ departmentId: ccDepartmentId, splitRuleId: null, projectId: ccDims.projectId }}
+            onChange={(next) => setCcDims({ departmentId: next.departmentId, projectId: next.projectId, touched: true })}
+          />
         </InvoiceDetailCard>
 
         {unifiedVat ? (
