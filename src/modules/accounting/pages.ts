@@ -27,3 +27,5 @@ export { default as DebtorReportsLab } from "./components/debtorReports/DebtorRe
 export { default as ExchangeRatesPage } from "./components/currency/ExchangeRatesPage";
 /** COA_SETTINGS (COA-4): the chart of accounts settings page. */
 export { default as CoaSettingsPage } from "./components/coaSettings/CoaSettingsPage";
+/** COST_CENTERS (CC-1): analytic dimensions settings (Şöbə, Layihə, split rules). */
+export { default as CostCentersPage } from "./components/costCenters/CostCentersPage";

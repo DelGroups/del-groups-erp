@@ -2,7 +2,7 @@
 
 import { useDocDateChangeFlag } from "@/components/documents/DocDateChangeFlag";
 import { useLotTracking } from "@/modules/inventory";
-import { useCoaSettingsFlag } from "@/modules/accounting";
+import { useCoaSettingsFlag, useCostCentersFlag } from "@/modules/accounting";
 import { useMultiCurrency } from "@/components/currency/MultiCurrencyFlag";
 import { useMemo } from "react";
 import {
@@ -28,6 +28,7 @@ import {
   Ship,
   ShoppingBag,
   Sparkles,
+  Split,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -64,6 +65,7 @@ const ICONS: Record<string, LucideIcon> = {
   Ship,
   ShoppingBag,
   Sparkles,
+  Split,
   Users,
 };
 
@@ -95,6 +97,7 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
   const assistantV2 = useAssistantUi().active;
   const coaSettings = useCoaSettingsFlag();
   const multiCurrency = useMultiCurrency();
+  const costCenters = useCostCentersFlag();
   const { t } = useI18n();
 
   const items = useMemo(() => {
@@ -103,7 +106,7 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
       can: (p) => can(p as PermissionKey),
       isAdmin,
       isEnabled: (m) => isEnabled(m as ModuleId | undefined),
-      flags: { barcode: isBarcodeModuleEnabled(), billing: BILLING_PAGE, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency },
+      flags: { barcode: isBarcodeModuleEnabled(), billing: BILLING_PAGE, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency, costCenters },
       v2,
     }).map((item) => ({
       ...item,
@@ -112,7 +115,7 @@ export function useSettingsItems(): { items: SettingsNavItem[]; v2: boolean } {
       groupTitle: groupTitle.get(item.group) ?? "",
       Icon: settingsIcon(item.icon),
     }));
-  }, [can, isAdmin, isEnabled, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency, v2, t]);
+  }, [can, isAdmin, isEnabled, newImports, docDateChange, lotTracking, assistantV2, coaSettings, multiCurrency, costCenters, v2, t]);
 
   return { items, v2 };
 }

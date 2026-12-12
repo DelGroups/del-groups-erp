@@ -2044,6 +2044,66 @@ export type Database = {
           },
         ]
       }
+      cost_split_rule_lines: {
+        Row: {
+          department_id: string
+          id: string
+          percent: number
+          rule_id: string
+        }
+        Insert: {
+          department_id: string
+          id?: string
+          percent: number
+          rule_id: string
+        }
+        Update: {
+          department_id?: string
+          id?: string
+          percent?: number
+          rule_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_split_rule_lines_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cost_split_rule_lines_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "cost_split_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cost_split_rules: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       crm_lost_reasons: {
         Row: {
           active: boolean
@@ -5921,33 +5981,39 @@ export type Database = {
           coa_id: string
           credit: number
           debit: number
+          department_id: string | null
           id: string
           journal_entry_id: string
           line_memo: string | null
           partner_id: string | null
           partner_type: string | null
+          project_id: string | null
         }
         Insert: {
           account_id?: string | null
           coa_id: string
           credit?: number
           debit?: number
+          department_id?: string | null
           id?: string
           journal_entry_id: string
           line_memo?: string | null
           partner_id?: string | null
           partner_type?: string | null
+          project_id?: string | null
         }
         Update: {
           account_id?: string | null
           coa_id?: string
           credit?: number
           debit?: number
+          department_id?: string | null
           id?: string
           journal_entry_id?: string
           line_memo?: string | null
           partner_id?: string | null
           partner_type?: string | null
+          project_id?: string | null
         }
         Relationships: [
           {
@@ -5972,6 +6038,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "journal_entry_lines_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "journal_entry_lines_journal_entry_id_fkey"
             columns: ["journal_entry_id"]
             isOneToOne: false
@@ -5990,6 +6063,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entry_lines_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -8466,6 +8546,50 @@ export type Database = {
           },
         ]
       }
+      projects: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          id: string
+          name: string
+          partner_id: string | null
+          start_date: string | null
+          status: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          name: string
+          partner_id?: string | null
+          start_date?: string | null
+          status?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          name?: string
+          partner_id?: string | null
+          start_date?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       purchase_items: {
         Row: {
           currency: string
@@ -10791,6 +10915,7 @@ export type Database = {
         Row: {
           code: string
           created_at: string | null
+          department_id: string | null
           id: string
           is_default: boolean | null
           is_polywood: boolean | null
@@ -10801,6 +10926,7 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string | null
+          department_id?: string | null
           id?: string
           is_default?: boolean | null
           is_polywood?: boolean | null
@@ -10811,6 +10937,7 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string | null
+          department_id?: string | null
           id?: string
           is_default?: boolean | null
           is_polywood?: boolean | null
@@ -10818,7 +10945,15 @@ export type Database = {
           name?: string
           warehouse_type?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "warehouses_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -11034,6 +11169,8 @@ export type Database = {
         }[]
       }
       _cash_transfer_allowed_accounts: { Args: never; Returns: Json }
+      _cc_can_manage: { Args: never; Returns: boolean }
+      _cc_can_view: { Args: never; Returns: boolean }
       _coa_is_subaccount: {
         Args: { p_code: string; p_is_group: boolean }
         Returns: boolean
@@ -12313,6 +12450,25 @@ export type Database = {
       cancel_stock_transfer: {
         Args: { p_reason: string; p_transfer_id: string; p_user?: string }
         Returns: Json
+      }
+      cc_backfill_expense_departments: { Args: never; Returns: number }
+      cc_resolve_department: {
+        Args: { p_employee: string; p_explicit: string; p_warehouse: string }
+        Returns: string
+      }
+      cc_save_settings: { Args: { p_required: Json }; Returns: Json }
+      cc_save_split_rule: {
+        Args: {
+          p_id: string
+          p_is_active: boolean
+          p_lines: Json
+          p_name: string
+        }
+        Returns: string
+      }
+      cc_set_warehouse_department: {
+        Args: { p_department: string; p_warehouse: string }
+        Returns: undefined
       }
       chatter_follow: {
         Args: { p_model: string; p_record: string; p_user: string }

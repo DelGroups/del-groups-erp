@@ -26,6 +26,8 @@ export default defineModule({
   routes: [
     // COA-4: the chart of accounts settings page; a 404 while COA_SETTINGS is off.
     { prefix: "/settings/chart-of-accounts", permission: "can_manage_finance" },
+    // CC-1: analytic dimensions; a 404 while COST_CENTERS is off.
+    { prefix: "/settings/cost-centers", permission: "can_manage_finance" },
     // CUR-1: exchange rates; a 404 while MULTI_CURRENCY is off.
     { prefix: "/settings/exchange-rates", permission: "can_manage_finance" },
     { prefix: "/cash-bank", permission: "can_view_finance" },
