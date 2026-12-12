@@ -123,7 +123,7 @@ async function assertActiveDepartmentCode(code: string): Promise<string | null> 
 
 export async function createEmployeeAction(
   payload: EmployeeInsert
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; id?: string }> {
   try {
     await requirePermissionAction("can_manage_hr");
     const row = toEmployeeDbRow(payload);
@@ -131,9 +131,10 @@ export async function createEmployeeAction(
     if (deptError) return { success: false, error: deptError };
 
     const admin = await createSupabaseAdminClient();
-    const { error } = await admin.from("employees").insert([row]);
+    const { data, error } = await admin.from("employees").insert([row]).select("id").single();
     if (error) return { success: false, error: error.message };
-    return { success: true };
+    // ORG-2: the new id, so the screen can place the employee in the organisation chart.
+    return { success: true, id: data?.id };
   } catch (err) {
     if (err instanceof ActionAuthError) return { success: false, error: err.message };
     return { success: false, error: err instanceof Error ? err.message : (await serverT())("hr.errors.employeeNotCreated") };

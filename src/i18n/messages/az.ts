@@ -7479,6 +7479,7 @@ export const azMessages = {
     },
   },
   orgChart: {
+    quickPosition: "+ Yeni vəzifə: {title}",
     title: "Təşkilati struktur",
     description: "Bölmələr, ştat cədvəli, rəhbərlər və hər dəyişikliyin tarixi.",
     newUnit: "Bölmə",
@@ -7548,6 +7549,7 @@ export const azMessages = {
       position_change: "Yeni vəzifə / ştat dəyişikliyi",
       employee_transfer: "İşçinin köçürülməsi",
       acting_assign: "Əvəzedici təyini",
+      cancel: "Ləğv",
     },
     lines: {
       headTakesOver: "{unit} bölməsinin rəhbəri: {who}",
@@ -7565,6 +7567,7 @@ export const azMessages = {
       positionFromTo: "{unit}: {title}, ştat {from} → {n}",
       transferred: "{who} → {position}",
       initial: "Mövcud {n} şöbədən struktur yaradıldı",
+      cancelled: "Ləğv edildi: {type}, {date}",
     },
     errors: {
       disabled: "Təşkilati struktur söndürülüb",
@@ -7590,6 +7593,46 @@ export const azMessages = {
       headcountBelowFilled: "Ştat tutulmuş yerlərdən az ola bilməz",
       historyReadOnly: "Tarixçə dəyişdirilmir",
       unknownType: "Naməlum dəyişiklik növü",
+      notPending: "Bu dəyişiklik artıq qüvvədədir və ya ləğv edilib",
+    },
+    pending: {
+      title: "Gözləyən dəyişikliklər",
+      description: "Gələcək tarixli dəyişikliklər öz tarixində avtomatik tətbiq olunur.",
+      empty: "Gözləyən dəyişiklik yoxdur",
+      cancel: "Dəyişikliyi ləğv et",
+      cancelled: "Dəyişiklik ləğv edildi",
+      cancelledTag: "ləğv edilib",
+      failed: "tətbiq olunmadı",
+    },
+    whereUsed: {
+      title: "Strukturdan istifadə edən yerlər",
+      description: "Struktur dəyişəndə bu yerlər özü yenilənir.",
+      live: "işləyir",
+      next: "növbəti mərhələ",
+      costCenter: {
+        title: "Xərc mərkəzi",
+        text: "Hər bölmə həm də Şöbədir: xərclər və hesabatlar onunla bölünür.",
+      },
+      employeeCard: {
+        title: "İşçi kartı",
+        text: "İşçinin bölməsi və vəzifəsi strukturdan gəlir.",
+      },
+      reports: {
+        title: "Hesabatlar",
+        text: "Şöbə üzrə hesabatlar bölmələrin adları ilə.",
+      },
+      approvals: {
+        title: "Təsdiqlər",
+        text: "Məzuniyyət, xərc və büdcə sorğuları bölmə rəhbərinə gedəcək.",
+      },
+      budget: {
+        title: "Büdcə",
+        text: "Hər bölmə rəhbəri öz bölməsinin büdcəsini hazırlayacaq.",
+      },
+      access: {
+        title: "Giriş hüquqları",
+        text: "Rəhbər öz bölməsinin və alt bölmələrin sənədlərini görəcək.",
+      },
     },
   },
   hr: {

@@ -77,3 +77,44 @@ test("history lines name the unit and the people", () => {
   assert.deepEqual(describeOrgChange(change("1", "head_assign", "2027-01-01", "a", { employee_id: "e" }), names), { key: "headTakesOver", params: { unit: "Satış", who: "Aysel" } });
   assert.deepEqual(describeOrgChange(change("2", "position_change", "2027-01-01", "a", { result: { before: { headcount: 2 }, after: { title: "Menecer", headcount: 3 } } }), names).params, { unit: "Satış", title: "Menecer", from: 2, n: 3 });
 });
+
+// ORG-2: pending changes wait for their date and are played forward by the chart; cancelled ones are left out.
+test("pending changes: hidden before their date, shown from it, cancelled ones never", async () => {
+  const { pendingChanges, cancelledIds } = await import("../src/modules/hr/lib/orgChart.ts");
+  const units = [unit("top", "Baş"), unit("sales", "Satış", "top"), unit("shop", "Mağaza", "sales"), unit("ads", "Reklam", "top")];
+  const pending = (id, type, date, dept, payload) => ({ ...change(id, type, date, dept, payload), applied_at: null });
+  const changes = [
+    change("c0", "initial", "2026-12-01", null, { units: 4 }),
+    pending("p1", "rename_move", "2027-01-10", "ads", { department_id: "ads", name: "Marketinq", parent_id: "sales" }),
+    pending("p2", "merge", "2027-02-01", "shop", { department_id: "shop", target_id: "sales" }),
+    pending("p3", "close", "2027-03-01", "ads", { department_id: "ads" }),
+    { ...change("x1", "cancel", "2026-12-12", "ads", { change_id: "p3" }), applied_at: "2026-12-12T10:00:00Z" },
+    pending("p4", "position_change", "2027-01-10", "sales", { department_id: "sales", position_id: null, title: "Kassir", headcount: 2 }),
+    pending("p5", "position_change", "2027-01-10", "shop", { department_id: "shop", position_id: "s1", headcount: 5 }),
+  ];
+  assert.deepEqual(pendingChanges(changes).map((c) => c.id), ["p1", "p4", "p5", "p2"]);
+  assert.deepEqual([...cancelledIds(changes)], ["p3"]);
+  const today = unitsAsOf(units, changes, "2026-12-12");
+  assert.equal(today.find((u) => u.id === "ads").name, "Reklam");
+  const jan = unitsAsOf(units, changes, "2027-01-10");
+  assert.deepEqual({ name: jan.find((u) => u.id === "ads").name, parent: jan.find((u) => u.id === "ads").parent_id }, { name: "Marketinq", parent: "sales" });
+  const later = unitsAsOf(units, changes, "2027-03-05");
+  assert.deepEqual(later.map((u) => u.id).sort(), ["ads", "sales", "top"], "the merged unit goes, the cancelled close does not");
+  const positions = [pos("s1", "shop", { headcount: 2 }), pos("sh", "shop", { is_head: true })];
+  const janPos = positionsAsOf(positions, changes, "2027-01-10", jan);
+  assert.equal(janPos.find((p) => p.id === "s1").headcount, 5);
+  assert.equal(janPos.find((p) => p.id === "pending:p4").title, "Kassir");
+  const febPos = positionsAsOf(positions, changes, "2027-02-01", unitsAsOf(units, changes, "2027-02-01"));
+  assert.equal(febPos.find((p) => p.id === "s1").department_id, "sales");
+  assert.equal(febPos.find((p) => p.id === "sh"), undefined, "the merged unit's head position closes");
+  assert.equal(positionsAsOf(positions, changes, "2026-12-12", today).find((p) => p.id === "s1").headcount, 2);
+});
+
+test("employee list: the position column only with the chart on", async () => {
+  const { employeesDefinition, employeeToRecord } = await import("../src/modules/hr/views/hr.ts");
+  const off = employeesDefinition({ fetchAll: async () => [] });
+  const on = employeesDefinition({ fetchAll: async () => [] }, [], { orgChart: true });
+  assert.ok(!off.list.columns.includes("position"));
+  assert.deepEqual(on.list.columns.slice(3, 5), ["department", "position"]);
+  assert.equal(employeeToRecord({ id: "e", position: "Kassir" }).position, "Kassir");
+});

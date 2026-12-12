@@ -374,6 +374,9 @@ union all
 select 'pending', '20270108100000_org_structure: organisation chart (units nest, positions, heads, history) (ORG-1)',
        case when to_regclass('public.org_changes') is null then 'missing' else 'present' end
 union all
+select 'pending', '20270109100000_org_scope: dated org changes, unit-head scope, approver, employee unit and position (ORG-2)',
+       case when to_regprocedure('public.org_apply_due_changes()') is null then 'missing' else 'present' end
+union all
 select 'pending', '20270107100000_pieces_count: stock counts of cut pieces with their sides (PIECES-COUNT)',
        case when to_regclass('public.inventory_count_items') is null then 'present'
             when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'inventory_count_items' and column_name = 'actual_cut_sides')

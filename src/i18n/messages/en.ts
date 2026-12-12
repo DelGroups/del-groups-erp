@@ -7480,6 +7480,7 @@ export const enMessages: Messages = {
     },
   },
   orgChart: {
+    quickPosition: "+ New position: {title}",
     title: "Organisation chart",
     description: "Units, staffing table, heads and the date of every change.",
     newUnit: "Unit",
@@ -7549,6 +7550,7 @@ export const enMessages: Messages = {
       position_change: "New position / headcount change",
       employee_transfer: "Employee transfer",
       acting_assign: "Deputy appointment",
+      cancel: "Cancel",
     },
     lines: {
       headTakesOver: "Head of {unit}: {who}",
@@ -7566,6 +7568,7 @@ export const enMessages: Messages = {
       positionFromTo: "{unit}: {title}, headcount {from} → {n}",
       transferred: "{who} → {position}",
       initial: "Structure created from the {n} existing departments",
+      cancelled: "Cancelled: {type}, {date}",
     },
     errors: {
       disabled: "The organisation chart is off",
@@ -7591,6 +7594,46 @@ export const enMessages: Messages = {
       headcountBelowFilled: "Headcount cannot be below the filled places",
       historyReadOnly: "The history cannot be changed",
       unknownType: "Unknown change type",
+      notPending: "This change is already in effect or cancelled",
+    },
+    pending: {
+      title: "Pending changes",
+      description: "Future-dated changes apply automatically on their date.",
+      empty: "No pending changes",
+      cancel: "Cancel the change",
+      cancelled: "Change cancelled",
+      cancelledTag: "cancelled",
+      failed: "not applied",
+    },
+    whereUsed: {
+      title: "Where the structure is used",
+      description: "These places follow the structure when it changes.",
+      live: "in use",
+      next: "next stage",
+      costCenter: {
+        title: "Cost centre",
+        text: "Every unit is also a department: expenses and reports are split by it.",
+      },
+      employeeCard: {
+        title: "Employee card",
+        text: "The employee's unit and position come from the structure.",
+      },
+      reports: {
+        title: "Reports",
+        text: "Department reports use the unit names.",
+      },
+      approvals: {
+        title: "Approvals",
+        text: "Leave, expense and budget requests will go to the unit head.",
+      },
+      budget: {
+        title: "Budget",
+        text: "Each unit head will prepare the unit's budget.",
+      },
+      access: {
+        title: "Access rights",
+        text: "A head will see the documents of the unit and its sub-units.",
+      },
     },
   },
   hr: {
