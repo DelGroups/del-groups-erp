@@ -650,6 +650,11 @@ jobs:
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/cost_centers_posting.sql | tee "$RUNNER_TEMP/cost_centers_posting.txt"
           grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/cost_centers_posting.txt"
 
+      - name: Cost centre P&L report checks
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -At -f supabase/tests/cost_centers_pl.sql | tee "$RUNNER_TEMP/cost_centers_pl.txt"
+          grep -q "ALL CHECKS PASSED" "$RUNNER_TEMP/cost_centers_pl.txt"
+
       # TEST-1: no SQL test may keep a re-run of an older migration (it would leave older function bodies,
       # views or policies to every later test). Lists every function, view, trigger, policy, default or grant
       # that differs from the build.

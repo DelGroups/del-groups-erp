@@ -383,6 +383,9 @@ union all
 select 'pending', '20270111100000_cost_centers_posting: Şöbə / Layihə on documents, posted to journal lines, split rules (CC-2)',
        case when to_regprocedure('public._cc_stamp_entry(uuid,uuid,uuid,uuid)') is null then 'missing' else 'present' end
 union all
+select 'pending', '20270112100000_cost_centers_pl: profit and loss by Şöbə / Layihə with drill-down (CC-3)',
+       case when to_regprocedure('public.cc_pl_by_dimension(date,date,text,uuid,uuid)') is null then 'missing' else 'present' end
+union all
 select 'pending', '20270107100000_pieces_count: stock counts of cut pieces with their sides (PIECES-COUNT)',
        case when to_regclass('public.inventory_count_items') is null then 'present'
             when not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'inventory_count_items' and column_name = 'actual_cut_sides')

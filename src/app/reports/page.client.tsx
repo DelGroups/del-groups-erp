@@ -19,9 +19,11 @@ import {
   ShoppingCart,
   Table2,
   Scale,
+  Network,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePartnerLedgers } from "@/components/reports/PartnerLedgersFlag";
+import { useCostCentersFlag } from "@/modules/accounting";
 import Button from "@/components/ui/button";
 import Card from "@/components/ui/card";
 import PageHeader from "@/components/ui/page-header";
@@ -41,6 +43,10 @@ const emptyDashboard: ExecutiveDashboardData = {
   deadstock: [],
 };
 
+/** The GL reports' and the P&L by Şöbə card colour. */
+const VIOLET_ACCENT =
+  "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800";
+
 /** The reconciliation act's and the partner statement's card colour. */
 const AMBER_ACCENT =
   "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800";
@@ -48,6 +54,7 @@ const AMBER_ACCENT =
 export default function ReportsHubPage() {
   const { t } = useI18n();
   const partnerLedgers = usePartnerLedgers();
+  const costCenters = useCostCentersFlag();
   const [data, setData] = useState<ExecutiveDashboardData>(emptyDashboard);
   const [loading, setLoading] = useState(true);
 
@@ -84,9 +91,20 @@ export default function ReportsHubPage() {
       description: t("reports.glFinancialCardDescription"),
       href: "/dashboard/reports/financial",
       icon: FileSpreadsheet,
-      accent:
-        "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800",
+      accent: VIOLET_ACCENT,
     },
+    // COST_CENTERS (CC-3): the P&L by Şöbə / Layihə.
+    ...(costCenters
+      ? [
+          {
+            title: t("costCenters.pl.title"),
+            description: t("costCenters.pl.cardDescription"),
+            href: "/dashboard/reports/cost-centers",
+            icon: Network,
+            accent: VIOLET_ACCENT,
+          },
+        ]
+      : []),
     {
       title: t("osv.pageTitle"),
       description: t("osv.pageDescription"),
