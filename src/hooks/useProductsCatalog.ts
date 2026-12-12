@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchProductsCatalog } from "@/lib/products/api";
-import { fetchPolywoodSummariesByWarehouse } from "@/lib/polywood/inventory";
+import { fetchPieceSummariesAllWarehouses, fetchPolywoodSummariesByWarehouse } from "@/lib/polywood/inventory";
 import { POLYWOOD_WAREHOUSE_TYPE } from "@/lib/polywood/constants";
 import { queryKeys } from "@/lib/query/keys";
 
@@ -32,6 +32,15 @@ export function usePolywoodSummaries(warehouseId: string | null | undefined) {
       return fetchPolywoodSummariesByWarehouse(warehouseId);
     },
     enabled: Boolean(warehouseId),
+    staleTime: 30_000,
+  });
+}
+
+/** Cut products' pieces in every warehouse, one summary per product: the Products list's stock column. */
+export function useAllPieceSummaries() {
+  return useQuery({
+    queryKey: queryKeys.products.polywoodSummaries("all"),
+    queryFn: fetchPieceSummariesAllWarehouses,
     staleTime: 30_000,
   });
 }

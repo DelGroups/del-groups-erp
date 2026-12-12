@@ -18,7 +18,7 @@ import BulkImportModal from "@/components/products/BulkImportModal";
 import QuickScanModal from "@/components/products/QuickScanModal";
 import { BulkActionBar } from "@/components/ui/table";
 import { useBulkSelection } from "@/hooks/useBulkSelection";
-import { usePolywoodSummaries, usePolywoodWarehouseId, useProductsCatalog } from "@/hooks/useProductsCatalog";
+import { useAllPieceSummaries, useProductsCatalog } from "@/hooks/useProductsCatalog";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import type { PolywoodInventorySummary } from "@/lib/polywood/types";
@@ -89,9 +89,8 @@ export default function ProductsPage() {
   const products = catalog?.products ?? [];
   const categories = catalog?.categories ?? [];
   const warehouses = catalog?.warehouses ?? [];
-  const polywoodWarehouseId = usePolywoodWarehouseId(warehouses);
-  const { data: polywoodSummaries = new Map<string, PolywoodInventorySummary>() } =
-    usePolywoodSummaries(polywoodWarehouseId);
+  // The stock column sums a cut product's pieces in every warehouse, not only the plywood one.
+  const { data: polywoodSummaries = new Map<string, PolywoodInventorySummary>() } = useAllPieceSummaries();
   const loading = isLoading || isFetching;
   const [filters, setFilters] = useState<ProductFilters>(DEFAULT_PRODUCT_FILTERS);
   const [columnVisibility, setColumnVisibility] = useState<Record<ProductColumnKey, boolean>>(
@@ -134,12 +133,8 @@ export default function ProductsPage() {
 
   const loadData = useCallback(async () => {
     await refetch();
-    if (polywoodWarehouseId) {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.products.polywoodSummaries(polywoodWarehouseId),
-      });
-    }
-  }, [polywoodWarehouseId, queryClient, refetch]);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.products.polywoodSummaries("all") });
+  }, [queryClient, refetch]);
 
   useEffect(() => {
     saveColumnVisibility(columnVisibility);

@@ -7,10 +7,12 @@ import {
   POLYWOOD_WAREHOUSE_TYPE,
 } from "@/lib/polywood/constants";
 import { generatePieceBarcode } from "@/lib/products/generateBarcode";
+import { buildInventorySummary, summariesByProduct } from "@/lib/polywood/pieceSummaries";
+
+export { buildInventorySummary, summariesByProduct } from "@/lib/polywood/pieceSummaries";
 import type { PieceSize } from "@/lib/pieces/cutProduct";
 import type { Product, Warehouse } from "@/types/database.types";
 import type {
-  PolywoodCutPieceSummary,
   PolywoodInventorySummary,
   PolywoodPiece,
   PolywoodPieceInsert,
@@ -52,41 +54,6 @@ export async function fetchAvailablePolywoodPieces(
   return (data as PolywoodPiece[]) || [];
 }
 
-function summarizeCutPieces(pieces: PolywoodPiece[]): PolywoodCutPieceSummary[] {
-  const map = new Map<number, number>();
-  for (const piece of pieces) {
-    if (piece.piece_type !== "cut") continue;
-    const key = Math.round(piece.length_m * 1000) / 1000;
-    map.set(key, (map.get(key) || 0) + 1);
-  }
-  return [...map.entries()]
-    .map(([length_m, count]) => ({ length_m, count }))
-    .sort((a, b) => a.length_m - b.length_m);
-}
-
-export function buildInventorySummary(
-  productId: string,
-  warehouseId: string,
-  pieces: PolywoodPiece[],
-  fullSheetLengthM: number
-): PolywoodInventorySummary {
-  const fullSheets = pieces.filter(
-    (piece) => piece.piece_type === "full" && isFullSheetLength(piece.length_m, fullSheetLengthM)
-  );
-  const cutPieces = pieces.filter((piece) => piece.piece_type === "cut");
-  const totalLength = pieces.reduce((sum, piece) => sum + piece.length_m, 0);
-
-  return {
-    product_id: productId,
-    warehouse_id: warehouseId,
-    total_length_m: Math.round(totalLength * 1000) / 1000,
-    full_sheet_count: fullSheets.length,
-    full_sheet_length_m: fullSheetLengthM,
-    cut_pieces: summarizeCutPieces(cutPieces),
-    available_piece_count: pieces.length,
-  };
-}
-
 export async function fetchPolywoodSummariesByWarehouse(
   warehouseId: string
 ): Promise<Map<string, PolywoodInventorySummary>> {
@@ -97,26 +64,29 @@ export async function fetchPolywoodSummariesByWarehouse(
     .eq("status", "available");
 
   if (error) throw new Error(error.message);
-  const allPieces = (data as PolywoodPiece[]) || [];
+  return summariesByProduct((data as PolywoodPiece[]) || [], warehouseId);
+}
 
-  const byProduct = new Map<string, PolywoodPiece[]>();
-  for (const piece of allPieces) {
-    const list = byProduct.get(piece.product_id) || [];
-    list.push(piece);
-    byProduct.set(piece.product_id, list);
+/**
+ * Every available piece of every product, in every warehouse (the plywood warehouse is an ordinary one, of any
+ * name): the Products list's stock column. Read in pages, since a request returns at most 1000 rows.
+ */
+export async function fetchPieceSummariesAllWarehouses(): Promise<Map<string, PolywoodInventorySummary>> {
+  const pageSize = 1000;
+  const pieces: PolywoodPiece[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from("polywood_pieces")
+      .select("*")
+      .eq("status", "available")
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message);
+    const page = (data as PolywoodPiece[]) || [];
+    pieces.push(...page);
+    if (page.length < pageSize) break;
   }
-
-  const summaries = new Map<string, PolywoodInventorySummary>();
-  for (const [productId, productPieces] of byProduct) {
-    const fullSheetLengthM =
-      Number(productPieces.find((p) => p.piece_type === "full")?.length_m) ||
-      DEFAULT_FULL_SHEET_LENGTH_M;
-    summaries.set(
-      productId,
-      buildInventorySummary(productId, warehouseId, productPieces, fullSheetLengthM)
-    );
-  }
-  return summaries;
+  return summariesByProduct(pieces, "");
 }
 
 export async function fetchPolywoodInventorySummary(
