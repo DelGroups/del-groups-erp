@@ -978,6 +978,12 @@
           "label": "Maliyyə hesabatlarını görmək",
           "labelKey": "finance.permissions.viewReports",
           "legacyKey": "can_view_financial_reports"
+        },
+        {
+          "key": "approve_budget",
+          "label": "Büdcəni təsdiq etmək",
+          "labelKey": "finance.permissions.approveBudget",
+          "legacyKey": "can_approve_budget"
         }
       ]
     },

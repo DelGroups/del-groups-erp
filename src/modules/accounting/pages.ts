@@ -32,3 +32,7 @@ export { default as CostCentersPage } from "./components/costCenters/CostCenters
 /** COST_CENTERS (CC-3): the P&L by Şöbə / Layihə. */
 export { default as PlByDimensionPage } from "./components/costCenters/PlByDimensionPage";
 export { default as AssignOldDocumentsPage } from "./components/costCenters/AssignOldDocumentsPage";
+/** BUDGET (B1): the yearly budget (cycles, CEO board), one unit's request, control settings. */
+export { default as BudgetHomePage } from "./components/budget/BudgetHomePage";
+export { default as BudgetRequestPage } from "./components/budget/BudgetRequestPage";
+export { default as BudgetControlPage } from "./components/budget/BudgetControlPage";

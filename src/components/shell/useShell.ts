@@ -3,14 +3,14 @@
 import { usePiecesGeneral } from "@/components/products/PiecesGeneral";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, ArrowRightLeft, BarChart3, Landmark, Percent, CalendarDays, ChartColumn, FileBarChart, FileCheck2, FolderOpen, Inbox, Layers, ListTodo, Scale, Ship, ShieldCheck, SlidersHorizontal, Tags, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ArrowRightLeft, BarChart3, Landmark, Percent, PiggyBank, CalendarDays, ChartColumn, FileBarChart, FileCheck2, FolderOpen, Inbox, Layers, ListTodo, Scale, Ship, ShieldCheck, SlidersHorizontal, Tags, Users, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useNewUi } from "@/components/shell/NewUiProvider";
 import { usePartnerLedgers } from "@/components/reports/PartnerLedgersFlag";
 import { useLotTracking } from "@/modules/inventory";
 import { usePartyScreen } from "@/components/partners/PartyScreenFlag";
 import { useAccountingGuard } from "@/components/guard/AccountingGuardFlag";
-import { useCashTransfersFlag, useOwnerFundsFlag, useVatGlFlag } from "@/modules/accounting";
+import { useBudgetMenu, useCashTransfersFlag, useOwnerFundsFlag, useVatGlFlag } from "@/modules/accounting";
 import { useStockTransfersV2 } from "@/modules/inventory";
 import { useEnabledModules } from "@/hooks/useEnabledModules";
 import { useSettingsItems } from "@/components/settings/useSettingsItems";
@@ -38,7 +38,7 @@ import {
   type TrailEntry,
 } from "@/lib/shell/shell";
 
-const EXTRA_ICONS: Record<string, LucideIcon> = { "/polywood": Layers, "/comissions/report": FileBarChart, "/calendar": CalendarDays, "/todo": ListTodo, "/documents": FolderOpen, "/crm/leads": Inbox, "/crm/reports": ChartColumn, "/crm/config": SlidersHorizontal, "/imports": Ship, "/settings/imports": Ship, "/imports/reports": BarChart3, "/dashboard/reports/partner-statement": FileCheck2, "/dashboard/reports/debtors": Scale, "/inventory/lots": Tags, "/finance/guard": ShieldCheck, "/cash-bank/transfers": ArrowLeftRight, "/finance/owner-funds": Landmark, "/finance/vat": Percent, "/inventory/transfers": ArrowRightLeft, "/partners": Users };
+const EXTRA_ICONS: Record<string, LucideIcon> = { "/polywood": Layers, "/comissions/report": FileBarChart, "/calendar": CalendarDays, "/todo": ListTodo, "/documents": FolderOpen, "/crm/leads": Inbox, "/crm/reports": ChartColumn, "/crm/config": SlidersHorizontal, "/imports": Ship, "/settings/imports": Ship, "/imports/reports": BarChart3, "/dashboard/reports/partner-statement": FileCheck2, "/dashboard/reports/debtors": Scale, "/inventory/lots": Tags, "/finance/guard": ShieldCheck, "/cash-bank/transfers": ArrowLeftRight, "/finance/owner-funds": Landmark, "/finance/vat": Percent, "/budget": PiggyBank, "/inventory/transfers": ArrowRightLeft, "/partners": Users };
 
 export interface ShellApp {
   id: string;
@@ -69,6 +69,7 @@ export function useShellApps(): {
   const cashTransfers = useCashTransfersFlag();
   const ownerFunds = useOwnerFundsFlag();
   const vatGl = useVatGlFlag();
+  const budget = useBudgetMenu();
   const piecesGeneral = usePiecesGeneral();
   const stockTransfersV2 = useStockTransfersV2();
   // Any one of three permissions opens the counterparty list; a route rule holds only one.
@@ -79,7 +80,7 @@ export function useShellApps(): {
   const sections = useMemo(
     () => {
       const visible = visibleSections<NavItem, NavSection>(
-        withExtraItems<NavItem, NavSection>(NAV_SECTIONS, extraItemsFor(SHELL_EXTRA_ITEMS, { newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, cashTransfers, ownerFunds, stockTransfersV2, vatGl, partyScreen }), (e) => ({
+        withExtraItems<NavItem, NavSection>(NAV_SECTIONS, extraItemsFor(SHELL_EXTRA_ITEMS, { newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, cashTransfers, ownerFunds, stockTransfersV2, vatGl, partyScreen, budget }), (e) => ({
           path: e.path,
           titleKey: e.path === "/polywood" && piecesGeneral ? "pieces.pageTitle" : e.titleKey,
           module: e.module as NavItem["module"],
@@ -102,7 +103,7 @@ export function useShellApps(): {
       if (settingsV2 && items.length) items.unshift({ path: SETTINGS_HOME, titleKey: "settingsNav.allSettings", icon: settings.icon, module: "core" as ModuleId });
       return replaceSectionItems<NavItem, NavSection>(visible, NAV_SECTIONS.map((s) => s.id), settings, items);
     },
-    [can, isAdmin, isEnabled, newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, cashTransfers, ownerFunds, stockTransfersV2, vatGl, partyScreen, settingsItems, settingsV2]
+    [can, isAdmin, isEnabled, newCrm, newImports, partnerLedgers, lotTracking, accountingGuard, cashTransfers, ownerFunds, stockTransfersV2, vatGl, partyScreen, budget, settingsItems, settingsV2]
   );
 
   const apps = useMemo<ShellApp[]>(() => {

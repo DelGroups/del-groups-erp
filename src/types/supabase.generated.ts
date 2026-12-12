@@ -620,6 +620,313 @@ export type Database = {
         }
         Relationships: []
       }
+      budget_control_settings: {
+        Row: {
+          coa_id: string
+          mode: string
+          period: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          coa_id: string
+          mode?: string
+          period?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          coa_id?: string
+          mode?: string
+          period?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_control_settings_coa_id_fkey"
+            columns: ["coa_id"]
+            isOneToOne: true
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_control_settings_coa_id_fkey"
+            columns: ["coa_id"]
+            isOneToOne: true
+            referencedRelation: "gl_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_cycles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          fiscal_year: number
+          id: string
+          name: string
+          note: string | null
+          request_deadline: string | null
+          status: string
+          status_changed_at: string
+          status_changed_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          fiscal_year: number
+          id?: string
+          name: string
+          note?: string | null
+          request_deadline?: string | null
+          status?: string
+          status_changed_at?: string
+          status_changed_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          fiscal_year?: number
+          id?: string
+          name?: string
+          note?: string | null
+          request_deadline?: string | null
+          status?: string
+          status_changed_at?: string
+          status_changed_by?: string | null
+        }
+        Relationships: []
+      }
+      budget_request_history: {
+        Row: {
+          action: string
+          actor: string | null
+          at: string
+          cycle_id: string
+          id: number
+          new_status: string | null
+          new_total: number | null
+          old_status: string | null
+          old_total: number | null
+          reason: string | null
+          request_id: string | null
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          at?: string
+          cycle_id: string
+          id?: number
+          new_status?: string | null
+          new_total?: number | null
+          old_status?: string | null
+          old_total?: number | null
+          reason?: string | null
+          request_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          cycle_id?: string
+          id?: number
+          new_status?: string | null
+          new_total?: number | null
+          old_status?: string | null
+          old_total?: number | null
+          reason?: string | null
+          request_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_request_history_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "budget_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_request_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "budget_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_request_lines: {
+        Row: {
+          amounts: number[]
+          coa_id: string
+          comment: string | null
+          id: string
+          original_amounts: number[] | null
+          request_id: string
+          section: string
+        }
+        Insert: {
+          amounts: number[]
+          coa_id: string
+          comment?: string | null
+          id?: string
+          original_amounts?: number[] | null
+          request_id: string
+          section: string
+        }
+        Update: {
+          amounts?: number[]
+          coa_id?: string
+          comment?: string | null
+          id?: string
+          original_amounts?: number[] | null
+          request_id?: string
+          section?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_request_lines_coa_id_fkey"
+            columns: ["coa_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_request_lines_coa_id_fkey"
+            columns: ["coa_id"]
+            isOneToOne: false
+            referencedRelation: "gl_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_request_lines_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "budget_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_requests: {
+        Row: {
+          created_at: string
+          cycle_id: string
+          decided_at: string | null
+          decided_by: string | null
+          department_id: string
+          id: string
+          return_reason: string | null
+          revenue_targets: boolean
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          updated_at: string
+          updated_by: string | null
+          version_id: string
+        }
+        Insert: {
+          created_at?: string
+          cycle_id: string
+          decided_at?: string | null
+          decided_by?: string | null
+          department_id: string
+          id?: string
+          return_reason?: string | null
+          revenue_targets?: boolean
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version_id: string
+        }
+        Update: {
+          created_at?: string
+          cycle_id?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          department_id?: string
+          id?: string
+          return_reason?: string | null
+          revenue_targets?: boolean
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_requests_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "budget_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_requests_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_requests_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "budget_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_versions: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string | null
+          cycle_id: string
+          id: string
+          is_current: boolean
+          label: string | null
+          status: string
+          version_no: number
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          cycle_id: string
+          id?: string
+          is_current?: boolean
+          label?: string | null
+          status?: string
+          version_no: number
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          cycle_id?: string
+          id?: string
+          is_current?: boolean
+          label?: string | null
+          status?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_versions_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "budget_cycles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_attendees: {
         Row: {
           created_at: string
@@ -11350,6 +11657,67 @@ export type Database = {
         Returns: boolean
       }
       _baku_day: { Args: { p_ts: string }; Returns: string }
+      _budget_actuals: {
+        Args: { p_department: string; p_year: number }
+        Returns: {
+          amount: number
+          coa_id: string
+          month: number
+          section: string
+        }[]
+      }
+      _budget_any_access: { Args: never; Returns: boolean }
+      _budget_can_approve: { Args: never; Returns: boolean }
+      _budget_can_edit_unit: {
+        Args: { p_department: string }
+        Returns: boolean
+      }
+      _budget_can_manage: { Args: never; Returns: boolean }
+      _budget_can_view_unit: {
+        Args: { p_department: string }
+        Returns: boolean
+      }
+      _budget_categories: {
+        Args: { p_revenue: boolean }
+        Returns: {
+          coa_id: string
+          code: string
+          name: string
+          section: string
+          sort_order: number
+        }[]
+      }
+      _budget_head_units: { Args: never; Returns: string[] }
+      _budget_is_server: { Args: never; Returns: boolean }
+      _budget_lock_request: {
+        Args: { p_request: string }
+        Returns: {
+          cycle_id: string
+          cycle_status: string
+          department_id: string
+          id: string
+          revenue_targets: boolean
+          status: string
+        }[]
+      }
+      _budget_log: {
+        Args: {
+          p_action: string
+          p_cycle: string
+          p_new_status: string
+          p_new_total: number
+          p_old_status: string
+          p_old_total: number
+          p_reason: string
+          p_request: string
+        }
+        Returns: undefined
+      }
+      _budget_request_total: {
+        Args: { p_request: string; p_revenue?: boolean }
+        Returns: number
+      }
+      _budget_sum: { Args: { p_amounts: number[] }; Returns: number }
       _cancel_owner_transaction_1c: {
         Args: { p_id: string; p_reason: string }
         Returns: Json
@@ -12689,6 +13057,103 @@ export type Database = {
       base_quantity: {
         Args: { si: Database["public"]["Tables"]["sale_items"]["Row"] }
         Returns: number
+      }
+      budget_access: { Args: never; Returns: Json }
+      budget_approve_request: {
+        Args: { p_request: string }
+        Returns: undefined
+      }
+      budget_control_list: {
+        Args: never
+        Returns: {
+          coa_id: string
+          code: string
+          mode: string
+          name: string
+          period: string
+          section: string
+          updated_at: string
+        }[]
+      }
+      budget_cut_request: {
+        Args: { p_lines: Json; p_reason?: string; p_request: string }
+        Returns: undefined
+      }
+      budget_cycle_requests: {
+        Args: { p_cycle: string }
+        Returns: {
+          can_edit: boolean
+          decided_at: string
+          department_id: string
+          department_name: string
+          expense_total: number
+          head_name: string
+          last_year_expense: number
+          last_year_revenue: number
+          request_id: string
+          return_reason: string
+          revenue_targets: boolean
+          revenue_total: number
+          status: string
+          submitted_at: string
+        }[]
+      }
+      budget_cycles_list: {
+        Args: never
+        Returns: {
+          approved: number
+          created_at: string
+          fiscal_year: number
+          id: string
+          name: string
+          note: string
+          request_deadline: string
+          requests: number
+          returned: number
+          status: string
+          submitted: number
+          version_no: number
+        }[]
+      }
+      budget_open_cycle: {
+        Args: {
+          p_deadline?: string
+          p_name?: string
+          p_note?: string
+          p_year: number
+        }
+        Returns: string
+      }
+      budget_request_detail: { Args: { p_request: string }; Returns: Json }
+      budget_return_request: {
+        Args: { p_reason: string; p_request: string }
+        Returns: undefined
+      }
+      budget_save_request: {
+        Args: { p_lines: Json; p_request: string }
+        Returns: undefined
+      }
+      budget_set_control: {
+        Args: { p_coa: string; p_mode: string; p_period: string }
+        Returns: undefined
+      }
+      budget_set_cycle_status: {
+        Args: { p_cycle: string; p_status: string }
+        Returns: undefined
+      }
+      budget_set_request_revenue: {
+        Args: { p_on: boolean; p_request: string }
+        Returns: undefined
+      }
+      budget_submit_request: { Args: { p_request: string }; Returns: undefined }
+      budget_update_cycle: {
+        Args: {
+          p_cycle: string
+          p_deadline: string
+          p_name: string
+          p_note?: string
+        }
+        Returns: undefined
       }
       build_and_validate_sale_stock_demand: {
         Args: { p_items: Json }

@@ -48,7 +48,7 @@ import { CompanyInfoProvider } from "@/hooks/useCompanyProfile";
 import { EnabledModulesProvider } from "@/hooks/useEnabledModules";
 import { getEnabledModules } from "@/lib/modules/server";
 import { isCashTransfersEnabled } from "@/lib/features/cashTransfers";
-import { CashTransfersProvider, CoaSettingsProvider, CostCentersProvider, OwnerFundsProvider, VatGlProvider } from "@/modules/accounting";
+import { BudgetProvider, CashTransfersProvider, CoaSettingsProvider, CostCentersProvider, OwnerFundsProvider, VatGlProvider } from "@/modules/accounting";
 import { isVatGlEnabled } from "@/lib/features/vatGl";
 import { isVatUnifiedEnabled } from "@/lib/features/vatUnified";
 import { isMultiCurrencyEnabled } from "@/lib/features/multiCurrency";
@@ -69,6 +69,7 @@ import { PartyScreenProvider } from "@/components/partners/PartyScreenFlag";
 import { isOwnerFundsEnabled } from "@/lib/features/ownerFunds";
 import { isCoaSettingsEnabled } from "@/lib/features/coaSettings";
 import { isCostCentersEnabled } from "@/lib/features/costCenters";
+import { isBudgetEnabled } from "@/lib/features/budget";
 import { isStockTransfersV2Enabled } from "@/lib/features/stockTransfersV2";
 import { StockTransfersV2Provider } from "@/modules/inventory";
 import { GlobalSearchProvider } from "@/components/search/GlobalSearch";
@@ -196,6 +197,8 @@ export default async function RootLayout({
                           <CoaSettingsProvider enabled={isCoaSettingsEnabled()}>
                           {/* COST_CENTERS (CC-1): the analytic dimensions settings page. */}
                           <CostCentersProvider enabled={isCostCentersEnabled()}>
+                          {/* BUDGET (B1): the yearly budget link in the Finance menu. */}
+                          <BudgetProvider enabled={isBudgetEnabled()}>
                           {/* VAT_GL (VAT-1): the VAT settlement link in the Finance menu. */}
                           <VatGlProvider enabled={isVatGlEnabled()}>
                           {/* VAT_UNIFIED (VAT-U1): VAT inside the sales line prices, no official/unofficial switch. */}
@@ -231,6 +234,7 @@ export default async function RootLayout({
                           </MultiCurrencyProvider>
                           </VatUnifiedProvider>
                           </VatGlProvider>
+                          </BudgetProvider>
                           </CostCentersProvider>
                           </CoaSettingsProvider>
                           </StockTransfersV2Provider>

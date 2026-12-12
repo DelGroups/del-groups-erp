@@ -1058,6 +1058,7 @@ export const PERMISSION_MODULES = [
       { key: "can_manage_finance", label: "Kassa və tranzaksiyaları idarə etmək" },
       { key: "can_view_expenses", label: "Xərcləri görmək" },
       { key: "can_manage_expenses", label: "Xərcləri idarə etmək" },
+      { key: "can_approve_budget", label: "Büdcəni təsdiq etmək" },
     ],
   },
   {

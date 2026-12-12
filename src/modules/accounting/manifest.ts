@@ -6,12 +6,14 @@ export default defineModule({
   name: "Accounting",
   version: "1.0.0",
   depends: ["core"],
-  permissions: ["can_view_finance", "can_manage_finance", "can_view_financial_reports"],
+  permissions: ["can_view_finance", "can_manage_finance", "can_view_financial_reports", "can_approve_budget"],
   matrix: [
     { group: "finance", key: "view", label: "Kassa və tranzaksiyaları görmək", labelKey: "finance.permissions.view", legacyKey: "can_view_finance", order: 10 },
     { group: "finance", key: "manage", label: "Kassa və tranzaksiyaları idarə etmək", labelKey: "finance.permissions.manage", legacyKey: "can_manage_finance", order: 20 },
     { group: "finance", key: "create_income", label: "Mədaxil yaratmaq", labelKey: "finance.permissions.createIncome", legacyKey: "can_manage_finance", order: 60 },
     { group: "finance", key: "view_reports", label: "Maliyyə hesabatlarını görmək", labelKey: "finance.permissions.viewReports", legacyKey: "can_view_financial_reports", order: 70 },
+    // BUDGET (B1): the CEO approves, cuts and returns the yearly budget requests of the units.
+    { group: "finance", key: "approve_budget", label: "Büdcəni təsdiq etmək", labelKey: "finance.permissions.approveBudget", legacyKey: "can_approve_budget", order: 80 },
     { group: "reports", key: "view_financial", label: "Maliyyə hesabatlarını görmək", labelKey: "finance.permissions.viewReports", legacyKey: "can_view_financial_reports", order: 20 },
   ],
   menus: [
