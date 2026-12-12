@@ -478,7 +478,7 @@ function ProductGrid({
           const summary = isMeterStockProduct(product) ? polywoodSummaries?.get(product.id) : null;
           return (
             <span className="font-semibold">
-              {summary ? `${summary.total_length_m.toFixed(2)} m` : `${product.stock} ${product.unit ?? ""}${alsoIn(product)}`}
+              {summary ? `${summary.total_length_m.toFixed(2)} ${cutModeOf(product) === "area" ? "m²" : "m"}` : `${product.stock} ${product.unit ?? ""}${alsoIn(product)}`}
             </span>
           );
         },
