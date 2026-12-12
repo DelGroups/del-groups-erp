@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { createContext, useContext, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,21 +33,27 @@ const LEAVES = leavesDefinition({ fetchAll: async () => (await fetchEmployeeLeav
  * HR employees on the view engine (new UI): directory and leave requests, plus the tabs of
  * modules built on HR (payroll), passed in by the route as on the classic screen.
  */
-export default function EmployeesScreen({ extraTabs = [] }: { extraTabs?: EmployeesPageTab[] }) {
+// ORG_CHART (ORG-1): the tab bar links to the organisation chart.
+const OrgChartLink = createContext(false);
+
+export default function EmployeesScreen({ extraTabs = [], orgChart = false }: { extraTabs?: EmployeesPageTab[]; orgChart?: boolean }) {
   const params = useSearchParams();
   const tab = params.get("tab") ?? "directory";
   const extra = extraTabs.find((x) => x.id === tab);
   // The directory and leave tabs (and payroll) toast from next to their <EngineScreen>, so the
   // screen brings its own toast scope (FIX-1).
   return (
-    <ViewToastScope>
-      {extra ? <ExtraTab tab={extra} tabs={extraTabs} /> : tab === "leaves" ? <LeavesTab tabs={extraTabs} /> : <DirectoryTab tabs={extraTabs} />}
-    </ViewToastScope>
+    <OrgChartLink.Provider value={orgChart}>
+      <ViewToastScope>
+        {extra ? <ExtraTab tab={extra} tabs={extraTabs} /> : tab === "leaves" ? <LeavesTab tabs={extraTabs} /> : <DirectoryTab tabs={extraTabs} />}
+      </ViewToastScope>
+    </OrgChartLink.Provider>
   );
 }
 
 function Tabs({ active, tabs }: { active: string; tabs: EmployeesPageTab[] }) {
   const { t } = useI18n();
+  const orgChart = useContext(OrgChartLink);
   const all = [{ id: "directory", label: t("employees.tabs.directory") }, ...tabs.map((x) => ({ id: x.id, label: t(x.labelKey) })), { id: "leaves", label: t("employees.tabs.leaves") }];
   return (
     <nav aria-label={t("employees.pageTitle")} className="flex gap-4 overflow-x-auto border-b" style={{ borderColor: "var(--ds-border)" }}>
@@ -56,6 +62,11 @@ function Tabs({ active, tabs }: { active: string; tabs: EmployeesPageTab[] }) {
           {x.label}
         </Link>
       ))}
+      {orgChart ? (
+        <Link href="/employees/structure" className="ds-tab">
+          {t("orgChart.title")}
+        </Link>
+      ) : null}
     </nav>
   );
 }

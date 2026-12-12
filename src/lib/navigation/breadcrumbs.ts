@@ -43,6 +43,7 @@ const PATH_I18N: Record<string, string> = {
   "/finance": "nav.items.finance",
   "/finance/opening-balances": "nav.items.financialOpeningBalances",
   "/employees": "nav.items.employees",
+  "/employees/structure": "orgChart.title",
   "/commissions": "nav.items.commissions",
   "/comissions": "nav.items.commissions",
   "/reports": "nav.items.reports",

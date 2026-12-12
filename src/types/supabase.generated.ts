@@ -2985,33 +2985,57 @@ export type Database = {
       }
       employee_departments: {
         Row: {
+          closed_on: string | null
           code: string
           created_at: string
+          default_warehouse_id: string | null
           id: string
           is_active: boolean
           name: string
+          parent_id: string | null
           sort_order: number
           updated_at: string
         }
         Insert: {
+          closed_on?: string | null
           code: string
           created_at?: string
+          default_warehouse_id?: string | null
           id?: string
           is_active?: boolean
           name: string
+          parent_id?: string | null
           sort_order?: number
           updated_at?: string
         }
         Update: {
+          closed_on?: string | null
           code?: string
           created_at?: string
+          default_warehouse_id?: string | null
           id?: string
           is_active?: boolean
           name?: string
+          parent_id?: string | null
           sort_order?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "employee_departments_default_warehouse_id_fkey"
+            columns: ["default_warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_departments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       employee_leaves: {
         Row: {
@@ -6155,6 +6179,142 @@ export type Database = {
           session_id?: string
         }
         Relationships: []
+      }
+      org_assignments: {
+        Row: {
+          basis: string | null
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          end_date: string | null
+          id: string
+          is_acting: boolean
+          position_id: string
+          start_date: string
+        }
+        Insert: {
+          basis?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          end_date?: string | null
+          id?: string
+          is_acting?: boolean
+          position_id: string
+          start_date: string
+        }
+        Update: {
+          basis?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          end_date?: string | null
+          id?: string
+          is_acting?: boolean
+          position_id?: string
+          start_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_assignments_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_assignments_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "org_positions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_changes: {
+        Row: {
+          basis: string | null
+          change_type: string
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          effective_date: string
+          id: string
+          payload: Json
+        }
+        Insert: {
+          basis?: string | null
+          change_type: string
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          effective_date: string
+          id?: string
+          payload?: Json
+        }
+        Update: {
+          basis?: string | null
+          change_type?: string
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          effective_date?: string
+          id?: string
+          payload?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_changes_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_positions: {
+        Row: {
+          created_at: string
+          department_id: string
+          headcount: number
+          id: string
+          is_active: boolean
+          is_head: boolean
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          headcount?: number
+          id?: string
+          is_active?: boolean
+          is_head?: boolean
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          headcount?: number
+          id?: string
+          is_active?: boolean
+          is_head?: boolean
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_positions_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "employee_departments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       owner_transaction_lines: {
         Row: {
@@ -11465,6 +11625,14 @@ export type Database = {
         Returns: boolean
       }
       _opening_balance_authorize: { Args: never; Returns: undefined }
+      _org_end_employee: {
+        Args: { p_employee: string; p_from: string }
+        Returns: Json
+      }
+      _org_head_position: {
+        Args: { p_department: string; p_title?: string }
+        Returns: string
+      }
       _owner_loan_outstanding: { Args: { p_owner: string }; Returns: number }
       _partner_ledger_authorize: { Args: never; Returns: undefined }
       _partner_ledger_day: { Args: { p_ts: string }; Returns: string }
@@ -13454,6 +13622,20 @@ export type Database = {
       next_purchase_doc_no: { Args: { p_prefix?: string }; Returns: string }
       next_quotation_number: { Args: never; Returns: string }
       next_sales_doc_no: { Args: { p_prefix?: string }; Returns: string }
+      org_apply_change: {
+        Args: {
+          p_actor?: string
+          p_basis?: string
+          p_effective_date: string
+          p_payload?: Json
+          p_type: string
+        }
+        Returns: Json
+      }
+      org_unit_head: {
+        Args: { p_at?: string; p_department: string }
+        Returns: string
+      }
       owner_fund_balances: {
         Args: never
         Returns: {

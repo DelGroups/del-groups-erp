@@ -8,7 +8,7 @@ import { useEnabledModules } from "@/hooks/useEnabledModules";
 const EmployeesScreen = dynamic(() => import("@/modules/hr/pages").then((m) => m.EmployeesScreen), { ssr: false });
 
 /** HR employees, with the payroll tabs when the payroll module is enabled. */
-export default function EmployeesPageClient() {
+export default function EmployeesPageClient({ orgChart = false }: { orgChart?: boolean }) {
   const { isEnabled } = useEnabledModules();
-  return <EmployeesScreen extraTabs={isEnabled("payroll") ? PAYROLL_ENGINE_TABS : []} />;
+  return <EmployeesScreen extraTabs={isEnabled("payroll") ? PAYROLL_ENGINE_TABS : []} orgChart={orgChart} />;
 }
