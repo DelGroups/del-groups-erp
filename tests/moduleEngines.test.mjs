@@ -376,7 +376,7 @@ test("expenses: approval stages, filters and the classic summary", () => {
 // ── HR ───────────────────────────────────────────────────────────────────────
 
 test("hr: the employees route shows the directory and the payroll tabs", () => {
-  assert.match(read("src/app/employees/page.client.tsx"), /return <EmployeesScreen extraTabs=\{isEnabled\("payroll"\) \? PAYROLL_ENGINE_TABS : \[\]\} \/>;/);
+  assert.match(read("src/app/employees/page.client.tsx"), /return <EmployeesScreen extraTabs=\{isEnabled\("payroll"\) \? PAYROLL_ENGINE_TABS : \[\]\} orgChart=\{orgChart\} \/>;/);
 });
 
 test("hr: directory with the classic paid-leave balance, leaves, filters and cards", () => {
