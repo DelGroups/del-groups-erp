@@ -31,3 +31,4 @@ export { default as CoaSettingsPage } from "./components/coaSettings/CoaSettings
 export { default as CostCentersPage } from "./components/costCenters/CostCentersPage";
 /** COST_CENTERS (CC-3): the P&L by Şöbə / Layihə. */
 export { default as PlByDimensionPage } from "./components/costCenters/PlByDimensionPage";
+export { default as AssignOldDocumentsPage } from "./components/costCenters/AssignOldDocumentsPage";
