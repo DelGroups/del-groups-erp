@@ -27,7 +27,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path) => readFileSync(`${root}${path}`, "utf8");
 const lookup = (messages, key) => key.split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), messages);
 
-const ALL_FLAGS = { barcode: true, billing: true, newImports: true, docDateChange: true, lotTracking: true, assistantV2: true, coaSettings: true, multiCurrency: true };
+const ALL_FLAGS = { barcode: true, billing: true, newImports: true, docDateChange: true, lotTracking: true, assistantV2: true, coaSettings: true, multiCurrency: true, costCenters: true };
 const admin = { can: () => true, isAdmin: true, isEnabled: () => true, flags: ALL_FLAGS };
 const ids = (access) => visibleSettingsItems(access).map((i) => i.id);
 
@@ -64,7 +64,7 @@ test("permissions, admin, modules and flags filter the list", () => {
   assert.equal(ids(admin).length, SETTINGS_ITEMS.length);
   // Permission: the item's own permission.
   const noSettings = ids({ ...admin, isAdmin: false, can: (p) => p !== "can_manage_settings" });
-  assert.deepEqual(noSettings, ["company", "chart-of-accounts", "exchange-rates", "users", "roles", "commissions"]);
+  assert.deepEqual(noSettings, ["company", "chart-of-accounts", "cost-centers", "exchange-rates", "users", "roles", "commissions"]);
   // Admin-only pages.
   const notAdmin = ids({ ...admin, isAdmin: false });
   for (const id of ["modules", "billing", "activity-types", "stock-integrity"]) assert.ok(!notAdmin.includes(id), id);

@@ -55,7 +55,7 @@ test("nobody loses a menu page: the new shell lists every page the classic sideb
     const access = { isEnabled: () => true, isAdmin, permissionFor: (path) => menuPermissions[path] ?? null, can: has };
     const classic = visibleSections(nav, access);
     for (const v2 of [false, true]) {
-      const flags = { barcode: true, billing: true, newImports: true, docDateChange: true, lotTracking: true, assistantV2: true, coaSettings: true, multiCurrency: true };
+      const flags = { barcode: true, billing: true, newImports: true, docDateChange: true, lotTracking: true, assistantV2: true, coaSettings: true, multiCurrency: true, costCenters: true };
       const settings = visibleSettingsItems({ can: has, isAdmin, isEnabled: () => true, newUi: true, flags, v2 }).map((i) => i.path);
       const shown = new Set([...classic.filter((s) => s.id !== "settings").flatMap((s) => s.items.map((i) => i.path)), ...settings]);
       if (v2 && settings.length) shown.add("/settings");

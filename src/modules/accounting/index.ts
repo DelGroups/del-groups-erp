@@ -15,3 +15,4 @@ export { OwnerFundsProvider, useOwnerFundsFlag } from "./components/ownerFunds/O
 export { VatGlProvider, useVatGlFlag } from "./components/vatSettlement/VatGlFlag";
 /** COA_SETTINGS (COA-4): the flag's provider (root layout) and hook (settings menu). */
 export { CoaSettingsProvider, useCoaSettingsFlag } from "./components/coaSettings/CoaSettingsFlag";
+export { CostCentersProvider, useCostCentersFlag } from "./components/costCenters/CostCentersFlag";
